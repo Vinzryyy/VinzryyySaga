@@ -124,6 +124,7 @@ export const CONTENT_FILES = [
   { path: 'src/data/newsArticles.js', by: 'tangan', page: '/news', title: 'Artikel News', what: 'Artikel editorial di halaman News.' },
   { path: 'src/data/armeDialogs.js', by: 'tangan', page: '/armeniacaTown', title: 'Dialog Arme', what: 'Topik dan dialog Arme di ArmeniacaTown.' },
   { path: 'src/data/lemari.js', by: 'tangan', page: '/mini-games/lemari', title: 'Lemari Eli', what: 'Isi lemari, warna, dan Set Panggung (panduan: docs/lemari-eli.md).' },
+  { path: 'src/data/irama.js', by: 'tangan', page: '/mini-games/irama', title: 'Irama Eli', what: 'Lagunya diambil dari Set Panggung Lemari yang punya cuplikan Apple; di sini saklar kartu hub (panduan: docs/irama-eli.md).' },
   { path: 'src/data/helismaQuiz.js', by: 'tangan', page: '/petikan', title: 'Kuis Helisma', what: 'Soal kuis harian di Petikan.' },
   { path: 'src/data/galeriKebaikan.js', by: 'tangan', page: '/galeri-kebaikan', title: 'Galeri Kebaikan', what: 'Arsip aksi kebaikan Harmoni Kebaikan.' },
   { path: 'src/data/arsipBooks.js', by: 'tangan', page: '/armeniacaTown/r2', title: 'Arsip Ingatan', what: 'Daftar buku di perpustakaan ArmeniacaTown.' },

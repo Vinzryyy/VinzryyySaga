@@ -32,6 +32,8 @@ const PetalBurst = () => {
 
     const handleClick = (e) => {
       if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      // A game stage marks itself: a tap there plays the game, and the petals would only pile up unseen behind it.
+      if (e.target instanceof Element && e.target.closest('[data-no-petals]')) return;
 
       const x = e.clientX;
       const y = e.clientY;

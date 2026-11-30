@@ -20,6 +20,7 @@ import { useEliNotes } from '../hooks/useEliNotes';
 import { QUIZ_MIN_NOTES, quizPool } from '../lib/eliNotes';
 import { CANVAS_ASPECT, LEMARI_IN_HUB, LEMARI_ITEMS, LEMARI_SETS, fullSrc } from '../data/lemari';
 import { applySet, defaultOutfit, layersFor } from '../lib/lemari';
+import { IRAMA_IN_HUB, IRAMA_SONGS } from '../data/irama';
 import './miniGamesHub.css';
 
 const EM = (f) => `/EmoteLabs/${encodeURI(f)}`;
@@ -32,7 +33,8 @@ const MEMORY_TILES = ['/archive/img-036.webp', null, '/archive/img-142.webp', nu
 const LEMARI_PREVIEW = LEMARI_SETS[0] ? layersFor(applySet(defaultOutfit(), LEMARI_SETS[0])) : [];
 const SOON = [
   { icon: 'ri-question-answer-line', title: 'Kuis Harian' },
-  { icon: 'ri-music-2-line', title: 'Ritme' },
+  // Irama Eli is the rhythm game: once its card is on the hub, it is no longer coming.
+  ...(IRAMA_IN_HUB ? [] : [{ icon: 'ri-music-2-line', title: 'Ritme' }]),
 ];
 
 const useStatus = () => {
@@ -215,6 +217,29 @@ const MiniGames = () => {
                     <img key={file} src={fullSrc(file)} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-contain" />
                   ))}
                 </div>
+              }
+            />
+          )}
+          {IRAMA_IN_HUB && (
+            <GameCard
+              to="/mini-games/irama"
+              label="Ritme · unit song di teater"
+              title="Irama Eli"
+              text="Ketuk irama unit song yang pernah Eli bawakan, dengan Eli di panggung memakai kostum lagunya."
+              status={`${IRAMA_SONGS.length} lagu · 3 tingkat`}
+              cta="Main"
+              art={
+                <svg viewBox="0 0 240 120" role="presentation" className="h-full w-full">
+                  <rect width="240" height="120" rx="10" fill="#2a1418" />
+                  {[60, 120, 180].map((x) => <rect key={x} x={x} y="0" width="1" height="120" fill="#d4a574" opacity="0.3" />)}
+                  <rect x="0" y="96" width="240" height="2" fill="#f3c969" />
+                  {[[30, 84, '#f6bfcb'], [90, 50, '#fff4e6'], [150, 70, '#fff4e6'], [210, 22, '#f6bfcb']].map(([cx, cy, fill]) => (
+                    <g key={cx} transform={`translate(${cx} ${cy})`}>
+                      {[0, 72, 144, 216, 288].map((a) => <ellipse key={a} cx="0" cy="-6" rx="5" ry="7" fill={fill} stroke="#c25b74" strokeWidth="0.8" transform={`rotate(${a})`} />)}
+                      <circle r="3" fill="#7c2d34" />
+                    </g>
+                  ))}
+                </svg>
               }
             />
           )}

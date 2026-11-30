@@ -158,6 +158,13 @@ export const PAGES = {
     // links still get this preview.
     noindex: true,
   },
+  irama: {
+    path: '/mini-games/irama',
+    title: 'Irama Eli · Mini Games',
+    description: 'Irama Eli: ketuk irama unit song yang pernah Eli bawakan di teater, dengan Eli berdiri di panggung memakai kostum lagunya.',
+    // Link-only for now (IRAMA_IN_HUB), like Lemari Eli.
+    noindex: true,
+  },
   armepack: {
     path: '/armepack',
     title: 'ArmePack — The Life of Armeniaca',
