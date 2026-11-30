@@ -58,6 +58,24 @@ export const SLOTS = [
 export const LAYER_ORDER = ['bg', 'body', 'accHand', 'bottom', 'top', 'dress', 'outer', 'shoes', 'accHead', 'accNeck'];
 
 /**
+ * Slots whose item can go on either side. A hand accessory is drawn on the
+ * right wrist as seen on screen (Eli's left hand), where some costumes have
+ * their own piece (Kinjirareta's ruffle), so it can move to the left wrist.
+ * That side uses `<file>${SIDE_SUFFIX}`: the build script mirrors the item
+ * about the figure's centre line, where base_body's arms are mirror images,
+ * unless assets/lemari has the item's own copy (the watch, whose face would
+ * read backwards).
+ */
+export const SIDE_SLOTS = ['accHand'];
+export const SIDE_SUFFIX = '-kiri';
+/** Sides as seen on screen, in screen order. 'kanan' is where the art is drawn. Share links use the ids. */
+export const SIDES = [
+  { id: 'kiri', label: 'Kiri', icon: 'ri-arrow-left-s-line' },
+  { id: 'kanan', label: 'Kanan', icon: 'ri-arrow-right-s-line' },
+];
+export const DEFAULT_SIDE = 'kanan';
+
+/**
  * Colour variants for tintable items, done with CSS filters on the layer
  * (so one drawing gives several colours). `swatch` is the dot shown in
  * the picker. Never rename an id: share links use it.

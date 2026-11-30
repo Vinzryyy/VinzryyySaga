@@ -12,7 +12,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom';
 import Seo from '../components/Seo';
 import { PAGES } from '../lib/pageMeta';
-import { CANVAS_ASPECT, LEMARI_ITEMS, LEMARI_SETS, SLOTS, TINTS, fullSrc, thumbSrc } from '../data/lemari';
+import { CANVAS_ASPECT, LEMARI_ITEMS, LEMARI_SETS, SIDES, SIDE_SLOTS, SLOTS, TINTS, fullSrc, thumbSrc } from '../data/lemari';
 import {
   NAME_MAX,
   applySet,
@@ -27,7 +27,10 @@ import {
   pushHistory,
   randomOutfit,
   readSaved,
+  sameLook,
+  setSide,
   setTint,
+  sideOf,
   startingOutfit,
   tintOf,
   toggleItem,
@@ -367,7 +370,7 @@ const Lemari = () => {
   /** Every change goes through here so it can be undone. */
   const change = (fn) => {
     const next = fn(outfit);
-    if (encodeOutfit(next) === encodeOutfit(outfit)) return;
+    if (sameLook(next, outfit)) return;
     setHistory((h) => pushHistory(h, outfit));
     setOutfit(next);
   };
@@ -623,6 +626,40 @@ const Lemari = () => {
                   })}
                 </ul>
               ) : (
+                <>
+                {/* Which wrist, as seen on screen: some costumes have their own piece on the right one. */}
+                {SIDE_SLOTS.includes(tab) && (
+                  <div className="mb-3 flex flex-wrap items-center gap-2">
+                    <span className="text-[10px] font-black uppercase tracking-[0.2em] text-[color:var(--retro-text-muted)]">Pakai di tangan</span>
+                    <div
+                      role="radiogroup"
+                      aria-label="Pakai di tangan kiri atau kanan, dilihat dari layar"
+                      title={outfit[tab] ? undefined : 'Pilih aksesori dulu'}
+                      className={`inline-flex rounded-full border border-[color:var(--retro-brown-dark)]/12 bg-white/70 p-0.5 ${outfit[tab] ? '' : 'opacity-50'}`}
+                    >
+                      {SIDES.map((s) => {
+                        const on = sideOf(outfit, tab) === s.id;
+                        return (
+                          <button
+                            key={s.id}
+                            type="button"
+                            role="radio"
+                            aria-checked={on}
+                            disabled={!outfit[tab]}
+                            onClick={() => change((o) => setSide(o, tab, s.id))}
+                            className={`inline-flex items-center gap-0.5 rounded-full px-3 py-1 text-[11px] font-bold transition-colors disabled:cursor-not-allowed ${
+                              on ? 'bg-[color:var(--retro-burgundy)] text-[color:var(--retro-cream)]' : 'text-[color:var(--retro-text-primary)] enabled:hover:text-[color:var(--retro-burgundy)]'
+                            }`}
+                          >
+                            {s.id === 'kiri' && <i className={`${s.icon} text-sm`} aria-hidden="true" />}
+                            {s.label}
+                            {s.id !== 'kiri' && <i className={`${s.icon} text-sm`} aria-hidden="true" />}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
                 <ul className="grid grid-cols-3 gap-3 sm:grid-cols-4">
                   {tab !== 'bg' && (
                     <li>
@@ -659,6 +696,7 @@ const Lemari = () => {
                     );
                   })}
                 </ul>
+                </>
               )}
               {/* Where the background or accessory worn in this tab comes from. */}
               {tab !== 'sets' && itemById.get(outfit[tab])?.note && (

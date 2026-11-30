@@ -30,7 +30,9 @@ agree, and that a hidden game stays out of the sitemap.
 2. `base_body`: Eli in a black tube top and shorts (shown when a slot is empty).
    All of her hair falls behind the shoulders, so clothes never cover it.
 3. `acc-hand_*`: a bracelet sits on the skin, so sleeves, gloves and the skirts
-   drawn in front of the hands cover it
+   drawn in front of the hands cover it. It is drawn on the right wrist as
+   seen on screen; `acc-hand_*-kiri` is the same item on the left wrist (see
+   **Sisi tangan**)
 4. `bottom_*`: skirt, trousers
 5. `top_*` / `dress_*`: a dress replaces top and bottom
 6. `outer_*`: jacket, cardigan
@@ -44,6 +46,21 @@ agree, and that a hidden game stays out of the sitemap.
   `dress-ntmu-isshou~burgundy`. A colour belongs to the item: changing or
   removing the item drops it. Draw tintable items in neutral or black-and-white
   tones so the colours come out clean.
+- **Sisi tangan:** in Aksesori Tangan, "Pakai di tangan: Kiri | Kanan" (as
+  seen on screen) moves the accessory to the other wrist, because some
+  costumes have their own piece on the right one (Kinjirareta's ruffle). The
+  choice belongs to the hand, not the item: it stays when the accessory
+  changes or comes off, and when a Set Panggung is put on. Reset goes back
+  to the right wrist (the page compares looks with `sameLook`, since the
+  link leaves out the side of an empty hand). The share link stores it as
+  `id~kiri` (after a colour, if any: `id~tint~kiri`), only while something
+  is worn there.
+  `SIDE_SLOTS` in the data lists the slots that have sides. The left wrist
+  uses `<file>-kiri`: `npm run build-lemari` makes it by mirroring the item
+  about the figure's centre line (x 1166 of 2480; base_body's arms are
+  mirror images there). An item whose mirror image would read wrong brings
+  its own `assets/lemari/<file>-kiri` file, which wins: the watch moves its
+  face without mirroring it, so the hands still read 15.06.
 - **Bentuk kartu:** Klasik, Polaroid, Tiket Teater (`TEMPLATES` in the page),
   with a live preview beside the choice. On phones the card section comes
   after the wardrobe, so the sticky stage never covers it.
@@ -87,6 +104,10 @@ agree, and that a hidden game stays out of the sitemap.
 - **Name files** `<slot>_<id>.png`: `dress_ntmu-isshou.png`,
   `shoes_boots-hitam.png`, `acc-head_pita-merah.png`, `bg_teater.png`.
 - Same pose as the base for every item. No logos of official brands.
+- **Hand accessories** go on the right wrist as seen on screen (Eli's left
+  hand). The game mirrors them onto the other wrist. If a piece has text or a
+  dial that would read backwards in a mirror, also send it drawn on the left
+  wrist, named `acc-hand_<id>-kiri.png`.
 - **Backgrounds** (`bg_<id>.png`, not transparent): keep the middle clear for
   the figure (centred on x 1166, feet at y 3296, floor from y 3170) and put
   detail at the sides, top and floor. No logos or text. The current eight are

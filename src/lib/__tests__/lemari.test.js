@@ -1,8 +1,8 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { cwd } from 'node:process';
 import { describe, expect, it } from 'vitest';
-import { ABOUT_MAX, BASE_CREDIT, BASE_LAYERS, CANVAS_ASPECT, DEFAULT_BG, DEFAULT_SET, LEMARI_IN_HUB, LEMARI_ITEMS, LEMARI_SETS, SLOTS } from '../../data/lemari';
+import { ABOUT_MAX, BASE_CREDIT, BASE_LAYERS, CANVAS_ASPECT, DEFAULT_BG, DEFAULT_SET, LEMARI_IN_HUB, LEMARI_ITEMS, LEMARI_SETS, SIDE_SLOTS, SIDE_SUFFIX, SLOTS } from '../../data/lemari';
 import { PAGES } from '../pageMeta';
 import {
   applySet,
@@ -18,7 +18,10 @@ import {
   openingOutfit,
   pushHistory,
   randomOutfit,
+  sameLook,
+  setSide,
   setTint,
+  sideOf,
   startingOutfit,
   toggleItem,
   wearItem,
@@ -149,6 +152,48 @@ describe('tints', () => {
   });
 });
 
+describe('sides', () => {
+  const hands = [
+    { id: 'hand-a', slot: 'accHand', name: 'Gelang A', file: 'acc-hand_a', credit: 'X' },
+    { id: 'hand-b', slot: 'accHand', name: 'Gelang B', file: 'acc-hand_b', credit: 'X' },
+  ];
+  const all = [...items, ...hands];
+  const left = setSide(wearItem({ bg: 'bg-a' }, hands[0]), 'accHand', 'kiri');
+
+  it('moves a hand accessory to the left wrist with its mirrored file, and back', () => {
+    expect(sideOf(left, 'accHand')).toBe('kiri');
+    expect(layersFor(left, all).map((l) => l.file)).toEqual(['bg_a', BASE_LAYERS.body, 'acc-hand_a-kiri']);
+    expect(setSide(left, 'accHand', 'kanan')).toEqual({ bg: 'bg-a', accHand: 'hand-a' });
+    expect(setSide(left, 'accHand', 'atas')).toBe(left);
+  });
+
+  it('only hand accessories take a side, and it stays when the item changes or comes off', () => {
+    const dressed = { bg: 'bg-a', dress: 'dress-a' };
+    expect(setSide(dressed, 'dress', 'kiri')).toBe(dressed);
+    expect(sideOf(wearItem(left, hands[1]), 'accHand')).toBe('kiri');
+    expect(sideOf(clearSlot(left, 'accHand'), 'accHand')).toBe('kiri');
+  });
+
+  it('stays through a set too, and only Reset clears it, even with nothing on the wrist', () => {
+    const emptyHand = clearSlot(left, 'accHand');
+    expect(sideOf(applySet(emptyHand, sets[0], all), 'accHand')).toBe('kiri');
+    expect(sideOf(applySet({ bg: 'bg-a' }, sets[0], all), 'accHand')).toBe('kanan');
+    // The link can't tell them apart, so the page compares with sameLook: Reset back to a bare base is still a change.
+    expect(encodeOutfit(emptyHand)).toBe(encodeOutfit({ bg: 'bg-a' }));
+    expect(sameLook(emptyHand, { bg: 'bg-a' })).toBe(false);
+    expect(sameLook(left, setSide(wearItem({ bg: 'bg-a' }, hands[0]), 'accHand', 'kiri'))).toBe(true);
+    expect(sideOf(startingOutfit(), 'accHand')).toBe('kanan');
+  });
+
+  it('goes into the share link only while something is worn there', () => {
+    expect(encodeOutfit(left)).toBe('bg-a.hand-a~kiri');
+    expect(decodeOutfit(encodeOutfit(left), all)).toEqual(left);
+    expect(encodeOutfit(clearSlot(left, 'accHand'))).toBe('bg-a');
+    expect(decodeOutfit('dress-a~kiri', all)).toEqual({ ...defaultOutfit(), dress: 'dress-a' });
+    expect(decodeOutfit('dress-a~aprikot~kiri', all)).toEqual(setTint({ ...defaultOutfit(), dress: 'dress-a' }, 'dress', 'aprikot', all));
+  });
+});
+
 describe('undo history', () => {
   it('skips repeats and keeps the last entries', () => {
     let h = pushHistory([], { bg: 'bg-a' });
@@ -174,6 +219,19 @@ describe('real wardrobe data', () => {
     }
     expect(manifest.files[BASE_LAYERS.body]).toBeTruthy();
     expect(ids.has(DEFAULT_BG)).toBe(true);
+  });
+
+  it('every hand accessory has its copy for the other wrist', () => {
+    const hands = LEMARI_ITEMS.filter((i) => SIDE_SLOTS.includes(i.slot));
+    expect(hands.length).toBeGreaterThan(0);
+    for (const item of hands) expect(manifest.files[`${item.file}${SIDE_SUFFIX}`], item.file).toBeTruthy();
+  });
+
+  it('every built file is on disk, and every item has its thumbnail', () => {
+    // The build doesn't run build-lemari: a file in the manifest but left out of a commit would 404 on the live site.
+    const built = (dir, file) => existsSync(resolve(cwd(), 'public/minigames/lemari', dir, `${file}.webp`));
+    for (const file of Object.keys(manifest.files)) expect(built('full', file), `full/${file}`).toBe(true);
+    for (const item of LEMARI_ITEMS) expect(built('thumb', item.file), `thumb/${item.file}`).toBe(true);
   });
 
   it('the page and the built art use the same canvas', () => {

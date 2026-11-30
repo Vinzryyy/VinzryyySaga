@@ -1,17 +1,21 @@
 /**
  * Lemari Eli — pure outfit rules, shared by the page and tests.
  *
- * An outfit is { [slot]: itemId, tints?: { [slot]: tintId } }. An empty
- * slot means Eli wears what the base layer shows (black tube top and
- * shorts), so a look is never "bare". Rules:
+ * An outfit is { [slot]: itemId, tints?: { [slot]: tintId }, sides?:
+ * { [slot]: 'kiri' } }. An empty slot means Eli wears what the base layer
+ * shows (black tube top and shorts), so a look is never "bare". Rules:
  *   - a dress replaces top and bottom; wearing a top or bottom takes the
  *     dress off;
  *   - there is always a background;
  *   - a tint belongs to the item in its slot: changing or removing the
- *     item drops it, and only tintable items take one.
+ *     item drops it, and only tintable items take one;
+ *   - a side belongs to the slot (SIDE_SLOTS: the hand): it stays when the
+ *     item changes or comes off and when a set is put on, like a choice of
+ *     wrist; only Reset (startingOutfit) clears it. It goes into the share
+ *     link only while something is worn there.
  */
 
-import { BASE_CREDIT, BASE_LAYERS, DEFAULT_BG, DEFAULT_SET, LAYER_ORDER, LEMARI_ITEMS, LEMARI_SETS, TINTS } from '../data/lemari';
+import { BASE_CREDIT, BASE_LAYERS, DEFAULT_BG, DEFAULT_SET, DEFAULT_SIDE, LAYER_ORDER, LEMARI_ITEMS, LEMARI_SETS, SIDES, SIDE_SLOTS, SIDE_SUFFIX, TINTS } from '../data/lemari';
 
 export const NAME_MAX = 24;
 
@@ -76,13 +80,35 @@ export const setTint = (outfit, slot, tintId, items = LEMARI_ITEMS) => {
 
 export const tintOf = (outfit, slot) => tintById.get(outfit.tints?.[slot]) || TINTS[0];
 
-/** Wear a whole Set Panggung over the base (keeps the background unless the set has one). */
+/** The side of `slot`, as seen on screen: 'kiri' or 'kanan' (where the art is drawn). */
+export const sideOf = (outfit, slot) => (SIDE_SLOTS.includes(slot) && outfit.sides?.[slot]) || DEFAULT_SIDE;
+
+/** Move `slot` to a side ('kiri' / 'kanan'). Ignored for slots that have no sides. */
+export const setSide = (outfit, slot, sideId) => {
+  if (!SIDE_SLOTS.includes(slot) || !SIDES.some((s) => s.id === sideId) || sideOf(outfit, slot) === sideId) return outfit;
+  const sides = { ...(outfit.sides || {}) };
+  if (sideId === DEFAULT_SIDE) delete sides[slot];
+  else sides[slot] = sideId;
+  const next = { ...outfit, sides };
+  if (!Object.keys(sides).length) delete next.sides;
+  return next;
+};
+
+/** Wear a whole Set Panggung over the base (keeps the background unless the set has one, and the chosen wrist). */
 export const applySet = (outfit, set, items = LEMARI_ITEMS) => {
   const map = byId(items);
   let next = { bg: set.bg || outfit.bg || DEFAULT_BG };
+  if (outfit.sides) next.sides = { ...outfit.sides };
   for (const id of set.items) next = wearItem(next, map.get(id));
   return next;
 };
+
+/**
+ * The same look, counting a wrist chosen for an empty hand: it isn't in the
+ * share link, but Reset must still clear it, so a change can't be told
+ * apart by the link alone.
+ */
+export const sameLook = (a, b) => encodeOutfit(a) === encodeOutfit(b) && SIDE_SLOTS.every((slot) => sideOf(a, slot) === sideOf(b, slot));
 
 /**
  * What a first visit, and Reset, show: Eli in DEFAULT_SET. (defaultOutfit
@@ -144,13 +170,19 @@ export const randomOutfit = (items = LEMARI_ITEMS, rng = Math.random) => {
   for (const [slot] of wornEntries(outfit)) {
     if (rng() < 0.5) outfit = setTint(outfit, slot, TINTS[Math.floor(rng() * TINTS.length)].id, items);
   }
+  for (const slot of SIDE_SLOTS) {
+    if (outfit[slot] && rng() < 0.5) outfit = setSide(outfit, slot, 'kiri');
+  }
   return outfit;
 };
 
-/** Outfit → share-link value: "id" or "id~tint" in layer order, joined by ".". */
+/** Outfit → share-link value: "id", "id~tint", "id~kiri" or "id~tint~kiri" in layer order, joined by ".". */
 export const encodeOutfit = (outfit) =>
   wornEntries(outfit)
-    .map(([slot, id]) => (outfit.tints?.[slot] ? `${id}~${outfit.tints[slot]}` : id))
+    .map(([slot, id]) => {
+      const side = sideOf(outfit, slot);
+      return [id, outfit.tints?.[slot], side !== DEFAULT_SIDE && side].filter(Boolean).join('~');
+    })
     .join('.');
 
 /** Share-link value → outfit. Unknown or locked ids are skipped; rules re-applied. */
@@ -161,22 +193,26 @@ export const decodeOutfit = (value, items = LEMARI_ITEMS) => {
     .split('.')
     .slice(0, LAYER_ORDER.length)
     .forEach((token) => {
-      const [id, tint] = token.trim().split('~');
+      const [id, ...mods] = token.trim().split('~');
       const item = map.get(id);
       if (!item || item.unlock) return;
       outfit = wearItem(outfit, item);
-      if (tint) outfit = setTint(outfit, item.slot, tint, items);
+      for (const mod of mods.slice(0, 2)) {
+        outfit = SIDES.some((s) => s.id === mod) ? setSide(outfit, item.slot, mod) : setTint(outfit, item.slot, mod, items);
+      }
     });
   return outfit;
 };
 
-/** Layers to stack, bottom → top: [{ file, filter }]. */
+/** Layers to stack, bottom → top: [{ file, filter }]. An item on its other side uses its mirrored file. */
 export const layersFor = (outfit, items = LEMARI_ITEMS) => {
   const map = byId(items);
   return LAYER_ORDER.map((slot) => {
     if (slot === 'body') return { file: BASE_LAYERS.body, filter: null };
     const item = map.get(outfit[slot]);
-    return item ? { file: item.file, filter: tintOf(outfit, slot).filter } : null;
+    if (!item) return null;
+    const file = sideOf(outfit, slot) === DEFAULT_SIDE ? item.file : `${item.file}${SIDE_SUFFIX}`;
+    return { file, filter: tintOf(outfit, slot).filter };
   }).filter(Boolean);
 };
 

@@ -13,6 +13,12 @@
  *     halved (or more) while it is taller than MAX_HEIGHT;
  *   - writes thumb/<name>.webp: the item cropped to its own pixels and fit
  *     into 240×240, for the wardrobe grid;
+ *   - writes full/<name>-kiri.webp for every hand accessory: the item on
+ *     the other wrist. Hand accessories are drawn on the right wrist as seen
+ *     on screen, and base_body's arms are mirror images about the figure's
+ *     centre line, so the copy is the item mirrored about that line. An item
+ *     whose mirror image would read wrong (the watch face) comes with its
+ *     own <name>-kiri file, which is used instead;
  *   - deletes built files whose source is gone;
  *   - writes manifest.json ({ canvas, files }) which tests check data
  *     against.
@@ -36,6 +42,12 @@ const ASPECT_TOLERANCE = 0.005;
 // The stage is at most 680 px tall and the card figure about 1040 px, so
 // 1800 px stays sharp on 2x screens. Whole steps (1/2, 1/3) keep lines crisp.
 const MAX_HEIGHT = 1800;
+// Hand accessories get a copy for the other wrist (SIDE_SLOTS, SIDE_SUFFIX in
+// src/data/lemari.js). The figure's centre line is x 1166 of base_body's 2480.
+const MIRRORED = /^acc-hand_/;
+const SIDE_SUFFIX = '-kiri';
+const FIGURE_AXIS = 1166 / 2480;
+const CLEAR = { r: 0, g: 0, b: 0, alpha: 0 };
 
 const files = readdirSync(SRC).filter((f) => /\.(png|svg)$/i.test(f)).sort();
 if (!files.includes('base_body.png')) {
@@ -51,6 +63,16 @@ const aspect = base.width / base.height;
 mkdirSync(resolve(OUT, 'full'), { recursive: true });
 mkdirSync(resolve(OUT, 'thumb'), { recursive: true });
 
+const names = new Set(files.map((f) => basename(f, extname(f))));
+// x → 2·axis − x on the web canvas: flop (x → width − x), then shift left by width − 2·axis.
+const shift = Math.round(canvas.width * (1 - 2 * FIGURE_AXIS));
+const mirrored = async (png) => {
+  const flopped = await sharp(png).flop().png().toBuffer();
+  return sharp(flopped)
+    .extract({ left: shift, top: 0, width: canvas.width - shift, height: canvas.height })
+    .extend({ right: shift, background: CLEAR });
+};
+
 const errors = [];
 const manifest = {};
 for (const file of files) {
@@ -65,18 +87,25 @@ for (const file of files) {
     errors.push(`${file}: ${meta.width}×${meta.height} is not on the base canvas (${canvas.width}×${canvas.height} ratio).`);
     continue;
   }
-  await sharp(buf)
-    .resize(canvas.width, canvas.height, { fit: 'fill' })
-    .webp({ quality: 88, alphaQuality: 100 })
-    .toFile(resolve(OUT, 'full', `${name}.webp`));
+  // Resize in its own pass: sharp runs resize before other steps in one pipeline.
+  const full = await sharp(buf).resize(canvas.width, canvas.height, { fit: 'fill' }).png().toBuffer();
+  await sharp(full).webp({ quality: 88, alphaQuality: 100 }).toFile(resolve(OUT, 'full', `${name}.webp`));
+  manifest[name] = { width: canvas.width, height: canvas.height };
+  console.log(`  ${name}  ${meta.width}×${meta.height} → ${canvas.width}×${canvas.height}`);
+  // A side copy (a hand accessory's own file for the other wrist) only ever shows on the stage, so it
+  // needs no thumbnail. Any other name that happens to end in "-kiri" is an item of its own and gets one.
+  if (name.endsWith(SIDE_SUFFIX) && MIRRORED.test(name) && names.has(name.slice(0, -SIDE_SUFFIX.length))) continue;
   // Thumbnail: crop to the item's own pixels (backgrounds stay whole).
   const thumbSrc = name.startsWith('bg_') ? sharp(buf) : sharp(buf).trim({ threshold: 1 });
   await thumbSrc
-    .resize(THUMB, THUMB, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } })
+    .resize(THUMB, THUMB, { fit: 'contain', background: CLEAR })
     .webp({ quality: 85 })
     .toFile(resolve(OUT, 'thumb', `${name}.webp`));
-  manifest[name] = { width: canvas.width, height: canvas.height };
-  console.log(`  ${name}  ${meta.width}×${meta.height} → ${canvas.width}×${canvas.height}`);
+  if (MIRRORED.test(name) && !names.has(`${name}${SIDE_SUFFIX}`)) {
+    await (await mirrored(full)).webp({ quality: 88, alphaQuality: 100 }).toFile(resolve(OUT, 'full', `${name}${SIDE_SUFFIX}.webp`));
+    manifest[`${name}${SIDE_SUFFIX}`] = { width: canvas.width, height: canvas.height };
+    console.log(`  ${name}${SIDE_SUFFIX}  mirrored for the other wrist`);
+  }
 }
 
 if (errors.length) {
