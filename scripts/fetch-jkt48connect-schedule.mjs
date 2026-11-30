@@ -10,26 +10,40 @@
  *   public/data/eli-sales.jkt48connect.json     products on sale where Eli still has a
  *                                               session, with sold-out status per session
  *
+ * The free plan has 1,000 requests a month, so a run asks only for what
+ * can have changed: shows from two days ago on (older ones come from the
+ * last file), the product list, and the products that are not closed yet.
+ * It never spends more than its share of what is left this month
+ * (requestBudget). See docs/jkt48connect.md.
+ *
  * Runs in GitHub Actions (.github/workflows/refresh-jkt48connect.yml).
  * Without a key it exits quietly so the site keeps using the other
  * sources. Locally the key is read from .env.local when it isn't in the
- * environment. See docs/jkt48connect.md.
+ * environment; JKT48CONNECT_OUT_DIR writes somewhere else for a test.
  */
 
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { API_BASE, eliEvents, exclusiveEvents, exclusiveSale, toWIB } from '../src/lib/jkt48connect.js';
+import {
+  API_BASE, carriedOver, closedProducts, detailsToRead, eliEvents, exclusiveEvents, exclusiveSale,
+  readQuota, requestBudget, salesCarriedOver, toWIB,
+} from '../src/lib/jkt48connect.js';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const SCHEDULE_OUT = resolve(ROOT, 'public/data/eli-schedule.jkt48connect.json');
-const SALES_OUT = resolve(ROOT, 'public/data/eli-sales.jkt48connect.json');
+const OUT_DIR = resolve(process.env.JKT48CONNECT_OUT_DIR || resolve(ROOT, 'public/data'));
+const SCHEDULE_OUT = resolve(OUT_DIR, 'eli-schedule.jkt48connect.json');
+const SALES_OUT = resolve(OUT_DIR, 'eli-sales.jkt48connect.json');
+const SOURCE = 'https://jkt48connect.com';
+const DAY = 86_400_000;
 const PER_PAGE = 20;
 const MAX_PAGES = 10;
 const KEEP_DAYS = 30; // recent past events stay listed for a month
-// Newest products first; older ones closed long ago. Keeps each run to
-// ~20 requests (well inside the 50,000/month fanbase plan when hourly).
-const EXCLUSIVE_DETAILS = 15;
+const REFRESH_DAYS = 2; // shows older than this are taken from the last file
+const LISTED = 15; // newest products; older ones closed long ago
+const RESERVE = 100; // requests a month left for manual runs
+// Hours between scheduled runs; keep it equal to the workflow's cron.
+const RUN_HOURS = Number(process.env.JKT48CONNECT_RUN_HOURS) || 6;
 
 const keyFromEnvFile = () => {
   const file = resolve(ROOT, '.env.local');
@@ -44,80 +58,139 @@ if (!key) {
   process.exit(0);
 }
 
+let quota = null; // from the latest response's headers
+let used = 0;
+
 const get = async (path, params = {}) => {
-  const qs = new URLSearchParams({ ...params, apikey: key });
-  const res = await fetch(`${API_BASE}/${path}?${qs}`, { headers: { accept: 'application/json' } });
+  const url = new URL(`${API_BASE}/${path}`);
+  for (const [name, value] of Object.entries(params)) url.searchParams.set(name, String(value));
+  used += 1;
+  const res = await fetch(url, { headers: { accept: 'application/json', 'x-api-key': key } });
+  quota = readQuota(res.headers) || quota;
+  if (res.status === 429) {
+    const body = await res.json().catch(() => ({}));
+    const err = new Error(`monthly quota used up (${body.used ?? '?'} of ${body.limit ?? '?'}), resets ${body.resets_at || 'on the 1st'}`);
+    err.quota = true;
+    throw err;
+  }
   if (!res.ok) throw new Error(`${path}: HTTP ${res.status}`);
   return res.json();
 };
 
-const since = Date.now() - KEEP_DAYS * 86_400_000;
-const today = toWIB(new Date().toISOString()).day;
-
-const fetchShows = async () => {
-  const shows = [];
-  for (let page = 1; page <= MAX_PAGES; page += 1) {
-    const batch = (await get('theater', { page, perpage: PER_PAGE }))?.theater || [];
-    shows.push(...batch);
-    const oldest = batch.at(-1);
-    if (batch.length < PER_PAGE || !oldest || new Date(oldest.start_date).getTime() < since) break;
+const readJson = (file) => {
+  try {
+    return existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null;
+  } catch {
+    return null;
   }
-  return shows;
 };
 
-const fetchExclusives = async () => {
-  const list = (await get('exclusives', { page: 1, perpage: EXCLUSIVE_DETAILS }))?.exclusives || [];
-  const details = [];
-  for (const item of list.slice(0, EXCLUSIVE_DETAILS)) {
-    try {
-      details.push(await get(`exclusives/${encodeURIComponent(item.code)}`));
-    } catch (err) {
-      console.log(`::warning::exclusive ${item.code}: ${err.message}`);
-    }
-  }
-  return details;
-};
-
-/** Write `body` (plus fetchedAt) only if `compare` differs from what's on disk. */
-const writeIfChanged = (file, compareKey, body) => {
-  const previous = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null;
-  if (previous && JSON.stringify(previous[compareKey]) === JSON.stringify(body[compareKey])) return false;
+/** Write `body` (plus fetchedAt) only if one of `keys` differs from what's on disk. */
+const writeIfChanged = (file, previous, keys, body) => {
+  if (previous && keys.every((k) => JSON.stringify(previous[k] ?? null) === JSON.stringify(body[k] ?? null))) return false;
   writeFileSync(file, `${JSON.stringify({ ...body, fetchedAt: new Date().toISOString() }, null, 2)}\n`);
   return true;
 };
 
 const main = async () => {
-  const [shows, details] = await Promise.all([fetchShows(), fetchExclusives()]);
+  const previousSchedule = readJson(SCHEDULE_OUT);
+  const previousSales = readJson(SALES_OUT);
+  const now = Date.now();
+  const since = now - KEEP_DAYS * DAY;
+  const today = toWIB(new Date(now).toISOString()).day;
 
-  const events = [...eliEvents(shows, since), ...details.flatMap((d) => exclusiveEvents(d, since))]
-    .sort((a, b) => new Date(a.date) - new Date(b.date));
-  const sales = details
-    .map((d) => exclusiveSale(d, today))
-    .filter(Boolean)
-    .sort((a, b) => a.soonestSessionDate.localeCompare(b.soonestSessionDate));
+  // Requests this run may still make after the first one (set once the
+  // first response has told us the quota).
+  let budget = Infinity;
+  const take = () => {
+    if (budget <= 0) return false;
+    budget -= 1;
+    return true;
+  };
 
-  const wroteSchedule = writeIfChanged(SCHEDULE_OUT, 'events', {
-    source: 'https://jkt48connect.com (fanbase plan)',
-    sourceNote: `Eli (Helisma Putri): theater shows and M&G / 2-Shot / Video Call sessions from the last ${KEEP_DAYS} days and upcoming.`,
+  // Shows, newest first: back to two days ago, or the whole window when
+  // there is no earlier file to take the older ones from.
+  const refreshFrom = previousSchedule ? now - REFRESH_DAYS * DAY : since;
+  const shows = [];
+  for (let page = 1; page <= MAX_PAGES; page += 1) {
+    if (page > 1 && !take()) break;
+    const batch = (await get('theater', { page, perpage: PER_PAGE }))?.theater || [];
+    if (page === 1) budget = requestBudget(quota, now, RUN_HOURS, RESERVE);
+    shows.push(...batch);
+    const oldest = batch.at(-1);
+    if (batch.length < PER_PAGE || !oldest || new Date(oldest.start_date).getTime() < refreshFrom) break;
+  }
+
+  // Products: the newest LISTED, reading only those not closed yet.
+  const closedBefore = new Set(previousSchedule?.closedProducts || []);
+  const onSale = new Set((previousSales?.sales || []).map((s) => s.code));
+  let listed = null;
+  if (take()) {
+    const list = (await get('exclusives', { page: 1, perpage: LISTED }))?.exclusives || [];
+    listed = list.map((item) => item.code).filter(Boolean).slice(0, LISTED);
+  }
+  const queue = listed ? detailsToRead(listed, closedBefore, onSale) : [];
+  const details = [];
+  let skipped = 0;
+  for (const [i, code] of queue.entries()) {
+    if (!take()) {
+      skipped = queue.length - i;
+      break;
+    }
+    try {
+      details.push(await get(`exclusives/${encodeURIComponent(code)}`));
+    } catch (err) {
+      console.log(`::warning::exclusive ${code}: ${err.message}`);
+      if (err.quota) {
+        budget = 0;
+        skipped = queue.length - i - 1;
+        break;
+      }
+    }
+  }
+
+  const read = new Set(details.map((d) => d.code));
+  const closed = listed ? closedProducts(listed, closedBefore, details) : [...closedBefore].sort();
+
+  const events = [
+    ...eliEvents(shows, since),
+    ...details.flatMap((d) => exclusiveEvents(d, since)),
+    ...carriedOver(previousSchedule?.events, shows, read, since),
+  ].sort((a, b) => new Date(a.date) - new Date(b.date));
+  const sales = [
+    ...details.map((d) => exclusiveSale(d, today)).filter(Boolean),
+    ...salesCarriedOver(previousSales?.sales, read, new Set(closed), now, today),
+  ].sort((a, b) => a.soonestSessionDate.localeCompare(b.soonestSessionDate));
+
+  const wroteSchedule = writeIfChanged(SCHEDULE_OUT, previousSchedule, ['events', 'closedProducts'], {
+    source: SOURCE,
+    sourceNote: `Eli (Helisma Putri): theater shows and M&G / 2-Shot / Video Call sessions from the last ${KEEP_DAYS} days and upcoming. closedProducts: sales over, not read again.`,
     eventCount: events.length,
     events,
+    closedProducts: closed,
   });
-  const wroteSales = writeIfChanged(SALES_OUT, 'sales', {
-    source: 'https://jkt48connect.com (fanbase plan)',
+  const wroteSales = writeIfChanged(SALES_OUT, previousSales, ['sales'], {
+    source: SOURCE,
     sourceNote: 'Exclusive products on sale where Eli still has a session; sold-out status per session.',
     salesCount: sales.length,
     sales,
   });
 
-  console.log(`Checked ${shows.length} shows and ${details.length} exclusive products.`);
+  console.log(`Checked ${shows.length} shows; ${listed ? listed.length : 0} products listed, ${details.length} read, ${closed.length} closed (not read)${skipped ? `, ${skipped} left for a later run` : ''}.`);
   console.log(`${wroteSchedule ? 'Wrote' : 'No change'}: ${events.length} Eli event(s).`);
   for (const e of events) console.log(`  ${e.date}  ${e.kind}  ${e.title}${e.kind === 'EXCLUSIVE' ? `  ${e.eli_jalur} ${e.sold_out ? 'SOLD OUT' : 'tersedia'}` : ''}`);
   console.log(`${wroteSales ? 'Wrote' : 'No change'}: ${sales.length} product(s) on sale with Eli.`);
   for (const s of sales) console.log(`  ${s.code}  ${s.title}  ${s.eliSessions.map((x) => `${x.sessionDate} ${x.sessionLabel} ${x.jalur} ${x.soldOut ? 'SOLD OUT' : 'tersedia'}`).join('; ')}`);
+
+  const left = quota ? ` Quota: ${quota.remaining}${quota.limit ? ` of ${quota.limit}` : ''} left${quota.resetMs ? ` until ${new Date(quota.resetMs).toISOString()}` : ''}.` : '';
+  console.log(`Requests this run: ${used}.${left}`);
+  if (quota?.limit && quota.remaining < quota.limit * 0.2) {
+    console.log(`::warning::JKT48Connect quota low: ${quota.remaining} of ${quota.limit} requests left this month.`);
+  }
 };
 
 main().catch((err) => {
   // A failing API must not break the workflow; the old files stay.
-  console.log(`::warning::JKT48Connect fetch failed: ${err.message}`);
+  console.log(`::warning::JKT48Connect fetch failed after ${used} request(s): ${err.message}`);
   process.exit(0);
 });

@@ -2,8 +2,9 @@
  * JKT48Connect → Eli's schedule. Pure helpers shared by the bot
  * (scripts/fetch-jkt48connect-schedule.mjs) and tests.
  *
- * API (fanbase plan, key server-side only):
- *   GET https://api.jkt48connect.com/api/theater?apikey=…&page=N&perpage=M
+ * API (free plan: 1,000 requests a month, reset on the 1st at 00:00 WIB;
+ * key server-side only, sent as the X-API-Key header):
+ *   GET https://api.jkt48connect.com/api/theater?page=N&perpage=M
  *   → { theater: [Show], page, perpage, total_count }, newest first.
  *   Show = { id: 'SHB149', title, team, start_date, end_date (UTC ISO),
  *            members: [{ id, name, url_key }], seitansai?: [{…}] }
@@ -165,3 +166,77 @@ export const exclusiveSale = (detail, todayYmd) => {
     lastChangedAt: detail.last_changed_at || null,
   };
 };
+
+// ── Spending the monthly quota ────────────────────────────────────────
+// Every keyed response says what is left this month:
+//   X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Reset (Unix s).
+// Closed products are not read again: once every sales period is over
+// their sessions and lanes stay as they were.
+
+/** Quota headers → { limit, remaining, resetMs }, or null when absent. */
+export const readQuota = (headers) => {
+  const raw = headers?.get?.('x-ratelimit-remaining');
+  const remaining = Number(raw);
+  if (raw == null || raw === '' || !Number.isFinite(remaining)) return null;
+  const limit = Number(headers.get('x-ratelimit-limit'));
+  const reset = Number(headers.get('x-ratelimit-reset'));
+  return {
+    limit: Number.isFinite(limit) && limit > 0 ? limit : null,
+    remaining,
+    resetMs: Number.isFinite(reset) && reset > 0 ? reset * 1000 : null,
+  };
+};
+
+/**
+ * How many more requests this run may make so the quota lasts until it
+ * resets: what is left above `reserve`, shared over the runs still to come
+ * (one every `runHours`). Infinity when the API sent no quota.
+ */
+export const requestBudget = (quota, nowMs, runHours, reserve) => {
+  if (!quota) return Infinity;
+  const hoursLeft = quota.resetMs ? Math.max(0, quota.resetMs - nowMs) / 3_600_000 : 31 * 24;
+  const runsLeft = Math.max(1, Math.ceil(hoursLeft / runHours));
+  return Math.max(0, Math.floor((quota.remaining - reserve) / runsLeft));
+};
+
+/** Product of an EXCLUSIVE event code ('EX3B84-2026-12-20-13:30' → 'EX3B84'). */
+export const productOf = (eventCode) => String(eventCode || '').split('-')[0];
+
+/** Products to read: none already closed, the ones on sale first, then newest first. */
+export const detailsToRead = (listed, closed, onSale) => {
+  const open = listed.filter((code) => !closed.has(code));
+  return [...open.filter((code) => onSale.has(code)), ...open.filter((code) => !onSale.has(code))];
+};
+
+/** Listed products known to be closed: from earlier runs, or read as closed now. */
+export const closedProducts = (listed, closedBefore, details) => {
+  const closedNow = new Set(details.filter((d) => d?.sales_status === 'closed').map((d) => d.code));
+  return listed.filter((code) => closedBefore.has(code) || closedNow.has(code)).sort();
+};
+
+/**
+ * Last run's events that this run did not read again, inside the window:
+ * shows older than the oldest show fetched now, and the sessions of
+ * products whose detail was not read (closed, or no budget left).
+ */
+export const carriedOver = (previousEvents, shows, readProducts, sinceMs) => {
+  const starts = (shows || []).map((s) => Date.parse(s?.start_date)).filter(Number.isFinite);
+  const oldestFetched = starts.length ? Math.min(...starts) : Infinity;
+  return (previousEvents || []).filter((e) => {
+    const t = Date.parse(e?.date);
+    if (!Number.isFinite(t) || t < sinceMs) return false;
+    return e.kind === 'EXCLUSIVE' ? !readProducts.has(productOf(e.code)) : t < oldestFetched;
+  });
+};
+
+/**
+ * Last run's "Sedang Dijual" entries that this run did not read again,
+ * while a sales period is still running and Eli has a session from today on.
+ */
+export const salesCarriedOver = (previousSales, readProducts, closed, nowMs, todayYmd) =>
+  (previousSales || [])
+    .filter((s) => s?.code && !readProducts.has(s.code) && !closed.has(s.code))
+    .filter((s) => (s.salesPeriod || []).some((p) => Date.parse(p?.end_date) > nowMs))
+    .map((s) => ({ ...s, eliSessions: (s.eliSessions || []).filter((x) => x.sessionDate >= todayYmd) }))
+    .filter((s) => s.eliSessions.length)
+    .map((s) => ({ ...s, soonestSessionDate: s.eliSessions.map((x) => x.sessionDate).sort()[0] }));

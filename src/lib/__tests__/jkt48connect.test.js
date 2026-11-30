@@ -108,3 +108,79 @@ describe('jkt48connect exclusives (M&G)', () => {
     expect(exclusiveSale({ ...detail, sales_status: 'closed', sales_periods: [] }, '2026-11-24')).toBeNull();
   });
 });
+
+describe('jkt48connect quota', () => {
+  const RESET = Date.parse('2026-12-31T17:00:00Z'); // 1 Jan 00:00 WIB
+
+  it('reads the quota headers', async () => {
+    const { readQuota } = await import('../jkt48connect');
+    const headers = new Headers({
+      'X-RateLimit-Limit': '1000',
+      'X-RateLimit-Remaining': '635',
+      'X-RateLimit-Reset': String(RESET / 1000),
+    });
+    expect(readQuota(headers)).toEqual({ limit: 1000, remaining: 635, resetMs: RESET });
+    expect(readQuota(new Headers())).toBeNull();
+    expect(readQuota(undefined)).toBeNull();
+  });
+
+  it('shares what is left over the runs until the reset, keeping the reserve', async () => {
+    const { requestBudget } = await import('../jkt48connect');
+    const dec1 = Date.parse('2026-11-30T17:00:00Z'); // 744 h before the reset → 124 runs at 6 h
+    expect(requestBudget({ limit: 1000, remaining: 999, resetMs: RESET }, dec1, 6, 100)).toBe(7);
+    // a month running hot leaves less for each run: 240 h → 40 runs
+    expect(requestBudget({ limit: 1000, remaining: 160, resetMs: RESET }, Date.parse('2026-12-21T17:00:00Z'), 6, 100)).toBe(1);
+    expect(requestBudget({ limit: 1000, remaining: 90, resetMs: RESET }, dec1, 6, 100)).toBe(0);
+    // the last run before the reset may use everything above the reserve
+    expect(requestBudget({ limit: 1000, remaining: 400, resetMs: RESET }, RESET - 3_600_000, 6, 100)).toBe(300);
+    expect(requestBudget(null, dec1, 6, 100)).toBe(Infinity);
+  });
+});
+
+describe('jkt48connect reads only what can have changed', () => {
+  it('reads products that are not closed, the ones on sale first', async () => {
+    const { closedProducts, detailsToRead } = await import('../jkt48connect');
+    const listed = ['EX5', 'EX4', 'EX3', 'EX2', 'EX1'];
+    expect(detailsToRead(listed, new Set(['EX4', 'EX1']), new Set(['EX2']))).toEqual(['EX2', 'EX5', 'EX3']);
+    const details = [{ code: 'EX5', sales_status: 'open' }, { code: 'EX3', sales_status: 'closed' }];
+    // EX1 stays closed; EX9 is no longer listed, so it is dropped
+    expect(closedProducts(listed, new Set(['EX1', 'EX9']), details)).toEqual(['EX1', 'EX3']);
+  });
+
+  it('carries over older shows and the sessions of products it did not read', async () => {
+    const { carriedOver } = await import('../jkt48connect');
+    const since = Date.parse('2026-11-01T00:00:00Z');
+    const previous = [
+      { kind: 'SHOW', code: 'OLD', date: '2026-10-20T19:00:00+07:00' }, // before the window
+      { kind: 'SHOW', code: 'S1', date: '2026-11-10T19:00:00+07:00' }, // older than what was fetched
+      { kind: 'SHOW', code: 'S2', date: '2026-11-28T19:00:00+07:00' }, // fetched again
+      { kind: 'EXCLUSIVE', code: 'EXA-2026-11-14-16:00', date: '2026-11-14T16:00:00+08:00' }, // closed, not read
+      { kind: 'EXCLUSIVE', code: 'EXB-2026-12-20-13:30', date: '2026-12-20T13:30:00+07:00' }, // read again
+    ];
+    const shows = [show({ id: 'S3', start_date: '2026-12-03T12:00:00.000Z' }), show({ id: 'S2', start_date: '2026-11-28T12:00:00.000Z' })];
+    expect(carriedOver(previous, shows, new Set(['EXB']), since).map((e) => e.code)).toEqual(['S1', 'EXA-2026-11-14-16:00']);
+    // nothing fetched: every show in the window stays
+    expect(carriedOver(previous, [], new Set(), since).map((e) => e.code))
+      .toEqual(['S1', 'S2', 'EXA-2026-11-14-16:00', 'EXB-2026-12-20-13:30']);
+  });
+
+  it('keeps an unread sale only while it runs and Eli has a session left', async () => {
+    const { salesCarriedOver } = await import('../jkt48connect');
+    const sale = (code, end, dates) => ({
+      code,
+      salesPeriod: [{ label: 'General', end_date: end }],
+      soonestSessionDate: dates[0],
+      eliSessions: dates.map((sessionDate) => ({ sessionDate })),
+    });
+    const previous = [
+      sale('EXA', '2026-12-20T11:00:00+07:00', ['2026-11-29', '2026-12-20']), // not read, still running
+      sale('EXB', '2026-12-20T11:00:00+07:00', ['2026-12-20']), // read this run
+      sale('EXC', '2026-11-29T11:00:00+07:00', ['2026-12-20']), // sales ended
+      sale('EXD', '2026-12-20T11:00:00+07:00', ['2026-11-29']), // Eli's session has passed
+      sale('EXE', '2026-12-20T11:00:00+07:00', ['2026-12-20']), // known closed
+    ];
+    const out = salesCarriedOver(previous, new Set(['EXB']), new Set(['EXE']), Date.parse('2026-11-30T07:00:00Z'), '2026-11-30');
+    expect(out.map((s) => s.code)).toEqual(['EXA']);
+    expect(out[0]).toMatchObject({ soonestSessionDate: '2026-12-20', eliSessions: [{ sessionDate: '2026-12-20' }] });
+  });
+});

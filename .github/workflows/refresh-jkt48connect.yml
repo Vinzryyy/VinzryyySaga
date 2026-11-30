@@ -1,18 +1,25 @@
 name: Refresh Eli schedule & M&G (JKT48Connect)
 
 # Eli's theater shows, M&G / 2-Shot / Video Call sessions and sold-out
-# status from the JKT48Connect API (fanbase plan) →
+# status from the JKT48Connect API →
 #   public/data/eli-schedule.jkt48connect.json (merged by src/lib/scheduleSource.js)
 #   public/data/eli-sales.jkt48connect.json    (read by OnSaleStrip)
 # The script only rewrites a file when its content changes, so most runs
-# commit nothing. ~20 requests per run, ~15k per month when hourly.
+# commit nothing.
+#
+# Quota: the key is on the Free plan, 1,000 requests a month (reset on the
+# 1st at 00:00 WIB). A run reads only what can have changed (~5 requests)
+# and never more than its share of what is left this month. Every 6 hours
+# is ~124 runs, ~620 requests a month. On the Fanbase (50,000) or Starter
+# (25,000) plan it can run hourly: cron '20 * * * *' and
+# JKT48CONNECT_RUN_HOURS '1'. See docs/jkt48connect.md.
 #
 # Needs the repo secret JKT48CONNECT_API_KEY; without it the run is a no-op.
 
 on:
   schedule:
-    # Hourly, so a session selling out shows up within the hour.
-    - cron: '20 * * * *'
+    # 01:20, 07:20, 13:20 and 19:20 WIB.
+    - cron: '20 */6 * * *'
   workflow_dispatch:
 
 permissions:
@@ -35,6 +42,8 @@ jobs:
       - name: Fetch Eli shows and M&G
         env:
           JKT48CONNECT_API_KEY: ${{ secrets.JKT48CONNECT_API_KEY }}
+          # Hours between scheduled runs; keep it equal to the cron above.
+          JKT48CONNECT_RUN_HOURS: '6'
         run: node scripts/fetch-jkt48connect-schedule.mjs
 
       - name: Commit if changed
