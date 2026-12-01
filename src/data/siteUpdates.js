@@ -1,11 +1,36 @@
 /**
  * "Baru di Armeniaca" — what changed on the site, written by hand for
- * visitors (not a commit log). Newest first. Add one line when a change
- * is worth a returning fan's attention; skip fixes nobody would notice.
+ * visitors (not a commit log). Add one line when a change is worth a
+ * returning fan's attention; skip fixes nobody would notice.
  *
  * { date: 'YYYY-MM-DD', title, text, to, icon }
+ *
+ * REVOICE is the exception: it has one line, for Eli's newest episode,
+ * made from ELI_PROJECTS. Adding the next episode there replaces it, so
+ * an older REVOICE line expires on its own instead of piling up.
  */
-export const SITE_UPDATES = [
+import { ELI_PROJECTS } from './eliProfile';
+
+const ORDINAL = ['pertama', 'kedua', 'ketiga', 'keempat', 'kelima', 'keenam', 'ketujuh', 'kedelapan', 'kesembilan', 'kesepuluh'];
+const dayMonth = new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'long', timeZone: 'UTC' });
+
+/** The REVOICE line: Eli's newest episode in `projects`, or null when there is none. */
+export const revoiceUpdate = (projects = ELI_PROJECTS) => {
+  const project = projects.find((p) => p.id === 'revoice');
+  const episodes = project?.episodes || [];
+  if (!episodes.length) return null;
+  const newest = episodes.reduce((a, b) => (b.date > a.date ? b : a));
+  const nth = ORDINAL[episodes.length - 1] || `ke-${episodes.length}`;
+  return {
+    date: newest.date,
+    title: `REVOICE: ${newest.song}`,
+    text: `Episode ${nth} Eli di JKT48 Vocal Project "REVOICE", tayang ${dayMonth.format(new Date(`${newest.date}T00:00:00Z`))}.${episodes.length > 1 ? ' Tonton bersama episode sebelumnya di Diskografi.' : ''}`,
+    to: `/profile#project-${project.id}`,
+    icon: 'ri-mic-2-line',
+  };
+};
+
+const WRITTEN = [
   {
     date: '2026-11-24',
     title: 'Ringkasan mingguan',
@@ -19,13 +44,6 @@ export const SITE_UPDATES = [
     text: 'Kalau Eli bilang "kita-kita aja yang tau ya" atau "jangan diklip", bagian live itu dilewati di Eli Notes dan Rekap Live.',
     to: '/eli-notes',
     icon: 'ri-lock-line',
-  },
-  {
-    date: '2026-11-24',
-    title: 'REVOICE di Diskografi',
-    text: 'Tiga episode JKT48 Vocal Project "REVOICE" bersama Eli, lengkap dengan penjelasan proyeknya.',
-    to: '/profile#project-revoice',
-    icon: 'ri-mic-2-line',
   },
   {
     date: '2026-11-24',
@@ -98,3 +116,6 @@ export const SITE_UPDATES = [
     icon: 'ri-gallery-line',
   },
 ];
+
+/** Newest first; on the same day the REVOICE line comes first. */
+export const SITE_UPDATES = [revoiceUpdate(), ...WRITTEN].filter(Boolean).sort((a, b) => b.date.localeCompare(a.date));

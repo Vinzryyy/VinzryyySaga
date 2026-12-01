@@ -220,10 +220,10 @@ export const ELI_TIMELINE = [
     // JKT48, 10 Agu 2026). Daftar episode lengkap: ELI_PROJECTS.
     id: 'revoice',
     date: '2026-08-10',
-    period: 'Agustus – Oktober 2026',
+    period: 'Agustus – November 2026',
     title: 'JKT48 Vocal Project "REVOICE"',
     body:
-      'Eli terpilih menjadi salah satu penyanyi REVOICE, proyek vokal JKT48 yang membawakan ulang lagu-lagu JKT48 dengan aransemen baru. Ia tampil di tiga episode: "Refrain Penuh Harapan" (10 Agustus), "Bersama Kamu, Pelangi, dan Mentari" (14 September), dan "Seesaw Game Penuh Air Mata" (12 Oktober). Banyak penggemar menyoroti kematangan vokal Eli di proyek ini.',
+      'Eli terpilih menjadi salah satu penyanyi REVOICE, proyek vokal JKT48 yang membawakan ulang lagu-lagu JKT48 dengan aransemen baru. Ia tampil di empat episode: "Refrain Penuh Harapan" (10 Agustus), "Bersama Kamu, Pelangi, dan Mentari" (14 September), "Seesaw Game Penuh Air Mata" (12 Oktober), dan "Value Milikku Saja" (30 November). Banyak penggemar menyoroti kematangan vokal Eli di proyek ini.',
     badge: 'Vocal Project',
   },
   {
@@ -376,7 +376,7 @@ export const ELI_ALBUMS = [
 
 // Proyek di luar single/album. REVOICE: JKT48 Vocal Project di kanal
 // YouTube resmi JKT48. Episode, tanggal (WIB) dan member diambil dari
-// deskripsi video resmi; dicek 24 Nov 2026 (8 episode, Eli di 3).
+// deskripsi video resmi; dicek 30 Nov 2026 (9 episode, Eli di 4).
 export const ELI_PROJECTS = [
   {
     id: 'revoice',
@@ -385,11 +385,11 @@ export const ELI_PROJECTS = [
     year: '2026',
     about: [
       'REVOICE adalah proyek vokal JKT48 yang diumumkan pada 26 Juli 2026. Para member membawakan ulang lagu-lagu JKT48 yang sudah pernah dirilis dengan aransemen musik yang dibuat khusus, sehingga setiap lagu terdengar dengan warna dan nuansa yang berbeda dari versi aslinya.',
-      'Episode tayang di kanal YouTube resmi JKT48, biasanya Senin malam setiap dua pekan, dimulai dengan "Jurus Rahasia Teleport" pada 27 Juli 2026. Aransemen musik digarap Billy Sibero, dengan Meltho Sinyal dan Billy Sibero sebagai vocal director.',
+      'Episode tayang di kanal YouTube resmi JKT48, biasanya Senin malam setiap dua pekan, dimulai dengan "Jurus Rahasia Teleport" pada 27 Juli 2026. Aransemen musiknya digarap Billy Sibero, kecuali dua episode oleh Aokuri. Vocal director-nya Meltho Sinyal atau Maria Sita, bersama Billy Sibero (sekali bersama Aokuri).',
     ],
-    eliCount: 3,
-    totalEpisodes: 8,
-    asOf: '2026-11-24',
+    eliCount: 4,
+    totalEpisodes: 9,
+    asOf: '2026-11-30',
     episodes: [
       {
         song: 'Refrain Penuh Harapan',
@@ -408,6 +408,12 @@ export const ELI_PROJECTS = [
         date: '2026-10-12',
         url: 'https://www.youtube.com/watch?v=Ga4I7zNLIGE',
         members: ['Cornelia Vanisa', 'Freya Jayawardana', 'Helisma Putri', 'Lulu Salsabila'],
+      },
+      {
+        song: 'Value Milikku Saja',
+        date: '2026-11-30',
+        url: 'https://www.youtube.com/watch?v=rCYh6NPAGzE',
+        members: ['Cynthia Yaputera', 'Gabriela Abigail', 'Greesella Adhalia', 'Helisma Putri', 'Jesslyn Elly'],
       },
     ],
     source: 'https://jkt48.com/news/pengumuman-mengenai-jkt48-vocal-project-revoice',

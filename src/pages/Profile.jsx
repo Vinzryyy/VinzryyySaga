@@ -101,14 +101,23 @@ const ProfilePage = () => {
   );
 
   // Sync URL hash → active tab (handle browser back/forward, also handles
-  // first-mount deep-link). Invalid/empty hash defaults ke first section.
+  // first-mount deep-link). A hash naming something inside a tab
+  // (/profile#project-revoice, from "Baru di Armeniaca") opens that tab and
+  // scrolls to it: every panel is rendered, only hidden, so the element is
+  // there to find. Invalid/empty hash defaults ke first section.
   useEffect(() => {
     const cleanHash = (location.hash || '').replace('#', '');
+    const anchorTab = cleanHash && !validIds.has(cleanHash)
+      ? document.getElementById(cleanHash)?.closest('[role="tabpanel"]')?.id.replace(/^section-/, '')
+      : null;
     const next = validIds.has(cleanHash)
       ? cleanHash
-      : ELI_PROFILE_SECTIONS[0].id;
+      : validIds.has(anchorTab) ? anchorTab : ELI_PROFILE_SECTIONS[0].id;
     if (next !== activeSection) {
       setActiveSection(next);
+    } else if (next === anchorTab) {
+      // Runs again once the tab is showing (activeSection changed).
+      document.getElementById(cleanHash)?.scrollIntoView({ block: 'start' });
     }
   }, [location.hash, validIds, activeSection]);
 
