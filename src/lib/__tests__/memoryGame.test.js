@@ -208,6 +208,52 @@ describe('leaderboard', () => {
     const other = createBoard(POOL, 'mudah', dailySeed('2026-11-22', 'mudah')).deck;
     expect(verifyRun(other, s.log).ok).toBe(false);
   });
+
+  // Without the peek: turns unseen cards left to right and remembers every one;
+  // a known pair, or the partner of the card just turned, goes at once.
+  const playHonest = (deck) => {
+    let s = initialGame(deck);
+    let t = 10_000;
+    const step = (i) => { s = gameReducer(s, { type: 'flip', index: i, now: (t += 400) }); };
+    const partner = (i) => deck.findIndex((c, j) => j !== i && c.photoId === deck[i].photoId);
+    const done = (i) => s.matched.includes(deck[i].photoId);
+    const seen = new Set();
+    while (s.finishedAt == null) {
+      const known = [...seen].find((i) => !done(i) && seen.has(partner(i)));
+      if (known !== undefined) { step(known); step(partner(known)); continue; }
+      const a = deck.findIndex((_, i) => !seen.has(i));
+      step(a); seen.add(a);
+      if (seen.has(partner(a))) { step(partner(a)); continue; }
+      const b = deck.findIndex((_, i) => !seen.has(i));
+      step(b); seen.add(b);
+    }
+    return s;
+  };
+
+  it('tells a script that read the board from a player who only saw what they turned', async () => {
+    const { LUCK_MIN_CHANCE, luckChance, verifyRun } = await import('../memoryGame');
+    const { deck } = createBoard(POOL, 'sulit', dailySeed('2026-11-21', 'sulit'));
+    const script = play(deck, { mistakes: 0 }); // every pair first time: the replay alone can't tell
+    expect(verifyRun(deck, script.log, []).ok).toBe(true);
+    expect(luckChance(deck, script.log)).toBeLessThan(1e-12);
+    const withMisses = play(deck, { mistakes: 3 }); // a few misses thrown in don't hide it
+    expect(luckChance(deck, withMisses.log)).toBeLessThan(LUCK_MIN_CHANCE);
+    const honest = playHonest(deck);
+    expect(verifyRun(deck, honest.log, []).ok).toBe(true);
+    expect(honest.moves).toBeGreaterThan(15);
+    expect(luckChance(deck, honest.log)).toBeGreaterThan(LUCK_MIN_CHANCE);
+  });
+
+  it('counts only true guesses as luck', async () => {
+    const { luckChance } = await import('../memoryGame');
+    const deck = [{ photoId: 'a' }, { photoId: 'b' }, { photoId: 'a' }, { photoId: 'b' }];
+    // 0 and 1 miss (a guess at 1 in 3); 2 then 0 is a seen partner, 1 then 3 the last pair: nothing unusual
+    expect(luckChance(deck, [[0, 1], [1, 2], [2, 3], [0, 4], [1, 5], [3, 6]])).toBe(1);
+    // known 0, then unseen 2: a guess at 1 in 2 (same as an unseen first card)
+    expect(luckChance(deck, [[0, 1], [1, 2], [0, 3], [2, 4], [1, 5], [3, 6]])).toBeCloseTo(2 / 3);
+    // 0 then 2 at once: a guess at 1 in 3 that landed, then 1 then 3 (the last two: a sure thing)
+    expect(luckChance(deck, [[0, 1], [2, 2], [1, 3], [3, 4]])).toBeCloseTo(1 / 3);
+  });
 });
 
 it('poolForDay keeps photos imported today off today\'s daily board', async () => {

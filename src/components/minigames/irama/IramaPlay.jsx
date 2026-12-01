@@ -543,7 +543,10 @@ function createEngine({ canvas, ctx, buffer, chart, beat, speed, offset, figure,
   const keyUp = (code, perf) => {
     if (keysDown.delete(code)) release(KEY_LANES[code], perf);
   };
+  // Only real presses play: keys and taps a script makes (untrusted events) are ignored, so a snippet pasted in
+  // the console that fires them on time can't play a round for you.
   const onKeyDown = (e) => {
+    if (!e.isTrusted) return;
     if (e.code === 'Escape' || e.code === 'KeyP') {
       e.preventDefault();
       // Held down, it repeats; and once paused, the menu has the key (IramaPlay below).
@@ -560,6 +563,7 @@ function createEngine({ canvas, ctx, buffer, chart, beat, speed, offset, figure,
     press(lane, perf);
   };
   const onKeyUp = (e) => {
+    if (!e.isTrusted) return;
     if (e.key === 'Meta') {
       const perf = stampOf(e);
       [...keysDown].forEach((code) => keyUp(code, perf));
@@ -571,6 +575,7 @@ function createEngine({ canvas, ctx, buffer, chart, beat, speed, offset, figure,
   };
   const onPointerDown = (e) => {
     e.preventDefault();
+    if (!e.isTrusted) return;
     const rect = canvas.getBoundingClientRect();
     const lane = Math.min(LANES - 1, Math.max(0, Math.floor(((e.clientX - rect.left) / rect.width) * LANES)));
     pointerLanes.set(e.pointerId, lane);
@@ -582,6 +587,7 @@ function createEngine({ canvas, ctx, buffer, chart, beat, speed, offset, figure,
     press(lane, stampOf(e));
   };
   const onPointerUp = (e) => {
+    if (!e.isTrusted) return;
     const lane = pointerLanes.get(e.pointerId);
     if (lane === undefined) return;
     pointerLanes.delete(e.pointerId);

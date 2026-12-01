@@ -20,8 +20,10 @@ import {
   judgeRelease,
   judgementCount,
   makeChart,
+  openBest,
   playableSpan,
   recordBest,
+  sealBest,
   seededRandom,
   summarise,
   sustainedNotes,
@@ -428,6 +430,30 @@ describe('saved in the browser', () => {
     expect(better.isNew).toBe(true);
     expect(better.best['song-a'].normal).toMatchObject({ score: 900000, grade: 'A', fc: true });
     expect(recordBest(better.best, 'song-a', 'sulit', { score: 1, acc: 0, grade: 'D' }).best['song-a'].normal.score).toBe(900000);
+  });
+
+  it('seals the bests, so a score typed into localStorage is dropped', () => {
+    const run = summarise({ counts: { perfect: 90, great: 8, good: 2 }, total: 100, maxCombo: 100 });
+    const { best } = recordBest({}, 'ntmu-isshou', 'normal', run);
+    const stored = JSON.parse(JSON.stringify(sealBest(best)));
+    expect(openBest(stored)).toEqual(best);
+    const edited = JSON.parse(JSON.stringify(stored));
+    edited.best['ntmu-isshou'].normal = { score: MAX_SCORE, acc: 1, grade: 'S', fc: true, ap: true };
+    expect(openBest(edited)).toEqual({});
+    expect(openBest({ ...stored, check: 'x' })).toEqual({});
+    expect(openBest(null)).toEqual({});
+  });
+
+  it('keeps only bests a run can make, also from before the seal', () => {
+    const ok = { score: 953000, acc: 0.953, grade: 'S', fc: false, ap: false };
+    expect(openBest({ 'ntmu-isshou': { normal: ok } })).toEqual({ 'ntmu-isshou': { normal: ok } });
+    expect(openBest({ 'ntmu-isshou': { normal: { ...ok, score: 853000 } } })).toEqual({});   // score not from its accuracy
+    expect(openBest({ 'ntmu-isshou': { normal: { ...ok, grade: 'D' } } })).toEqual({});
+    expect(openBest({ 'ntmu-isshou': { normal: { ...ok, ap: true, fc: true } } })).toEqual({});   // all-perfect below full score
+    expect(openBest({ 'ntmu-isshou': { expert: ok } })).toEqual({});
+    const polluted = openBest(JSON.parse('{"__proto__": {"normal": {}}}'));
+    expect(polluted).toEqual({});
+    expect({}.normal).toBeUndefined();
   });
 
   it('cleans settings from storage', () => {

@@ -95,7 +95,7 @@ is scaled to a fixed loudness first, ranked values and the pitch path's
 scores are rounded, and exact ties on the grid always fall the same way
 (`TIE_MS`). Without these steps, a borderline hold, chord or lane changed
 between visits. Another browser's decoder may still differ slightly, so
-scores stay in the browser (`irama.best`, no leaderboard).
+scores stay in the browser (`irama.best`, no leaderboard; see **Cheats**).
 
 Measured on the seven current previews:
 - The tempo found is the best fit of every BPM from 90 to 180, and a whole
@@ -161,6 +161,26 @@ Measured on the seven current previews:
   20 ms or more on average, the result suggests the shift and applies it in
   one tap.
 - **Kecepatan bunga** 1–10 sets how long a blossom falls (2.3 s to 0.77 s).
+
+## Cheats
+
+A fan rhythm game's leaderboard filled up with cheats passed round as
+snippets to paste in the console: one sets the points in localStorage, one
+plays every note perfectly, one unlocks every card. Here:
+- **Taps made by a script do nothing.** Keys and pointer events a script
+  dispatches are untrusted (`isTrusted` false), and the play screen ignores
+  them, so a snippet that fires them on time can't play a round.
+- **The bests are sealed** (`sealBest`/`openBest`): a value typed into
+  `irama.best` by hand is dropped, and only entries a run can make are kept
+  (score = 1,000,000 × accuracy, the grade of that accuracy, all Sempurna
+  only at full score).
+- **Nothing to unlock** yet.
+
+None of this stops someone who reads the code, and it doesn't need to: the
+bests never leave the browser, so a cheat only fools its maker. A
+leaderboard would need the server to judge the round itself, from the
+song's chart and the press log, and to look at how the presses spread
+around each note: people scatter by 10 ms or more, a script doesn't.
 
 ## On phones
 

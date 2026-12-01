@@ -1189,3 +1189,59 @@ export const writeStored = (key, value) => {
     // Private mode or storage full: the game still plays.
   }
 };
+
+/**
+ * The bests are saved sealed: { v: 1, best, check }. A value typed into
+ * localStorage by hand (a score, a grade, the cheat for another rhythm game
+ * going round) is dropped instead of shown, and of what is left only entries
+ * a run can make are kept: score = MAX_SCORE × acc, the grade of that acc, an
+ * all-perfect only at full score and with a full combo. That stops casual
+ * edits, not someone who reads this file; and as the bests never leave the
+ * browser (no leaderboard), a cheat only fools its maker.
+ */
+const SEAL = 'irama-eli/best/1';
+const canonical = (v) =>
+  v && typeof v === 'object' && !Array.isArray(v)
+    ? `{${Object.keys(v).sort().map((k) => `${JSON.stringify(k)}:${canonical(v[k])}`).join(',')}}`
+    : JSON.stringify(v);
+// cyrb53: a quick 53-bit string hash, enough to notice an edit
+const checksum = (str) => {
+  let h1 = 0xdeadbeef;
+  let h2 = 0x41c6ce57;
+  for (let i = 0; i < str.length; i++) {
+    const c = str.charCodeAt(i);
+    h1 = Math.imul(h1 ^ c, 2654435761);
+    h2 = Math.imul(h2 ^ c, 1597334677);
+  }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36);
+};
+const checkOf = (best) => checksum(`${SEAL}:${canonical(best)}`);
+
+/** Only the entries a finished run can make (see above); anything else is left out. */
+export const cleanBest = (best) => {
+  const out = {};
+  if (!best || typeof best !== 'object') return out;
+  for (const [songId, byDifficulty] of Object.entries(best)) {
+    if (!/^[a-z0-9-]{1,64}$/.test(songId) || !byDifficulty || typeof byDifficulty !== 'object') continue;
+    for (const [difficulty, entry] of Object.entries(byDifficulty)) {
+      if (!DIFFICULTIES.some((d) => d.id === difficulty) || !entry || typeof entry !== 'object') continue;
+      const { score, acc, grade, fc, ap } = entry;
+      if (typeof acc !== 'number' || !(acc >= 0 && acc <= 1)) continue;
+      if (score !== Math.round(MAX_SCORE * acc) || grade !== gradeOf(acc)) continue;
+      if (typeof fc !== 'boolean' || typeof ap !== 'boolean' || (ap && (!fc || score !== MAX_SCORE))) continue;
+      out[songId] = { ...out[songId], [difficulty]: { score, acc, grade, fc, ap } };
+    }
+  }
+  return out;
+};
+
+export const sealBest = (best) => ({ v: 1, best, check: checkOf(best) });
+
+/** What readStored(BEST_KEY) gave → the bests: {} when the seal doesn't match. Saved before the seal: cleaned. */
+export const openBest = (stored) => {
+  if (!stored || typeof stored !== 'object') return {};
+  if (!('check' in stored)) return cleanBest(stored);
+  return stored.v === 1 && stored.check === checkOf(stored.best) ? cleanBest(stored.best) : {};
+};

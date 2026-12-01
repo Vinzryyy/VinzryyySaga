@@ -278,3 +278,64 @@ export const verifyRun = (deck, log, pauses = []) => {
   const pairs = deck.length / 2;
   return { ok: true, moves: state.moves, timeMs, stars: starRating(state.moves, pairs) };
 };
+
+/**
+ * How lucky a finished game was. A turn is a guess when its second card had
+ * never been turned and neither had the first card's partner: only luck can
+ * find the pair then, with chance 1 / (cards never turned). Returns the chance
+ * that a player who sees only the cards they turn lands at least as many
+ * guesses as this log did (1 = nothing unusual). Call it on a log verifyRun
+ * accepted.
+ *
+ * Only meaningful without the peek (Sulit): with it the player has seen every
+ * card. There, a script that read the board turns every pair first time; on
+ * 15 pairs that is a chance near 1e-15, while an honest run stays above
+ * LUCK_MIN_CHANCE but once in a million.
+ */
+export const luckChance = (deck, log) => {
+  const partner = new Map();
+  const firstOf = new Map();
+  deck.forEach((card, i) => {
+    const j = firstOf.get(card.photoId);
+    if (j === undefined) firstOf.set(card.photoId, i);
+    else {
+      partner.set(i, j);
+      partner.set(j, i);
+    }
+  });
+  const seen = new Set(); // turned in an earlier turn
+  const chances = [];
+  let hits = 0;
+  let open = null; // the first card of the turn being played
+  for (const [index] of log) {
+    if (open == null) {
+      open = index; // a tap with a mismatched pair showing also starts a turn
+      continue;
+    }
+    const a = open;
+    const pa = partner.get(a);
+    if (!seen.has(pa) && !seen.has(index)) {
+      let unseen = 0;
+      for (let i = 0; i < deck.length; i++) if (i !== a && !seen.has(i)) unseen++;
+      chances.push(1 / unseen);
+      if (index === pa) hits++;
+    }
+    seen.add(a);
+    seen.add(index);
+    open = null;
+  }
+  // chance of at least `hits` successes among the guesses
+  let dist = [1];
+  for (const p of chances) {
+    const next = new Array(dist.length + 1).fill(0);
+    dist.forEach((q, k) => {
+      next[k] += q * (1 - p);
+      next[k + 1] += q * p;
+    });
+    dist = next;
+  }
+  return Math.min(1, dist.slice(hits).reduce((s, q) => s + q, 0));
+};
+
+/** Below this, a game without the peek is too lucky for the leaderboard. */
+export const LUCK_MIN_CHANCE = 1e-6;

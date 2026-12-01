@@ -29,8 +29,10 @@ import {
   cleanOptions,
   difficultyById,
   makeChart,
+  openBest,
   readStored,
   recordBest,
+  sealBest,
   writeStored,
 } from '../lib/irama';
 import IramaPlay from '../components/minigames/irama/IramaPlay';
@@ -304,7 +306,7 @@ function Result({ song, difficulty, result, record, options, onApplyOffset, onRe
 
 const Irama = () => {
   const [options, setOptionsState] = useState(() => cleanOptions(readStored(OPTIONS_KEY, null)));
-  const [best, setBest] = useState(() => readStored(BEST_KEY, {}));
+  const [best, setBest] = useState(() => openBest(readStored(BEST_KEY, null)));
   const [songId, setSongId] = useState(IRAMA_SONGS[0]?.id);
   const [phase, setPhase] = useState('pick'); // pick | loading | play | result
   const [run, setRun] = useState(null); // { song, difficulty, loaded, chart, key }
@@ -374,7 +376,7 @@ const Irama = () => {
   const finish = (result) => {
     const record = recordBest(best, run.song.id, run.difficulty.id, result);
     setBest(record.best);
-    writeStored(BEST_KEY, record.best);
+    writeStored(BEST_KEY, sealBest(record.best));
     setOutcome({ result, record });
     setPhase('result');
   };

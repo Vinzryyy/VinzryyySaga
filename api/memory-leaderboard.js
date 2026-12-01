@@ -7,8 +7,10 @@
  *
  * The browser never sends its own time or moves. It sends the flip log, the
  * server rebuilds today's board from the same seed and replays the game
- * (verifyRun), so only a real finished game can rank. Names are stored
- * already masked ("Malvin" → "M****n"); the raw name is never saved.
+ * (verifyRun), so only a real finished game can rank. Without the peek
+ * (Sulit) a game must also be one luck can explain (luckChance): a script that
+ * read the board turns every pair first time. Names are stored already
+ * masked ("Malvin" → "M****n"); the raw name is never saved.
  *
  * Storage: RTDB /memory_lb/{date}/{level}/{playerKey}, written with the
  * Firebase service account (same as /api/admin-schedule), one row per
@@ -17,12 +19,15 @@
 
 import { createHash, createSign } from 'node:crypto';
 import {
+  LEVELS,
   LEVEL_IDS,
+  LUCK_MIN_CHANCE,
   MEMORY_POOL_URL,
   NAME_RE,
   compareResults,
   createBoard,
   dailySeed,
+  luckChance,
   maskName,
   poolForDay,
   verifyRun,
@@ -158,6 +163,9 @@ export default async function handler(req, res) {
     const { deck } = createBoard(poolForDay(pool, today), level, dailySeed(today, level));
     const run = verifyRun(deck, log, pauses);
     if (!run.ok) return res.status(400).json({ error: 'Hasil permainan tidak bisa diverifikasi.', reason: run.error });
+    if (!LEVELS[level].peekMs && luckChance(deck, log) < LUCK_MIN_CHANCE) {
+      return res.status(400).json({ error: 'Kartu yang belum pernah terbuka cocok terlalu sering, jadi hasil ini tidak masuk peringkat.', reason: 'luck' });
+    }
 
     const playerKey = createHash('sha256').update(`mm:${clientId}`).digest('hex').slice(0, 20);
     const path = `memory_lb/${today}/${level}`;
