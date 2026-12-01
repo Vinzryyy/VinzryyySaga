@@ -38,6 +38,8 @@
     <script>
       // Skip the preloader on repeat visits within the same tab session.
       // Runs before any paint, so cached visits never see a flash of splash.
+      // The CSP in vercel.json allows this script by its hash: after a change,
+      // put the new hash there (src/lib/__tests__/csp.test.js prints it).
       try {
         if (sessionStorage.getItem("armeniaca-preloader-seen")) {
           document.documentElement.classList.add("preloader-skip");

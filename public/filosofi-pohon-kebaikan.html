@@ -347,6 +347,8 @@
   html.embedded .poster{box-shadow:none;}
 </style>
 <script>
+  // The CSP in vercel.json allows this script by its hash: after a change,
+  // put the new hash there (src/lib/__tests__/csp.test.js prints it).
   (function(){
     try{
       var inIframe = window.self !== window.top;

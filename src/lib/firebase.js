@@ -11,7 +11,7 @@
  */
 
 import { initializeApp } from 'firebase/app';
-import { getDatabase } from 'firebase/database';
+import { forceWebSockets, getDatabase } from 'firebase/database';
 
 const firebaseConfig = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
@@ -38,6 +38,12 @@ export const isFirebaseConfigured = Boolean(
 export const firebaseApp = isFirebaseConfigured
   ? initializeApp(firebaseConfig)
   : null;
+// WebSocket only. The site's CSP (vercel.json) lets the database connect
+// over wss://*.firebasedatabase.app but blocks the long-polling fallback,
+// which loads scripts from the database host. Without this, a browser that
+// remembers a failed WebSocket (from before the CSP allowed it) tries
+// long-polling first and never connects.
+if (firebaseApp) forceWebSockets();
 export const realtimeDb = firebaseApp ? getDatabase(firebaseApp) : null;
 
 if (!isFirebaseConfigured) {

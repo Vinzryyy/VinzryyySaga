@@ -108,6 +108,9 @@ export default defineConfig(({ mode }) => {
       target: "esnext",
       sourcemap: false,
       chunkSizeWarningLimit: 800,
+      // Fonts stay files: the CSP's font-src is 'self', and a small
+      // @fontsource subset inlined as a data: URL would be blocked.
+      assetsInlineLimit: (file) => (/\.(woff2?|ttf|otf|eot)$/i.test(file) ? false : undefined),
       rollupOptions: {
         output: {
           // Function form: matching by path keeps shared runtime bits
