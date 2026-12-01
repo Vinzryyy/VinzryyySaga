@@ -1,5 +1,5 @@
 /**
- * Firebase init — Realtime Database (RTDB) only.
+ * Firebase init — Realtime Database (RTDB), plus anonymous Auth for writes.
  *
  * Why RTDB and not Firestore: as of mid-2024 Google requires billing on
  * all newly-created Firestore projects. RTDB still works on Spark/free
@@ -8,10 +8,18 @@
  *
  * Env vars are loaded from `.env.local` (gitignored). See `.env.example`
  * for the full list.
+ *
+ * Every write needs a signed-in visitor (database.rules.json): a page signs
+ * in anonymously the first time it writes (ensureSignedIn), so nobody sees a
+ * login, and the rules can hold each visitor to their own limits (one heart
+ * per wish, a few tree waterings a day, a wish a minute, their own presence).
+ * Anonymous Auth must be on in the Firebase console
+ * (Authentication → Sign-in method → Anonymous).
  */
 
 import { initializeApp } from 'firebase/app';
-import { forceWebSockets, getDatabase } from 'firebase/database';
+import { browserLocalPersistence, indexedDBLocalPersistence, initializeAuth, signInAnonymously } from 'firebase/auth';
+import { forceWebSockets, getDatabase, onValue, ref } from 'firebase/database';
 
 const firebaseConfig = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
@@ -45,6 +53,35 @@ export const firebaseApp = isFirebaseConfigured
 // long-polling first and never connects.
 if (firebaseApp) forceWebSockets();
 export const realtimeDb = firebaseApp ? getDatabase(firebaseApp) : null;
+// No popup/redirect resolver: anonymous sign-in is one request to
+// identitytoolkit.googleapis.com, so no auth iframe or Google script loads.
+export const firebaseAuth = firebaseApp
+  ? initializeAuth(firebaseApp, { persistence: [indexedDBLocalPersistence, browserLocalPersistence] })
+  : null;
+
+let signingIn = null;
+/** The visitor's uid, signing in anonymously first if needed (the same uid on later visits). */
+export const ensureSignedIn = async () => {
+  if (!firebaseAuth) throw new Error('Firebase belum terkonfigurasi.');
+  await firebaseAuth.authStateReady();
+  if (firebaseAuth.currentUser) return firebaseAuth.currentUser.uid;
+  signingIn ??= signInAnonymously(firebaseAuth).finally(() => {
+    signingIn = null;
+  });
+  return (await signingIn).user.uid;
+};
+
+/** The database server's clock (ms), from this browser's clock and the offset RTDB keeps (0 until it connects). */
+export const serverNow = () =>
+  new Promise((resolve) => {
+    onValue(ref(realtimeDb, '.info/serverTimeOffset'), (snap) => resolve(Date.now() + (Number(snap.val()) || 0)), { onlyOnce: true });
+  });
+
+/** A message for a write the rules turned down; the fallback when signing in failed; else the error's own. */
+export const writeError = (err, deniedMessage, fallback) => {
+  if (/permission[_ ]denied/i.test(String(err?.code || err?.message || ''))) return deniedMessage;
+  return String(err?.code || '').startsWith('auth/') ? fallback : err?.message || fallback;
+};
 
 if (!isFirebaseConfigured) {
   console.warn(

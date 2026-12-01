@@ -7,20 +7,21 @@
  *   subscribeToByuSupportCount(cb) — live count subscription
  *   incrementByuSupport()           — atomic +1
  *
- * Schema: /byu_support_count (number) — single counter, no per-user
- * tracking server-side. Dedup terjadi client-side via localStorage
- * (key 'byu-support-clicked') sebelum increment. Spam-resistant cukup
- * untuk skala launch window; kalau jadi target abuse nanti, pindahin
- * ke per-user node + security rules.
+ * Schema: /byu_support_count (number), /byu_support_by/{uid} (server time
+ * of that visitor's click). The page dedups via localStorage
+ * ('byu-support-clicked'); the rules (database.rules.json) let each signed-in
+ * visitor add 1 once, together with their own node, in one write.
  */
 
 import {
   ref,
   onValue,
   off,
-  runTransaction,
+  update,
+  increment,
+  serverTimestamp,
 } from 'firebase/database';
-import { realtimeDb, isFirebaseConfigured } from './firebase';
+import { realtimeDb, isFirebaseConfigured, ensureSignedIn, writeError } from './firebase';
 
 const BYU_SUPPORT_PATH = 'byu_support_count';
 
@@ -43,23 +44,21 @@ export function subscribeToByuSupportCount(callback) {
 }
 
 /**
- * Increment By-U support count by 1 atomically.
- * Caller is responsible untuk localStorage dedup biar 1 user gak nge-spam.
- *
- * @returns {Promise<{ok:boolean, count?:number, error?:string}>}
+ * Add 1 to the By-U count, once per visitor.
+ * @returns {Promise<{ok:boolean, error?:string}>}
  */
 export async function incrementByuSupport() {
   if (!isFirebaseConfigured) {
     return { ok: false, error: 'Firebase belum terkonfigurasi.' };
   }
   try {
-    const countRef = ref(realtimeDb, BYU_SUPPORT_PATH);
-    const result = await runTransaction(countRef, (current) => (current || 0) + 1);
-    return { ok: true, count: result.snapshot.val() };
+    const uid = await ensureSignedIn();
+    await update(ref(realtimeDb), {
+      [BYU_SUPPORT_PATH]: increment(1),
+      [`byu_support_by/${uid}`]: serverTimestamp(),
+    });
+    return { ok: true };
   } catch (err) {
-    return {
-      ok: false,
-      error: err?.message || 'Gagal menyimpan dukungan.',
-    };
+    return { ok: false, error: writeError(err, 'Kamu sudah ikut menunggu. Terima kasih! 💛', 'Gagal menyimpan dukungan.') };
   }
 }

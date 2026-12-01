@@ -10,21 +10,26 @@
  *
  * `date` is set server-side via `serverTimestamp()` so client clock skew
  * can't reorder the wall.
+ *
+ * Writes go out as the signed-in (anonymous) visitor, each with the visitor's
+ * own node in the same write, which the rules (database.rules.json) check:
+ *   /wish_by/{uid}                 server time of their last wish (one a minute)
+ *   /wish_heart_by/{wishId}/{uid}  true once they hearted that wish (one each)
  */
 
 import {
   ref,
   push,
-  set,
+  update,
   onValue,
   off,
   query,
   orderByChild,
   limitToLast,
   serverTimestamp,
-  runTransaction,
+  increment,
 } from 'firebase/database';
-import { realtimeDb, isFirebaseConfigured } from './firebase';
+import { realtimeDb, isFirebaseConfigured, ensureSignedIn, writeError } from './firebase';
 
 const WISHES_PATH = 'wishes';
 // Per-wish heart counts live under their own subtree so we can read
@@ -70,7 +75,8 @@ export async function submitWish(payload) {
   if (template.length > 32) return { ok: false, error: 'Template id terlalu panjang.' };
 
   try {
-    const wishRef = push(ref(realtimeDb, WISHES_PATH));
+    const uid = await ensureSignedIn();
+    const wishId = push(ref(realtimeDb, WISHES_PATH)).key;
     const data = {
       name,
       handle,
@@ -81,12 +87,15 @@ export async function submitWish(payload) {
     // wishes submitted before the picker existed (and for any clients
     // that opt out of choosing).
     if (template) data.template = template;
-    await set(wishRef, data);
+    await update(ref(realtimeDb), {
+      [`${WISHES_PATH}/${wishId}`]: data,
+      [`wish_by/${uid}`]: serverTimestamp(),
+    });
     return { ok: true };
   } catch (err) {
     return {
       ok: false,
-      error: err?.message || 'Gagal menyimpan pesan, coba lagi.',
+      error: writeError(err, 'Tunggu sebentar sebelum mengirim pesan lagi, ya.', 'Gagal menyimpan pesan, coba lagi.'),
     };
   }
 }
@@ -184,13 +193,11 @@ export function subscribeToHearts(callback) {
 }
 
 /**
- * Increment the heart count for a wish by 1 atomically.
- * Client-side de-dup happens in the caller via localStorage so this
- * just trusts the request. Spammy clients still get throttled by RTDB
- * security rules (set up at deploy time).
+ * Add 1 to a wish's hearts, once per visitor (the caller also dedups in
+ * localStorage; the rules hold it with /wish_heart_by).
  *
  * @param {string} wishId
- * @returns {Promise<{ok:boolean, count?:number, error?:string}>}
+ * @returns {Promise<{ok:boolean, error?:string}>}
  */
 export async function incrementWishHearts(wishId) {
   if (!isFirebaseConfigured) {
@@ -200,13 +207,16 @@ export async function incrementWishHearts(wishId) {
     return { ok: false, error: 'Wish id diperlukan.' };
   }
   try {
-    const heartRef = ref(realtimeDb, `${HEARTS_PATH}/${wishId}`);
-    const result = await runTransaction(heartRef, (current) => (current || 0) + 1);
-    return { ok: true, count: result.snapshot.val() };
+    const uid = await ensureSignedIn();
+    await update(ref(realtimeDb), {
+      [`${HEARTS_PATH}/${wishId}`]: increment(1),
+      [`wish_heart_by/${wishId}/${uid}`]: true,
+    });
+    return { ok: true };
   } catch (err) {
     return {
       ok: false,
-      error: err?.message || 'Gagal menyimpan reaksi.',
+      error: writeError(err, 'Kamu sudah memberi hati untuk pesan ini.', 'Gagal menyimpan reaksi.'),
     };
   }
 }

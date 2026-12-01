@@ -6,7 +6,7 @@
  * hati besar di tengah scale-pulse, dan ECG line di bawah menggambar
  * sinyalnya. Caption: "project ini hidup karena banyak hati".
  *
- * Presence: Firebase RTDB /presence/{sessionId} dengan onDisconnect
+ * Presence: Firebase RTDB /presence/{uid} dengan onDisconnect
  * cleanup. Live count via subscribe — render BPM = base + count * step,
  * dicap supaya gak liar di lonjakan.
  *

@@ -17,11 +17,13 @@
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  MAX_PER_DAY,
   subscribeToTreeSupports,
   incrementTreeSupports,
 } from '../../lib/treeDb';
 import { subscribeToWishes } from '../../lib/wishesDb';
 import { isFirebaseConfigured } from '../../lib/firebase';
+import { dayKeyWIB } from '../../utils/calendar';
 import { SITE_CONFIG } from '../../config/siteConfig';
 import { addBuah as addPetikanBuah } from '../../lib/petikanStorage';
 
@@ -362,16 +364,14 @@ const generateEcosystem = (count) => {
 
 const LS_KEY = (dateStr) => `armeniaca-tree-support-${dateStr}`;
 
-const todayKey = () => {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-};
+// The WIB day, like the rules' daily limit (treeDb), wherever the visitor is.
+const todayKey = () => dayKeyWIB(new Date());
 
 // Max nyiram per device per hari WIB. Was 1, naik ke 5 (2026-05-27)
 // supaya user dapat earn 5 buah/hari dari tree-watering — match quiz
 // generosity (5 soal × 3 = 15 buah). Each tap = +1 dukungan to tree
-// + +1 buah personal.
-const MAX_SUPPORTS_PER_DAY = 5;
+// + +1 buah personal. The rules hold each visitor to the same 5.
+const MAX_SUPPORTS_PER_DAY = MAX_PER_DAY;
 
 const getSupportCountToday = () => {
   try {

@@ -1,21 +1,41 @@
 {
-  "//": "Firebase RTDB security rules untuk project VinzryyySaga (Armeniaca / Eli).",
-  "//1": "Cara apply: Firebase Console → Realtime Database → Rules tab → paste isi file ini → Publish.",
-  "//2": "Atau via CLI: `firebase deploy --only database` (butuh firebase-tools + login).",
-  "//3": "Default-deny di root — semua path yang gak di-declare di-tolak write & read.",
+  // Firebase RTDB security rules untuk project VinzryyySaga (Armeniaca / Eli).
+  // Cara apply: Firebase Console → Realtime Database → Rules tab → paste isi file ini → Publish.
+  // Atau via CLI: `firebase deploy --only database` (butuh firebase-tools + login).
+  // Default-deny di root — semua path yang gak di-declare di-tolak write & read.
+  // Every client write needs a signed-in visitor (anonymous Auth, src/lib/firebase.js) and goes in one update with the visitor's own node (tree_support_by, wish_by, wish_heart_by, byu_support_by), so each visitor has their own limits; presence is one node per visitor.
   "rules": {
     ".read": false,
     ".write": false,
     "tree_support": {
       ".read": true,
       "total": {
-        ".write": "newData.isNumber() && (!data.exists() ? newData.val() === 1 : newData.val() === data.val() + 1)"
+        // +1 only together with the visitor's tree_support_by record, in the same update.
+        ".write": "auth != null && newData.isNumber() && (!data.exists() ? newData.val() === 1 : newData.val() === data.val() + 1) && newData.parent().parent().child('tree_support_by').child(auth.uid).child('at').val() === now"
+      }
+    },
+    "tree_support_by": {
+      "$uid": {
+        // { at, n }: the visitor's last watering (server time) and how many that WIB day, 5 at most. 25200000 = 7 h (WIB), 86400000 = 1 day.
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid",
+        ".validate": "newData.hasChildren(['at', 'n']) && newData.child('at').val() === now && newData.child('n').val() <= 5 && ((data.exists() && data.child('at').val() >= now - ((now + 25200000) % 86400000) && newData.child('n').val() === data.child('n').val() + 1) || ((!data.exists() || data.child('at').val() < now - ((now + 25200000) % 86400000)) && newData.child('n').val() === 1))",
+        "at": {
+          ".validate": "newData.isNumber()"
+        },
+        "n": {
+          ".validate": "newData.isNumber()"
+        },
+        "$other": {
+          ".validate": false
+        }
       }
     },
     "wishes": {
       ".read": true,
+      ".indexOn": ["date"],
       "$wishId": {
-        ".write": "!data.exists() && newData.exists()",
+        ".write": "auth != null && !data.exists() && newData.exists() && newData.parent().parent().child('wish_by').child(auth.uid).val() === now",
         ".validate": "newData.hasChildren(['name', 'message', 'date'])",
         "name": {
           ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 60"
@@ -37,21 +57,46 @@
         }
       }
     },
+    "wish_by": {
+      "$uid": {
+        // Server time of the visitor's last wish: one a minute.
+        ".write": "auth != null && auth.uid === $uid",
+        ".validate": "newData.val() === now && (!data.exists() || now - data.val() >= 60000)"
+      }
+    },
     "wish_hearts": {
       ".read": true,
       "$wishId": {
-        ".write": "newData.isNumber() && (!data.exists() ? newData.val() === 1 : newData.val() === data.val() + 1)"
+        // +1 once per visitor, with their wish_heart_by node in the same update, on a wish that exists (or a site seed).
+        ".write": "auth != null && newData.isNumber() && (!data.exists() ? newData.val() === 1 : newData.val() === data.val() + 1) && ($wishId.matches(/^seed-[a-z0-9]{1,12}$/) || root.child('wishes').child($wishId).exists()) && !root.child('wish_heart_by').child($wishId).child(auth.uid).exists() && newData.parent().parent().child('wish_heart_by').child($wishId).child(auth.uid).val() === true"
+      }
+    },
+    "wish_heart_by": {
+      "$wishId": {
+        "$uid": {
+          // true once the visitor hearted that wish.
+          ".write": "auth != null && auth.uid === $uid && !data.exists()",
+          ".validate": "newData.val() === true"
+        }
       }
     },
     "byu_support_count": {
       ".read": true,
-      ".write": "newData.isNumber() && (!data.exists() ? newData.val() === 1 : newData.val() === data.val() + 1)"
+      ".write": "auth != null && newData.isNumber() && (!data.exists() ? newData.val() === 1 : newData.val() === data.val() + 1) && newData.parent().child('byu_support_by').child(auth.uid).val() === now"
+    },
+    "byu_support_by": {
+      "$uid": {
+        // Server time of the visitor's one By-U click.
+        ".write": "auth != null && auth.uid === $uid && !data.exists()",
+        ".validate": "newData.val() === now"
+      }
     },
     "presence": {
       ".read": true,
-      "$sessionId": {
-        ".write": "$sessionId.length >= 8 && $sessionId.length <= 64",
-        ".validate": "!newData.exists() || (newData.hasChild('joinedAt') && newData.child('joinedAt').val() === now)",
+      "$uid": {
+        // One node per visitor, written (and removed) only by that visitor.
+        ".write": "auth != null && auth.uid === $uid",
+        ".validate": "newData.hasChild('joinedAt')",
         "joinedAt": {
           ".validate": "newData.val() === now"
         },
@@ -61,22 +106,32 @@
       }
     },
     "memory_lb": {
-      "//": "Pasangkan Momen daily leaderboard. Only /api/memory-leaderboard reads/writes it (service account, bypasses rules) after replaying the game.",
+      // Pasangkan Momen daily leaderboard. Only /api/memory-leaderboard reads/writes it (service account, bypasses rules) after replaying the game.
+      ".read": false,
+      ".write": false
+    },
+    "memory_lb_runs": {
+      // Leaderboard start tokens already used. Only /api/memory-leaderboard (service account) touches it.
+      ".read": false,
+      ".write": false
+    },
+    "memory_lb_ip": {
+      // New leaderboard rows per network a day, IP hashed. Only /api/memory-leaderboard touches it.
       ".read": false,
       ".write": false
     },
     "fan_stories": {
-      "//": "Approved Cerita Penggemar. Public read; written only by /api/fan-stories after an admin approves.",
+      // Approved Cerita Penggemar. Public read; written only by /api/fan-stories after an admin approves.
       ".read": true,
       ".write": false
     },
     "fan_stories_pending": {
-      "//": "Submitted stories waiting for review. Never public; only /api/fan-stories touches it.",
+      // Submitted stories waiting for review. Never public; only /api/fan-stories touches it.
       ".read": false,
       ".write": false
     },
     "eli_schedule": {
-      "//": "Eli schedule entries from /admin/jadwal. Public read (the site reads via REST). No client writes: /api/admin-schedule checks the daily password and writes as the service account, which bypasses these rules.",
+      // Eli schedule entries from /admin/jadwal. Public read (the site reads via REST). No client writes: /api/admin-schedule checks the daily password and writes as the service account, which bypasses these rules.
       ".read": true,
       ".write": false
     }
