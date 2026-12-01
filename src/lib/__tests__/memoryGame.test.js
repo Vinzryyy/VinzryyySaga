@@ -166,7 +166,8 @@ describe('leaderboard', () => {
     expect(maskName('Malvin')).toBe('M****n');
     expect(maskName('  malvin   evano ')).toBe('m****n e***o');
     expect(maskName('Al')).toBe('A*');
-    expect(maskName('X')).toBe('X');
+    expect(maskName('X')).toBe('*');
+    expect(maskName('F U N')).toBe('* * *');
   });
 
   // Plays the board the way the page does and returns the reducer log.
@@ -207,6 +208,19 @@ describe('leaderboard', () => {
     expect(verifyRun(deck, s.log.map(([i], k) => [i, 1000 + k * 10])).error).toBe('speed');
     const other = createBoard(POOL, 'mudah', dailySeed('2026-11-22', 'mudah')).deck;
     expect(verifyRun(other, s.log).ok).toBe(false);
+  });
+
+  it('rejects a pace nobody keeps up for a whole board, and returns the span', async () => {
+    const { MIN_AVG_FLIP_MS, verifyRun } = await import('../memoryGame');
+    const { deck } = createBoard(POOL, 'mudah', dailySeed('2026-11-21', 'mudah'));
+    const fast = play(deck, { mistakes: 0, gap: 150 }); // each gap passes MIN_FLIP_GAP_MS, the pace doesn't
+    expect(verifyRun(deck, fast.log, []).error).toBe('speed');
+    const quick = play(deck, { mistakes: 0, gap: MIN_AVG_FLIP_MS });
+    const r = verifyRun(deck, quick.log, []);
+    expect(r.ok).toBe(true);
+    expect(r.span).toBe(quick.log.at(-1)[1] - quick.log[0][1]);
+    // a pause declared over flips doesn't buy a faster pace
+    expect(verifyRun(deck, quick.log, [[quick.log[2][1] + 1, quick.log[8][1] - 1]]).ok).toBe(false);
   });
 
   // Without the peek: turns unseen cards left to right and remembers every one;

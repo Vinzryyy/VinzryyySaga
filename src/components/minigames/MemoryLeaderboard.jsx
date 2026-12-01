@@ -88,6 +88,7 @@ const MemoryLeaderboard = ({ level, levelLabel, dateLabel, submission }) => {
           clientId: getClientId(),
           log: submission.log,
           pauses: submission.pauses,
+          token: submission.token,
         }),
       });
       const j = await r.json().catch(() => ({}));
@@ -120,7 +121,12 @@ const MemoryLeaderboard = ({ level, levelLabel, dateLabel, submission }) => {
         )}
       </div>
 
-      {submission && !sent && (
+      {submission && !submission.token && (
+        <p className="mt-5 rounded-xl bg-[color:var(--retro-bg-primary)] p-4 text-xs text-[color:var(--retro-text-secondary)]">
+          Hasil ini tidak bisa masuk peringkat: saat papan dimulai, server peringkat tidak terjangkau. Coba main lagi saat koneksi lancar, ya.
+        </p>
+      )}
+      {submission?.token && !sent && (
         <form onSubmit={submit} className="mt-5 rounded-xl bg-[color:var(--retro-bg-primary)] p-4">
           <label htmlFor="mm-name" className="block text-xs font-bold text-[color:var(--retro-text-primary)]">
             Masukkan hasilmu ({formatDuration(submission.timeMs)} · {submission.moves} langkah) ke peringkat

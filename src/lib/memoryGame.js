@@ -221,8 +221,14 @@ export const NAME_MAX = 16;
 export const NAME_RE = /^[\p{L}\p{N} ._-]{2,16}$/u;
 /** Fastest believable gap between two flips, in active (unpaused) ms. */
 export const MIN_FLIP_GAP_MS = 120;
+/**
+ * Fastest believable pace over a whole game: the active time divided by the
+ * gaps between flips. One quick double tap can be 120 ms; nobody keeps up five
+ * taps a second for a whole board, while a script that read it can.
+ */
+export const MIN_AVG_FLIP_MS = 200;
 
-/** "Malvin" → "M****n", "Malvin Evano" → "M****n E***o", "Al" → "A*". */
+/** "Malvin" → "M****n", "Malvin Evano" → "M****n E***o", "Al" → "A*", "A" → "*" (so single letters can't spell a word). */
 export const maskName = (name) =>
   String(name || '')
     .trim()
@@ -230,7 +236,7 @@ export const maskName = (name) =>
     .split(' ')
     .map((w) => {
       const c = [...w];
-      if (c.length <= 1) return w;
+      if (c.length <= 1) return '*';
       if (c.length === 2) return `${c[0]}*`;
       return c[0] + '*'.repeat(c.length - 2) + c[c.length - 1];
     })
@@ -244,7 +250,10 @@ export const maskName = (name) =>
  *   pauses [[from, to], …]    pause intervals, same clock as `now`
  *
  * Mismatched pairs auto-hide MISMATCH_MS after the second card, exactly
- * like the page does. Returns { ok, moves, timeMs, stars } or { ok:false, error }.
+ * like the page does. The times are the browser's, so the pace is checked
+ * (MIN_FLIP_GAP_MS per flip, MIN_AVG_FLIP_MS over the game) and `span`, first
+ * to last flip by the browser's clock, is returned for the server to hold
+ * against its own. Returns { ok, moves, timeMs, span, stars } or { ok:false, error }.
  */
 export const verifyRun = (deck, log, pauses = []) => {
   if (!Array.isArray(log) || log.length < deck.length || log.length > 2000) return { ok: false, error: 'log' };
@@ -275,8 +284,10 @@ export const verifyRun = (deck, log, pauses = []) => {
   }
   if (state.finishedAt == null) return { ok: false, error: 'unfinished' };
   const timeMs = Math.round(state.finishedAt - state.startedAt - (pausedBefore(state.finishedAt) - pausedBefore(state.startedAt)));
+  if (timeMs < MIN_AVG_FLIP_MS * (log.length - 1)) return { ok: false, error: 'speed' };
   const pairs = deck.length / 2;
-  return { ok: true, moves: state.moves, timeMs, stars: starRating(state.moves, pairs) };
+  const span = log[log.length - 1][1] - log[0][1];
+  return { ok: true, moves: state.moves, timeMs, span, stars: starRating(state.moves, pairs) };
 };
 
 /**

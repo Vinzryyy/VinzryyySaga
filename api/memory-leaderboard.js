@@ -2,22 +2,31 @@
  * /api/memory-leaderboard — daily ranking for Pasangkan Momen (mode Harian).
  *
  *   GET  ?level=sedang            → { date, level, entries: [{ name, timeMs, moves, stars }] }
- *   POST { level, date, name, clientId, log, pauses }
+ *   GET  ?level=sedang&start=1    → { date, level, token }   (when a daily board starts)
+ *   POST { level, date, name, clientId, log, pauses, token }
  *                                 → { ok, rank, best, entries }
  *
- * The browser never sends its own time or moves. It sends the flip log, the
- * server rebuilds today's board from the same seed and replays the game
- * (verifyRun), so only a real finished game can rank. Without the peek
- * (Sulit) a game must also be one luck can explain (luckChance): a script that
- * read the board turns every pair first time. Names are stored already
- * masked ("Malvin" → "M****n"); the raw name is never saved.
+ * The browser sends the flip log, with its own clock's times, never a time or
+ * a move count. The server rebuilds today's board from the same seed and
+ * replays the game (verifyRun), so only a finished game can rank, at a pace a
+ * person can tap. The times themselves are the browser's, so:
+ *   - the board's start token (signed here, one run each) says when the game
+ *     began by the server's clock, and the log can't span longer than that;
+ *   - without the peek (Sulit) a game must be one luck can explain
+ *     (luckChance): a script that read the board turns every pair first time;
+ *   - one network (IP) adds at most MAX_NEW_ROWS_PER_IP rows a day per level.
+ * A script can still play a believable game; it can't post one faster than a
+ * person, or fill the board. Names are stored already masked ("Malvin" →
+ * "M****n"); the raw name is never saved.
  *
  * Storage: RTDB /memory_lb/{date}/{level}/{playerKey}, written with the
  * Firebase service account (same as /api/admin-schedule), one row per
- * browser per day per level, kept only if it beats the previous one.
+ * browser per day per level, kept only if it beats the previous one;
+ * /memory_lb_runs/{date}/{nonce} (tokens used) and
+ * /memory_lb_ip/{date}/{level}/{ipKey} (new rows per network, IP hashed).
  */
 
-import { createHash, createSign } from 'node:crypto';
+import { createHash, createHmac, createSign, randomBytes, timingSafeEqual } from 'node:crypto';
 import {
   LEVELS,
   LEVEL_IDS,
@@ -35,6 +44,9 @@ import {
 
 const TOP_N = 20;
 const CLIENT_RE = /^[A-Za-z0-9_-]{12,64}$/;
+const TOKEN_MAX_AGE_MS = 6 * 60 * 60 * 1000;
+const SPAN_SLACK_MS = 2000; // the browser's clock against ours, over one game
+export const MAX_NEW_ROWS_PER_IP = 5;
 
 const wibDate = (d = new Date()) =>
   new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
@@ -95,6 +107,34 @@ const loadPool = async (req) => {
   return items;
 };
 
+// ── Start tokens: when a daily board began, by the server's clock ────
+
+/** The signing key, from the service account's private key (no extra secret to set). */
+export const tokenKey = (privateKey) => createHash('sha256').update(`memory-lb-token/1\n${privateKey}`).digest();
+
+export const issueToken = (key, { date, level, now = Date.now(), nonce = randomBytes(12).toString('base64url') }) => {
+  const body = b64url(JSON.stringify({ d: date, l: level, t: now, n: nonce }));
+  return `${body}.${b64url(createHmac('sha256', key).update(body).digest())}`;
+};
+
+/** The token's { d, l, t, n } if this server signed it, else null. */
+export const readToken = (key, token) => {
+  if (typeof token !== 'string' || token.length > 300) return null;
+  const [body, mac, ...rest] = token.split('.');
+  if (!body || !mac || rest.length) return null;
+  const want = createHmac('sha256', key).update(body).digest();
+  const got = Buffer.from(mac, 'base64url');
+  if (got.length !== want.length || !timingSafeEqual(got, want)) return null;
+  try {
+    const p = JSON.parse(Buffer.from(body, 'base64url').toString('utf8'));
+    return typeof p.d === 'string' && typeof p.l === 'string' && Number.isFinite(p.t) && /^[A-Za-z0-9_-]{8,32}$/.test(p.n) ? p : null;
+  } catch {
+    return null;
+  }
+};
+
+const serverKey = () => tokenKey(JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT).private_key);
+
 // ── Ranking ──────────────────────────────────────────────────────────
 
 const ranked = (rows) =>
@@ -136,6 +176,9 @@ export default async function handler(req, res) {
   if (req.method === 'GET') {
     const level = String(req.query?.level || new URL(req.url, 'http://x').searchParams.get('level') || '');
     if (!LEVEL_IDS.includes(level)) return res.status(400).json({ error: 'level tidak valid' });
+    if (req.query?.start || new URL(req.url, 'http://x').searchParams.get('start')) {
+      return res.status(200).json({ date: today, level, token: issueToken(serverKey(), { date: today, level }) });
+    }
     try {
       const rows = ranked(await db('GET', `memory_lb/${today}/${level}`));
       res.setHeader('Cache-Control', 'public, s-maxage=10, stale-while-revalidate=30');
@@ -151,25 +194,46 @@ export default async function handler(req, res) {
   const ip = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() || 'unknown';
   if (tooMany(ip)) return res.status(429).json({ error: 'Terlalu sering. Coba lagi sebentar lagi.' });
 
-  const { level, date, name, clientId, log, pauses } = req.body || {};
+  const { level, date, name, clientId, log, pauses, token } = req.body || {};
   if (!LEVEL_IDS.includes(level)) return res.status(400).json({ error: 'level tidak valid' });
   if (date !== today) return res.status(400).json({ error: 'Papan harian sudah berganti. Main lagi papan hari ini, ya.' });
   const cleanName = String(name || '').trim().replace(/\s+/g, ' ');
   if (!NAME_RE.test(cleanName)) return res.status(400).json({ error: 'Nama 2–16 huruf/angka.' });
   if (!CLIENT_RE.test(String(clientId || ''))) return res.status(400).json({ error: 'clientId tidak valid' });
+  const key = serverKey();
+  const start = readToken(key, token);
+  const now = Date.now();
+  if (!start || start.d !== today || start.l !== level || start.t > now + SPAN_SLACK_MS || now - start.t > TOKEN_MAX_AGE_MS) {
+    return res.status(400).json({ error: 'Hasil ini tidak bisa masuk peringkat. Mulai papan hari ini lagi dari halaman ini, ya.', reason: 'token' });
+  }
 
   try {
     const pool = await loadPool(req);
     const { deck } = createBoard(poolForDay(pool, today), level, dailySeed(today, level));
     const run = verifyRun(deck, log, pauses);
     if (!run.ok) return res.status(400).json({ error: 'Hasil permainan tidak bisa diverifikasi.', reason: run.error });
+    if (run.span > now - start.t + SPAN_SLACK_MS) {
+      return res.status(400).json({ error: 'Hasil permainan tidak bisa diverifikasi.', reason: 'clock' });
+    }
     if (!LEVELS[level].peekMs && luckChance(deck, log) < LUCK_MIN_CHANCE) {
       return res.status(400).json({ error: 'Kartu yang belum pernah terbuka cocok terlalu sering, jadi hasil ini tidak masuk peringkat.', reason: 'luck' });
     }
 
+    const runPath = `memory_lb_runs/${today}/${start.n}`;
+    if (await db('GET', runPath)) return res.status(400).json({ error: 'Hasil ini sudah dikirim.', reason: 'reused' });
     const playerKey = createHash('sha256').update(`mm:${clientId}`).digest('hex').slice(0, 20);
     const path = `memory_lb/${today}/${level}`;
     const prev = await db('GET', `${path}/${playerKey}`);
+    if (!prev) {
+      // A new row: a few per network a day, so one person can't fill the board.
+      const ipPath = `memory_lb_ip/${today}/${level}/${createHmac('sha256', key).update(`ip:${ip}`).digest('hex').slice(0, 20)}`;
+      const fromIp = Number(await db('GET', ipPath)) || 0;
+      if (fromIp >= MAX_NEW_ROWS_PER_IP) {
+        return res.status(429).json({ error: 'Batas peringkat dari jaringan ini untuk hari ini sudah tercapai.', reason: 'network' });
+      }
+      await db('PUT', ipPath, fromIp + 1);
+    }
+    await db('PUT', runPath, true);
     const entry = { name: maskName(cleanName), timeMs: run.timeMs, moves: run.moves, stars: run.stars, at: Date.now() };
     const improved = !prev || compareResults(entry, prev) < 0;
     if (improved) await db('PUT', `${path}/${playerKey}`, entry);

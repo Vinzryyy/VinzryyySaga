@@ -24,6 +24,24 @@ export const loadPool = () => {
   return poolPromise;
 };
 
+/**
+ * The leaderboard's start token for today's board at `level` (when the clock
+ * starts, by the server's clock), or null if the server can't be reached:
+ * the game still runs, it just can't rank.
+ */
+export const fetchStartToken = async (level, timeoutMs = 5000) => {
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), timeoutMs);
+  try {
+    const r = await fetch(`/api/memory-leaderboard?level=${encodeURIComponent(level)}&start=1`, { cache: 'no-store', signal: ctl.signal });
+    return r.ok ? (await r.json()).token || null : null;
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+};
+
 export const preload = (photos) =>
   Promise.all(
     photos.map(

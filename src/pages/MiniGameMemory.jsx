@@ -29,7 +29,7 @@ import {
 import { getMemoryRecord, saveMemoryResult } from '../lib/miniGamesStorage';
 import MemoryLeaderboard from '../components/minigames/MemoryLeaderboard';
 import ChallengeGame from '../components/minigames/ChallengeGame';
-import { Celebration, Chip, SITE_URL, SoundToggle, loadPool, prettyDate, preload, scrollToEl } from '../components/minigames/shared';
+import { Celebration, Chip, SITE_URL, SoundToggle, fetchStartToken, loadPool, prettyDate, preload, scrollToEl } from '../components/minigames/shared';
 import { sfx } from '../lib/gameSfx';
 import { dayKeyWIB } from '../utils/calendar';
 
@@ -61,6 +61,7 @@ const MiniGameMemory = () => {
   const pausedMsRef = useRef(0);
   const pauseStartRef = useRef(null);
   const pausesRef = useRef([]); // [from, to] intervals, sent with leaderboard runs
+  const startTokenRef = useRef(null); // the server's start token for a daily board, sent with the run
   const [result, setResult] = useState(null);
   const [focusIdx, setFocusIdx] = useState(0);
   const [toast, setToast] = useState(null);
@@ -104,8 +105,13 @@ const MiniGameMemory = () => {
     pausedMsRef.current = 0;
     pauseStartRef.current = null;
     pausesRef.current = [];
-    await preload(b.photos);
+    startTokenRef.current = null;
+    // A daily board asks the server for its start token before the clock runs:
+    // the leaderboard holds the game's length against the server's own clock.
+    const token = mode === 'harian' ? fetchStartToken(levelId) : Promise.resolve(null);
+    const [, startToken] = await Promise.all([preload(b.photos), token]);
     if (run !== runRef.current) return;
+    startTokenRef.current = startToken;
     setBoard(b);
     dispatch({ type: 'reset', deck: b.deck });
     setFocusIdx(0);
@@ -182,7 +188,7 @@ const MiniGameMemory = () => {
       setTimeout(() => sfx('win'), 250);
       setResult({
         timeMs, moves: game.moves, stars, maxCombo: game.maxCombo, ...saved,
-        run: { date: today, log: game.log, pauses: [...pausesRef.current], timeMs, moves: game.moves },
+        run: { date: today, log: game.log, pauses: [...pausesRef.current], timeMs, moves: game.moves, token: startTokenRef.current },
       });
     }
     const t = setTimeout(() => {
