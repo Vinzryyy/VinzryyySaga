@@ -192,19 +192,20 @@ const ROUTE_DESCRIPTIONS = {
   '/eli-notes': 'Pengunjung sekarang di Eli Notes — catatan momen dari live IDN & SHOWROOM Eli.',
 };
 
-const describeRoute = (pathname) => {
-  if (typeof pathname !== 'string') return null;
-  if (ROUTE_DESCRIPTIONS[pathname]) return ROUTE_DESCRIPTIONS[pathname];
+/**
+ * The visitor's page as one line for the system prompt, or null. Only routes
+ * the site has get through: the text goes into every provider call, so a
+ * made-up pathname must not grow the prompt (the message caps don't cover it).
+ */
+export const describeRoute = (pathname) => {
+  if (typeof pathname !== 'string' || pathname.length > 64) return null;
+  if (Object.hasOwn(ROUTE_DESCRIPTIONS, pathname)) return ROUTE_DESCRIPTIONS[pathname];
   // Era-keyed gallery: /gallery/2024 etc
-  if (pathname.startsWith('/gallery/')) {
-    const era = pathname.slice('/gallery/'.length).replace(/[^\w-]/g, '');
-    if (era) return `Pengunjung sekarang lihat galeri era "${era}".`;
-  }
+  const era = pathname.match(/^\/gallery\/([\w-]{1,24})\/?$/);
+  if (era) return `Pengunjung sekarang lihat galeri era "${era[1]}".`;
   // ArmeniacaTown petak: /armeniacaTown/r1, r2, etc
-  if (pathname.startsWith('/armeniacaTown/r')) {
-    const m = pathname.match(/\/armeniacaTown\/(r[1-6])/);
-    if (m) return `Pengunjung sekarang di petak ${m[1].toUpperCase()} ArmeniacaTown.`;
-  }
+  const petak = pathname.match(/^\/armeniacaTown\/(r[1-6])(?:\/|$)/);
+  if (petak) return `Pengunjung sekarang di petak ${petak[1].toUpperCase()} ArmeniacaTown.`;
   return null;
 };
 
