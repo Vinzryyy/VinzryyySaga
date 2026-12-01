@@ -17,13 +17,21 @@
  *     liveId: number, fetchedAt: string }
  */
 
+// Only the rooms the site shows: any other room, or an extra query parameter,
+// would be a fresh edge-cache key and a fresh upstream call.
+const ROOMS = new Set(['JKT48_Eli']);
+
 export default async function handler(req, res) {
-  const room = (req.query.room || '').trim();
+  const query = req.query || {};
+  if (Object.keys(query).some((k) => k !== 'room')) {
+    return res.status(400).json({ error: 'unknown query param' });
+  }
+  const room = typeof query.room === 'string' ? query.room.trim() : '';
   if (!room) {
     return res.status(400).json({ error: 'room query param required' });
   }
-  if (!/^[A-Za-z0-9_-]+$/.test(room)) {
-    return res.status(400).json({ error: 'invalid room' });
+  if (!ROOMS.has(room)) {
+    return res.status(400).json({ error: 'unknown room' });
   }
 
   try {
@@ -57,7 +65,8 @@ export default async function handler(req, res) {
       fetchedAt: new Date().toISOString(),
     });
   } catch (err) {
+    console.error('[showroom-status]', err);
     res.setHeader('Cache-Control', 's-maxage=10');
-    return res.status(500).json({ error: err.message, isLive: false });
+    return res.status(502).json({ error: 'upstream error', isLive: false });
   }
 }

@@ -11,6 +11,9 @@ node_modules
 dist
 dist-ssr
 *.local
+# Env files: only the example is committed
+.env*
+!.env.example
 
 # Editor directories and files
 .vscode/*

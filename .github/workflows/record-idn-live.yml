@@ -49,11 +49,13 @@ jobs:
         run: pip install -r scripts/requirements.txt
 
       - name: Record (auto-detect or forced slug)
+        env:
+          SLUG: ${{ github.event.inputs.slug }}
         run: |
-          if [ -n "${{ github.event.inputs.slug }}" ]; then
-            echo "Force-recording slug: ${{ github.event.inputs.slug }}"
+          if [ -n "$SLUG" ]; then
+            echo "Force-recording slug: $SLUG"
             python scripts/record-idn-live.py \
-              --slug "${{ github.event.inputs.slug }}" \
+              --slug "$SLUG" \
               --max-minutes 340
           else
             python scripts/record-idn-live.py \

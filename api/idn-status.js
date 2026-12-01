@@ -25,6 +25,10 @@
  */
 
 const GRAPHQL_URL = 'https://api.idn.app/graphql';
+// Only the accounts the site shows. Any other username, or any extra query
+// parameter, would be a fresh edge-cache key, so each request could set off up
+// to nine upstream calls; with these, the edge cache answers almost all of them.
+const USERNAMES = new Set(['jkt48_eli']);
 
 const gql = async (query) => {
   const r = await fetch(GRAPHQL_URL, {
@@ -42,14 +46,17 @@ const gql = async (query) => {
 };
 
 export default async function handler(req, res) {
-  const username = (req.query.username || '').trim();
+  const query = req.query || {};
+  if (Object.keys(query).some((k) => k !== 'username')) {
+    return res.status(400).json({ error: 'unknown query param' });
+  }
+  const username = typeof query.username === 'string' ? query.username.trim() : '';
   if (!username) {
     return res.status(400).json({ error: 'username query param required' });
   }
-  // Defensive: only allow safe characters in the username (a-z, 0-9, _, -)
-  // since we interpolate into the GraphQL query string.
-  if (!/^[A-Za-z0-9_-]+$/.test(username)) {
-    return res.status(400).json({ error: 'invalid username' });
+  // The allowlist also keeps the username safe to put in the GraphQL query.
+  if (!USERNAMES.has(username)) {
+    return res.status(400).json({ error: 'unknown username' });
   }
 
   const fetchStreamsPage = (page) =>
@@ -115,9 +122,10 @@ export default async function handler(req, res) {
       fetchedAt: new Date().toISOString(),
     });
   } catch (err) {
+    console.error('[idn-status]', err);
     res.setHeader('Cache-Control', 's-maxage=10');
-    return res.status(500).json({
-      error: err.message,
+    return res.status(502).json({
+      error: 'upstream error',
       isLive: false,
       profile: null,
       liveStream: null,

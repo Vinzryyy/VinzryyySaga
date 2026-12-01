@@ -35,6 +35,7 @@ import argparse
 import json
 import os
 import queue
+import re
 import signal
 import sys
 import threading
@@ -379,6 +380,11 @@ def record_session(stream, dry_run=False, max_seconds=None, probe=False):
 
     if not chat_room_id:
         print("[REC] ⚠️  No chat_room_id — cannot open WebSocket. Aborting.")
+        return
+
+    # The slug comes from api.idn.app and becomes file names: nothing but a plain name.
+    if not re.fullmatch(r"[A-Za-z0-9_-]{1,120}", str(slug or "")):
+        print(f"[REC] ⚠️  Unexpected slug {slug!r}. Aborting.")
         return
 
     srt_path     = os.path.join(ensure_dir("srt"),         f"{slug}.srt")

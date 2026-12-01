@@ -131,6 +131,18 @@ describe('handler', () => {
     expect(JSON.stringify(body)).not.toContain(CID);
   });
 
+  it("turns away a post made by another site's page", async () => {
+    const { calls } = mockDb();
+    const story = { action: 'submit', name: 'Arme', story: STORY, clientId: CID };
+    const r = res();
+    await handler({ ...req(story, '7.7.7.7'), headers: { 'x-forwarded-for': '7.7.7.7', origin: 'https://evil.example' } }, r);
+    expect(r.statusCode).toBe(403);
+    expect(calls).toHaveLength(0);
+    const ok = res();
+    await handler({ ...req(story, '7.7.7.8'), headers: { 'x-forwarded-for': '7.7.7.8', origin: 'https://www.armeniaca.online' } }, ok);
+    expect(ok.statusCode).toBe(200);
+  });
+
   it('rate-limits submissions to 3 per 10 minutes per IP', async () => {
     mockDb();
     const codes = [];

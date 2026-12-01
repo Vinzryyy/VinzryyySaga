@@ -137,6 +137,17 @@ const newestFirst = (a, b) => b.createdAt - a.createdAt;
 const readQuery = (req, key) =>
   String(req.query?.[key] ?? new URL(req.url || '/', 'http://x').searchParams.get(key) ?? '');
 
+// A form on another site can post here without a preflight (the runtime
+// parses form bodies too), using its visitors' browsers; a POST whose Origin
+// is some other site is turned away. Scripts send no Origin and still meet
+// the rate limits.
+const ORIGINS = ['https://armeniaca.online', 'https://www.armeniaca.online'];
+const foreignOrigin = (req) => {
+  const origin = String(req.headers?.origin || '').toLowerCase();
+  if (!origin || ORIGINS.includes(origin)) return false;
+  return !(process.env.NODE_ENV !== 'production' && /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin));
+};
+
 // ── Handler ─────────────────────────────────────────────────────────
 
 export default async function handler(req, res) {
@@ -164,6 +175,7 @@ export default async function handler(req, res) {
   }
 
   if (req.method !== 'POST') return res.status(405).json({ error: 'method not allowed' });
+  if (foreignOrigin(req)) return res.status(403).json({ error: 'forbidden' });
 
   const body = req.body && typeof req.body === 'object' ? req.body : {};
   const { action } = body;
