@@ -12,15 +12,18 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom';
 import Seo from '../components/Seo';
 import { PAGES } from '../lib/pageMeta';
-import { CANVAS_ASPECT, LEMARI_ITEMS, LEMARI_SETS, SIDES, SIDE_SLOTS, SLOTS, TINTS, fullSrc, thumbSrc } from '../data/lemari';
+import { CANVAS_ASPECT, LEMARI_ITEMS, LEMARI_SETS, SIDES, SIDE_SLOTS, SLOTS, fullSrc, thumbSrc } from '../data/lemari';
 import {
   NAME_MAX,
   applySet,
   cleanName,
   clearSlot,
+  colourFile,
+  coloursOf,
   decodeOutfit,
   describeOutfit,
   encodeOutfit,
+  isNewItem,
   layersFor,
   matchSet,
   openingOutfit,
@@ -31,8 +34,10 @@ import {
   setSide,
   setTint,
   sideOf,
+  slotItems,
   startingOutfit,
   tintOf,
+  todayJakarta,
   toggleItem,
   wornEntries,
   writeSaved,
@@ -337,6 +342,8 @@ const Lemari = () => {
   const [name, setName] = useState(() => readSaved()?.name || '');
   const [template, setTemplate] = useState(() => (TEMPLATES.some((t) => t.id === readSaved()?.template) ? readSaved().template : 'klasik'));
   const [history, setHistory] = useState([]);
+  // "Baru" items: counted once per visit, in Jakarta's calendar.
+  const [today] = useState(todayJakarta);
   const [tab, setTab] = useState(TABS[0]?.key);
   const [status, setStatus] = useState('idle'); // card: idle | capturing | done | error
   const [copied, setCopied] = useState(false);
@@ -456,7 +463,6 @@ const Lemari = () => {
     }
   }, [shareUrl, template]);
 
-  const slotItems = (slot) => LEMARI_ITEMS.filter((i) => i.slot === slot && !i.unlock);
   const cardLabel = { idle: 'Simpan kartu', capturing: 'Menyiapkan…', done: 'Tersimpan ✓', error: 'Gagal, coba lagi' }[status];
 
   // The card: live preview, shape, "Didandani oleh" and save. Beside the
@@ -675,8 +681,9 @@ const Lemari = () => {
                       </button>
                     </li>
                   )}
-                  {slotItems(tab).map((item) => {
+                  {slotItems(tab, today).map((item) => {
                     const worn = outfit[item.slot] === item.id;
+                    const fresh = isNewItem(item, today);
                     return (
                       <li key={item.id}>
                         <button
@@ -687,9 +694,14 @@ const Lemari = () => {
                             worn ? 'border-[color:var(--retro-burgundy)] bg-[color:var(--retro-burgundy)]/[0.06]' : 'border-[color:var(--retro-brown-dark)]/12 bg-white/70 hover:border-[color:var(--retro-burgundy)]/40'
                           }`}
                         >
-                          <img src={thumbSrc(item.file)} alt="" loading="lazy" className="aspect-square w-full rounded-xl bg-[#efe2cf] object-contain p-1" />
+                          <img src={thumbSrc(worn ? colourFile(item, outfit.tints?.[item.slot]) : item.file)} alt="" loading="lazy" className="aspect-square w-full rounded-xl bg-[#efe2cf] object-contain p-1" />
                           <span className="mt-1.5 line-clamp-2 text-[11px] font-bold leading-tight text-[color:var(--retro-text-primary)]">{item.name}</span>
-                          {item.draft && <span className="absolute right-3 top-3 rounded-full bg-white/90 px-1.5 text-[9px] font-bold text-[color:var(--retro-text-muted)]">draft</span>}
+                          {(fresh || item.draft) && (
+                            <span className="absolute right-3 top-3 flex gap-1">
+                              {fresh && <span className="rounded-full bg-[#f3c969] px-1.5 py-0.5 text-[9px] font-black uppercase tracking-[0.12em] text-[#3a2818] shadow-sm">Baru</span>}
+                              {item.draft && <span className="rounded-full bg-white/90 px-1.5 text-[9px] font-bold text-[color:var(--retro-text-muted)]">draft</span>}
+                            </span>
+                          )}
                           {worn && <i className="ri-check-line absolute left-3 top-3 rounded-full bg-[color:var(--retro-burgundy)] px-1 text-xs text-[color:var(--retro-cream)]" aria-hidden="true" />}
                         </button>
                       </li>
@@ -707,13 +719,13 @@ const Lemari = () => {
                   </span>
                 </p>
               )}
-              {tab !== 'sets' && itemById.get(outfit[tab])?.tintable && (
+              {tab !== 'sets' && coloursOf(itemById.get(outfit[tab])).length > 0 && (
                 <div className="mt-4">
                   <p className="text-[10px] font-black uppercase tracking-[0.2em] text-[color:var(--retro-text-muted)] inline-flex items-center gap-1.5">
                     <i className="ri-palette-line text-sm" aria-hidden="true" /> Warna {itemById.get(outfit[tab]).name}
                   </p>
                   <div role="radiogroup" aria-label="Warna" className="mt-2 flex flex-wrap gap-2">
-                    {TINTS.map((t) => {
+                    {coloursOf(itemById.get(outfit[tab])).map((t) => {
                       const on = tintOf(outfit, tab).id === t.id;
                       return (
                         <button

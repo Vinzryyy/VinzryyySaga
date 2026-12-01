@@ -17,6 +17,10 @@
  *   unlock   null = open; reserved for Koleksi (phase 2)
  *   draft    true = placeholder art, shown with a "draft" label
  *   tintable true = can be recoloured with TINTS
+ *   colorways? the COLORWAYS ids it comes in, each colour its own file;
+ *            the first is `file` itself
+ *   added?   'YYYY-MM-DD' it joined the wardrobe: for NEW_DAYS days it is
+ *            labelled "Baru" and comes first in its tab
  */
 
 /**
@@ -89,6 +93,30 @@ export const TINTS = [
   { id: 'lavender', label: 'Lavender', swatch: '#a99ad6', filter: 'sepia(0.9) saturate(1.8) hue-rotate(215deg) brightness(1.02)' },
 ];
 
+/**
+ * Colours that come as their own files, for the VRoid clothes and
+ * accessories, recoloured in Blender rather than by a filter. An item lists
+ * the ones it comes in (`colorways`): the first is its own `file`, each
+ * other colour is `<file>-<id>` (assets/lemari/acc-neck_pita-satin-pink.png).
+ * They share the picker and the share-link token with TINTS
+ * (`acc-pita-satin~pink`). Never rename an id: share links and file names
+ * use it.
+ */
+export const COLORWAYS = [
+  { id: 'asli', label: 'Asli', swatch: TINTS[0].swatch },
+  { id: 'pink', label: 'Pink', swatch: '#f5a9c2' },
+  { id: 'lavender', label: 'Lavender', swatch: '#bfa8ea' },
+  { id: 'biru-muda', label: 'Biru Muda', swatch: '#a8cbf1' },
+  { id: 'mint', label: 'Mint', swatch: '#9fdec7' },
+  { id: 'kuning', label: 'Kuning', swatch: '#f4dc8f' },
+  { id: 'merah', label: 'Merah', swatch: '#9e2433' },
+  { id: 'hitam', label: 'Hitam', swatch: '#2f2c33' },
+  { id: 'navy', label: 'Navy', swatch: '#2e3d6b' },
+];
+
+/** How long an item with `added` stays "Baru" (and first in its tab), in days. */
+export const NEW_DAYS = 30;
+
 export const DEFAULT_BG = 'bg-studio';
 
 /**
@@ -105,6 +133,23 @@ const ILLUSTRATION = 'Ilustrasi: komisi Armeniaca';
 export const BASE_CREDIT = ILLUSTRATION;
 
 const stage = { credit: ILLUSTRATION, tags: ['panggung'], unlock: null, draft: false };
+
+/**
+ * Clothes and accessories from VRoid Studio's preset items (pixiv's own;
+ * free to use, also commercially), recoloured, posed to the base and
+ * rendered by Armeniaca. Only the render is in this repo, never the mesh
+ * or textures. Not costumes Eli wore, so they belong to no Set Panggung.
+ * See docs/lemari-eli.md.
+ */
+const vroid = { credit: 'Model 3D: VRoid Studio (pixiv), dipaskan Armeniaca', unlock: null, draft: false };
+
+// Colour lists for `colorways` (the item's own file first). A VRoid dress
+// isn't made again in a colour close to its own, and a dark one not in kuning.
+const PASTEL = ['asli', 'pink', 'lavender', 'biru-muda', 'mint'];
+const PASTEL_NOT_PINK = ['asli', 'lavender', 'biru-muda', 'mint', 'kuning'];
+const PASTEL_NOT_BLUE = ['asli', 'pink', 'lavender', 'mint', 'kuning'];
+// The cheongsam lolita joined in mint, so mint stays its own colour; the original is merah.
+const LOLITA = ['mint', 'pink', 'lavender', 'biru-muda', 'kuning', 'merah', 'hitam', 'navy'];
 
 export const LEMARI_ITEMS = [
   // Backgrounds: simple vector scenes by Armeniaca, each after a place in
@@ -129,6 +174,19 @@ export const LEMARI_ITEMS = [
   { ...stage, id: 'dress-sahabat-atau-cinta', slot: 'dress', name: 'Dress Sahabat atau Cinta', file: 'dress_sahabat-atau-cinta', setId: 'sahabat-atau-cinta' },
   { ...stage, id: 'dress-usotsuki-na-dachou', slot: 'dress', name: 'Dress Usotsuki na Dachou', file: 'dress_usotsuki-na-dachou', setId: 'usotsuki-na-dachou' },
   { ...stage, id: 'dress-wimbledon', slot: 'dress', name: 'Dress Wimbledon', file: 'dress_wimbledon', setId: 'wimbledon' },
+  // VRoid dresses. Tights, stockings and socks are Eli's own legs from the
+  // base, recoloured (striped for the apron dress), so they always fit her.
+  { ...vroid, id: 'dress-lolita-kue', slot: 'dress', name: 'Gaun Lolita Kue', file: 'dress_lolita-kue', tags: ['manis', 'seitansai'], colorways: PASTEL_NOT_PINK, added: '2026-11-30' },
+  { ...vroid, id: 'dress-celemek-renda', slot: 'dress', name: 'Gaun Celemek Renda', file: 'dress_celemek-renda', tags: ['manis'], colorways: PASTEL_NOT_BLUE, added: '2026-11-30' },
+  { ...vroid, id: 'dress-pesta-bordir', slot: 'dress', name: 'Gaun Pesta Bordir', file: 'dress_pesta-bordir', tags: ['formal', 'konser'], colorways: PASTEL, added: '2026-11-30' },
+  { ...vroid, id: 'dress-off-shoulder', slot: 'dress', name: 'Gaun Off-Shoulder', file: 'dress_off-shoulder', tags: ['formal', 'manis'], colorways: PASTEL_NOT_PINK, added: '2026-11-30' },
+  { ...vroid, id: 'dress-gothic-kelelawar', slot: 'dress', name: 'Gaun Gothic Kelelawar', file: 'dress_gothic-kelelawar', tags: ['panggung', 'festival'], colorways: PASTEL, added: '2026-11-30' },
+  { ...vroid, id: 'dress-maid', slot: 'dress', name: 'Gaun Maid', file: 'dress_maid', tags: ['manis'], colorways: PASTEL_NOT_PINK, added: '2026-11-30' },
+  { ...vroid, id: 'dress-lolita-cheongsam', slot: 'dress', name: 'Gaun Lolita Cheongsam', file: 'dress_lolita-cheongsam', tags: ['manis', 'formal'], colorways: LOLITA, added: '2026-11-30' },
+  { ...vroid, id: 'dress-mawar-mutiara-pink', slot: 'dress', name: 'Gaun Mawar Mutiara', file: 'dress_mawar-mutiara-pink', tags: ['manis', 'formal'], added: '2026-11-30' },
+  { ...vroid, id: 'dress-yukata-biru', slot: 'dress', name: 'Yukata Biru Muda', file: 'dress_yukata-biru', tags: ['festival', 'manis'], added: '2026-11-30' },
+  { ...vroid, id: 'dress-kardigan-peach', slot: 'dress', name: 'Seragam Kardigan Peach', file: 'dress_kardigan-peach', tags: ['santai'], added: '2026-11-30' },
+  { ...vroid, id: 'dress-jaket-lavender', slot: 'dress', name: 'Jaket Bertudung Lavender', file: 'dress_jaket-lavender', tags: ['santai'], added: '2026-11-30' },
 
   { ...stage, id: 'top-kaos-hitam', slot: 'top', name: 'Kaos Hitam', file: 'top_kaos-hitam', tags: ['santai'] },
 
@@ -141,6 +199,17 @@ export const LEMARI_ITEMS = [
   { ...stage, id: 'shoes-sandal-hak-hitam', slot: 'shoes', name: 'Sandal Hak Hitam', file: 'shoes_sandal-hak-hitam', setId: 'manazashi-sayonara' },
   { ...stage, id: 'shoes-sandal-t-strap', slot: 'shoes', name: 'Sandal T-Strap Hitam', file: 'shoes_sandal-t-strap', setId: 'sahabat-atau-cinta' },
   { ...stage, id: 'shoes-ankle-boots-putih', slot: 'shoes', name: 'Ankle Boots Putih', file: 'shoes_ankle-boots-putih', setId: 'usotsuki-na-dachou' },
+  { ...vroid, id: 'shoes-platform-permen', slot: 'shoes', name: 'Sepatu Platform Permen', file: 'shoes_platform-permen', tags: ['manis', 'seitansai'], colorways: PASTEL_NOT_PINK, added: '2026-11-30' },
+  { ...vroid, id: 'shoes-bot-hak-tebal', slot: 'shoes', name: 'Bot Hak Tebal', file: 'shoes_bot-hak-tebal', tags: ['manis', 'santai'], added: '2026-11-30' },
+  { ...vroid, id: 'shoes-hak-permata', slot: 'shoes', name: 'Sepatu Hak Permata', file: 'shoes_hak-permata', tags: ['formal', 'konser'], colorways: PASTEL, added: '2026-11-30' },
+  { ...vroid, id: 'shoes-hak-pita', slot: 'shoes', name: 'Sepatu Hak Pita', file: 'shoes_hak-pita', tags: ['formal', 'manis'], colorways: PASTEL_NOT_PINK, added: '2026-11-30' },
+  { ...vroid, id: 'shoes-bot-gothic', slot: 'shoes', name: 'Bot Gothic', file: 'shoes_bot-gothic', tags: ['panggung', 'festival'], colorways: PASTEL, added: '2026-11-30' },
+  { ...vroid, id: 'shoes-mary-jane-hitam', slot: 'shoes', name: 'Sepatu Mary Jane Hitam', file: 'shoes_mary-jane-hitam', tags: ['manis'], added: '2026-11-30' },
+  { ...vroid, id: 'shoes-tali-bordir', slot: 'shoes', name: 'Sepatu Tali Bordir', file: 'shoes_tali-bordir', tags: ['manis', 'formal'], colorways: LOLITA, added: '2026-11-30' },
+  { ...vroid, id: 'shoes-hak-mawar-pink', slot: 'shoes', name: 'Sepatu Hak Mawar', file: 'shoes_hak-mawar-pink', tags: ['manis', 'formal'], added: '2026-11-30' },
+  { ...vroid, id: 'shoes-geta-pink', slot: 'shoes', name: 'Geta Tali Pink', file: 'shoes_geta-pink', tags: ['festival'], added: '2026-11-30' },
+  { ...vroid, id: 'shoes-loafer-cokelat', slot: 'shoes', name: 'Loafer Cokelat', file: 'shoes_loafer-cokelat', tags: ['santai'], added: '2026-11-30' },
+  { ...vroid, id: 'shoes-bot-lavender', slot: 'shoes', name: 'Sepatu Bot Lavender', file: 'shoes_bot-lavender', tags: ['santai', 'hujan'], added: '2026-11-30' },
 
   // Simple vector accessories by Armeniaca, after things that belong to Eli
   // and her fans; `note` is shown when one is worn.
@@ -167,6 +236,15 @@ export const LEMARI_ITEMS = [
   { id: 'acc-syal-handuk', slot: 'accNeck', name: 'Syal Handuk', file: 'acc-neck_syal-handuk', credit: 'Armeniaca', tags: ['konser', 'santai'], unlock: null, draft: false, note: 'Seperti handuk oshi yang dibawa penggemar ke konser.' },
   { id: 'acc-kalung-huruf-e', slot: 'accNeck', name: 'Kalung Huruf E', file: 'acc-neck_kalung-huruf-e', credit: 'Armeniaca', tags: ['manis'], unlock: null, draft: false, note: 'E untuk Eli.' },
   { id: 'acc-dasi-seragam', slot: 'accNeck', name: 'Dasi Pita Seragam', file: 'acc-neck_dasi-seragam', credit: 'Armeniaca', tags: ['panggung', 'manis'], unlock: null, draft: false, note: 'Pita seragam, dari setlist Tunas di Balik Seragam, tempat Eli membawakan Kareha no Station sendirian.' },
+  // VRoid neck accessories, each in the original and four pastels.
+  { ...vroid, id: 'acc-kalung-kristal', slot: 'accNeck', name: 'Kalung Bunga Kristal', file: 'acc-neck_kalung-kristal', tags: ['formal', 'manis'], colorways: PASTEL, added: '2026-11-30' },
+  { ...vroid, id: 'acc-choker-renda-mawar', slot: 'accNeck', name: 'Choker Renda Mawar', file: 'acc-neck_choker-renda-mawar', tags: ['formal', 'manis'], colorways: PASTEL, added: '2026-11-30' },
+  { ...vroid, id: 'acc-kalung-mutiara-mawar', slot: 'accNeck', name: 'Kalung Mutiara Mawar', file: 'acc-neck_kalung-mutiara-mawar', tags: ['formal', 'manis'], colorways: PASTEL, added: '2026-11-30' },
+  { ...vroid, id: 'acc-pita-satin', slot: 'accNeck', name: 'Pita Satin Besar', file: 'acc-neck_pita-satin', tags: ['manis', 'formal'], colorways: PASTEL, added: '2026-11-30' },
+  { ...vroid, id: 'acc-pita-kotak', slot: 'accNeck', name: 'Pita Besar Kotak-kotak', file: 'acc-neck_pita-kotak', tags: ['manis'], colorways: PASTEL, added: '2026-11-30' },
+  { ...vroid, id: 'acc-pita-tali', slot: 'accNeck', name: 'Pita Tali', file: 'acc-neck_pita-tali', tags: ['manis', 'santai'], colorways: PASTEL, added: '2026-11-30' },
+  { ...vroid, id: 'acc-dasi-panjang', slot: 'accNeck', name: 'Dasi Panjang Bergaris', file: 'acc-neck_dasi-panjang', tags: ['formal'], colorways: PASTEL, added: '2026-11-30' },
+  { ...vroid, id: 'acc-dasi-kotak', slot: 'accNeck', name: 'Dasi Pendek Kotak-kotak', file: 'acc-neck_dasi-kotak', tags: ['manis', 'santai'], colorways: PASTEL, added: '2026-11-30' },
   { id: 'acc-gelang-mutiara', slot: 'accHand', name: 'Gelang Mutiara', file: 'acc-hand_gelang-mutiara', credit: 'Armeniaca', tags: ['formal', 'mermaid'], unlock: null, draft: false, note: 'Mutiara, untuk Eli si mermaid.' },
   { id: 'acc-gelang-festival', slot: 'accHand', name: 'Gelang Festival', file: 'acc-hand_gelang-festival', credit: 'Armeniaca', tags: ['festival', 'santai'], unlock: null, draft: false, note: 'Gelang kain festival musik, seperti di Prambanan Jazz 2025 tempat Eli tampil.' },
   { id: 'acc-scrunchie-aprikot', slot: 'accHand', name: 'Scrunchie Aprikot', file: 'acc-hand_scrunchie-aprikot', credit: 'Armeniaca', tags: ['manis', 'santai'], unlock: null, draft: false, note: 'Warna aprikot, warna pohon yang menjadi nama Armeniaca.' },

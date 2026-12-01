@@ -14,6 +14,7 @@ where Eli wore it, so the game leads back to real moments.
 | Built art | `public/minigames/lemari/{full,thumb}/*.webp`, `manifest.json` |
 | Build script | `npm run build-lemari` (`scripts/build-lemari-assets.mjs`) |
 | Look splitter | `scripts/split-lemari-look.mjs` (one full look → dress + shoes) |
+| VRoid renders | `scripts/lemari-vroid/` (Blender fit, compose, colours; see **VRoid renders**) |
 | Hub card | `LEMARI_IN_HUB` in `src/data/lemari.js`: off, the game is link-only for now (see below) |
 
 **Link-only for now.** At the site owner's request the game is hidden from the
@@ -42,10 +43,19 @@ agree, and that a hidden game stays out of the sitemap.
 ## Colours, cards, undo
 
 - **Warna:** items with `tintable: true` can be recoloured with `TINTS`
-  (CSS filters on that layer). The share link stores it as `id~tint`, e.g.
-  `dress-ntmu-isshou~burgundy`. A colour belongs to the item: changing or
-  removing the item drops it. Draw tintable items in neutral or black-and-white
-  tones so the colours come out clean.
+  (CSS filters on that layer). The VRoid items come in colours of their own
+  instead, recoloured in Blender, each in its own file: `colorways` lists the
+  `COLORWAYS` ids an item comes in, its own `file` first and `<file>-<id>`
+  for each other colour (`acc-neck_pita-satin-pink.png`). The first is
+  usually `asli`, but an item keeps the colour it joined in: the cheongsam
+  lolita came in mint, so its red original is `merah`. Both kinds use the same
+  picker, and the share link stores the colour as `id~tint`, e.g.
+  `dress-ntmu-isshou~burgundy` or `acc-pita-satin~pink`. A colour belongs to
+  the item: changing or removing the item drops it. In the wardrobe grid a
+  worn colourway shows its colour. Draw tintable items in neutral or
+  black-and-white tones so the colours come out clean.
+- **Baru:** an item with `added: 'YYYY-MM-DD'` comes first in its tab with a
+  "Baru" label for `NEW_DAYS` (30) days, then takes its place in data order.
 - **Sisi tangan:** in Aksesori Tangan, "Pakai di tangan: Kiri | Kanan" (as
   seen on screen) moves the accessory to the other wrist, because some
   costumes have their own piece on the right one (Kinjirareta's ruffle). The
@@ -168,8 +178,60 @@ a layer on the wrong canvas can't slip in.
   Prambanan, Seitansai, Meet & Greet and Kamar Live. Each is after a place in
   Eli's archive, and its `note` (shown when picked in Latar) says which. No
   logos or text are drawn in them.
+- **VRoid Studio preset items** (`credit: 'Model 3D: VRoid Studio (pixiv),
+  dipaskan Armeniaca'`): eleven dresses, each with its shoes, and eight neck
+  accessories, from VRoid's Whole Sets and Neck Accessories. They were
+  recoloured and rendered onto the base in Blender (**VRoid renders** below),
+  most in four or more colours. Not costumes Eli wore, so they belong to no
+  Set Panggung. pixiv lets them be used in our own work, also commercially,
+  but not shared as raw files: only the renders are here, and the `.vrm`,
+  `.blend` and texture files stay with the admin.
 - The first draft (`public/FashionTime/`: `Base.png`, `NTMU ISSHOU.png`) is
   no longer used by the game.
+
+## VRoid renders
+
+Scripts and how to run them: `scripts/lemari-vroid/` (Blender 5 with the VRM
+add-on, `VROID_DIR` pointing at the VRoid files).
+
+1. **Pose.** `fit.py` poses the VRoid rig like the base and renders it
+   orthographically from the front onto the base's canvas: the neck on the
+   base's neck at 875 px per metre, chest 1.12× as wide, the shoulders
+   (clavicles) raised 20°, and the arms at 15.1° from vertical and 1.228× as
+   long so the hands still land on hers. Eli's drawn shoulders sit higher and
+   squarer than VRoid's; without the raise her skin showed between a dress's
+   collar and its sleeves. Some sets add options of their own in
+   `dresses.cjs`. The yukata's legs are lengthened so its hem reaches her
+   ankles. Its skirt is widened after posing (`--widen`), so it hangs from her
+   hips: they are wider than VRoid's and showed at its sides. A set is
+   rendered three times: the whole garment,
+   the sleeves on their own (faces that follow the arms, cuffs and bracelets
+   too) and the shoes, from 30° above with the VRoid body as a holdout so their
+   insides stay clear.
+2. **Leave out what floats.** Pieces VRoid paints on the skin or ties to its
+   own hands don't land on Eli's drawn ones, so they are left out: the candy
+   stickers of the cake lolita, the apron dress's wrist cuffs and the gothic
+   dress's gloves. Wings and a tail hang behind her: they are rendered on
+   their own and kept only outside her outline.
+3. **Compose** (`compose.cjs`). Tights, stockings and socks are Eli's own legs
+   from the base, recoloured with her shading kept (striped for the apron
+   dress, one leg for the gothic dress), with the colour sampled from the
+   VRoid legwear, so they always fit her legs. Over them the garment with her
+   arms cut out from the armpit down, since her arms hang in front of the
+   bodice and the skirt, then the sleeves over her arms. The garment is one
+   render, so nothing shows through where a sleeve meets the bodice (two
+   separate renders left a hairline there). Above a low neckline her tube top
+   is covered with her own skin. Each shoe is scaled onto that foot.
+4. **Neck accessories** are rendered at twice the canvas with the VRoid body as
+   a holdout pushed 2 mm inside its skin (so the chains and lace VRoid paints
+   on the body suit win), then halved. Chains end where they turn in over the
+   shoulder.
+5. `npm run build-lemari`, then add the items with their `colorways`.
+
+The first five dresses (Gaun Mawar Mutiara, Yukata Biru Muda, Seragam
+Kardigan Peach, Jaket Bertudung Lavender, and the cheongsam lolita in mint)
+are VRoid's pastel versions. All eleven are in `dresses.cjs`, so one
+`render`, `compose` and `install` remakes every dress.
 
 ## Phase 2 hooks (not used yet)
 

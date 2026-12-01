@@ -2,17 +2,19 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { cwd } from 'node:process';
 import { describe, expect, it } from 'vitest';
-import { ABOUT_MAX, BASE_CREDIT, BASE_LAYERS, CANVAS_ASPECT, DEFAULT_BG, DEFAULT_SET, LEMARI_IN_HUB, LEMARI_ITEMS, LEMARI_SETS, SIDE_SLOTS, SIDE_SUFFIX, SLOTS } from '../../data/lemari';
+import { ABOUT_MAX, BASE_CREDIT, BASE_LAYERS, CANVAS_ASPECT, COLORWAYS, DEFAULT_BG, DEFAULT_SET, LEMARI_IN_HUB, LEMARI_ITEMS, LEMARI_SETS, NEW_DAYS, SIDE_SLOTS, SIDE_SUFFIX, SLOTS, TINTS } from '../../data/lemari';
 import { PAGES } from '../pageMeta';
 import {
   applySet,
   cleanName,
   creditsFor,
   clearSlot,
+  colourFile,
   decodeOutfit,
   defaultOutfit,
   describeOutfit,
   encodeOutfit,
+  isNewItem,
   layersFor,
   matchSet,
   openingOutfit,
@@ -22,7 +24,9 @@ import {
   setSide,
   setTint,
   sideOf,
+  slotItems,
   startingOutfit,
+  todayJakarta,
   toggleItem,
   wearItem,
 } from '../lemari';
@@ -152,6 +156,90 @@ describe('tints', () => {
   });
 });
 
+describe('colourways', () => {
+  const neck = { id: 'neck-a', slot: 'accNeck', name: 'Pita A', file: 'acc-neck_a', credit: 'X', colorways: ['asli', 'pink', 'biru-muda'] };
+  // Joined in mint, so mint is its own file and the original is just another colour.
+  const gown = { id: 'gown-a', slot: 'dress', name: 'Gaun A', file: 'dress_gown-a', credit: 'X', colorways: ['mint', 'merah', 'hitam'] };
+  const all = [...items, neck, gown];
+  const worn = wearItem({ bg: 'bg-a', dress: 'dress-a' }, neck);
+
+  it('takes only its own colours, each drawn in its own file, with no filter', () => {
+    const pink = setTint(worn, 'accNeck', 'pink', all);
+    expect(pink.tints).toEqual({ accNeck: 'pink' });
+    expect(layersFor(pink, all).at(-1)).toEqual({ file: 'acc-neck_a-pink', filter: null });
+    expect(setTint(pink, 'accNeck', 'asli', all)).toEqual(worn);
+    expect(layersFor(worn, all).at(-1)).toEqual({ file: 'acc-neck_a', filter: null });
+    // A filter colour isn't one of its colours, nor a colourway it doesn't list, and a tintable item takes no colourway.
+    expect(setTint(worn, 'accNeck', 'burgundy', all)).toBe(worn);
+    expect(setTint(worn, 'accNeck', 'mint', all)).toBe(worn);
+    expect(setTint(worn, 'dress', 'mint', all)).toBe(worn);
+    expect(colourFile(find('dress-a'), 'burgundy')).toBe('dress_a');
+    expect(colourFile(neck, 'mint')).toBe('acc-neck_a');
+  });
+
+  it('starts from the first colour it lists, whichever that is', () => {
+    const on = wearItem({ bg: 'bg-a' }, gown);
+    expect(layersFor(on, all).at(-1)).toEqual({ file: 'dress_gown-a', filter: null });
+    const red = setTint(on, 'dress', 'merah', all);
+    expect(layersFor(red, all).at(-1)).toEqual({ file: 'dress_gown-a-merah', filter: null });
+    expect(encodeOutfit(red)).toBe('bg-a.gown-a~merah');
+    expect(setTint(red, 'dress', 'mint', all)).toEqual(on);
+    expect(setTint(on, 'dress', 'asli', all)).toBe(on);
+  });
+
+  it('names the colour, round-trips in the share link and comes off with the item', () => {
+    const o = setTint(worn, 'accNeck', 'biru-muda', all);
+    expect(describeOutfit(o, all)).toBe('Eli memakai Dress A dan Pita A (Biru Muda), latar Latar A');
+    expect(encodeOutfit(o)).toBe('bg-a.dress-a.neck-a~biru-muda');
+    expect(decodeOutfit(encodeOutfit(o), all)).toEqual(o);
+    expect(clearSlot(o, 'accNeck').tints).toBeUndefined();
+  });
+
+  it("a random look picks one of the item's own colours", () => {
+    let seed = 7;
+    const rng = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    let coloured = 0;
+    for (let n = 0; n < 200; n += 1) {
+      const o = randomOutfit(all, rng);
+      if (o.tints?.accNeck) coloured += Number(neck.colorways.includes(o.tints.accNeck));
+      if (o.tints?.dress) expect([...TINTS.map((t) => t.id), ...gown.colorways]).toContain(o.tints.dress);
+      if (o.dress === 'gown-a' && o.tints?.dress) expect(gown.colorways).toContain(o.tints.dress);
+    }
+    expect(coloured).toBeGreaterThan(0);
+  });
+});
+
+describe('new items', () => {
+  const day = (from, n) => new Date(Date.parse(from) + n * 86400000).toISOString().slice(0, 10);
+  const list = [
+    { id: 'd-old', slot: 'dress', name: 'Lama', file: 'd_old', credit: 'X' },
+    { id: 'd-a', slot: 'dress', name: 'A', file: 'd_a', credit: 'X', added: '2026-11-30' },
+    { id: 'd-b', slot: 'dress', name: 'B', file: 'd_b', credit: 'X', added: '2026-12-05' },
+    { id: 'd-past', slot: 'dress', name: 'Lewat', file: 'd_past', credit: 'X', added: '2026-10-01' },
+    { id: 'd-locked', slot: 'dress', name: 'Kunci', file: 'd_locked', credit: 'X', added: '2026-12-05', unlock: 'tema-1' },
+    { id: 's-a', slot: 'shoes', name: 'Sepatu', file: 's_a', credit: 'X', added: '2026-11-30' },
+  ];
+
+  it('is "Baru" from its added date for NEW_DAYS days', () => {
+    expect(isNewItem(list[1], '2026-11-30')).toBe(true);
+    expect(isNewItem(list[1], day('2026-11-30', NEW_DAYS - 1))).toBe(true);
+    expect(isNewItem(list[1], day('2026-11-30', NEW_DAYS))).toBe(false);
+    expect(isNewItem(list[1], '2026-11-29')).toBe(false);
+    expect(isNewItem(list[0], '2026-11-30')).toBe(false);
+  });
+
+  it('a tab lists the new items first, newest first, then the rest in data order', () => {
+    expect(slotItems('dress', '2026-12-06', list).map((i) => i.id)).toEqual(['d-b', 'd-a', 'd-old', 'd-past']);
+    expect(slotItems('dress', day('2026-12-05', NEW_DAYS), list).map((i) => i.id)).toEqual(['d-old', 'd-a', 'd-b', 'd-past']);
+    expect(slotItems('shoes', '2026-12-06', list).map((i) => i.id)).toEqual(['s-a']);
+  });
+
+  it("counts days in Jakarta's calendar", () => {
+    expect(todayJakarta(new Date('2026-11-30T16:30:00Z'))).toBe('2026-11-30'); // 23.30 WIB
+    expect(todayJakarta(new Date('2026-11-30T17:30:00Z'))).toBe('2026-12-01'); // 00.30 WIB
+  });
+});
+
 describe('sides', () => {
   const hands = [
     { id: 'hand-a', slot: 'accHand', name: 'Gelang A', file: 'acc-hand_a', credit: 'X' },
@@ -216,9 +304,27 @@ describe('real wardrobe data', () => {
       ids.add(item.id);
       expect(manifest.files[item.file], item.file).toBeTruthy();
       expect(item.credit, item.id).toBeTruthy();
+      if (item.added !== undefined) expect(item.added, item.id).toMatch(/^20\d\d-[01]\d-[0-3]\d$/);
     }
     expect(manifest.files[BASE_LAYERS.body]).toBeTruthy();
     expect(ids.has(DEFAULT_BG)).toBe(true);
+  });
+
+  it('every colourway item lists known colours and has a built file in each', () => {
+    expect(COLORWAYS[0].id).toBe('asli');
+    const known = new Set(COLORWAYS.map((c) => c.id));
+    expect(known.size).toBe(COLORWAYS.length);
+    const coloured = LEMARI_ITEMS.filter((i) => i.colorways);
+    expect(coloured.length).toBeGreaterThan(0);
+    for (const item of coloured) {
+      expect(item.tintable, item.id).toBeFalsy();
+      expect(item.colorways.length, item.id).toBeGreaterThan(1);
+      expect(new Set(item.colorways).size, item.id).toBe(item.colorways.length);
+      for (const id of item.colorways) {
+        expect(known.has(id), `${item.id}: ${id}`).toBe(true);
+        expect(manifest.files[colourFile(item, id)], colourFile(item, id)).toBeTruthy();
+      }
+    }
   });
 
   it('every hand accessory has its copy for the other wrist', () => {

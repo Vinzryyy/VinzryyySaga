@@ -7,22 +7,51 @@
  *   - a dress replaces top and bottom; wearing a top or bottom takes the
  *     dress off;
  *   - there is always a background;
- *   - a tint belongs to the item in its slot: changing or removing the
- *     item drops it, and only tintable items take one;
+ *   - a colour (tint) belongs to the item in its slot: changing or
+ *     removing the item drops it, and an item takes only its own colours
+ *     (coloursOf: TINTS when tintable, its own COLORWAYS when it lists them);
  *   - a side belongs to the slot (SIDE_SLOTS: the hand): it stays when the
  *     item changes or comes off and when a set is put on, like a choice of
  *     wrist; only Reset (startingOutfit) clears it. It goes into the share
  *     link only while something is worn there.
  */
 
-import { BASE_CREDIT, BASE_LAYERS, DEFAULT_BG, DEFAULT_SET, DEFAULT_SIDE, LAYER_ORDER, LEMARI_ITEMS, LEMARI_SETS, SIDES, SIDE_SLOTS, SIDE_SUFFIX, TINTS } from '../data/lemari';
+import { BASE_CREDIT, BASE_LAYERS, COLORWAYS, DEFAULT_BG, DEFAULT_SET, DEFAULT_SIDE, LAYER_ORDER, LEMARI_ITEMS, LEMARI_SETS, NEW_DAYS, SIDES, SIDE_SLOTS, SIDE_SUFFIX, TINTS } from '../data/lemari';
 
 export const NAME_MAX = 24;
 
 const byId = (items) => new Map(items.map((i) => [i.id, i]));
-const tintById = new Map(TINTS.map((t) => [t.id, t]));
+
+const COLORWAY_BY_ID = new Map(COLORWAYS.map((c) => [c.id, c]));
+
+/** The colours `item` comes in, the one in its own file first: its COLORWAYS (own files), TINTS (filters) when tintable, or none. */
+export const coloursOf = (item) =>
+  item?.colorways ? item.colorways.map((id) => COLORWAY_BY_ID.get(id)).filter(Boolean) : item?.tintable ? TINTS : [];
+
+/** The file of `item` in colour `tintId`: each colourway after the first has its own file; a filter tint keeps the item's. */
+export const colourFile = (item, tintId) =>
+  item.colorways?.includes(tintId) && tintId !== item.colorways[0] ? `${item.file}-${tintId}` : item.file;
 
 export const defaultOutfit = () => ({ bg: DEFAULT_BG });
+
+const JAKARTA_DAY = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' });
+
+/** Today in Jakarta as 'YYYY-MM-DD', the calendar the site's dates use. */
+export const todayJakarta = (now = new Date()) => JAKARTA_DAY.format(now);
+
+/** Whether `item` is still "Baru" on `today` ('YYYY-MM-DD'): from its `added` date for NEW_DAYS days. */
+export const isNewItem = (item, today) => {
+  if (!item?.added) return false;
+  const days = (Date.parse(today) - Date.parse(item.added)) / 86400000;
+  return days >= 0 && days < NEW_DAYS;
+};
+
+/** A wardrobe tab's items: the new ones first (newest first), then the rest, in data order. Locked items are left out. */
+export const slotItems = (slot, today, items = LEMARI_ITEMS) => {
+  const open = items.filter((i) => i.slot === slot && !i.unlock);
+  const fresh = open.filter((i) => isNewItem(i, today)).sort((a, b) => b.added.localeCompare(a.added));
+  return [...fresh, ...open.filter((i) => !isNewItem(i, today))];
+};
 
 /** [slot, itemId] pairs of what is worn, in layer order (tints left out). */
 export const wornEntries = (outfit) => LAYER_ORDER.filter((slot) => outfit[slot]).map((slot) => [slot, outfit[slot]]);
@@ -69,16 +98,20 @@ export const toggleItem = (outfit, item) => {
   return clearSlot(outfit, item.slot);
 };
 
-/** Recolour the item in `slot` ('asli' = original). Ignored if it isn't tintable. */
+/** Recolour the item in `slot` with one of its own colours (its first = no tint). Ignored otherwise. */
 export const setTint = (outfit, slot, tintId, items = LEMARI_ITEMS) => {
-  const item = byId(items).get(outfit[slot]);
-  const tint = tintById.get(tintId);
-  if (!item?.tintable || !tint) return outfit;
-  if (!tint.filter) return dropTint(outfit, slot);
+  const colours = coloursOf(byId(items).get(outfit[slot]));
+  const tint = colours.find((t) => t.id === tintId);
+  if (!tint) return outfit;
+  if (tint === colours[0]) return dropTint(outfit, slot);
   return { ...outfit, tints: { ...(outfit.tints || {}), [slot]: tint.id } };
 };
 
-export const tintOf = (outfit, slot) => tintById.get(outfit.tints?.[slot]) || TINTS[0];
+/** The colour of the item in `slot` (its first when none is chosen; TINTS' 'asli' when it has no colours). */
+export const tintOf = (outfit, slot, items = LEMARI_ITEMS) => {
+  const colours = coloursOf(items.find((i) => i.id === outfit[slot]));
+  return colours.find((t) => t.id === outfit.tints?.[slot]) || colours[0] || TINTS[0];
+};
 
 /** The side of `slot`, as seen on screen: 'kiri' or 'kanan' (where the art is drawn). */
 export const sideOf = (outfit, slot) => (SIDE_SLOTS.includes(slot) && outfit.sides?.[slot]) || DEFAULT_SIDE;
@@ -167,8 +200,10 @@ export const randomOutfit = (items = LEMARI_ITEMS, rng = Math.random) => {
     // Shoes most of the time; extras now and then.
     if (rng() < (slot === 'shoes' ? 0.85 : 0.4)) outfit = wearItem(outfit, pick(slot));
   }
-  for (const [slot] of wornEntries(outfit)) {
-    if (rng() < 0.5) outfit = setTint(outfit, slot, TINTS[Math.floor(rng() * TINTS.length)].id, items);
+  const map = byId(items);
+  for (const [slot, id] of wornEntries(outfit)) {
+    const colours = coloursOf(map.get(id));
+    if (colours.length && rng() < 0.5) outfit = setTint(outfit, slot, colours[Math.floor(rng() * colours.length)].id, items);
   }
   for (const slot of SIDE_SLOTS) {
     if (outfit[slot] && rng() < 0.5) outfit = setSide(outfit, slot, 'kiri');
@@ -204,15 +239,19 @@ export const decodeOutfit = (value, items = LEMARI_ITEMS) => {
   return outfit;
 };
 
-/** Layers to stack, bottom → top: [{ file, filter }]. An item on its other side uses its mirrored file. */
+/**
+ * Layers to stack, bottom → top: [{ file, filter }]. A colourway uses its
+ * own file, and an item on its other side its mirrored file.
+ */
 export const layersFor = (outfit, items = LEMARI_ITEMS) => {
   const map = byId(items);
   return LAYER_ORDER.map((slot) => {
     if (slot === 'body') return { file: BASE_LAYERS.body, filter: null };
     const item = map.get(outfit[slot]);
     if (!item) return null;
-    const file = sideOf(outfit, slot) === DEFAULT_SIDE ? item.file : `${item.file}${SIDE_SUFFIX}`;
-    return { file, filter: tintOf(outfit, slot).filter };
+    const tint = tintOf(outfit, slot, items);
+    const file = colourFile(item, tint.id);
+    return { file: sideOf(outfit, slot) === DEFAULT_SIDE ? file : `${file}${SIDE_SUFFIX}`, filter: tint.filter || null };
   }).filter(Boolean);
 };
 
@@ -223,7 +262,7 @@ export const describeOutfit = (outfit, items = LEMARI_ITEMS) => {
     .filter(([slot]) => slot !== 'bg')
     .map(([slot, id]) => {
       const name = map.get(id)?.name;
-      const tint = outfit.tints?.[slot] && tintOf(outfit, slot);
+      const tint = outfit.tints?.[slot] && tintOf(outfit, slot, items);
       return name && (tint ? `${name} (${tint.label})` : name);
     })
     .filter(Boolean);
