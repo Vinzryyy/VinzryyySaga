@@ -56,6 +56,7 @@ import { PAGES } from '../lib/pageMeta';
 import AmbientAudio from '../components/taman/AmbientAudio';
 import RotateRecommendation from '../components/ui/RotateRecommendation';
 import { subscribeToTreeSupports } from '../lib/treeDb';
+import { countPlay } from '../lib/playCounter';
 import { useIsMobile } from '../hooks/useMediaQuery';
 
 // Threshold buka Gerbang = unlock peta /armeniacaTown/peta. Sinkron
@@ -1877,6 +1878,10 @@ const MuseumPage = () => {
   const navigate = useNavigate();
   const isMobile = useIsMobile();
   const { unlocked, count, loaded: countLoaded } = useGateUnlock();
+  // One count a day per visitor for the owner's play stats (playCounter.js).
+  useEffect(() => {
+    countPlay('town');
+  }, []);
   const fadeOverlayRef = useRef(null);
   const [fadingOut, setFadingOut] = useState(false);
   // ?clean=1 — sembunyiin semua text overlay (LockedHint, TapHint,

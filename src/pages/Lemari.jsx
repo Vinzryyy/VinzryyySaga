@@ -12,6 +12,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom';
 import Seo from '../components/Seo';
 import { PAGES } from '../lib/pageMeta';
+import { countPlay } from '../lib/playCounter';
 import { CANVAS_ASPECT, LEMARI_ITEMS, LEMARI_SETS, SIDES, SIDE_SLOTS, SLOTS, fullSrc, thumbSrc } from '../data/lemari';
 import {
   NAME_MAX,
@@ -378,6 +379,7 @@ const Lemari = () => {
   const change = (fn) => {
     const next = fn(outfit);
     if (sameLook(next, outfit)) return;
+    countPlay('lemari');
     setHistory((h) => pushHistory(h, outfit));
     setOutfit(next);
   };

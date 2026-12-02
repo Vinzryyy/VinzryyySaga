@@ -3,7 +3,8 @@
   // Cara apply: Firebase Console → Realtime Database → Rules tab → paste isi file ini → Publish.
   // Atau via CLI: `firebase deploy --only database` (butuh firebase-tools + login).
   // Default-deny di root — semua path yang gak di-declare di-tolak write & read.
-  // Every client write needs a signed-in visitor (anonymous Auth, src/lib/firebase.js) and goes in one update with the visitor's own node (tree_support_by, wish_by, wish_heart_by, byu_support_by), so each visitor has their own limits; presence is one node per visitor.
+  // Every client write needs a signed-in visitor (anonymous Auth, src/lib/firebase.js) and goes in one update with the visitor's own node (tree_support_by, wish_by, wish_heart_by, byu_support_by, play_by), so each visitor has their own limits; presence is one node per visitor.
+  // Those own nodes can't be deleted by the visitor (newData.exists()): deleting one would reset its limit.
   "rules": {
     ".read": false,
     ".write": false,
@@ -18,7 +19,7 @@
       "$uid": {
         // { at, n }: the visitor's last watering (server time) and how many that WIB day, 5 at most. 25200000 = 7 h (WIB), 86400000 = 1 day.
         ".read": "auth != null && auth.uid === $uid",
-        ".write": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid && newData.exists()",
         ".validate": "newData.hasChildren(['at', 'n']) && newData.child('at').val() === now && newData.child('n').val() <= 5 && ((data.exists() && data.child('at').val() >= now - ((now + 25200000) % 86400000) && newData.child('n').val() === data.child('n').val() + 1) || ((!data.exists() || data.child('at').val() < now - ((now + 25200000) % 86400000)) && newData.child('n').val() === 1))",
         "at": {
           ".validate": "newData.isNumber()"
@@ -60,7 +61,7 @@
     "wish_by": {
       "$uid": {
         // Server time of the visitor's last wish: one a minute.
-        ".write": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid && newData.exists()",
         ".validate": "newData.val() === now && (!data.exists() || now - data.val() >= 60000)"
       }
     },
@@ -102,6 +103,26 @@
         },
         "$other": {
           ".validate": false
+        }
+      }
+    },
+    "plays": {
+      // Visitors per game per WIB day (src/lib/playCounter.js), for the owner's play stats: node scripts/plays-report.mjs.
+      ".read": true,
+      "$game": {
+        "$day": {
+          // +1 once per visitor per game per WIB day, together with play_by/{uid}/{game} in the same update.
+          ".write": "auth != null && $game.matches(/^(armepack|kuis|memory|tebak|lemari|irama|town)$/) && $day.matches(/^20[0-9][0-9]-[01][0-9]-[0-3][0-9]$/) && newData.isNumber() && (!data.exists() ? newData.val() === 1 : newData.val() === data.val() + 1) && newData.parent().parent().parent().child('play_by').child(auth.uid).child($game).val() === now"
+        }
+      }
+    },
+    "play_by": {
+      "$uid": {
+        // { game: server time the visitor was last counted for it }: once per game per WIB day. 25200000 = 7 h (WIB), 86400000 = 1 day.
+        ".read": "auth != null && auth.uid === $uid",
+        "$game": {
+          ".write": "auth != null && auth.uid === $uid && newData.exists() && $game.matches(/^(armepack|kuis|memory|tebak|lemari|irama|town)$/)",
+          ".validate": "newData.val() === now && (!data.exists() || data.val() < now - ((now + 25200000) % 86400000))"
         }
       }
     },

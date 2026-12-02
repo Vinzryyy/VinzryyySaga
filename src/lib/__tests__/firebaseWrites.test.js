@@ -1,4 +1,5 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // What each write sends: the rules (database.rules.json) take a counter or a
 // wish only together with the visitor's own node, in the same update.
@@ -6,13 +7,20 @@ const h = vi.hoisted(() => ({
   UID: 'AbCdEfGhIjKlMnOpQrStUvWxYz12',
   now: Date.UTC(2026, 11, 1, 5), // 1 Dec 2026, 12:00 WIB
   mine: null,
+  played: null,
   updates: [],
   fail: null,
 }));
 
 vi.mock('firebase/database', () => ({
   ref: (_db, path = '') => ({ path }),
-  get: async (node) => ({ val: () => (node.path.startsWith('tree_support_by/') ? h.mine : null) }),
+  get: async (node) => ({
+    val: () => {
+      if (node.path.startsWith('tree_support_by/')) return h.mine;
+      if (node.path.startsWith('play_by/')) return h.played;
+      return null;
+    },
+  }),
   update: async (_root, values) => {
     if (h.fail) throw h.fail;
     h.updates.push(values);
@@ -129,5 +137,51 @@ describe('presence', () => {
     connected({ val: () => true });
     expect(set).toHaveBeenCalledWith({ path: `presence/${h.UID}` }, { joinedAt: TS });
     await session.leave();
+  });
+});
+
+describe('play counter', () => {
+  beforeEach(() => {
+    h.updates = [];
+    h.played = null;
+    h.fail = null;
+    globalThis.localStorage?.clear();
+    vi.setSystemTime(h.now);
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("counts a visitor's first play of a game that day, then not again", async () => {
+    const { countPlay } = await import('../playCounter');
+    expect(await countPlay('memory')).toBe(true);
+    expect(h.updates.at(-1)).toEqual({ 'plays/memory/2026-12-01': { increment: 1 }, [`play_by/${h.UID}/memory`]: TS });
+    expect(await countPlay('memory')).toBe(false);
+    expect(h.updates).toHaveLength(1);
+  });
+
+  it('skips a visitor counted today on another device, and games not in the list', async () => {
+    const { countPlay } = await import('../playCounter');
+    const { wibDayStart } = await import('../treeDb');
+    h.played = wibDayStart(h.now) + 1000; // earlier today
+    expect(await countPlay('tebak')).toBe(false);
+    expect(await countPlay('poker')).toBe(false);
+    expect(h.updates).toHaveLength(0);
+    h.played = wibDayStart(h.now) - 1000; // yesterday
+    expect(await countPlay('irama')).toBe(true);
+    expect(h.updates.at(-1)['plays/irama/2026-12-01']).toEqual({ increment: 1 });
+  });
+
+  it('knows the same games as the rules', async () => {
+    const { PLAY_GAMES } = await import('../playGames');
+    const lists = [...readFileSync('database.rules.json', 'utf8').matchAll(/\^\(([a-z|]+)\)\$/g)].map((m) => m[1]);
+    expect(lists).toHaveLength(2); // plays and play_by
+    for (const list of lists) expect(list.split('|')).toEqual(PLAY_GAMES);
+  });
+
+  it('never throws when the rules refuse the write', async () => {
+    const { countPlay } = await import('../playCounter');
+    h.fail = Object.assign(new Error('PERMISSION_DENIED: Permission denied'), { code: 'PERMISSION_DENIED' });
+    await expect(countPlay('kuis')).resolves.toBe(false);
   });
 });

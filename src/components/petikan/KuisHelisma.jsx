@@ -29,6 +29,7 @@ import {
   addBuah,
   getJakartaDate,
 } from '../../lib/petikanStorage';
+import { countPlay } from '../../lib/playCounter';
 
 // Category labels — display Indonesian-friendly + remi-color accent.
 const CATEGORY_META = {
@@ -64,6 +65,7 @@ const KuisHelisma = ({ onBuahChange }) => {
 
   const handleAnswer = (idx) => {
     if (!currentQuiz || revealing) return;
+    countPlay('kuis');
     setSelected(idx);
     setRevealing(true);
     const isCorrect = idx === currentQuiz.correctIndex;

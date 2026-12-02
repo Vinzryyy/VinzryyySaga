@@ -21,6 +21,7 @@ import BrewekMusic from '../components/petikan/BrewekMusic';
 import KuisHelisma from '../components/petikan/KuisHelisma';
 import { playSelectSfx } from '../components/petikan/PluckTimeline';
 import { readEnabled, readVolume } from '../lib/townAudioBus';
+import { countPlay } from '../lib/playCounter';
 import {
   applyPlucks,
   canPluckToday,
@@ -349,6 +350,7 @@ const Petikan = () => {
       setEmptyPool(true);
       return;
     }
+    countPlay('armepack');
     // Pick prose per card — frozen at pluck time (random pick now, not
     // deferred render) supaya entry stays stable even kalau prose library
     // di-update di future deploy. Tiap kartu dapet prose-nya sendiri.

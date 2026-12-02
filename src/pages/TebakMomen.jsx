@@ -13,6 +13,7 @@ import Seo from '../components/Seo';
 import { PAGES } from '../lib/pageMeta';
 import { useEliNotes } from '../hooks/useEliNotes';
 import { MOODS, PLATFORMS, QUIZ_MIN_NOTES, buildQuiz, fmtMinute, quizPool } from '../lib/eliNotes';
+import { countPlay } from '../lib/playCounter';
 
 const ROUNDS = 5;
 const dateFmt = new Intl.DateTimeFormat('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
@@ -85,6 +86,7 @@ const TebakMomen = () => {
   const answered = picked !== null;
   const choose = (d) => {
     if (answered) return;
+    countPlay('tebak');
     setPicked(d);
     if (d === q.answer) setScore((x) => x + 1);
   };

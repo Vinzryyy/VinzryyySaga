@@ -31,6 +31,7 @@ import MemoryLeaderboard from '../components/minigames/MemoryLeaderboard';
 import ChallengeGame from '../components/minigames/ChallengeGame';
 import { Celebration, Chip, SITE_URL, SoundToggle, fetchStartToken, loadPool, prettyDate, preload, scrollToEl } from '../components/minigames/shared';
 import { sfx } from '../lib/gameSfx';
+import { countPlay } from '../lib/playCounter';
 import { dayKeyWIB } from '../utils/calendar';
 
 const WIDE = { mudah: [4, 3], sedang: [4, 4], sulit: [6, 5] };
@@ -93,6 +94,7 @@ const MiniGameMemory = () => {
 
   const start = useCallback(async () => {
     if (!pool?.length) return;
+    countPlay('memory');
     const run = ++runRef.current;
     const seed = mode === 'harian' ? dailySeed(today, levelId) : hashSeed(`${Date.now()}:${Math.random()}`);
     const b = createBoard(mode === 'harian' ? poolForDay(pool, today) : pool, levelId, seed);

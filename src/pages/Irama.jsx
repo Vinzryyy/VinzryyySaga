@@ -15,6 +15,7 @@ import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import Seo from '../components/Seo';
 import { PAGES } from '../lib/pageMeta';
+import { countPlay } from '../lib/playCounter';
 import { IRAMA_SONGS, songById } from '../data/irama';
 import { LEMARI_ITEMS, thumbSrc } from '../data/lemari';
 import {
@@ -343,6 +344,7 @@ const Irama = () => {
     // The button keeps no focus behind the stage, where Space or Enter would press it again.
     document.activeElement?.blur?.();
     const id = ++startRef.current;
+    countPlay('irama');
     setPending(song);
     setPhase('loading');
     try {
