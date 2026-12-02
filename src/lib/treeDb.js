@@ -24,6 +24,7 @@ import {
   serverTimestamp,
 } from 'firebase/database';
 import { realtimeDb, isFirebaseConfigured, ensureSignedIn, serverNow, writeError } from './firebase';
+import { cacheTreeCount } from './treeCountCache';
 
 const TREE_TOTAL_PATH = 'tree_support/total';
 const BY_PATH = 'tree_support_by';
@@ -34,7 +35,9 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 export const wibDayStart = (ms) => ms - ((ms + WIB_MS) % DAY_MS);
 
 /**
- * Subscribe to the live total support count.
+ * Subscribe to the live total support count. Each snapshot is also cached
+ * for the next visit (treeCountCache), so ArmeniacaTown can open a room
+ * before Firebase connects.
  * @param {(count:number) => void} callback
  * @returns {() => void} unsubscribe
  */
@@ -45,7 +48,9 @@ export function subscribeToTreeSupports(callback) {
   }
   const node = ref(realtimeDb, TREE_TOTAL_PATH);
   const handler = (snapshot) => {
-    callback(Number(snapshot.val()) || 0);
+    const count = Number(snapshot.val()) || 0;
+    cacheTreeCount(count);
+    callback(count);
   };
   onValue(node, handler);
   return () => off(node, 'value', handler);
