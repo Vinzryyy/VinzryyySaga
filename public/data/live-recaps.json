@@ -1,6 +1,155 @@
 {
   "recaps": [
     {
+      "id": "2026-12-02-idn-2",
+      "date": "2026-12-02",
+      "platform": "idn",
+      "title": "Letsgow",
+      "startedAt": "2026-12-02T10:32:15.654Z",
+      "durationSec": 1335,
+      "comments": 62,
+      "commenters": 34,
+      "peak": {
+        "minute": 21,
+        "count": 13
+      },
+      "perMinute": [
+        2,
+        2,
+        3,
+        4,
+        1,
+        0,
+        0,
+        5,
+        2,
+        5,
+        1,
+        1,
+        0,
+        2,
+        3,
+        2,
+        4,
+        3,
+        5,
+        1,
+        2,
+        13,
+        1
+      ],
+      "moments": [
+        {
+          "t": 1297.5,
+          "reasons": [
+            "suara keras"
+          ],
+          "commentCount": 11
+        },
+        {
+          "t": 1162.5,
+          "reasons": [
+            "suara keras"
+          ],
+          "commentCount": 0
+        },
+        {
+          "t": 852.5,
+          "reasons": [
+            "suara keras"
+          ],
+          "commentCount": 3
+        }
+      ],
+      "chatWords": [
+        [
+          "ceu",
+          8
+        ],
+        [
+          "budhe",
+          7
+        ],
+        [
+          "bude",
+          6
+        ],
+        [
+          "ceuu",
+          6
+        ],
+        [
+          "dadah",
+          4
+        ],
+        [
+          "byee",
+          3
+        ],
+        [
+          "makan",
+          3
+        ],
+        [
+          "see",
+          3
+        ],
+        [
+          "budee",
+          2
+        ],
+        [
+          "haii",
+          2
+        ],
+        [
+          "kaa",
+          2
+        ],
+        [
+          "kegiatannya",
+          2
+        ]
+      ],
+      "chatEmoji": [
+        [
+          "💗",
+          4
+        ],
+        [
+          "😍",
+          1
+        ],
+        [
+          "🥰",
+          1
+        ],
+        [
+          "😑",
+          1
+        ],
+        [
+          "😙",
+          1
+        ],
+        [
+          "🤭",
+          1
+        ]
+      ],
+      "talkWords": [
+        [
+          "kasih",
+          2
+        ],
+        [
+          "terima",
+          2
+        ]
+      ],
+      "publishedAt": "2026-12-02T10:58:28.739Z"
+    },
+    {
       "id": "2026-12-02-idn",
       "date": "2026-12-02",
       "platform": "idn",
