@@ -112,7 +112,7 @@ export const DATA_FILES = [
   {
     path: 'public/data/idn-replay/', by: 'bot', page: null, folder: true,
     title: 'Replay IDN (folder)',
-    what: 'sessions/, srt/, top_gifters/ dari bot record-idn-live.yml.',
+    what: 'sessions/ (metadata live saja) dari bot record-idn-live.yml. Chat dan top gifter menyebut nama penonton, jadi disimpan di .idn-private/ dan tidak pernah masuk git.',
   },
 ];
 

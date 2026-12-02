@@ -17,9 +17,14 @@ chat_room_id comes from IDN API v4:
   Header: x-api-key: 123f4c4e-6ce1-404d-8786-d17e46d65b5c
 
 Outputs:
-  public/data/idn-replay/srt/{slug}.srt
-  public/data/idn-replay/top_gifters/{slug}.json
-  public/data/idn-replay/sessions/{slug}.json
+  public/data/idn-replay/sessions/{slug}.json   stream metadata only (public, committed by CI)
+  .idn-private/srt/{slug}.srt                    chat log, names viewers (git-ignored)
+  .idn-private/top_gifters/{slug}.json           gifters, names viewers (git-ignored)
+
+The chat log and the gifters name viewers, so they never go under public/
+or into git: the site promises no viewer names and no chat excerpts (Rekap
+Live, src/lib/liveRecaps.js). In CI they stay on the runner and are gone
+when it ends.
 
 Usage:
   python scripts/record-idn-live.py                        # watch + auto-record
@@ -71,9 +76,11 @@ HEADERS_GQL = {**HEADERS_V4, "Content-Type": "application/json"}
 
 # ── Output paths ──────────────────────────────────────────────────────────────
 BASE_OUT = os.path.join("public", "data", "idn-replay")
+# Chat and gifters name viewers: outside public/ and ignored by git.
+PRIVATE_OUT = ".idn-private"
 
-def ensure_dir(sub):
-    d = os.path.join(BASE_OUT, sub)
+def ensure_dir(sub, base=BASE_OUT):
+    d = os.path.join(base, sub)
     os.makedirs(d, exist_ok=True)
     return d
 
@@ -387,8 +394,8 @@ def record_session(stream, dry_run=False, max_seconds=None, probe=False):
         print(f"[REC] ⚠️  Unexpected slug {slug!r}. Aborting.")
         return
 
-    srt_path     = os.path.join(ensure_dir("srt"),         f"{slug}.srt")
-    gifts_path   = os.path.join(ensure_dir("top_gifters"), f"{slug}.json")
+    srt_path     = os.path.join(ensure_dir("srt", PRIVATE_OUT),         f"{slug}.srt")
+    gifts_path   = os.path.join(ensure_dir("top_gifters", PRIVATE_OUT), f"{slug}.json")
     session_path = os.path.join(ensure_dir("sessions"),    f"{slug}.json")
 
     with open(session_path, "w", encoding="utf-8") as f:
