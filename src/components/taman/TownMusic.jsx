@@ -84,9 +84,13 @@ const TownMusic = () => {
     if (!Ctx) return false;
     try {
       const initialSrc = purifiedRef.current ? SRC_PURIFIED : SRC_DROUGHT;
-      const audio = new Audio(initialSrc);
+      // preload 'none' dulu, baru src: new Audio(src) langsung mengunduh
+      // seluruh lagu walau play() masih ditolak sampai gesture pertama.
+      // Dengan begini file baru diambil saat play() benar-benar jalan.
+      const audio = new Audio();
       audio.loop = true;
-      audio.preload = 'auto';
+      audio.preload = 'none';
+      audio.src = initialSrc;
       const ctx = new Ctx();
       const source = ctx.createMediaElementSource(audio);
       const gain = ctx.createGain();

@@ -7,10 +7,10 @@
  * BUBBLE_AUTO_ADVANCE_MS).
  *
  * Audio (opsional): `audio[i]` parallel ke `lines[i]`. Kalau null/undefined
- * → text-only fallback (timer). Kalau ada path → play wav, advance ke
+ * → text-only fallback (timer). Kalau ada path → play mp3, advance ke
  * line berikutnya pas audio `ended`. Voice file di /public/AI/ pakai
- * legacy "N. CAPS.wav" naming dari sesi recording — encodeURI() handle
- * spasi tanpa rename file.
+ * legacy "N. CAPS.mp3" naming dari sesi recording — encodeURI() handle
+ * spasi tanpa rename file. Master WAV 24-bit ada di riwayat git.
  *
  * Trigger types:
  *   - 'welcome'             — fire sekali, first Arme encounter
@@ -60,9 +60,9 @@ export const ARME_DIALOGS = [
       'Dia nungguin di sini, kalau ada yang nyariin tempat ini lagi.',
     ],
     audio: [
-      AI('1. ARME ADALAH WARGA TERAKHIR DI ARMENIACA TOWN.wav'),
-      AI('2. WARGA LAIN UDAH PERGI NYELAMETIN DIRI PAS KOTANYA KERING.wav'),
-      AI('3. DIA NUNGGIN DISINI, KALAU ADA YANG NYARIIN TEMPAT INI LAGI..wav'),
+      AI('1. ARME ADALAH WARGA TERAKHIR DI ARMENIACA TOWN.mp3'),
+      AI('2. WARGA LAIN UDAH PERGI NYELAMETIN DIRI PAS KOTANYA KERING.mp3'),
+      AI('3. DIA NUNGGIN DISINI, KALAU ADA YANG NYARIIN TEMPAT INI LAGI..mp3'),
     ],
   },
 
@@ -79,10 +79,10 @@ export const ARME_DIALOGS = [
       'Aku sampe lupa bunyinya.',
     ],
     audio: [
-      AI('4. EH DENGER LONCENG TADI.wav'),
-      AI('5. MENARA JAM DI UTARA ITU MENYALA LAGI.wav'),
-      AI('6. UDAH LAMA GAK ADA YANG MUKUL JAM ITU.wav'),
-      AI('7. AKU SAMPE LUPA BUNYI NYA.wav'),
+      AI('4. EH DENGER LONCENG TADI.mp3'),
+      AI('5. MENARA JAM DI UTARA ITU MENYALA LAGI.mp3'),
+      AI('6. UDAH LAMA GAK ADA YANG MUKUL JAM ITU.mp3'),
+      AI('7. AKU SAMPE LUPA BUNYI NYA.mp3'),
     ],
   },
   {
@@ -97,10 +97,10 @@ export const ARME_DIALOGS = [
       'Siapa orang pertama yang mau menitipkan harapan di telaga itu lagi ya?',
     ],
     audio: [
-      AI('8. TELAGA DI TIMUR TETES AIR PERTAMA NYA.wav'),
-      AI('9. DULU ORANG DATANG KE SITU BUAT MENITIPKAN HARAPAN MEREKA.wav'),
-      AI('10. DAN SEKARANG.wav'),
-      AI('11. SIAPA ORANG PERTAMA YANG MENITIPKAN HARAPAN DI TELAGA ITU LAGI YA.wav'),
+      AI('8. TELAGA DI TIMUR TETES AIR PERTAMA NYA.mp3'),
+      AI('9. DULU ORANG DATANG KE SITU BUAT MENITIPKAN HARAPAN MEREKA.mp3'),
+      AI('10. DAN SEKARANG.mp3'),
+      AI('11. SIAPA ORANG PERTAMA YANG MENITIPKAN HARAPAN DI TELAGA ITU LAGI YA.mp3'),
     ],
   },
   {
@@ -114,9 +114,9 @@ export const ARME_DIALOGS = [
       'Di sini dulu rame anak-anak bernyanyi riang gembira. Sekarang hanya angin sunyi berhembus.',
     ],
     audio: [
-      AI('12. PANGGUNG DI TENGGARA SUDAH DI BERSIHKAN.wav'),
-      AI('13. KURSI BERJEJER RAPI, TAPI SUASANA MASIH SEPI.wav'),
-      AI('14. DISINI DULU RAME ANAK-ANAK BERNYANYI RIANG GEMBIRA, SEKARANG HANYA ANGIN SUNYI BERHEMBUS.wav'),
+      AI('12. PANGGUNG DI TENGGARA SUDAH DI BERSIHKAN.mp3'),
+      AI('13. KURSI BERJEJER RAPI, TAPI SUASANA MASIH SEPI.mp3'),
+      AI('14. DISINI DULU RAME ANAK-ANAK BERNYANYI RIANG GEMBIRA, SEKARANG HANYA ANGIN SUNYI BERHEMBUS.mp3'),
     ],
   },
   {
@@ -130,9 +130,9 @@ export const ARME_DIALOGS = [
       'Tapi rak buku satu per satu sudah mulai terisi dengan yang baru.',
     ],
     audio: [
-      AI("15. PERPUSTAKAAN DI BARAT, PINTUNYA MULAI TERBUKA'.wav"),
-      AI('16. RAK BUKU MASIH BANYAK YANG KOSONG.wav'),
-      AI('17. TAPI RAK BUKU 1 PER 1 SUDAH MULAI TERISI DENGAN YANG BARU.wav'),
+      AI("15. PERPUSTAKAAN DI BARAT, PINTUNYA MULAI TERBUKA'.mp3"),
+      AI('16. RAK BUKU MASIH BANYAK YANG KOSONG.mp3'),
+      AI('17. TAPI RAK BUKU 1 PER 1 SUDAH MULAI TERISI DENGAN YANG BARU.mp3'),
     ],
   },
 
@@ -148,9 +148,9 @@ export const ARME_DIALOGS = [
       'Penduduk yang lewat pertama kali bakal mengira kota ini emang tidak pernah ditinggalin.',
     ],
     audio: [
-      AI('18. LORONG DI JALAN MASUK UDAH TELAH BERSIH.wav'),
-      AI('19. JALAN-JALAN SUDAH MULAI DI PERBAIKI, WALAU MASI ADA BEBERAPA YANG BERLUBANG.wav'),
-      AI('20. PENDUDUK YANG LEWAT PERTAMA KALI, BAKAL MENGIRA KOTA INI EMANG TIDAK PERNAH DI TINGGALI.wav'),
+      AI('18. LORONG DI JALAN MASUK UDAH TELAH BERSIH.mp3'),
+      AI('19. JALAN-JALAN SUDAH MULAI DI PERBAIKI, WALAU MASI ADA BEBERAPA YANG BERLUBANG.mp3'),
+      AI('20. PENDUDUK YANG LEWAT PERTAMA KALI, BAKAL MENGIRA KOTA INI EMANG TIDAK PERNAH DI TINGGALI.mp3'),
     ],
   },
   {
@@ -166,11 +166,11 @@ export const ARME_DIALOGS = [
       'Aneh ya.',
     ],
     audio: [
-      AI('21. JARUM DI JAM MENARA ITU TETAP BERDETAK.wav'),
-      AI('22. DULU AKU MELIHAT JAM ITU UNTUK MENGECEK JADWAL KERETA INI.wav'),
-      AI('23. SEKARANG.wav'),
-      AI('24. KERETANYA TIDAK PERNAH JALAN, TETAPI JAM NYA TETAP JALAN.wav'),
-      AI('25. ANEH YAA.wav'),
+      AI('21. JARUM DI JAM MENARA ITU TETAP BERDETAK.mp3'),
+      AI('22. DULU AKU MELIHAT JAM ITU UNTUK MENGECEK JADWAL KERETA INI.mp3'),
+      AI('23. SEKARANG.mp3'),
+      AI('24. KERETANYA TIDAK PERNAH JALAN, TETAPI JAM NYA TETAP JALAN.mp3'),
+      AI('25. ANEH YAA.mp3'),
     ],
   },
   {
@@ -185,10 +185,10 @@ export const ARME_DIALOGS = [
       'Mungkin sebagian dari kamu juga merasakan hal itu.',
     ],
     audio: [
-      AI('26. AIR DI TELAGA INI UDAH PENUH.wav'),
-      AI('27. AKU ISENG MEMBACA PESAN-PESAN YANG DI BACA ORANG DULU.wav'),
-      AI('28. BANYAK PESAN YANG FAMILIAR.wav'),
-      AI('29. MUNGKIN SEBAGIAN DARI KAMU JUGA MERASAKAN HAL ITU.wav'),
+      AI('26. AIR DI TELAGA INI UDAH PENUH.mp3'),
+      AI('27. AKU ISENG MEMBACA PESAN-PESAN YANG DI BACA ORANG DULU.mp3'),
+      AI('28. BANYAK PESAN YANG FAMILIAR.mp3'),
+      AI('29. MUNGKIN SEBAGIAN DARI KAMU JUGA MERASAKAN HAL ITU.mp3'),
     ],
   },
   {
@@ -203,10 +203,10 @@ export const ARME_DIALOGS = [
       'Mungkin kamu akan suka.',
     ],
     audio: [
-      AI('30. KAMU PERNAH MENDENGAR ORKES ARMENIACA..wav'),
-      AI('31. HMMM GAK PERNAH YAAA.wav'),
-      AI('32. Pas kota pulih nanti, akan aku putar lagu yang dulu sering diputar di panggung ini..wav'),
-      AI('33. MUNGKIN KAMU AKAN SUKA.wav'),
+      AI('30. KAMU PERNAH MENDENGAR ORKES ARMENIACA..mp3'),
+      AI('31. HMMM GAK PERNAH YAAA.mp3'),
+      AI('32. Pas kota pulih nanti, akan aku putar lagu yang dulu sering diputar di panggung ini..mp3'),
+      AI('33. MUNGKIN KAMU AKAN SUKA.mp3'),
     ],
   },
   {
@@ -222,11 +222,11 @@ export const ARME_DIALOGS = [
       'Mungkin kamu yang akan menulis.',
     ],
     audio: [
-      AI('34. Perpustakaan mulai di renovasi lagi.wav'),
-      AI('35. Dan aku nemuin satu buku.wav'),
-      AI('36. yang halaman terakhirnya kosong.wav'),
-      AI('37. kayak menunggu seseorang untuk menulis halaman tersebut.wav'),
-      AI('38. Mungkin kamu yang akan menulis..wav'),
+      AI('34. Perpustakaan mulai di renovasi lagi.mp3'),
+      AI('35. Dan aku nemuin satu buku.mp3'),
+      AI('36. yang halaman terakhirnya kosong.mp3'),
+      AI('37. kayak menunggu seseorang untuk menulis halaman tersebut.mp3'),
+      AI('38. Mungkin kamu yang akan menulis..mp3'),
     ],
   },
 
@@ -241,8 +241,8 @@ export const ARME_DIALOGS = [
       'Patung-patung banyak yang runtuh, tetapi masih bisa dibangun kembali.',
     ],
     audio: [
-      AI('39. Plaza tengah terlihat banyak reruntuhan bangungan..wav'),
-      AI('40.  Patung-patung banyak yang runtuh, tetapi masi bisa di bangun kembali..wav'),
+      AI('39. Plaza tengah terlihat banyak reruntuhan bangungan..mp3'),
+      AI('40.  Patung-patung banyak yang runtuh, tetapi masi bisa di bangun kembali..mp3'),
     ],
   },
   {
@@ -266,7 +266,7 @@ export const ARME_DIALOGS = [
       'Air mulai inget jalan pulangnya.',
     ],
     audio: [
-      AI('41. Air mancur menetes sedikit demi sedikit..wav'),
+      AI('41. Air mancur menetes sedikit demi sedikit..mp3'),
       null,
       null,
     ],
@@ -281,8 +281,8 @@ export const ARME_DIALOGS = [
       'Plaza ini mulai terasa seperti tempat orang singgah dan menikmati keindahan kota.',
     ],
     audio: [
-      AI('42. setiap tetesan air menciptakan riak ripple di permukaan air..wav'),
-      AI('43. Plaza ini mulai sekarang terasa seperti tempat orang singgah dan menikmati keindahan kota.wav'),
+      AI('42. setiap tetesan air menciptakan riak ripple di permukaan air..mp3'),
+      AI('43. Plaza ini mulai sekarang terasa seperti tempat orang singgah dan menikmati keindahan kota.mp3'),
     ],
   },
   {
@@ -295,8 +295,8 @@ export const ARME_DIALOGS = [
       'Kota ini seperti ingin mengatakan sesuatu.',
     ],
     audio: [
-      AI('44. Suara percikannya terdengar seperti suara orang berinteraksi 1 dengan yang lain..wav'),
-      AI('45. Kota ini seperti ingin mengatakan sesuatu..wav'),
+      AI('44. Suara percikannya terdengar seperti suara orang berinteraksi 1 dengan yang lain..mp3'),
+      AI('45. Kota ini seperti ingin mengatakan sesuatu..mp3'),
     ],
   },
   {
@@ -310,9 +310,9 @@ export const ARME_DIALOGS = [
       'Kita harus menumbuhkan pohon tersebut.',
     ],
     audio: [
-      AI('46. Di pinggiran kolam air mancur tumbuh empat kuncup bungan aprikot..wav'),
-      AI('47. Akarnya berambat ke seluruh penjuru kota sama seperti Pohon lainnya..wav'),
-      AI('48. kita harus menumbuhkan pohon tersebut..wav'),
+      AI('46. Di pinggiran kolam air mancur tumbuh empat kuncup bungan aprikot..mp3'),
+      AI('47. Akarnya berambat ke seluruh penjuru kota sama seperti Pohon lainnya..mp3'),
+      AI('48. kita harus menumbuhkan pohon tersebut..mp3'),
     ],
   },
 
@@ -329,10 +329,10 @@ export const ARME_DIALOGS = [
       'Walaupun hanya rumput kecil, tapi udah lama sejak tanaman hijau tumbuh terakhir di sini.',
     ],
     audio: [
-      AI('49. lihat lah ke jalan arah gerbang itu..wav'),
-      AI('50. Ada tanaman-tanaman kecil yang mulai tumbuh di sela batu..wav'),
-      AI('51. tanda kehidupan pertama yang mulai pulih..wav'),
-      AI('52. walaupun hanya rumput kecil, Tapi udah lama Sejak tanaman hijau tumbuh terakhir disini..wav'),
+      AI('49. lihat lah ke jalan arah gerbang itu..mp3'),
+      AI('50. Ada tanaman-tanaman kecil yang mulai tumbuh di sela batu..mp3'),
+      AI('51. tanda kehidupan pertama yang mulai pulih..mp3'),
+      AI('52. walaupun hanya rumput kecil, Tapi udah lama Sejak tanaman hijau tumbuh terakhir disini..mp3'),
     ],
   },
   {
@@ -353,9 +353,9 @@ export const ARME_DIALOGS = [
       'Perlahan tapi pasti, temboknya mulai terpajang lagi dengan lukisan-lukisan kebaikan.',
     ],
     audio: [
-      AI('53. pintunya bergerak sendiri tadi, apakah kamu melihatnya.wav'),
-      AI('54. Dulu Sekelompok komunita Bernama Helismiley sering mengadakan pameran lukisan di sini..wav'),
-      AI('55. Perlahan tapi pasti, temboknya mulai terpajang lagi dengan Lukisan-Lukisan kebaikan.wav'),
+      AI('53. pintunya bergerak sendiri tadi, apakah kamu melihatnya.mp3'),
+      AI('54. Dulu Sekelompok komunita Bernama Helismiley sering mengadakan pameran lukisan di sini..mp3'),
+      AI('55. Perlahan tapi pasti, temboknya mulai terpajang lagi dengan Lukisan-Lukisan kebaikan.mp3'),
     ],
   },
   {
@@ -372,11 +372,11 @@ export const ARME_DIALOGS = [
       'Atau mungkin mereka tidak akan kembali, tapi orang baru — kayak kamu.',
     ],
     audio: [
-      AI('56. Kota terlihat sudah mulai pulih sepenuhnya..wav'),
-      AI('57. Pohon-pohon di tengah kota sudah mulai berbunga Kembali..wav'),
-      AI('58. Tapi aneh ya, aku masih satu-satunya disini..wav'),
-      AI('59. Mungkin yang lain masih butuh waktu balik..wav'),
-      AI('60. Atau mungkin mereka tidak akan kembali, tapi orang baru Kayak kamu..wav'),
+      AI('56. Kota terlihat sudah mulai pulih sepenuhnya..mp3'),
+      AI('57. Pohon-pohon di tengah kota sudah mulai berbunga Kembali..mp3'),
+      AI('58. Tapi aneh ya, aku masih satu-satunya disini..mp3'),
+      AI('59. Mungkin yang lain masih butuh waktu balik..mp3'),
+      AI('60. Atau mungkin mereka tidak akan kembali, tapi orang baru Kayak kamu..mp3'),
     ],
   },
   {
@@ -405,12 +405,12 @@ export const ARME_DIALOGS = [
       'Ada juga warga kota yang baru saja datang ke kota ini.',
     ],
     audio: [
-      AI('61. mahkota bunga mulai berjatuhan dari pohon..wav'),
-      AI('62. Aku mendenger seperti ada orang yang menari di alun-alun, suasana kota mulai dipenuhi orang-orang..wav'),
-      AI('63. Festival udah di puncaknya..wav'),
-      AI('64. semua orang berkumpul di alun-alun kota.wav'),
-      AI('65. ada yang warga kota yang Kembali lagi.wav'),
-      AI('66. ada juga warga kota yang baru saja dating ke kota ini..wav'),
+      AI('61. mahkota bunga mulai berjatuhan dari pohon..mp3'),
+      AI('62. Aku mendenger seperti ada orang yang menari di alun-alun, suasana kota mulai dipenuhi orang-orang..mp3'),
+      AI('63. Festival udah di puncaknya..mp3'),
+      AI('64. semua orang berkumpul di alun-alun kota.mp3'),
+      AI('65. ada yang warga kota yang Kembali lagi.mp3'),
+      AI('66. ada juga warga kota yang baru saja dating ke kota ini..mp3'),
     ],
   },
   {
@@ -427,11 +427,11 @@ export const ARME_DIALOGS = [
       'Aku tidak menyangka bisa bercerita sepanjang ini.',
     ],
     audio: [
-      AI('67. Kota ini tidak cuma pulih..wav'),
-      AI('68. dia tumbuh jadi sesuatu yang dulu belum pernah ada..wav'),
-      AI('69. Pohon di tengah jadi monumen permanen..wav'),
-      AI('70. sudah lama kita tidak bercerita satu sama lain..wav'),
-      AI('71. Aku tidak menyangka bisa bercerita sepanjang ini..wav'),
+      AI('67. Kota ini tidak cuma pulih..mp3'),
+      AI('68. dia tumbuh jadi sesuatu yang dulu belum pernah ada..mp3'),
+      AI('69. Pohon di tengah jadi monumen permanen..mp3'),
+      AI('70. sudah lama kita tidak bercerita satu sama lain..mp3'),
+      AI('71. Aku tidak menyangka bisa bercerita sepanjang ini..mp3'),
     ],
   },
 
@@ -450,8 +450,8 @@ export const ARME_DIALOGS = [
       'Satu, dua, tiga, empat — ada banyak pokoknya.',
     ],
     audio: [
-      AI('89. Pohon yang tadinya kering dan layu, Sekarang bunganya perlahan-lahan muncul..wav'),
-      AI('90. Satu, dua, tiga, empat ada banyak pokok nya..wav'),
+      AI('89. Pohon yang tadinya kering dan layu, Sekarang bunganya perlahan-lahan muncul..mp3'),
+      AI('90. Satu, dua, tiga, empat ada banyak pokok nya..mp3'),
     ],
   },
   {
@@ -466,9 +466,9 @@ export const ARME_DIALOGS = [
       'Tapi udah lama juga tidak melihat ada orang yang lewat di luar area pohon tersebut.',
     ],
     audio: [
-      AI('91. Eh apakah kamu melihat ada seseorang disana..wav'),
-      AI('92. Aku tidak tau itu siapa, aku baru pertama kali melihat dia silhouette itu..wav'),
-      AI('93. Tapi udah lama juga tidak melihat ada orang yang lewat di luar area pohon tersebut..wav'),
+      AI('91. Eh apakah kamu melihat ada seseorang disana..mp3'),
+      AI('92. Aku tidak tau itu siapa, aku baru pertama kali melihat dia silhouette itu..mp3'),
+      AI('93. Tapi udah lama juga tidak melihat ada orang yang lewat di luar area pohon tersebut..mp3'),
     ],
   },
   {
@@ -483,9 +483,9 @@ export const ARME_DIALOGS = [
       'Mungkin warga baru, mungkin angin yang berhembus aja.',
     ],
     audio: [
-      AI('94. sosok misterius di balik bayang-bayang kini terlihat jelas ketika matahari mulai memindahkan sinar nya..wav'),
-      AI('95. Aku seperti dejavu karna sosok itu tapi tidak bisa memastikannya..wav'),
-      AI('96. Mungkin warga baru, mungkin angin yang berhembus aja..wav'),
+      AI('94. sosok misterius di balik bayang-bayang kini terlihat jelas ketika matahari mulai memindahkan sinar nya..mp3'),
+      AI('95. Aku seperti dejavu karna sosok itu tapi tidak bisa memastikannya..mp3'),
+      AI('96. Mungkin warga baru, mungkin angin yang berhembus aja..mp3'),
     ],
   },
   {
@@ -500,9 +500,9 @@ export const ARME_DIALOGS = [
       'Sepertinya Pohon itu ingin mengatakan sesuatu.',
     ],
     audio: [
-      AI('97. Sebuah Cincin baru muncul di kaki Pohon..wav'),
-      AI('98. Terpancar Auranya yang lebih terang dari yang kemaren..wav'),
-      AI('99. Sepertinya Pohon itu ingin mengatakan sesuatu..wav'),
+      AI('97. Sebuah Cincin baru muncul di kaki Pohon..mp3'),
+      AI('98. Terpancar Auranya yang lebih terang dari yang kemaren..mp3'),
+      AI('99. Sepertinya Pohon itu ingin mengatakan sesuatu..mp3'),
     ],
   },
   {
@@ -517,9 +517,9 @@ export const ARME_DIALOGS = [
       'Mungkin ada yang menggunakan lampu tersebut.',
     ],
     audio: [
-      AI('100. Lampu pertama itu mulai menyala malem ini..wav'),
-      AI('101. aku , ohh tidak, bukan aku yang menyalakan lampu itu.wav'),
-      AI('102. Mungkin ada yang menggunakan lamput tersebut..wav'),
+      AI('100. Lampu pertama itu mulai menyala malem ini..mp3'),
+      AI('101. aku , ohh tidak, bukan aku yang menyalakan lampu itu.mp3'),
+      AI('102. Mungkin ada yang menggunakan lamput tersebut..mp3'),
     ],
   },
   {
@@ -534,9 +534,9 @@ export const ARME_DIALOGS = [
       'Mungkin angin — tapi untuk kali ini sepertinya ada orang yang benar-benar memanggil namaku.',
     ],
     audio: [
-      AI('103. Aku mendengar namaku dipanggil dibalik bayang-banyak dan dingin nya malam..wav'),
-      AI('104. terdengar pelan, dan cuma terdengar sekali.wav'),
-      AI('105. Mungkin angin tapi untuk kali ini sepertinya ada orang yang benar-benar memanggil namaku..wav'),
+      AI('103. Aku mendengar namaku dipanggil dibalik bayang-banyak dan dingin nya malam..mp3'),
+      AI('104. terdengar pelan, dan cuma terdengar sekali.mp3'),
+      AI('105. Mungkin angin tapi untuk kali ini sepertinya ada orang yang benar-benar memanggil namaku..mp3'),
     ],
   },
   {
@@ -551,9 +551,9 @@ export const ARME_DIALOGS = [
       'Sekarang aku baru mengerti kenapa.',
     ],
     audio: [
-      AI('106. Pohon mulai memancarkan cahayanya..wav'),
-      AI('107. Dulu mereka menyebut Pohon ini Mercusuar Armeniaca..wav'),
-      AI('108. Sekarang aku baru mengerti kenapa.wav'),
+      AI('106. Pohon mulai memancarkan cahayanya..mp3'),
+      AI('107. Dulu mereka menyebut Pohon ini Mercusuar Armeniaca..mp3'),
+      AI('108. Sekarang aku baru mengerti kenapa.mp3'),
     ],
   },
 
@@ -609,9 +609,9 @@ export const ARME_DIALOGS = [
       'Saat kamu pergi, Pohon ini tumbuh subur dan menghidupi kota ini.',
     ],
     audio: [
-      AI('72. Eh Haiii.wav'),
-      AI('73. dirimu Kembali lagi ke kota ini.wav'),
-      AI('74. saat kamu pergi, Pohon ini tumbuh subur dan menghidupi kota ini..wav'),
+      AI('72. Eh Haiii.mp3'),
+      AI('73. dirimu Kembali lagi ke kota ini.mp3'),
+      AI('74. saat kamu pergi, Pohon ini tumbuh subur dan menghidupi kota ini..mp3'),
     ],
   },
   {
@@ -626,10 +626,10 @@ export const ARME_DIALOGS = [
       'Aku sempat mengira kamu keluar dari kota ini dan tidak akan kembali lagi.',
     ],
     audio: [
-      AI('75. sudah lama tidak melihat mu, dan akhir nya kamu Kembali..wav'),
-      AI('76. Sejak kamu pergi, kota ini melahirkan banyak kebaikan..wav'),
-      AI('77. Petak baru dan bangunan-bangunan baru juga sudah dibangun..wav'),
-      AI('78. Aku sempat mengira kamu keluar dari kota ini dan tidak akan Kembali lagi..wav'),
+      AI('75. sudah lama tidak melihat mu, dan akhir nya kamu Kembali..mp3'),
+      AI('76. Sejak kamu pergi, kota ini melahirkan banyak kebaikan..mp3'),
+      AI('77. Petak baru dan bangunan-bangunan baru juga sudah dibangun..mp3'),
+      AI('78. Aku sempat mengira kamu keluar dari kota ini dan tidak akan Kembali lagi..mp3'),
     ],
   },
   {
@@ -658,11 +658,11 @@ export const ARME_DIALOGS = [
       'Dan sekarang sudah ada yang merawat pohon itu, yaitu warga kota ini.',
     ],
     audio: [
-      AI('79. Pohon yang berada di tengah kota itu adalah pohon paling kuat di sini..wav'),
-      AI('80. dia tahan terhadap cuaca apa pun..wav'),
-      AI('81. cuaca panas terik dan kering dia lewati sampai sejauh ini..wav'),
-      AI('82. mungkin karena dia tau,bakal ada yang menyiram dan merawat nya..wav'),
-      AI('83. dan sekarang sudah ada yang merawat pohon itu, yaitu warga kota ini..wav'),
+      AI('79. Pohon yang berada di tengah kota itu adalah pohon paling kuat di sini..mp3'),
+      AI('80. dia tahan terhadap cuaca apa pun..mp3'),
+      AI('81. cuaca panas terik dan kering dia lewati sampai sejauh ini..mp3'),
+      AI('82. mungkin karena dia tau,bakal ada yang menyiram dan merawat nya..mp3'),
+      AI('83. dan sekarang sudah ada yang merawat pohon itu, yaitu warga kota ini..mp3'),
     ],
   },
   {
@@ -690,9 +690,9 @@ export const ARME_DIALOGS = [
       'Para pendatang baru perhatiannya biasa tertuju ke pohon besar itu.',
     ],
     audio: [
-      AI('84. Oh, kamu penasaran petak atau bangunan itu.wav'),
-      AI('85. Pilihan menarik..wav'),
-      AI('86. para pendatang baru perhatian nya biasa tertuju ke pohon besar itu..wav'),
+      AI('84. Oh, kamu penasaran petak atau bangunan itu.mp3'),
+      AI('85. Pilihan menarik..mp3'),
+      AI('86. para pendatang baru perhatian nya biasa tertuju ke pohon besar itu..mp3'),
     ],
   },
   {
@@ -705,8 +705,8 @@ export const ARME_DIALOGS = [
       'Aku akan menunggu di sini jika kamu membutuhkanku.',
     ],
     audio: [
-      AI('87. Ya, silahkan explore sesukamu..wav'),
-      AI('88. Aku akan menunggu disini jika kamu membutuhkan ku..wav'),
+      AI('87. Ya, silahkan explore sesukamu..mp3'),
+      AI('88. Aku akan menunggu disini jika kamu membutuhkan ku..mp3'),
     ],
   },
   {

@@ -5,8 +5,11 @@
  * auto-disable.
  *
  * Behavior:
- * - Window aktif: try muted autoplay (browser allow), unmute pas
- *   user first gesture (click/touch/keydown anywhere).
+ * - Window aktif: lagu mulai (bersuara) pas user first gesture
+ *   (click/touch/keydown anywhere) atau tombol play. Sengaja tanpa
+ *   muted autoplay: widget ini ada di semua halaman, dan autoplay bisu
+ *   tetap mengunduh lagunya buat tiap pengunjung. preload="none" →
+ *   file baru diambil saat benar-benar diputar.
  * - Floating control widget di bottom-right: play/pause, mute toggle,
  *   dismiss X (sessionStorage persist supaya gak balik selama session).
  * - Hide di /byu-music — page itu udah punya audio player sendiri di
@@ -15,9 +18,8 @@
  * Testing override: ?bg=force untuk paksa render widget di luar
  * window (dev only).
  *
- * Browser autoplay policy: muted autoplay allowed. Audible playback
- * butuh user gesture dulu. Strategy: start muted, gesture-listener
- * unmute, fallback ke manual play kalau autoplay di-block.
+ * Browser autoplay policy: audible playback butuh user gesture dulu,
+ * jadi gesture-listener yang memulai lagu; tombol play sebagai cadangan.
  */
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -25,7 +27,7 @@ import { useLocation, useSearchParams } from 'react-router-dom';
 
 const RELEASE_ISO = '2026-06-15T00:00:00+07:00';
 const END_ISO = '2026-06-16T00:00:00+07:00';
-const AUDIO_URL = '/byUmusic/By-U%20-%20Putri%20Helisma%20(16%20BIT).flac';
+const AUDIO_URL = '/byUmusic/By-U%20-%20Putri%20Helisma%20(16%20BIT).mp3';
 const DISMISS_KEY = 'byu-bg-dismissed';
 
 const BirthdayMusic = () => {
@@ -58,8 +60,8 @@ const BirthdayMusic = () => {
   const onByuMusicPage = location.pathname === '/byu-music';
   const shouldRender = inWindow && !dismissed && !onByuMusicPage;
 
-  // Muted autoplay attempt saat shouldRender true. Browser modern
-  // izinin muted autoplay tanpa gesture.
+  // Siapkan element saat widget muncul, tanpa play(): state awal muted
+  // (cocok dengan ikon), lagu baru jalan lewat gesture/tombol di bawah.
   useEffect(() => {
     if (!shouldRender) return undefined;
     const audio = audioRef.current;
@@ -67,16 +69,12 @@ const BirthdayMusic = () => {
     audio.muted = true;
     audio.loop = true;
     audio.volume = 0.55;
-    audio
-      .play()
-      .then(() => setPlaying(true))
-      .catch(() => setPlaying(false));
     return undefined;
   }, [shouldRender]);
 
-  // Unmute pas first user gesture. Browser default block audible
-  // autoplay tanpa interaction. Once-only listener, cleanup setelah
-  // satu trigger.
+  // Mulai lagu (bersuara) pas first user gesture. Browser default block
+  // audible autoplay tanpa interaction. Once-only listener, cleanup
+  // setelah satu trigger.
   useEffect(() => {
     if (!shouldRender || !muted) return undefined;
     const unlock = () => {
@@ -152,7 +150,7 @@ const BirthdayMusic = () => {
         ref={audioRef}
         src={AUDIO_URL}
         loop
-        preload="auto"
+        preload="none"
         aria-hidden="true"
       />
 

@@ -18,8 +18,8 @@
 import { PETIKAN_MUDA_POOL } from './petikanMudaPool';
 import { PETIKAN_EMOTELABS_CARDS } from './petikanEmoteLabsCards';
 
-// Helper untuk audio path /AI/*.wav — encodeURI handle spaces + special
-// chars di legacy "N. CAPS.wav" naming dari sesi recording. Pattern
+// Helper untuk audio path /AI/*.mp3 — encodeURI handle spaces + special
+// chars di legacy "N. CAPS.mp3" naming dari sesi recording. Pattern
 // sama dengan armeDialogs.js — single source of truth biar konsisten.
 const AI = (filename) => `/AI/${encodeURI(filename)}`;
 
@@ -70,7 +70,7 @@ export const TIER_CONFIG = {
 //     title: 'Warga Terakhir Kota',
 //     caption: '...',
 //     image: '/path/to/asset.webp',
-//     audio: '/path/to/clip.wav',   // optional
+//     audio: '/path/to/clip.mp3',   // optional
 //     date: '2026-06-15',           // optional, ISO date
 //     era: 'dream-fight-2026',      // optional
 //     seitansaiOnly: true,          // gated to 06-14 → 06-30 WIB
@@ -232,7 +232,7 @@ const MATANG_CARDS = [
     title: 'Warga Terakhir',
     caption: 'Arme adalah warga terakhir di Armeniaca Town.',
     image: '/Arme/ELI_2_a.webp',
-    audio: AI('1. ARME ADALAH WARGA TERAKHIR DI ARMENIACA TOWN.wav'),
+    audio: AI('1. ARME ADALAH WARGA TERAKHIR DI ARMENIACA TOWN.mp3'),
     era: 'narration',
   },
   {
@@ -241,7 +241,7 @@ const MATANG_CARDS = [
     title: 'Yang Pertama Menitipkan',
     caption: 'Siapa orang pertama yang menitipkan harapan di telaga itu lagi ya.',
     image: '/Arme/ELI_2_a.webp',
-    audio: AI('11. SIAPA ORANG PERTAMA YANG MENITIPKAN HARAPAN DI TELAGA ITU LAGI YA.wav'),
+    audio: AI('11. SIAPA ORANG PERTAMA YANG MENITIPKAN HARAPAN DI TELAGA ITU LAGI YA.mp3'),
     era: 'narration',
   },
   {
@@ -250,7 +250,7 @@ const MATANG_CARDS = [
     title: 'Kursi Berjejer',
     caption: 'Kursi berjejer rapi, tapi suasana masih sepi.',
     image: '/Arme/ELI_2_a.webp',
-    audio: AI('13. KURSI BERJEJER RAPI, TAPI SUASANA MASIH SEPI.wav'),
+    audio: AI('13. KURSI BERJEJER RAPI, TAPI SUASANA MASIH SEPI.mp3'),
     era: 'narration',
   },
   {
@@ -259,7 +259,7 @@ const MATANG_CARDS = [
     title: 'Dulu Rame, Sekarang Sunyi',
     caption: 'Disini dulu rame anak-anak bernyanyi riang gembira, sekarang hanya angin sunyi berhembus.',
     image: '/Arme/ELI_2_a.webp',
-    audio: AI('14. DISINI DULU RAME ANAK-ANAK BERNYANYI RIANG GEMBIRA, SEKARANG HANYA ANGIN SUNYI BERHEMBUS.wav'),
+    audio: AI('14. DISINI DULU RAME ANAK-ANAK BERNYANYI RIANG GEMBIRA, SEKARANG HANYA ANGIN SUNYI BERHEMBUS.mp3'),
     era: 'narration',
   },
   {
@@ -268,7 +268,7 @@ const MATANG_CARDS = [
     title: 'Rak Buku Terisi Lagi',
     caption: 'Tapi rak buku 1 per 1 sudah mulai terisi dengan yang baru.',
     image: '/Arme/ELI_2_a.webp',
-    audio: AI('17. TAPI RAK BUKU 1 PER 1 SUDAH MULAI TERISI DENGAN YANG BARU.wav'),
+    audio: AI('17. TAPI RAK BUKU 1 PER 1 SUDAH MULAI TERISI DENGAN YANG BARU.mp3'),
     era: 'narration',
   },
   {
@@ -277,7 +277,7 @@ const MATANG_CARDS = [
     title: 'Pohon Memancarkan Cahaya',
     caption: 'Pohon mulai memancarkan cahayanya.',
     image: '/Arme/ELI_2_a.webp',
-    audio: AI('106. Pohon mulai memancarkan cahayanya..wav'),
+    audio: AI('106. Pohon mulai memancarkan cahayanya..mp3'),
     era: 'narration',
   },
   {
@@ -286,7 +286,7 @@ const MATANG_CARDS = [
     title: 'Mercusuar Armeniaca',
     caption: 'Dulu mereka menyebut Pohon ini Mercusuar Armeniaca.',
     image: '/Arme/ELI_2_a.webp',
-    audio: AI('107. Dulu mereka menyebut Pohon ini Mercusuar Armeniaca..wav'),
+    audio: AI('107. Dulu mereka menyebut Pohon ini Mercusuar Armeniaca..mp3'),
     era: 'narration',
   },
 ];

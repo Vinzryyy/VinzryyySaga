@@ -7,8 +7,8 @@
  * glow naik per supporter. Plus countdown DD/HH/MM/SS.
  *
  * Fase 2 (15 Juni dan setelahnya): auto-reveal player. <audio> HTML5
- * dengan source FLAC (Chrome/Firefox/Edge desktop native; Safari iOS
- * < 17 mungkin tidak putar).
+ * dengan MP3 192 kbps (±6 MB, jalan di semua browser termasuk iPhone).
+ * Dulu FLAC 35 MB; masternya ada di riwayat git.
  *
  * URL override testing: ?force=release / ?force=preview.
  *
@@ -24,7 +24,7 @@ import {
 
 const RELEASE_ISO = '2026-06-15T00:00:00+07:00';
 const RELEASE_DATE = new Date(RELEASE_ISO);
-const AUDIO_URL = '/byUmusic/By-U%20-%20Putri%20Helisma%20(16%20BIT).flac';
+const AUDIO_URL = '/byUmusic/By-U%20-%20Putri%20Helisma%20(16%20BIT).mp3';
 const SUPPORT_CLICKED_KEY = 'byu-support-clicked';
 
 // Stage progression — 5 stage mingguan dari 2026-05-11 (page launch) ke
@@ -1116,7 +1116,7 @@ const ReleasedView = ({ supporters, stage = TOTAL_STAGES }) => {
 
       {audioError ? (
         <div className="text-center text-sm text-[color:var(--retro-burgundy)] mb-6 max-w-md mx-auto">
-          Audio gagal dimuat. Coba di Chrome/Firefox/Edge desktop.
+          Audio gagal dimuat. Coba muat ulang halaman.
         </div>
       ) : (
         <div className="max-w-md mx-auto">
@@ -1176,10 +1176,6 @@ const ReleasedView = ({ supporters, stage = TOTAL_STAGES }) => {
             Dengarkan di platform lain
           </span>
         </a>
-      </div>
-
-      <div className="mt-4 text-center text-[10px] text-[color:var(--retro-text-secondary)]/65 italic">
-        iPhone Safari lama mungkin tidak putar FLAC — gunakan Chrome/Firefox.
       </div>
     </>
   );

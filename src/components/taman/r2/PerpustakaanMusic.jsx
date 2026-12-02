@@ -44,9 +44,12 @@ const PerpustakaanMusic = () => {
     const Ctx = window.AudioContext || window.webkitAudioContext;
     if (!Ctx) return false;
     try {
-      const audio = new Audio(SRC);
+      // preload 'none' sebelum src: lagu baru diunduh saat play() jalan
+      // (lihat TownMusic).
+      const audio = new Audio();
       audio.loop = true;
-      audio.preload = 'auto';
+      audio.preload = 'none';
+      audio.src = SRC;
       const ctx = new Ctx();
       const source = ctx.createMediaElementSource(audio);
       const gain = ctx.createGain();

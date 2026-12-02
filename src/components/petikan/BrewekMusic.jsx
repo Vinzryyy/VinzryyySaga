@@ -28,10 +28,13 @@ const BrewekMusic = () => {
   const gestureCleanupRef = useRef(null);
 
   useEffect(() => {
-    const audio = new Audio(SRC);
+    // preload 'none' sebelum src: lagu baru diunduh saat play() jalan,
+    // bukan saat halaman dibuka dengan autoplay yang masih diblokir.
+    const audio = new Audio();
     audio.loop = true;
     audio.volume = FIXED_VOLUME;
-    audio.preload = 'auto';
+    audio.preload = 'none';
+    audio.src = SRC;
     audioRef.current = audio;
 
     const armGestureFallback = () => {
