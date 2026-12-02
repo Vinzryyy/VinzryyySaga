@@ -8,28 +8,39 @@
  *  - Live thumbnail strip below camera (fills as shots are taken)
  *  - Review phase: per-slot re-take / re-upload + filter selector before compositing
  *  - Front / back camera toggle
- *  - Filters: Normal · Grayscale · Warm · Vintage (CSS + canvas)
+ *  - Filters: Normal · Grayscale · Warm · Vintage (CSS on previews, the same
+ *    steps on the strip's pixels: see lib/photostripFilters)
  *  - Petal burst animation on result reveal
  *  - Web Share API (native share sheet on mobile)
- *  - iOS download: blob URL + share-first fallback
+ *  - iOS download: share sheet ("Simpan Gambar"), else a normal download
  *
  * Template: /Photobox/FRAME ARMEN 2.png  (1180 × 1770 px dual-strip)
- * Slot boundaries measured from PNG alpha-channel pixel scan.
  */
 
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { Helmet } from 'react-helmet-async';
 import gsap from 'gsap';
+import { FILTERS, applyFilterSteps } from '../lib/photostripFilters';
 
-// ─── Slot pixel boundaries (exact, from PNG alpha scan) ─────────────────────
-const SLOT_PX = [
-  { x: 41,  y: 192,  w: 495, h: 348 }, // left  1
-  { x: 41,  y: 598,  w: 508, h: 348 }, // left  2
-  { x: 41,  y: 1004, w: 508, h: 348 }, // left  3
-  { x: 631, y: 192,  w: 508, h: 348 }, // right 1
-  { x: 631, y: 598,  w: 508, h: 348 }, // right 2
-  { x: 631, y: 1004, w: 508, h: 348 }, // right 3
+// ─── Photo windows in the frame ─────────────────────────────────────────────
+// The six transparent windows in FRAME ARMEN 2.png, measured from its alpha
+// channel. Each is 508 × 350 px with a soft one-pixel edge. Photos are drawn
+// BLEED px past every side, under the frame, so the white canvas never shows
+// at a window's edge.
+const WINDOW_W = 508;
+const WINDOW_H = 350;
+const WINDOWS = [
+  { x: 41,  y: 191  }, // left  1
+  { x: 41,  y: 597  }, // left  2
+  { x: 41,  y: 1003 }, // left  3
+  { x: 631, y: 191  }, // right 1
+  { x: 631, y: 597  }, // right 2
+  { x: 631, y: 1003 }, // right 3
 ];
+const BLEED = 2;
+const SLOT_PX = WINDOWS.map(({ x, y }) => ({
+  x: x - BLEED, y: y - BLEED, w: WINDOW_W + 2 * BLEED, h: WINDOW_H + 2 * BLEED,
+}));
 
 // slot-to-shot mapping per shot count
 // 3 shots: duplicate left column into right column
@@ -40,13 +51,6 @@ const SLOT_SHOT_MAP_6 = [0, 1, 2, 3, 4, 5];
 const FRAME_SRC        = '/Photobox/FRAME ARMEN 2.png';
 const COUNTDOWN_START  = 3;
 const BETWEEN_SHOTS_MS = 900;
-
-const FILTERS = {
-  none:      { label: 'Normal',    css: 'none' },
-  grayscale: { label: 'Grayscale', css: 'grayscale(100%)' },
-  warm:      { label: 'Warm',      css: 'sepia(40%) saturate(130%) brightness(108%)' },
-  vintage:   { label: 'Vintage',   css: 'sepia(60%) contrast(88%) brightness(96%)' },
-};
 
 // ─── Web Audio shutter click ─────────────────────────────────────────────────
 function playShutter() {
@@ -108,7 +112,7 @@ function triggerPetalBurst(el) {
 }
 
 // ─── Cover-crop helper ───────────────────────────────────────────────────────
-function drawCoverCrop(ctx, shot, x, y, w, h, filterCss) {
+function drawCoverCrop(ctx, shot, x, y, w, h) {
   if (!shot) return;
   const sw0 = shot.videoWidth  ?? shot.naturalWidth  ?? shot.width;
   const sh0 = shot.videoHeight ?? shot.naturalHeight ?? shot.height;
@@ -123,15 +127,54 @@ function drawCoverCrop(ctx, shot, x, y, w, h, filterCss) {
     sh = Math.round(sw0 / slotAR);
     sy = Math.round((sh0 - sh) / 2);
   }
-  if (filterCss && filterCss !== 'none') ctx.filter = filterCss;
   ctx.drawImage(shot, sx, sy, sw, sh, x, y, w, h);
-  ctx.filter = 'none';
 }
 
-// ─── dataURL → Blob ──────────────────────────────────────────────────────────
-async function dataUrlToBlob(dataUrl) {
-  const res = await fetch(dataUrl);
-  return res.blob();
+// ─── Frame image: loaded once, tried again after a failure ──────────────────
+let framePromise = null;
+function loadFrame() {
+  if (!framePromise) {
+    framePromise = new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => resolve(img);
+      img.onerror = () => {
+        framePromise = null;
+        reject(new Error('Frame image failed to load'));
+      };
+      img.src = FRAME_SRC;
+    });
+  }
+  return framePromise;
+}
+
+// ─── Canvas → Blob ───────────────────────────────────────────────────────────
+// The strip stays a Blob from here on. Download and share must not fetch() it
+// back from a data: URL, because the site's CSP (connect-src) blocks that.
+function canvasToBlob(canvas, type, quality) {
+  return new Promise((resolve, reject) => {
+    canvas.toBlob(
+      blob => (blob ? resolve(blob) : reject(new Error('canvas.toBlob returned nothing'))),
+      type,
+      quality,
+    );
+  });
+}
+
+// ─── Camera error → message ─────────────────────────────────────────────────
+function cameraErrorMessage(err) {
+  switch (err?.name) {
+    case 'NotAllowedError':
+    case 'SecurityError':
+      return 'Izin kamera ditolak. Izinkan kamera untuk situs ini di pengaturan browser, lalu coba lagi.';
+    case 'NotFoundError':
+    case 'OverconstrainedError':
+      return 'Kamera tidak ditemukan di perangkat ini. Kamu tetap bisa memakai mode Dari Galeri.';
+    case 'NotReadableError':
+    case 'AbortError':
+      return 'Kamera sedang dipakai aplikasi lain. Tutup aplikasi itu, lalu coba lagi.';
+    default:
+      return 'Tidak bisa mengakses kamera. Pastikan izin kamera sudah diberikan di browser kamu.';
+  }
 }
 
 // ────────────────────────────────────────────────────────────────────────────
@@ -144,8 +187,9 @@ export default function PhotostripPage() {
   const [shotPreviews, setShotPreviews] = useState([]);
   const [countdown, setCountdown]       = useState(null);
   const [flash, setFlash]               = useState(false);
-  const [resultUrl, setResultUrl]       = useState(null);
-  const [cameraError, setCameraError]   = useState(null);
+  const [resultUrl, setResultUrl]       = useState(null);   // object URL of the strip
+  const [notice, setNotice]             = useState(null);   // camera, photo or strip problem to show
+  const [liveStream, setLiveStream]     = useState(null);   // { stream, token } for the camera phase to play
   const [facingMode, setFacingMode]     = useState('user');
   const [selectedFilter, setSelectedFilter] = useState('none');
   const [canShare, setCanShare]         = useState(false);
@@ -155,7 +199,6 @@ export default function PhotostripPage() {
   const videoRef             = useRef(null);
   const streamRef            = useRef(null);
   const canvasRef            = useRef(null);
-  const frameImgRef          = useRef(null);
   const shotBufferRef        = useRef([]); // HTMLCanvasElement (camera) or HTMLImageElement (gallery)
   const timerRef             = useRef(null);
   const retakeSlotRef        = useRef(null);
@@ -166,7 +209,9 @@ export default function PhotostripPage() {
   const galleryInputRef       = useRef(null);
   const pendingGallerySlotRef = useRef(null);
   const returnPhaseRef        = useRef('review'); // where retake-mode camera returns to
-  const resultBlobUrlRef      = useRef(null);     // pre-generated blob URL for synchronous download
+  const resultBlobRef         = useRef(null);     // the strip as a JPEG Blob, for download and share
+  const resultUrlRef          = useRef(null);     // its object URL, revoked when replaced
+  const streamTokenRef        = useRef(0);        // bumped per camera start; older starts give up
   const slotMapRef            = useRef(SLOT_SHOT_MAP_3); // remembered for re-compositing from result
 
   // Keep refs in sync with state
@@ -174,9 +219,7 @@ export default function PhotostripPage() {
 
   // Preload frame image
   useEffect(() => {
-    const img = new Image();
-    img.src = FRAME_SRC;
-    frameImgRef.current = img;
+    loadFrame().catch(() => {}); // composeStrip asks again and reports a failure
   }, []);
 
   // Check Web Share API support
@@ -194,6 +237,7 @@ export default function PhotostripPage() {
   useEffect(() => () => {
     stopCamera();
     clearTimeout(timerRef.current);
+    if (resultUrlRef.current) URL.revokeObjectURL(resultUrlRef.current);
   }, [stopCamera]);
 
   // Reset swap selection whenever review phase is exited
@@ -213,49 +257,60 @@ export default function PhotostripPage() {
   }, [countdown]);
 
   // ── Composite shots + frame onto hidden canvas ────────────────────────────
-  const composeStrip = useCallback(async (shots, filter, slotMap) => {
+  const composeStrip = useCallback(async (shots, filter, slotMap, { celebrate = false } = {}) => {
     setIsCompositing(true);
+    setNotice(null);
     slotMapRef.current = slotMap;
 
-    const frameImg = frameImgRef.current;
-    if (!frameImg.complete) {
-      await new Promise(res => { frameImg.onload = res; });
+    try {
+      const frameImg = await loadFrame();
+      // Let the spinner paint before the pixel work below holds the page.
+      await new Promise(res => requestAnimationFrame(() => setTimeout(res, 0)));
+
+      const W = frameImg.naturalWidth;
+      const H = frameImg.naturalHeight;
+      const canvas = canvasRef.current;
+      canvas.width  = W;
+      canvas.height = H;
+      const ctx = canvas.getContext('2d');
+
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, W, H);
+
+      const { steps } = FILTERS[filter];
+      SLOT_PX.forEach((slot, i) => {
+        drawCoverCrop(ctx, shots[slotMap[i]], slot.x, slot.y, slot.w, slot.h);
+        if (steps.length) {
+          const pixels = ctx.getImageData(slot.x, slot.y, slot.w, slot.h);
+          applyFilterSteps(pixels.data, steps);
+          ctx.putImageData(pixels, slot.x, slot.y);
+        }
+      });
+
+      ctx.drawImage(frameImg, 0, 0, W, H);
+
+      // Made before any tap, so download and share can run straight from it
+      // (an await inside a tap handler loses the gesture on mobile).
+      const blob = await canvasToBlob(canvas, 'image/jpeg', 0.95);
+      const url = URL.createObjectURL(blob);
+      if (resultUrlRef.current) URL.revokeObjectURL(resultUrlRef.current);
+      resultBlobRef.current = blob;
+      resultUrlRef.current = url;
+      setResultUrl(url);
+      setPhase('result');
+    } catch {
+      setNotice('Strip gagal dibuat. Periksa koneksi internetmu, lalu coba lagi.');
+      return;
+    } finally {
+      setIsCompositing(false);
     }
-    const W = frameImg.naturalWidth;
-    const H = frameImg.naturalHeight;
-    const canvas = canvasRef.current;
-    canvas.width  = W;
-    canvas.height = H;
-    const ctx = canvas.getContext('2d');
 
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(0, 0, W, H);
-
-    SLOT_PX.forEach((slot, i) => {
-      const shot = shots[slotMap[i]];
-      drawCoverCrop(ctx, shot, slot.x, slot.y, slot.w, slot.h, FILTERS[filter].css);
-    });
-
-    ctx.filter = 'none';
-    ctx.drawImage(frameImg, 0, 0, W, H);
-
-    const url = canvas.toDataURL('image/jpeg', 0.95);
-    setResultUrl(url);
-
-    // Pre-generate blob URL so handleDownload can be fully synchronous
-    // (awaiting inside a click handler breaks the user-gesture chain on mobile)
-    dataUrlToBlob(url).then(blob => {
-      if (resultBlobUrlRef.current) URL.revokeObjectURL(resultBlobUrlRef.current);
-      resultBlobUrlRef.current = URL.createObjectURL(blob);
-    }).catch(() => {});
-
-    setIsCompositing(false);
-    setPhase('result');
-
-    // Petal burst after image renders (only on first build, not filter changes)
-    requestAnimationFrame(() => {
-      requestAnimationFrame(() => triggerPetalBurst(resultImgRef.current));
-    });
+    // Petal burst after the image renders (first build only, not filter changes)
+    if (celebrate) {
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => triggerPetalBurst(resultImgRef.current));
+      });
+    }
   }, []);
 
   // ── Capture one frame from the live video ────────────────────────────────
@@ -330,28 +385,50 @@ export default function PhotostripPage() {
 
   // ── Start (or restart) camera stream ─────────────────────────────────────
   const startStream = useCallback(async (facing) => {
-    setCameraError(null);
+    setNotice(null);
     stopCamera();
     clearTimeout(timerRef.current);
+    // A quick camera flip starts a second stream before the first is playing;
+    // only the newest one may start a countdown, or two would run at once.
+    const token = ++streamTokenRef.current;
+    const isCurrent = () => token === streamTokenRef.current;
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
         video: { facingMode: facing, width: { ideal: 1280 }, height: { ideal: 720 } },
         audio: false,
       });
+      if (!isCurrent()) {
+        stream.getTracks().forEach(t => t.stop());
+        return;
+      }
       streamRef.current = stream;
+      setLiveStream({ stream, token });
       setPhase('camera');
-      requestAnimationFrame(() => {
-        if (videoRef.current) {
-          videoRef.current.srcObject = stream;
-          videoRef.current.play().then(() => {
-            timerRef.current = setTimeout(() => startCountdown(), 700);
-          });
-        }
-      });
-    } catch {
-      setCameraError('Tidak bisa mengakses kamera. Pastikan izin kamera sudah diberikan di browser kamu.');
+    } catch (err) {
+      if (isCurrent()) setNotice(cameraErrorMessage(err));
     }
-  }, [stopCamera, startCountdown]);
+  }, [stopCamera]);
+
+  // ── Play the camera once its <video> is on the page ──────────────────────
+  // Done here, after React has rendered the camera phase, not in a
+  // requestAnimationFrame after setPhase: on a busy phone that frame can come
+  // first, find no <video>, and leave the camera black with no countdown.
+  useEffect(() => {
+    const video = videoRef.current;
+    if (phase !== 'camera' || !video || !liveStream) return;
+    const { stream, token } = liveStream;
+    if (video.srcObject === stream || token !== streamTokenRef.current) return;
+    video.srcObject = stream;
+    video.play().then(() => {
+      if (token !== streamTokenRef.current) return;
+      clearTimeout(timerRef.current);
+      timerRef.current = setTimeout(() => startCountdown(), 700);
+    }).catch(() => {
+      if (token === streamTokenRef.current) {
+        setNotice('Kamera tidak mau menyala. Tutup aplikasi lain yang memakai kamera, lalu coba lagi.');
+      }
+    });
+  }, [phase, liveStream, startCountdown]);
 
   // ── Gallery: open file picker for a specific slot ─────────────────────────
   const openGalleryPicker = useCallback((slotIndex) => {
@@ -368,11 +445,23 @@ export default function PhotostripPage() {
     const reader = new FileReader();
     const dataUrl = await new Promise(resolve => {
       reader.onload = ev => resolve(ev.target.result);
+      reader.onerror = () => resolve(null);
       reader.readAsDataURL(file);
     });
 
+    // A photo this browser can't decode (e.g. HEIC outside Safari) would
+    // otherwise leave the slot empty without a word.
     const img = new Image();
-    await new Promise(resolve => { img.onload = resolve; img.src = dataUrl; });
+    const decoded = dataUrl !== null && await new Promise(resolve => {
+      img.onload = () => resolve(true);
+      img.onerror = () => resolve(false);
+      img.src = dataUrl;
+    });
+    if (!decoded) {
+      setNotice('Foto itu tidak bisa dibuka di browser ini (mungkin formatnya HEIC). Pilih foto lain, atau screenshot fotonya dulu.');
+      return;
+    }
+    setNotice(null);
 
     const slotIndex = pendingGallerySlotRef.current;
     if (slotIndex === null) return;
@@ -394,6 +483,7 @@ export default function PhotostripPage() {
 
   const handleStart = useCallback(() => {
     const n = shotCountRef.current;
+    setNotice(null); // e.g. a camera error from before switching to Dari Galeri
     setShotsTaken(0);
     retakeSlotRef.current = null;
 
@@ -457,7 +547,7 @@ export default function PhotostripPage() {
 
   const handleBuildStrip = useCallback(() => {
     const map = shotCountRef.current === 6 ? SLOT_SHOT_MAP_6 : SLOT_SHOT_MAP_3;
-    composeStrip(shotBufferRef.current, selectedFilter, map);
+    composeStrip(shotBufferRef.current, selectedFilter, map, { celebrate: true });
   }, [composeStrip, selectedFilter]);
 
   const handleResultFilterChange = useCallback((filter) => {
@@ -466,68 +556,56 @@ export default function PhotostripPage() {
   }, [composeStrip]);
 
   // ── Download / Share ──────────────────────────────────────────────────────
-  const isIos = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+  // iPadOS says it is a Mac, so a touch screen tells the two apart.
+  const isIos = /iPad|iPhone|iPod/.test(navigator.userAgent)
+    || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
-  const handleDownload = async () => {
+  const stripFile = (name) => new File([resultBlobRef.current], name, { type: 'image/jpeg' });
+
+  // Both handlers reach navigator.share without an await first: mobile
+  // browsers only allow it while the tap that asked for it is being handled.
+  const handleDownload = () => {
+    if (!resultBlobRef.current) return;
     const filename = `armeniaca-photostrip-${Date.now()}.jpg`;
 
+    // iOS only saves into Photos from the share sheet ("Simpan Gambar").
+    // Without file sharing, the download below goes to the Files app.
     if (isIos) {
-      // iOS: share sheet first (saves to camera roll), then blob-in-tab fallback
-      try {
-        const blob = await dataUrlToBlob(resultUrl);
-        const file = new File([blob], filename, { type: 'image/jpeg' });
-        if (navigator.share && navigator.canShare?.({ files: [file] })) {
-          await navigator.share({ files: [file], title: 'Armeniaca Photostrip' });
-          return;
-        }
-        const blobUrl = URL.createObjectURL(blob);
-        window.open(blobUrl, '_blank');
-        setTimeout(() => URL.revokeObjectURL(blobUrl), 30000);
-      } catch (err) {
-        if (err.name === 'AbortError') return;
-        const a = document.createElement('a');
-        a.href = resultUrl;
-        a.download = filename;
-        a.click();
+      const file = stripFile(filename);
+      if (navigator.canShare?.({ files: [file] })) {
+        navigator.share({ files: [file], title: 'Armeniaca Photostrip' }).catch(() => {});
+        return;
       }
-      return;
     }
 
-    // Desktop / Android: use pre-generated blob URL (synchronous — keeps user gesture intact)
     const a = document.createElement('a');
+    a.href = resultUrlRef.current;
     a.download = filename;
-    if (resultBlobUrlRef.current) {
-      a.href = resultBlobUrlRef.current;
-    } else {
-      // Blob URL not ready yet (very fast user?), fall back to data URL
-      a.href = resultUrl;
-    }
     a.click();
   };
 
-  const handleShare = async () => {
-    if (!navigator.share) return;
-    try {
-      const blob = await dataUrlToBlob(resultUrl);
-      const file = new File([blob], 'armeniaca-photostrip.jpg', { type: 'image/jpeg' });
-      const payload = { title: 'HarmoniKebaikan × Armeniaca', files: [file] };
-      if (navigator.canShare?.(payload)) {
-        await navigator.share(payload);
-      } else {
-        await navigator.share({ title: 'HarmoniKebaikan × Armeniaca', url: window.location.href });
-      }
-    } catch (e) {
+  const handleShare = () => {
+    if (!navigator.share || !resultBlobRef.current) return;
+    const title = 'HarmoniKebaikan × Armeniaca';
+    const file = stripFile('armeniaca-photostrip.jpg');
+    const shared = navigator.canShare?.({ files: [file] })
+      ? navigator.share({ title, files: [file] })
+      : navigator.share({ title, url: window.location.href });
+    shared.catch(e => {
       if (e.name !== 'AbortError') console.warn('Share failed', e);
-    }
+    });
   };
 
   const handleRetry = () => {
     clearTimeout(timerRef.current);
+    streamTokenRef.current++; // a camera still starting is dropped when it arrives
     stopCamera();
-    if (resultBlobUrlRef.current) {
-      URL.revokeObjectURL(resultBlobUrlRef.current);
-      resultBlobUrlRef.current = null;
+    if (resultUrlRef.current) {
+      URL.revokeObjectURL(resultUrlRef.current);
+      resultUrlRef.current = null;
     }
+    resultBlobRef.current = null;
+    setNotice(null);
     setResultUrl(null);
     setShotsTaken(0);
     setShotPreviews([]);
@@ -536,6 +614,21 @@ export default function PhotostripPage() {
     setSelectedFilter('none');
     setPhase('idle');
     // Keep shotCount and inputMode so user doesn't have to reselect
+  };
+
+  // Leave the camera: a retake goes back to where it came from, a full
+  // session back to the start.
+  const handleCancelCamera = () => {
+    if (retakeSlotRef.current === null) {
+      handleRetry();
+      return;
+    }
+    clearTimeout(timerRef.current);
+    streamTokenRef.current++;
+    stopCamera();
+    retakeSlotRef.current = null;
+    setCountdown(null);
+    setPhase(returnPhaseRef.current);
   };
 
   // Gallery phase: count of filled slots
@@ -573,6 +666,10 @@ export default function PhotostripPage() {
           HarmoniKebaikan × Armeniaca
         </p>
       </div>
+
+      {notice && (
+        <p role="alert" className="text-sm text-red-600 text-center max-w-xs mb-5">{notice}</p>
+      )}
 
       {/* ── IDLE ─────────────────────────────────────────────────────────── */}
       {phase === 'idle' && (
@@ -634,9 +731,9 @@ export default function PhotostripPage() {
             }
           </p>
 
-          {cameraError && (
-            <p className="text-sm text-red-600 text-center">{cameraError}</p>
-          )}
+          <p className="text-[11px] text-center" style={{ color: 'var(--retro-text-muted)' }}>
+            Foto diproses di perangkatmu dan tidak diunggah ke mana pun.
+          </p>
 
           <button
             onClick={handleStart}
@@ -669,8 +766,11 @@ export default function PhotostripPage() {
             </span>
           </div>
 
-          {/* Camera viewport */}
-          <div className="relative w-full aspect-[3/2] bg-black rounded-xl overflow-hidden shadow-lg">
+          {/* Camera viewport: the shape of a frame window, so the photo shows what you saw */}
+          <div
+            className="relative w-full bg-black rounded-xl overflow-hidden shadow-lg"
+            style={{ aspectRatio: `${WINDOW_W} / ${WINDOW_H}` }}
+          >
             <video
               ref={videoRef}
               autoPlay playsInline muted
@@ -743,6 +843,13 @@ export default function PhotostripPage() {
           <p className="text-xs" style={{ color: 'var(--retro-text-muted)' }}>
             Tekan tombol di atas untuk foto sekarang, atau tunggu hitungan mundur
           </p>
+          <button
+            onClick={handleCancelCamera}
+            className="text-xs underline"
+            style={{ color: 'var(--retro-text-muted)' }}
+          >
+            Batal
+          </button>
         </div>
       )}
 
@@ -1095,7 +1202,9 @@ export default function PhotostripPage() {
           </div>
 
           <p className="text-xs text-center" style={{ color: 'var(--retro-text-muted)' }}>
-            Tekan Download untuk menyimpan ke perangkat
+            {isIos
+              ? 'Tekan Download lalu pilih "Simpan Gambar", atau tekan lama gambarnya'
+              : 'Tekan Download untuk menyimpan ke perangkat'}
           </p>
           <div className="flex gap-2 w-full">
             <button
