@@ -6,6 +6,17 @@ import { hashToHref, hrefToActiveId } from "../utils/routes";
 
 const NAVBAR_HIDDEN_KEY = 'navbar-hidden';
 
+// Pages whose top is light, with no dark hero behind the navbar. The
+// transparent navbar (white text and logo, made for dark heroes) can't be
+// seen there, so these pages get the solid navbar from the top, as if
+// already scrolled.
+const LIGHT_TOP_PAGES = [
+  /^\/photostrip\/?$/,
+  /^\/armepack\/?$/,
+  /^\/mini-games\/(tebak-momen|irama|lemari)\/?$/,
+  /^\/news\/[^/]+\/?$/,
+];
+
 function Navbar() {
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -228,7 +239,8 @@ function Navbar() {
     return false;
   };
 
-  const palette = scrolled
+  const solid = scrolled || LIGHT_TOP_PAGES.some((page) => page.test(location.pathname));
+  const palette = solid
     ? {
         text: "text-[color:var(--retro-text-primary)]",
         textMuted: "text-[color:var(--retro-text-secondary)]",
@@ -276,7 +288,7 @@ function Navbar() {
             className={`relative flex items-center justify-between gap-4 px-5 py-2.5 rounded-full border transition-all duration-500 ${palette.pill}`}
           >
             {/* Logo — CSS mask renders the white wordmark in any color so it
-                adapts to the scrolled (cream bg) vs transparent (dark hero)
+                adapts to the solid (cream bg) vs transparent (dark hero)
                 navbar states. The PNG provides the shape; backgroundColor
                 provides the tint. */}
             <a
@@ -302,7 +314,7 @@ function Navbar() {
                   WebkitMaskRepeat: "no-repeat",
                   maskPosition: "center",
                   WebkitMaskPosition: "center",
-                  backgroundColor: scrolled
+                  backgroundColor: solid
                     ? "var(--retro-text-primary)"
                     : "white",
                 }}
@@ -324,7 +336,7 @@ function Navbar() {
                 aria-hidden="true"
                 className="absolute rounded-full pointer-events-none z-0 shadow-md"
                 style={{
-                  backgroundColor: scrolled ? 'var(--retro-burgundy)' : 'rgba(255,255,255,0.15)',
+                  backgroundColor: solid ? 'var(--retro-burgundy)' : 'rgba(255,255,255,0.15)',
                   opacity: 0, top: 0, left: 0, width: 0, height: 0,
                 }}
               />
