@@ -9,7 +9,10 @@
  *   muda    60% — buah biasa, koleksi abundan
  *   matang  30% — momen iconic, depth
  *   langka   9% — milestone-tier
- *   legenda  1% — Arme mascot (no-dup, sole entry di tier ini)
+ *   legenda  1% — kartu S; pool sekarang 5 kartu (petikanEmoteLabsCards.js)
+ *
+ * Pity (PITY_THRESHOLD di petikanStorage.js): langka dijamin paling lambat
+ * tiap 10 tarikan, legenda tiap 50.
  *
  * Distribution akan di-test di Vitest suite (P2) — 10k iterations, target
  * ±2% per tier biar variance acceptable.

@@ -1,7 +1,7 @@
 /**
  * /api/arme-chat
  *
- * Powers the Arme chat widget. Tries Google AI Studio (Gemini 2.0 Flash)
+ * Powers the Arme chat widget. Tries Google AI Studio (Gemini 2.5 Flash)
  * first — personal quota of ~1500 req/day, far more reliable than the
  * shared free pool. If Gemini is unavailable (no key, rate-limited, or
  * upstream error), falls back to OpenRouter's free model chain.

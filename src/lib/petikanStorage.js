@@ -59,8 +59,8 @@ export const PITY_THRESHOLD = {
 };
 
 // Buah Pohon Kebaikan — currency yang user dapat dari tap dukungan
-// di /26 (1 tap = 1 buah, 1× per device per day rate-limited oleh
-// EliTree's markSupportedToday). Tiap buah = 1 extra Petikan pluck
+// di /26 (1 tap = 1 buah, sampai MAX_PER_DAY = 5 tap per pengunjung per
+// hari WIB, ditahan rules RTDB; lihat EliTree + treeDb). Tiap buah = 1 extra Petikan pluck
 // (di luar free daily). Capped untuk encourage spending, bukan hoard.
 export const BUAH_CAP = 30;
 

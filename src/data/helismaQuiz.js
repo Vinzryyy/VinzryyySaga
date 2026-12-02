@@ -2,8 +2,9 @@
  * Kuis Helisma — pool 50 soal mudah untuk daily quiz mechanic.
  *
  * Tujuan: kasih fans cara dapat buah (gacha point) extra di /petikan
- * dengan menjawab 1 soal per hari WIB. Correct → reward buah. Wrong →
- * no reward, no retry sampai besok.
+ * dengan menjawab QUIZ_QUESTIONS_PER_DAY (5) soal per hari WIB. Tiap
+ * jawaban benar → QUIZ_REWARD_BUAH (3) buah, maks 15 buah per hari.
+ * Salah → tanpa buah, soal itu tidak bisa diulang sampai besok.
  *
  * Soal sumber: data Helisma di siteConfig.eli + eliProfile.ELI_TIMELINE
  * (single, theater milestones, sousenkyo, career events). Difficulty
@@ -21,7 +22,7 @@
  *
  * Daily pick: deterministic dari YYYY-MM-DD string supaya semua user
  * dapat soal sama di hari itu — community talk angle. Lihat
- * `pickDailyQuiz()` di bawah.
+ * `pickDailyQuizSet()` di bawah.
  */
 
 export const HELISMA_QUIZ_POOL = [

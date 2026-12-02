@@ -1,12 +1,10 @@
 /**
- * Wishes Page — birthday wishes wall. Fans submit a short message + handle;
- * after moderation, owner adds it to siteConfig.wishes.seeds and redeploys
- * (or wires Formspree-style endpoint via siteConfig.wishes.endpoint to skip
- * manual moderation).
- *
- * Pure client-side — no live database. Each submission posts to the
- * configured endpoint, then the form swaps to a success state. The wall
- * displays seed wishes from config (curated list).
+ * Wishes Page — birthday wishes wall. Fans send a short message + handle,
+ * written straight to RTDB /wishes (wishesDb.js); the wall shows them live
+ * next to the curated seed wishes from siteConfig.wishes.seeds. The RTDB
+ * rules allow one wish a minute per visitor and one heart per visitor per
+ * wish (anonymous Auth, see firebase.js). There is no moderation queue:
+ * removing a wish means deleting it in the Firebase console.
  */
 
 import React, { useEffect, useMemo, useState } from 'react';

@@ -1,14 +1,16 @@
 /**
  * EliTree — "Pohon untuk Eli" interactive growth gimmick.
  *
- * One support = +1 to the global RTDB counter. Every 100 supports the
- * tree advances one stage (0 = empty soil, 6 = fruiting apricot).
+ * One watering = +1 to the global RTDB counter and +1 buah for the
+ * visitor. Every 100 waterings the tree advances one stage (0 = Bibit,
+ * 8 = Berbuah, 10 = Pohon Megah at 1000); after that every 50 adds a
+ * creature to the garden.
  *
- * Rate limiting: localStorage stamp keyed by today's date. One device
- * can support once per calendar day; trying again before midnight
- * shows a friendly "kembali besok" state. Persistence is best-effort
- * (private mode wipes it), so this is a UX guardrail, not abuse
- * protection — that lives in the RTDB security rules at deploy time.
+ * Limit: MAX_PER_DAY (5) waterings per visitor per WIB day. The RTDB
+ * rules enforce it for each anonymous visitor (tree_support_by/{uid},
+ * see treeDb.js). The localStorage count, keyed by the WIB day, only
+ * drives the buttons and the friendly "kembali besok" state; private
+ * mode wipes it, the rules still hold.
  *
  * Falls back gracefully when Firebase env vars aren't set: the
  * component still renders, the tree stays at stage 0, and tapping

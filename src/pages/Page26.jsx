@@ -2,12 +2,14 @@
  * Page26 — "#26" / Pohon Kebaikan landing page.
  *
  * Centerpiece of the birthday community-driven project: visitors
- * collectively water "Pohon untuk Eli" (one support per device per
- * day). Once 100 supports accumulate the tree advances a stage,
- * topping out at fruiting after 600+. Live counter via RTDB.
+ * collectively water "Pohon untuk Eli", up to 5 times per visitor per
+ * WIB day (held by the RTDB rules). Every 100 waterings the tree
+ * advances a stage, fruiting at stage 8 and full at stage 10 (1000);
+ * after that every 50 adds a creature to the garden. Live counter via
+ * RTDB; the total also opens the ArmeniacaTown rooms.
  *
- * Page-only feature for now (not embedded on Home) so the gimmick
- * has its own dedicated context — visitors arrive intentionally.
+ * The tree lives on this page only (not embedded on Home) so the
+ * gimmick has its own dedicated context — visitors arrive intentionally.
  */
 
 import React, { useState } from 'react';
