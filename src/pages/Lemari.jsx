@@ -13,6 +13,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import Seo from '../components/Seo';
 import { PAGES } from '../lib/pageMeta';
 import { countPlay } from '../lib/playCounter';
+import { claimGameBuah } from '../lib/gameRewards';
 import { CANVAS_ASPECT, LEMARI_ITEMS, LEMARI_SETS, SIDES, SIDE_SLOTS, SLOTS, fullSrc, thumbSrc } from '../data/lemari';
 import {
   NAME_MAX,
@@ -434,6 +435,8 @@ const Lemari = () => {
       const { toBlob } = await import('html-to-image');
       const blob = await toBlob(cardRef.current, { pixelRatio: 2, cacheBust: true, backgroundColor: '#fdf6ee' });
       if (!blob) throw new Error('empty image');
+      // A look saved as a card pays the day's arcade buah (lib/gameRewards.js).
+      claimGameBuah('lemari', 1);
       const file = new File([blob], filename, { type: 'image/png' });
       if (navigator.share && navigator.canShare?.({ files: [file] })) {
         try {

@@ -34,6 +34,7 @@ const BACKUP_KEYS = [
   'aprikot_recent',
   'aprikot_buah',
   'aprikot_set_rewards',
+  'aprikot_event_cards',
 ];
 
 // ── base64 helpers (ArrayBuffer ↔ string) ─────────────────────────

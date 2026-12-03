@@ -28,12 +28,45 @@ import {
   saveState,
 } from '../../lib/petikanStorage';
 import KartuIngatan from './KartuIngatan';
+import EventCard from './EventCard';
+import { EVENT_CARDS } from '../../data/petikanEventCards';
+import { eventPhase, loadEventCards } from '../../lib/petikanEvents';
+import { getJakartaDate } from '../../lib/petikanStorage';
 import BackupRestoreModal from './BackupRestoreModal';
 import FrozenWebp from './FrozenWebp';
 import BinderPetikan from './BinderPetikan';
 
 // Tier display labels match TIER_CONFIG.label (S/A/B/C). Filter values
 // tetep internal key (legenda/langka/matang/muda) untuk data query.
+
+const evtDate = new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+const fmtEvt = (iso) => evtDate.format(new Date(`${iso}T00:00:00Z`));
+
+/** Event cards, apart from the main set: won, open now, coming, or missed. */
+const EventStrip = () => {
+  const owned = loadEventCards();
+  const today = getJakartaDate();
+  return (
+    <section className="mb-6" aria-label="Kartu edisi event">
+      <p className="text-center text-[10px] uppercase tracking-[0.3em] text-[color:var(--retro-burgundy)]">Edisi event</p>
+      <div className="mt-3 flex justify-center gap-4 overflow-x-auto pb-2">
+        {EVENT_CARDS.map((card) => {
+          const mine = owned[card.id];
+          const phase = eventPhase(card, today);
+          const note = mine
+            ? `Didapat ${fmtEvt(mine.at)}`
+            : phase === 'over'
+              ? `Event ${fmtEvt(card.window.start)}–${fmtEvt(card.window.end)} sudah lewat`
+              : phase === 'open'
+                ? card.mission
+                : `Mulai ${fmtEvt(card.window.start)}`;
+          return <EventCard key={card.id} card={card} owned={Boolean(mine)} note={note} />;
+        })}
+      </div>
+    </section>
+  );
+};
+
 const TIER_FILTERS = [
   { id: 'all', label: 'Semua' },
   { id: 'legenda', label: 'S' },
@@ -515,6 +548,12 @@ const RatesModal = ({ onClose }) => {
               <span className="font-semibold text-[color:var(--retro-burgundy)]">
                 ·
               </span>{' '}
+              Jaminan: kartu A paling lambat tiap {PITY_THRESHOLD.langka} petikan, S tiap {PITY_THRESHOLD.legenda} petikan.
+            </p>
+            <p className="text-xs text-[color:var(--retro-brown-dark)]/65 leading-relaxed">
+              <span className="font-semibold text-[color:var(--retro-burgundy)]">
+                ·
+              </span>{' '}
               Aprikot Mei hanya jatuh dari {SEITANSAI_WINDOW.start.slice(5)}
               {' — '}
               {SEITANSAI_WINDOW.end.slice(5)} (musim seitansai Eli).
@@ -730,7 +769,6 @@ const BukuPetikan = ({ state, onStateChange }) => {
             Hide kalau user fully exhausted legenda pool (gak meaningful). */}
         {state?.pity && (() => {
           const langkaLeft = Math.max(0, PITY_THRESHOLD.langka - state.pity.langka);
-          const legendaLeft = Math.max(0, PITY_THRESHOLD.legenda - state.pity.legenda);
           const legendaTotal = POHON_APRIKOT_POOL.filter((c) => c.tier === 'legenda').length;
           const legendaOwned = state.legenda ? state.legenda.size : 0;
           const showLegendaPity = legendaTotal > 0 && legendaOwned < legendaTotal;
@@ -774,6 +812,8 @@ const BukuPetikan = ({ state, onStateChange }) => {
           </button>
         </div>
       </header>
+
+      <EventStrip />
 
       {/* Recent pulls — last 10 petikan, opens detail on tap */}
       <RecentPullsRow

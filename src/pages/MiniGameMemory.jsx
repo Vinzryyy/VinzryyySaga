@@ -32,9 +32,14 @@ import ChallengeGame from '../components/minigames/ChallengeGame';
 import { Celebration, Chip, SITE_URL, SoundToggle, fetchStartToken, loadPool, prettyDate, preload, scrollToEl } from '../components/minigames/shared';
 import { sfx } from '../lib/gameSfx';
 import { countPlay } from '../lib/playCounter';
+import { claimGameBuah } from '../lib/gameRewards';
+import { markDayDone } from '../lib/arcadeStreak';
+import { BuahNote, ResultShare, StreakNote } from '../components/minigames/ResultShare';
 import { dayKeyWIB } from '../utils/calendar';
 
 const WIDE = { mudah: [4, 3], sedang: [4, 4], sulit: [6, 5] };
+const EMOTE_WIN = `/EmoteLabs/${encodeURI('Arme_Score (10 Point)_2026-05-27-07-50-54.webp')}`;
+const EMOTE_PLAY = `/EmoteLabs/${encodeURI('Arme_Lightstick 2_2026-05-27-07-49-14.webp')}`;
 
 const Stars = ({ n, className = '' }) => (
   <span className={`tracking-[0.15em] ${className}`} aria-label={`${n} dari 3 bintang`}>
@@ -66,7 +71,6 @@ const MiniGameMemory = () => {
   const [result, setResult] = useState(null);
   const [focusIdx, setFocusIdx] = useState(0);
   const [toast, setToast] = useState(null);
-  const [shareState, setShareState] = useState(null);
   const cardRefs = useRef([]);
   const hudRef = useRef(null);
   const resultRef = useRef(null);
@@ -101,7 +105,6 @@ const MiniGameMemory = () => {
     setPhase('loading');
     scrollToEl(hudRef.current, -88);
     setResult(null);
-    setShareState(null);
     setToast(null);
     setPaused(false);
     pausedMsRef.current = 0;
@@ -187,9 +190,14 @@ const MiniGameMemory = () => {
       const timeMs = Math.max(0, game.finishedAt - game.startedAt - pausedMsRef.current);
       const stars = starRating(game.moves, level.pairs);
       const saved = saveMemoryResult(mode, levelId, today, { timeMs, moves: game.moves, stars });
+      // Buah once a day for any finished board (Sulit pays 2). The streak
+      // counts when all three daily boards are done: that's "Hari ini"'s item.
+      const claim = claimGameBuah('memory', levelId === 'sulit' ? 2 : 1);
+      const dailyAll = mode === 'harian' && LEVEL_IDS.every((l) => getMemoryRecord('harian', l, today));
+      const streak = dailyAll ? markDayDone() : null;
       setTimeout(() => sfx('win'), 250);
       setResult({
-        timeMs, moves: game.moves, stars, maxCombo: game.maxCombo, ...saved,
+        timeMs, moves: game.moves, stars, maxCombo: game.maxCombo, ...saved, claim, streak,
         run: { date: today, log: game.log, pauses: [...pausesRef.current], timeMs, moves: game.moves, token: startTokenRef.current },
       });
     }
@@ -230,20 +238,7 @@ const MiniGameMemory = () => {
     ? 0
     : (game.finishedAt ?? (paused ? pauseStartRef.current : now)) - game.startedAt - pausedMsRef.current;
 
-  const share = async () => {
-    const url = `${SITE_URL}/mini-games/memory${mode === 'harian' ? `?mode=harian&level=${levelId}` : ''}`;
-    const text = shareText({ mode, level: levelId, wibDate: today, timeMs: result.timeMs, moves: result.moves, stars: result.stars, url });
-    try {
-      if (navigator.share) {
-        await navigator.share({ text });
-        return;
-      }
-      await navigator.clipboard.writeText(text);
-      setShareState('copied');
-    } catch (err) {
-      if (err?.name !== 'AbortError') setShareState('failed');
-    }
-  };
+  const shareUrl = `${SITE_URL}/mini-games/memory${mode === 'harian' ? `?mode=harian&level=${levelId}` : ''}`;
 
   const inGame = phase === 'peek' || phase === 'play';
   const boardVars = { '--c': level.cols, '--r': level.rows, '--cw': wideCols, '--rw': wideRows };
@@ -530,11 +525,23 @@ const MiniGameMemory = () => {
               <button type="button" onClick={start} className="px-5 py-2 rounded-full text-sm font-black uppercase tracking-wider bg-[color:var(--retro-burgundy)] text-[color:var(--retro-cream)] hover:bg-[color:var(--retro-burgundy-light)]">
                 Main lagi
               </button>
-              <button type="button" onClick={share} className="px-5 py-2 rounded-full text-sm font-bold border border-[color:var(--retro-brown-dark)]/20 text-[color:var(--retro-text-primary)] hover:border-[color:var(--retro-burgundy)]/40">
-                <i className="ri-share-forward-line mr-1" />
-                {shareState === 'copied' ? 'Tersalin!' : shareState === 'failed' ? 'Gagal menyalin' : 'Bagikan'}
-              </button>
+              <ResultShare
+                text={shareText({ mode, level: levelId, wibDate: today, timeMs: result.timeMs, moves: result.moves, stars: result.stars, url: shareUrl })}
+                story={{
+                  title: 'Pasangkan Momen',
+                  sub: mode === 'harian' ? `Harian · ${prettyDate(today)} · ${level.label}` : `Bebas · ${level.label}`,
+                  big: formatDuration(result.timeMs),
+                  lines: [`${result.moves} langkah · ${'★'.repeat(result.stars)}${'☆'.repeat(3 - result.stars)}`],
+                  emote: result.stars === 3 ? EMOTE_WIN : EMOTE_PLAY,
+                  url: shareUrl,
+                }}
+                filename={`pasangkan-momen-${today}-${levelId}.png`}
+                title="Pasangkan Momen"
+              />
             </div>
+
+            <BuahNote claim={result.claim} />
+            <StreakNote streak={result.streak} />
 
             {/* Photos just matched */}
             <h3 className="mt-8 text-[10px] font-black uppercase tracking-[0.3em] text-[color:var(--retro-text-light)]">Momen di papan ini</h3>

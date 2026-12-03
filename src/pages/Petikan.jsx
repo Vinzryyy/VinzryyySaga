@@ -22,6 +22,9 @@ import KuisHelisma from '../components/petikan/KuisHelisma';
 import { playSelectSfx } from '../components/petikan/PluckTimeline';
 import { readEnabled, readVolume } from '../lib/townAudioBus';
 import { countPlay } from '../lib/playCounter';
+import { markDayDone } from '../lib/arcadeStreak';
+import { eventNotices, grantEventCardsOnPluck } from '../lib/petikanEvents';
+import EventCard from '../components/petikan/EventCard';
 import {
   applyPlucks,
   canPluckToday,
@@ -31,10 +34,11 @@ import {
   grantFirstVisitBonusIfNew,
   loadState,
   msUntilNextJakartaMidnight,
+  PITY_THRESHOLD,
   saveState,
   spendBuah,
 } from '../lib/petikanStorage';
-import { BATCH_ID, CARDS_PER_PLUCK, pickCards, POHON_APRIKOT_POOL } from '../data/pohonAprikot';
+import { BATCH_ID, CARDS_PER_PLUCK, pickCards, POHON_APRIKOT_POOL, TIER_CONFIG } from '../data/pohonAprikot';
 import { pickProse } from '../data/petikanProse';
 
 // Dev re-arm timer — di dev mode (?dev=1), kartu di-clear automatic
@@ -54,40 +58,45 @@ const BG_SRCS = [
   '/EmoteLabs/Background/Arme_2026-05-27-14-39-30.png',
 ];
 
+// Decorative scatter behind the page, picked once per page load (Math.random
+// stays out of render: react-hooks/purity).
+const makeBgScatter = () => {
+  const TARGET = 40;
+  const MAX_ATTEMPTS = 2000;
+  const MIN_VERT_VH = 20; // jarak vertikal min antar item (vh)
+  const MIN_HORIZ_PCT = 14; // jarak horizontal min antar item (%)
+  const accepted = [];
+  let attempts = 0;
+  while (accepted.length < TARGET && attempts < MAX_ATTEMPTS) {
+    attempts += 1;
+    const candidate = {
+      top: Math.random() * 380, // 0-380vh
+      left: Math.random() * 88, // 0-88% (avoid right edge)
+    };
+    const tooClose = accepted.some(
+      (p) =>
+        Math.abs(p.top - candidate.top) < MIN_VERT_VH &&
+        Math.abs(p.left - candidate.left) < MIN_HORIZ_PCT,
+    );
+    if (!tooClose) accepted.push(candidate);
+  }
+  return accepted.map((p, i) => ({
+    key: i,
+    src: BG_SRCS[Math.floor(Math.random() * BG_SRCS.length)],
+    top: p.top,
+    left: p.left,
+    rotate: (Math.random() - 0.5) * 24, // ±12°
+    opacity: 0.15 + Math.random() * 0.2, // 0.15-0.35
+  }));
+};
+const BG_SCATTER = makeBgScatter();
+
 const BackgroundWallpaper = React.memo(() => {
   // Sparse doodle scatter — ~40 PNGs di-place secara asymmetric dengan
   // min-distance enforcement (Poisson-disk style lite). Stable per-mount.
   // Warna (no grayscale) supaya chibi Arme tetep terbaca, opacity rendah
   // (0.15-0.35) supaya gak compete dengan content.
-  const items = useMemo(() => {
-    const TARGET = 40;
-    const MAX_ATTEMPTS = 2000;
-    const MIN_VERT_VH = 20; // jarak vertikal min antar item (vh)
-    const MIN_HORIZ_PCT = 14; // jarak horizontal min antar item (%)
-    const accepted = [];
-    let attempts = 0;
-    while (accepted.length < TARGET && attempts < MAX_ATTEMPTS) {
-      attempts += 1;
-      const candidate = {
-        top: Math.random() * 380, // 0-380vh
-        left: Math.random() * 88, // 0-88% (avoid right edge)
-      };
-      const tooClose = accepted.some(
-        (p) =>
-          Math.abs(p.top - candidate.top) < MIN_VERT_VH &&
-          Math.abs(p.left - candidate.left) < MIN_HORIZ_PCT,
-      );
-      if (!tooClose) accepted.push(candidate);
-    }
-    return accepted.map((p, i) => ({
-      key: i,
-      src: BG_SRCS[Math.floor(Math.random() * BG_SRCS.length)],
-      top: p.top,
-      left: p.left,
-      rotate: (Math.random() - 0.5) * 24, // ±12°
-      opacity: 0.15 + Math.random() * 0.2, // 0.15-0.35
-    }));
-  }, []);
+  const items = BG_SCATTER;
 
   return (
     <div
@@ -133,6 +142,8 @@ const formatCountdown = (ms) => {
 const Petikan = () => {
   const [state, setState] = useState(() => loadState());
   const [now, setNow] = useState(() => new Date());
+  // An event card won by this pluck (lib/petikanEvents.js), shown once.
+  const [eventWon, setEventWon] = useState(null);
   // pluckedCards = array of N kartu (CARDS_PER_PLUCK=3) yang baru di-petik
   // di session ini. Ephemeral — reset di reload (intentional, biar moment
   // "petik" terasa langsung). Full koleksi historis di-render di Buku
@@ -351,6 +362,13 @@ const Petikan = () => {
       return;
     }
     countPlay('armepack');
+    // Any pluck uses up the free daily first, which finishes "Hari ini"'s
+    // pluck item: that counts for the arcade streak.
+    if (!devBypass) markDayDone();
+    if (!devBypass) {
+      const won = grantEventCardsOnPluck(getJakartaDate(now));
+      if (won.length) setEventWon(won[0]);
+    }
     // Pick prose per card — frozen at pluck time (random pick now, not
     // deferred render) supaya entry stays stable even kalau prose library
     // di-update di future deploy. Tiap kartu dapet prose-nya sendiri.
@@ -456,6 +474,25 @@ const Petikan = () => {
         <BackgroundWallpaper />
 
         <div className="max-w-2xl mx-auto text-center relative" style={{ zIndex: 10 }}>
+          {/* Event cards (P5): the win, then what's open or coming. */}
+          {eventWon && (
+            <div className="mb-6 rounded-2xl border border-[#c8952a]/50 bg-white/85 p-5 shadow-sm flex flex-col items-center gap-3" role="status">
+              <p className="text-[10px] uppercase tracking-[0.3em] text-[color:var(--retro-burgundy)]">Kartu edisi event!</p>
+              <EventCard card={eventWon} size="lg" />
+              <p className="text-sm text-[color:var(--retro-text-secondary)] max-w-sm">{eventWon.caption}</p>
+              <p className="text-xs text-[color:var(--retro-text-muted)]">Tersimpan di Binder, bagian Edisi event.</p>
+              <button type="button" onClick={() => setEventWon(null)} className="min-h-[44px] px-5 rounded-full text-sm font-bold border border-[color:var(--retro-brown-dark)]/20">Tutup</button>
+            </div>
+          )}
+          {!eventWon && eventNotices(getJakartaDate(now)).map(({ card, phase, days }) => (
+            <p key={card.id} className="mb-4 inline-flex flex-wrap items-center justify-center gap-2 px-4 py-2 rounded-full bg-[#c8952a]/12 border border-[#c8952a]/40 text-sm text-[color:var(--retro-brown-dark)]">
+              <i className="ri-sparkling-2-line text-[color:var(--retro-burgundy)]" aria-hidden="true" />
+              {phase === 'open'
+                ? <span><b>Edisi {card.title}:</b> petik sekali hari ini untuk membawa pulang kartu edisi khusus.</span>
+                : <span>Kartu edisi <b>{card.title}</b> jatuh pada 17–19 Desember{days > 0 ? `, ${days} hari lagi` : ''}.</span>}
+            </p>
+          ))}
+
           {/* Bonus banner — show kalau ada grant (first-visit 30 sekali
               per device + daily login 5 per WIB day). Single banner
               dengan total + breakdown supaya gak crowded. */}
@@ -612,6 +649,10 @@ const Petikan = () => {
                       </a>
                     </p>
                   )}
+                  <p className="text-[10px] tracking-[0.12em] text-[color:var(--retro-brown-dark)]/55 mt-1">
+                    Peluang {['legenda', 'langka', 'matang', 'muda'].map((t) => `${TIER_CONFIG[t].label} ${TIER_CONFIG[t].weight}%`).join(' · ')}
+                    {' · '}A dijamin dalam {Math.max(1, PITY_THRESHOLD.langka - (state.pity?.langka || 0))} petikan, S dalam {Math.max(1, PITY_THRESHOLD.legenda - (state.pity?.legenda || 0))}
+                  </p>
                 </div>
 
                 {/* Action button — beside counter (flex-row gap-5).

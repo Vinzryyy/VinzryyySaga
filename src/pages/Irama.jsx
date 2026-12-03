@@ -16,6 +16,8 @@ import { Link } from 'react-router-dom';
 import Seo from '../components/Seo';
 import { PAGES } from '../lib/pageMeta';
 import { countPlay } from '../lib/playCounter';
+import { claimGameBuah } from '../lib/gameRewards';
+import { BuahNote } from '../components/minigames/ResultShare';
 import { IRAMA_SONGS, songById } from '../data/irama';
 import { LEMARI_ITEMS, thumbSrc } from '../data/lemari';
 import {
@@ -222,7 +224,7 @@ function SongPicker({ songId, setSongId, options, setOptions, best, onPlay, erro
   );
 }
 
-function Result({ song, difficulty, result, record, options, onApplyOffset, onRetry, onPick }) {
+function Result({ song, difficulty, result, record, options, onApplyOffset, onRetry, onPick, claim }) {
   const c = result.counts;
   // The shift the hint would apply, within the slider's range: no hint when it would change nothing.
   const nextOffset = cleanOptions({ ...options, offset: options.offset + result.lateBy }).offset;
@@ -284,6 +286,7 @@ function Result({ song, difficulty, result, record, options, onApplyOffset, onRe
           </div>
         </div>
       </div>
+      <BuahNote claim={claim} />
 
       <aside className="mt-5 rounded-3xl border border-[#d4a574]/30 bg-[#fdf6ee] p-5 sm:p-6">
         <p className="inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-[0.3em] text-[#9a5b4a]">
@@ -379,7 +382,9 @@ const Irama = () => {
     const record = recordBest(best, run.song.id, run.difficulty.id, result);
     setBest(record.best);
     writeStored(BEST_KEY, sealBest(record.best));
-    setOutcome({ result, record });
+    // Grade B or better pays the day's arcade buah (lib/gameRewards.js).
+    const claim = ['S', 'A', 'B'].includes(result.grade) ? claimGameBuah('irama', 2) : null;
+    setOutcome({ result, record, claim });
     setPhase('result');
   };
 
@@ -407,6 +412,7 @@ const Irama = () => {
           }}
           onRetry={() => start(run.song, run.difficulty)}
           onPick={() => setPhase('pick')}
+          claim={outcome.claim}
         />
       ) : (
         <SongPicker

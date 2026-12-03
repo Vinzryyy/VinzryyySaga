@@ -30,6 +30,7 @@ import {
   getJakartaDate,
 } from '../../lib/petikanStorage';
 import { countPlay } from '../../lib/playCounter';
+import { markDayDone } from '../../lib/arcadeStreak';
 
 // Category labels — display Indonesian-friendly + remi-color accent.
 const CATEGORY_META = {
@@ -86,6 +87,8 @@ const KuisHelisma = ({ onBuahChange }) => {
       };
       setQuizState(nextState);
       saveQuizState(nextState);
+      // The day's five answered finishes "Hari ini"'s quiz item.
+      if (Object.keys(nextState.answered).length >= QUIZ_QUESTIONS_PER_DAY) markDayDone();
       setSelected(null);
       setRevealing(false);
     }, 1400);
