@@ -171,6 +171,12 @@ export const PAGES = {
     description: 'Kapan Ini?: satu foto arsip Eli JKT48 setiap hari, mula-mula berupa mozaik. Tebak bulan dan tahunnya dalam enam kesempatan, lalu bagikan skormu.',
     image: `${SITE_URL}/og/kapan-ini.jpg`,
   },
+  omikuji: {
+    path: '/mini-games/omikuji',
+    title: 'Omikuji Lembayung · Mini Games',
+    description: 'Omikuji Lembayung: satu kertas semangat sehari dari Arme. Kocok kotaknya, buka kertasmu, temukan lagu unit dan satu fakta Eli JKT48 dari live-nya, lalu ikat di tali atau simpan.',
+    image: `${SITE_URL}/og/omikuji.jpg`,
+  },
   malamLentera: {
     path: '/malam-lentera',
     title: 'Malam Lentera',
@@ -253,6 +259,29 @@ export const PAGES = {
     description: "Replika virtual venue offline event seitansai Eli di FX Sudirman — pavilion sticky notes 'Kebaikan apa yang sudah kamu lakukan?' + arsip sertifikat donasi Harmoni Kebaikan.",
   },
 };
+
+// One page per omikuji rank: a shared slip links here (lib/omikuji shareUrl), so
+// the link preview shows the rank a friend got. Same game page, kept out of search
+// (the game's own page is the one to list). Mirrors TIERS in data/omikuji.js
+// (tested), kept inline so every page's bundle doesn't carry the slip copy.
+export const OMIKUJI_RANKS = [
+  ['daidaikichi', '大大吉', 'Keberuntungan luar biasa'],
+  ['daikichi', '大吉', 'Keberuntungan besar'],
+  ['kichi', '吉', 'Beruntung'],
+  ['chukichi', '中吉', 'Cukup beruntung'],
+  ['shokichi', '小吉', 'Beruntung kecil'],
+  ['suekichi', '末吉', 'Keberuntungan datang belakangan'],
+  ['mibun', '吉凶未分', 'Belum ditentukan'],
+];
+for (const [slug, kanji, name] of OMIKUJI_RANKS) {
+  PAGES[`omikuji-${slug}`] = {
+    path: `/mini-games/omikuji/${slug}`,
+    title: `${kanji} ${name} · Omikuji Lembayung`,
+    description: `Temanmu dapat ${kanji} (${name}) di Omikuji Lembayung, kertas semangat harian dari Arme. Tarik kertasmu sendiri, lalu bandingkan.`,
+    image: `${SITE_URL}/og/omikuji-${slug}.jpg`,
+    noindex: true,
+  };
+}
 
 // ── Detail pages ─────────────────────────────────────────────────────
 

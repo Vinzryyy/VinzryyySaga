@@ -1,5 +1,5 @@
 /**
- * gameSfx — tiny synthesized sounds + phone haptics for Pasangkan Momen.
+ * gameSfx — tiny synthesized sounds + phone haptics for the arcade games.
  *
  * Web Audio only (no audio files, nothing to license). One AudioContext,
  * created lazily on the first sound (always after a tap, so autoplay rules
@@ -108,6 +108,25 @@ const RECIPES = {
     tone(c, { freq: C6, start: 0.5, dur: 0.6, gain: 0.04 });
   },
   fail: (c) => [G5, E5, C5, 261.6].forEach((f, i) => tone(c, { freq: f, start: i * 0.12, dur: 0.25, gain: 0.04, type: 'triangle' })),
+  // Omikuji Lembayung: bamboo sticks knocking in the box, and the shrine bell.
+  clack: (c) => {
+    const t = c.currentTime;
+    const len = Math.floor(c.sampleRate * 0.05);
+    const buf = c.createBuffer(1, len, c.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / len) ** 3;
+    const src = c.createBufferSource();
+    src.buffer = buf;
+    const bp = c.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.setValueAtTime(1400 + Math.random() * 900, t);
+    bp.Q.value = 6;
+    const g = c.createGain();
+    g.gain.value = 0.4;
+    src.connect(bp).connect(g).connect(c.destination);
+    src.start(t);
+  },
+  bell: (c) => [E6, 1975.5, 2637].forEach((f, i) => tone(c, { freq: f, dur: 1.6, gain: 0.07 / (i + 1) })),
 };
 
 const HAPTICS = {
@@ -118,6 +137,8 @@ const HAPTICS = {
   clear: [15, 50, 15, 50, 30],
   win: [20, 60, 20, 60, 60],
   fail: [80, 60, 120],
+  clack: 10,
+  bell: 20,
 };
 
 /** Fire-and-forget. Silently does nothing if muted or unsupported. */

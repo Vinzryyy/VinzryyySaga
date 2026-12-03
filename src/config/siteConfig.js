@@ -165,6 +165,13 @@ export const SITE_CONFIG = {
             availableFromIso: '2026-12-03T00:00:00+07:00',
           },
           {
+            label: 'Omikuji Lembayung',
+            hash: 'mini-games/omikuji',
+            description: 'Satu kertas semangat sehari dari Arme.',
+            icon: 'ri-file-paper-2-line',
+            availableFromIso: '2026-12-17T00:00:00+07:00',
+          },
+          {
             label: 'Tebak Momen',
             hash: 'mini-games/tebak-momen',
             description: 'Eli bilang ini di live hari apa?',

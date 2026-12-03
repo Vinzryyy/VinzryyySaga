@@ -63,6 +63,7 @@ import GroundDetails from '../components/taman/peta/GroundDetails';
 import FallingLeaves from '../components/taman/peta/FallingLeaves';
 import { gsap } from 'gsap';
 import { playSfx } from '../lib/townSfx';
+import { omikujiStatus } from '../lib/omikuji';
 import MilestoneRevealCard from '../components/taman/peta/MilestoneRevealCard';
 import TownPageFade from '../components/taman/TownPageFade';
 import {
@@ -8005,7 +8006,7 @@ const OMIKUJI_DEFS = Array.from({ length: 6 }, (_, i) => ({
   length: 0.28 + ((i * 13) % 4) * 0.04,
   phase: i * 0.7,
 }));
-const OmikujiStrips = ({ pos = [-4.0, 0, 2.5], rot = -0.2 }) => {
+const OmikujiStrips = ({ pos = [-4.0, 0, 2.5], rot = -0.2, drawn = false }) => {
   const stripRefs = useRef([]);
   useFrame((state) => {
     const t = state.clock.elapsedTime;
@@ -8044,7 +8045,7 @@ const OmikujiStrips = ({ pos = [-4.0, 0, 2.5], rot = -0.2 }) => {
           <mesh position={[0, -def.length / 2, 0]}>
             <planeGeometry args={[0.05, def.length]} />
             <meshStandardMaterial
-              color="#f8f0e0"
+              color={drawn && i === 2 ? '#c7a0d6' : '#f8f0e0'}
               roughness={0.85}
               side={2}
             />
@@ -8059,6 +8060,32 @@ const OmikujiStrips = ({ pos = [-4.0, 0, 2.5], rot = -0.2 }) => {
     </group>
   );
 };
+
+// OmikujiRack — makes either rack (OmikujiStrips or TornOmikujiStrips) a door
+// to Omikuji Lembayung: tap → the place card → /mini-games/omikuji. An
+// invisible box over the rack is the tap target, thumb-sized on mobile.
+const OmikujiRack = ({ pos = [-4.0, 0, 2.5], rot = -0.2, isMobile = false, onClick, children }) => (
+  <group
+    onPointerOver={(e) => {
+      e.stopPropagation();
+      document.body.style.cursor = 'pointer';
+    }}
+    onPointerOut={(e) => {
+      e.stopPropagation();
+      document.body.style.cursor = 'auto';
+    }}
+    onClick={(e) => {
+      e.stopPropagation();
+      onClick?.();
+    }}
+  >
+    {children}
+    <mesh position={[pos[0], 0.7, pos[2]]} rotation={[0, rot, 0]} visible={false}>
+      <boxGeometry args={isMobile ? [1.8, 1.8, 1.2] : [1.2, 1.5, 0.6]} />
+      <meshBasicMaterial transparent opacity={0} />
+    </mesh>
+  </group>
+);
 
 // WaterMist — thin haze planes low di permukaan air Telaga. Atmospheric
 // dawn-mist effect, drift slow. Low opacity stacked planes kasih
@@ -13182,6 +13209,8 @@ const TamanScene = ({
   onGerbangHover,
   onGerbangOut,
   onGerbangClick,
+  omikujiDrawn = false,
+  onOmikujiClick,
   onLorongHover,
   onLorongOut,
   onLorongClick,
@@ -13562,7 +13591,9 @@ const TamanScene = ({
         <FlowerClusters isMobile={isMobile} />
         <FloatingPaperLanterns />
         <MushroomClusters />
-        <OmikujiStrips />
+        <OmikujiRack isMobile={isMobile} onClick={onOmikujiClick}>
+          <OmikujiStrips drawn={omikujiDrawn} />
+        </OmikujiRack>
         {!isMobile && <WindChimes pos={[-6.5, 1.6, -3.5]} />}
         {!isMobile && <Hammock start={[-7, 1.4, 6]} end={[-4, 1.4, 8]} />}
       </TierReveal>
@@ -13696,7 +13727,11 @@ const TamanScene = ({
       {!purified && <DriedTsukubai />}
       {!purified && !isMobile && <BrokenBambooCluster />}
       {!purified && <DisplacedSteppingStones />}
-      {!purified && <TornOmikujiStrips />}
+      {!purified && (
+        <OmikujiRack isMobile={isMobile} onClick={onOmikujiClick}>
+          <TornOmikujiStrips />
+        </OmikujiRack>
+      )}
       {!purified && <CrackedRimStones />}
       {!purified && <SnappedDeadTrees />}
       {!purified && <CollapsedWallFragments />}
@@ -13952,6 +13987,16 @@ const SceneFallback = () => (
 // "Lanjut" button → actual navigate. Menghindari accidental navigation
 // + kasih konteks dulu sebelum user pindah halaman.
 const PETA_PETAK_INFO = {
+  omikuji: {
+    id: 'omikuji',
+    name: 'Rak Omikuji',
+    eyebrow: 'Kertas harian dari Arme',
+    longDesc:
+      'Di sudut kuil kecil kota, kertas-kertas omikuji bergoyang di tali bambu. Arme menyimpan kotaknya di sini: satu kertas semangat untuk tiap pengunjung, setiap hari.',
+    cta: 'Tarik kertas hari ini',
+    route: '/mini-games/omikuji',
+    accent: '#c7a0d6',
+  },
   gerbang: {
     id: 'gerbang',
     name: 'Gerbang',
@@ -14750,6 +14795,14 @@ const TamanPetaPage = () => {
     setHoveredGerbang(true);
   };
   const handleGerbangOut = () => setHoveredGerbang(false);
+  // The omikuji rack opens Omikuji Lembayung's place card. One strip turns
+  // lembayung once today's slip is drawn (read once per visit).
+  const [omikujiDrawn] = useState(() => omikujiStatus().done);
+  const handleOmikujiClick = () => {
+    if (flyInActive) return;
+    playSfx('tap');
+    runTapOrOpen('omikuji', () => setPetakPreview(PETA_PETAK_INFO.omikuji));
+  };
   const handleGerbangClick = () => {
     if (flyInActive) return;
     playSfx('tap');
@@ -15032,6 +15085,8 @@ const TamanPetaPage = () => {
               onGerbangHover={handleGerbangHover}
               onGerbangOut={handleGerbangOut}
               onGerbangClick={handleGerbangClick}
+              omikujiDrawn={omikujiDrawn}
+              onOmikujiClick={handleOmikujiClick}
               onLorongHover={handleLorongHover}
               onLorongOut={handleLorongOut}
               onLorongClick={handleLorongClick}

@@ -49,11 +49,12 @@ export const memoryStatus = (now = new Date()) => {
 
 /**
  * The "Hari ini" checklist: [{ id, label, detail, done, to }], undone first
- * keeps its natural order so the list reads like a routine. `tebak` and
- * `kapan` are the daily games' own statuses (lib/tebakHarian, lib/kapanIni),
- * or null while a game is locked or missing; each adds one row.
+ * keeps its natural order so the list reads like a routine. `tebak`,
+ * `kapan` and `omikuji` are the daily games' own statuses (lib/tebakHarian,
+ * lib/kapanIni, lib/omikuji), or null while a game is locked or missing;
+ * each adds one row.
  */
-export const todayList = ({ armepack, quiz, memory, tebak = null, kapan = null }) => [
+export const todayList = ({ armepack, quiz, memory, tebak = null, kapan = null, omikuji = null }) => [
   {
     id: 'pluck',
     label: 'Petik ArmePack',
@@ -82,6 +83,15 @@ export const todayList = ({ armepack, quiz, memory, tebak = null, kapan = null }
       detail: kapan.done ? (kapan.solved ? `Tertebak dalam ${kapan.guesses} tebakan` : 'Belum tertebak, besok ada foto baru') : 'Teka-teki foto hari ini',
       done: Boolean(kapan.done),
       to: '/mini-games/kapan-ini',
+    }]
+    : []),
+  ...(omikuji
+    ? [{
+      id: 'omikuji',
+      label: 'Omikuji Lembayung',
+      detail: omikuji.done ? `Kertas No. ${omikuji.no} · ${omikuji.kanji}` : 'Satu kertas dari Arme untuk hari ini',
+      done: Boolean(omikuji.done),
+      to: '/mini-games/omikuji',
     }]
     : []),
   ...(tebak

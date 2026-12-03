@@ -113,7 +113,7 @@
       "$game": {
         "$day": {
           // +1 once per visitor per game per WIB day, together with play_by/{uid}/{game} in the same update.
-          ".write": "auth != null && $game.matches(/^(armepack|kuis|memory|tebak|lemari|irama|town|kapan|sorter|photostrip)$/) && $day.matches(/^20[0-9][0-9]-[01][0-9]-[0-3][0-9]$/) && newData.isNumber() && (!data.exists() ? newData.val() === 1 : newData.val() === data.val() + 1) && newData.parent().parent().parent().child('play_by').child(auth.uid).child($game).val() === now"
+          ".write": "auth != null && $game.matches(/^(armepack|kuis|memory|tebak|lemari|irama|town|kapan|sorter|photostrip|omikuji|omikuji_ikat|omikuji_simpan|omikuji_share|omikuji_sue|omikuji_daikichi|omikuji_kembali_sue|omikuji_kembali_daikichi)$/) && $day.matches(/^20[0-9][0-9]-[01][0-9]-[0-3][0-9]$/) && newData.isNumber() && (!data.exists() ? newData.val() === 1 : newData.val() === data.val() + 1) && newData.parent().parent().parent().child('play_by').child(auth.uid).child($game).val() === now"
         }
       }
     },
@@ -122,7 +122,7 @@
         // { game: server time the visitor was last counted for it }: once per game per WIB day. 25200000 = 7 h (WIB), 86400000 = 1 day.
         ".read": "auth != null && auth.uid === $uid",
         "$game": {
-          ".write": "auth != null && auth.uid === $uid && newData.exists() && $game.matches(/^(armepack|kuis|memory|tebak|lemari|irama|town|kapan|sorter|photostrip)$/)",
+          ".write": "auth != null && auth.uid === $uid && newData.exists() && $game.matches(/^(armepack|kuis|memory|tebak|lemari|irama|town|kapan|sorter|photostrip|omikuji|omikuji_ikat|omikuji_simpan|omikuji_share|omikuji_sue|omikuji_daikichi|omikuji_kembali_sue|omikuji_kembali_daikichi)$/)",
           ".validate": "newData.val() === now && (!data.exists() || data.val() < now - ((now + 25200000) % 86400000))"
         }
       }

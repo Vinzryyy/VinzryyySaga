@@ -32,6 +32,8 @@ import { useEliNotes } from '../hooks/useEliNotes';
 import TopLaguArt from '../components/minigames/TopLaguArt';
 import { readTopLaguStatus } from '../lib/songSorter';
 import { kapanStatus } from '../lib/kapanIni';
+import { omikujiStatus } from '../lib/omikuji';
+import OmikujiBox from '../components/omikuji/OmikujiBox';
 import { QUIZ_MIN_NOTES, quizPool } from '../lib/eliNotes';
 import { CANVAS_ASPECT, LEMARI_IN_HUB, LEMARI_ITEMS, LEMARI_SETS, fullSrc } from '../data/lemari';
 import { applySet, defaultOutfit, layersFor } from '../lib/lemari';
@@ -61,11 +63,12 @@ const useStatus = (tebakReady) => {
     const memory = memoryStatus();
     const tebak = tebakReady ? tebakStatus() : null;
     const kapan = kapanStatus();
-    const today = todayList({ armepack, quiz, memory, tebak, kapan: kapan.live ? kapan : null });
+    const omikuji = omikujiStatus();
+    const today = todayList({ armepack, quiz, memory, tebak, kapan: kapan.live ? kapan : null, omikuji: omikuji.live ? omikuji : null });
     // A finished item counts for the streak even when its game didn't say
     // so itself (e.g. a pluck from before the streak existed).
     if (today.some((x) => x.done)) markDayDone();
-    return { armepack, quiz, memory, today, streak: streakStatus(), buahToday: gameBuahToday(), topLagu: readTopLaguStatus(), kapan };
+    return { armepack, quiz, memory, today, streak: streakStatus(), buahToday: gameBuahToday(), topLagu: readTopLaguStatus(), kapan, omikuji };
   }, [tebakReady]);
   const [status, setStatus] = useState(read);
   useEffect(() => {
@@ -238,7 +241,7 @@ const GameCard = ({ to, label, title, text, art, status, cta = 'Main', locked = 
 const MiniGames = () => {
   const { notes } = useEliNotes();
   const tebak = useMemo(() => quizPool(notes), [notes]);
-  const [{ armepack, memory, today, streak, buahToday, topLagu, kapan }, refresh] = useStatus(tebak.ready);
+  const [{ armepack, memory, today, streak, buahToday, topLagu, kapan, omikuji }, refresh] = useStatus(tebak.ready);
 
   return (
     <div className="hub min-h-screen pb-20">
@@ -279,6 +282,26 @@ const MiniGames = () => {
                   <span className="rounded-full bg-[#fffaf0] px-2 py-0.5 text-[color:var(--retro-burgundy)]">Mar 2025 <i className="ri-arrow-left-double-line" /></span>
                   <span className="rounded-full bg-[#dfae42] px-2 py-0.5 text-[#3d342b]">Agu 2024 <i className="ri-arrow-left-s-line" /></span>
                 </div>
+              </div>
+            }
+          />
+          <GameCard
+            to="/mini-games/omikuji"
+            label="Kertas harian · dari Arme"
+            title="Omikuji Lembayung"
+            cta="Tarik"
+            text="Kocok kotaknya, buka kertasmu. Tiap kertas membawa lagu unit dan satu fakta Eli dari live-nya."
+            status={omikuji.done ? <>Hari ini <b>No. {omikuji.no} · <span lang="ja">{omikuji.kanji}</span></b></> : omikuji.live ? 'Kertas hari ini menunggu' : 'Mulai 17 Desember'}
+            art={
+              <div className="absolute inset-0 flex items-end justify-center gap-4 pb-4" style={{ background: 'linear-gradient(180deg, #24152f, #5e2a4c 70%, #c96b45)' }}>
+                <OmikujiBox className="h-[6.75rem] w-auto drop-shadow-lg" label="" />
+                <span
+                  className="mb-2 grid h-[5.5rem] w-8 place-items-center rounded-sm text-[0.7rem] font-black text-[#b8392a] shadow-lg"
+                  style={{ background: 'repeating-linear-gradient(180deg, #fbf3df 0 9px, #f1e5c8 9px 10px)', writingMode: 'vertical-rl', transform: 'rotate(8deg)' }}
+                  lang="ja"
+                >
+                  おみくじ
+                </span>
               </div>
             }
           />

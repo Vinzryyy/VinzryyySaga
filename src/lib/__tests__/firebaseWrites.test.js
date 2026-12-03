@@ -174,7 +174,7 @@ describe('play counter', () => {
 
   it('knows the same games as the rules', async () => {
     const { PLAY_GAMES } = await import('../playGames');
-    const lists = [...readFileSync('database.rules.json', 'utf8').matchAll(/\^\(([a-z|]+)\)\$/g)].map((m) => m[1]);
+    const lists = [...readFileSync('database.rules.json', 'utf8').matchAll(/\^\(([a-z_|]+)\)\$/g)].map((m) => m[1]);
     expect(lists).toHaveLength(2); // plays and play_by
     for (const list of lists) expect(list.split('|')).toEqual(PLAY_GAMES);
   });

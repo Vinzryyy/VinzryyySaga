@@ -51,6 +51,7 @@ const LemariPage = lazy(() => import('./pages/Lemari'));
 const IramaPage = lazy(() => import('./pages/Irama'));
 const TopLaguPage = lazy(() => import('./pages/TopLagu'));
 const KapanIniPage = lazy(() => import('./pages/KapanIni'));
+const OmikujiPage = lazy(() => import('./pages/Omikuji'));
 const MalamLenteraPage = lazy(() => import('./pages/MalamLentera'));
 const MomentsPage = lazy(() => import('./pages/Moments'));
 const EliNotesPage = lazy(() => import('./pages/EliNotes'));
@@ -491,6 +492,17 @@ function AppShell() {
             <Route path="/mini-games/irama" element={<IramaPage />} />
             <Route path="/mini-games/top-lagu" element={<TopLaguPage />} />
             <Route path="/mini-games/kapan-ini" element={<KapanIniPage />} />
+            <Route path="/mini-games/omikuji" element={<OmikujiPage />} />
+            {/* One address per rank, for shared slips' link previews (PAGES omikuji-*). */}
+            <Route path="/mini-games/omikuji/daidaikichi" element={<OmikujiPage />} />
+            <Route path="/mini-games/omikuji/daikichi" element={<OmikujiPage />} />
+            <Route path="/mini-games/omikuji/kichi" element={<OmikujiPage />} />
+            <Route path="/mini-games/omikuji/chukichi" element={<OmikujiPage />} />
+            <Route path="/mini-games/omikuji/shokichi" element={<OmikujiPage />} />
+            <Route path="/mini-games/omikuji/suekichi" element={<OmikujiPage />} />
+            <Route path="/mini-games/omikuji/mibun" element={<OmikujiPage />} />
+            {/* Short link printed on the Omikuji story card (Stories drop links, so people type it). */}
+            <Route path="/omikuji" element={<Navigate to="/mini-games/omikuji" replace />} />
             <Route path="/malam-lentera" element={<MalamLenteraPage />} />
             <Route path="/wishes" element={<WishesPage />} />
             <Route path="/26" element={<Page26 />} />

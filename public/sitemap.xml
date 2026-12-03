@@ -139,6 +139,12 @@
     <priority>0.6</priority>
   </url>
   <url>
+    <loc>https://www.armeniaca.online/mini-games/omikuji</loc>
+    <lastmod>2026-12-03</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
     <loc>https://www.armeniaca.online/malam-lentera</loc>
     <lastmod>2026-12-06</lastmod>
     <changefreq>daily</changefreq>
