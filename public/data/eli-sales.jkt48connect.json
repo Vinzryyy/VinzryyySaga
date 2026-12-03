@@ -1,5 +1,5 @@
 {
-  "source": "https://jkt48connect.com (fanbase plan)",
+  "source": "https://jkt48connect.com",
   "sourceNote": "Exclusive products on sale where Eli still has a session; sold-out status per session.",
   "salesCount": 2,
   "sales": [
@@ -37,7 +37,7 @@
           "remainingQuota": null
         }
       ],
-      "lastChangedAt": "2026-11-29T00:35:55.073Z"
+      "lastChangedAt": "2026-12-02T16:39:04.098Z"
     },
     {
       "code": "EX49CD",
@@ -73,8 +73,8 @@
           "remainingQuota": null
         }
       ],
-      "lastChangedAt": "2026-11-29T14:33:50.648Z"
+      "lastChangedAt": "2026-12-03T06:36:35.734Z"
     }
   ],
-  "fetchedAt": "2026-11-29T17:54:38.555Z"
+  "fetchedAt": "2026-12-03T07:42:38.386Z"
 }
