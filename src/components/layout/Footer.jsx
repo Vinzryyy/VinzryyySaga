@@ -3,7 +3,7 @@
  * Site footer with navigation, social links, and copyright
  */
 
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { SITE_CONFIG } from '../../config/siteConfig';
 import { useGallery } from '../../context';
@@ -27,7 +27,26 @@ const yearOf = (img) => {
 
 const Footer = () => {
   const currentYear = new Date().getFullYear();
-  const { eras, images } = useGallery();
+  // The frame counts below leave out the photos the gallery enrichments
+  // exclude, but the footer is on every page and most pages need nothing
+  // else from that ~40 KB file. So ask for it only as the footer comes
+  // within 1000px of the viewport, early enough to land before it shows.
+  const { eras, images, requestEnrichments } = useGallery({ enrichments: false });
+  const footerRef = useRef(null);
+  useEffect(() => {
+    const el = footerRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') {
+      requestEnrichments();
+      return undefined;
+    }
+    const observer = new IntersectionObserver((entries) => {
+      if (!entries.some((entry) => entry.isIntersecting)) return;
+      requestEnrichments();
+      observer.disconnect();
+    }, { rootMargin: '0px 0px 1000px 0px' });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [requestEnrichments]);
 
   const socialLinks = [
     { name: 'Instagram', icon: 'ri-instagram-line', url: SITE_CONFIG.social.instagram },
@@ -87,7 +106,7 @@ const Footer = () => {
   const sources = SITE_CONFIG.footer.sources || [];
 
   return (
-    <footer className="relative overflow-hidden bg-[color:var(--retro-bg-secondary)] border-t border-[color:var(--retro-border)]">
+    <footer ref={footerRef} className="relative overflow-hidden bg-[color:var(--retro-bg-secondary)] border-t border-[color:var(--retro-border)]">
       {/* Soft warm wash on top edge */}
       <div
         className="absolute inset-x-0 top-0 h-px"

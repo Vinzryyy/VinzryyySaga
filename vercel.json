@@ -61,6 +61,18 @@
       "headers": [
         { "key": "Cache-Control", "value": "public, max-age=604800, stale-while-revalidate=2592000" }
       ]
+    },
+    {
+      "source": "/(logo-armeniaca-760\\.webp|logo-armeniaca-1344\\.webp|favicon-32\\.png|favicon-48\\.png|apple-touch-icon\\.png)",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, max-age=604800, stale-while-revalidate=2592000" }
+      ]
+    },
+    {
+      "source": "/og/(.*)",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, max-age=604800, stale-while-revalidate=2592000" }
+      ]
     }
   ],
   "rewrites": [

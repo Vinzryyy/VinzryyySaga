@@ -1,16 +1,22 @@
 /**
  * Gallery Context - Era-Based Version
  *
- * On mount, fetches /data/gallery-enrichments.json and merges per-image
- * metadata (eventName, eventDate, caption, tweetUrl, hashtags,
- * favoriteCount) into the static GALLERY_IMAGES dataset. The merge is
- * keyed by mediaKey — extracted from each image's URL stem
- * (`/archive/x/x-{MEDIAKEY}.jpg`) — so the static gallery file stays
- * untouched and the enrichment can be regenerated independently via
- * `node scripts/build-gallery-enrichments.js`.
+ * Loads the static GALLERY_IMAGES dataset on mount, then merges in the
+ * per-image metadata from /data/gallery-enrichments.json (eventName,
+ * eventDate, caption, tweetUrl, hashtags, favoriteCount, and the promo
+ * photos to leave out). The merge is keyed by mediaKey — extracted from
+ * each image's URL stem (`/archive/x/x-{MEDIAKEY}.jpg`) — so the static
+ * gallery file stays untouched and the enrichment can be regenerated
+ * independently via `node scripts/build-gallery-enrichments.js`.
+ *
+ * The enrichments are fetched only once something asks for them. That
+ * file is ~300 KB (~40 KB gzipped) and most pages show no photos, yet it
+ * used to load on every page. useGallery() asks as its consumer mounts,
+ * so pages that show photos get them exactly as before; the footer, which
+ * is on every page, opts out and asks when it nears the viewport.
  */
 
-import React, { createContext, useContext, useReducer, useCallback, useEffect, useMemo } from 'react';
+import React, { createContext, useContext, useReducer, useCallback, useEffect, useMemo, useState } from 'react';
 import { mergeEnrichments } from '../lib/galleryEnrichments';
 
 const ActionTypes = {
@@ -121,10 +127,12 @@ export const GalleryProvider = ({ children }) => {
   const clearFilters = useCallback(() => dispatch({ type: ActionTypes.CLEAR_FILTERS }), []);
   const setSelectedImage = useCallback((image) => dispatch({ type: ActionTypes.SET_SELECTED_IMAGE, payload: image }), []);
   const clearSelectedImage = useCallback(() => dispatch({ type: ActionTypes.CLEAR_SELECTED_IMAGE }), []);
+  const [enrichmentsWanted, setEnrichmentsWanted] = useState(false);
+  const requestEnrichments = useCallback(() => setEnrichmentsWanted(true), []);
 
   // Lazy-load galleryData — the 168KB image array is dynamically imported
   // so it doesn't block first paint. Entry bundle stays lean; data loads
-  // in parallel with React's initial render. Enrichments chain after.
+  // in parallel with React's initial render.
   useEffect(() => {
     let cancelled = false;
     import('../data/galleryData').then((mod) => {
@@ -138,21 +146,32 @@ export const GalleryProvider = ({ children }) => {
           featuredImages: mod.getFeaturedImages(),
         },
       });
-      // Chain enrichments after gallery data is loaded
-      // 'no-cache' revalidates via ETag: 'force-cache' kept serving a stale copy,
-      // so newly hidden promo photos still showed for returning visitors.
-      fetch('/data/gallery-enrichments.json', { cache: 'no-cache' })
-        .then((r) => (r.ok ? r.json() : null))
-        .then((doc) => {
-          if (cancelled || !doc) return;
-          dispatch({ type: ActionTypes.APPLY_ENRICHMENTS, payload: doc });
-        })
-        .catch(() => {});
     });
     return () => {
       cancelled = true;
     };
   }, []);
+
+  // Enrichments, once asked for. They merge into the loaded images, so this
+  // also waits for galleryData; both flags only ever turn true, so it runs
+  // once.
+  const galleryLoaded = !state.isLoading;
+  useEffect(() => {
+    if (!enrichmentsWanted || !galleryLoaded) return undefined;
+    let cancelled = false;
+    // 'no-cache' revalidates via ETag: 'force-cache' kept serving a stale copy,
+    // so newly hidden promo photos still showed for returning visitors.
+    fetch('/data/gallery-enrichments.json', { cache: 'no-cache' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((doc) => {
+        if (cancelled || !doc) return;
+        dispatch({ type: ActionTypes.APPLY_ENRICHMENTS, payload: doc });
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [enrichmentsWanted, galleryLoaded]);
 
   const contextValue = useMemo(() => ({
     ...state,
@@ -161,18 +180,29 @@ export const GalleryProvider = ({ children }) => {
     clearFilters,
     setSelectedImage,
     clearSelectedImage,
+    requestEnrichments,
     hasFilters: state.filters.era !== 'all' || !!state.filters.eventQuery,
     activeFilterCount:
       (state.filters.era !== 'all' ? 1 : 0) + (state.filters.eventQuery ? 1 : 0),
     totalImages: state.images.length,
     filteredCount: state.filteredImages.length,
-  }), [state, setEraFilter, setEventQuery, clearFilters, setSelectedImage, clearSelectedImage]);
+  }), [state, setEraFilter, setEventQuery, clearFilters, setSelectedImage, clearSelectedImage, requestEnrichments]);
 
   return <GalleryContext.Provider value={contextValue}>{children}</GalleryContext.Provider>;
 };
 
-export const useGallery = () => {
+/**
+ * The gallery state. Asks for the enrichments when the calling component
+ * mounts, since captions, event names and the frame counts (which leave out
+ * excluded photos) all depend on them. Pass { enrichments: false } to skip
+ * that and call requestEnrichments() when they are actually needed.
+ */
+export const useGallery = ({ enrichments = true } = {}) => {
   const context = useContext(GalleryContext);
+  const requestEnrichments = context?.requestEnrichments;
+  useEffect(() => {
+    if (enrichments && requestEnrichments) requestEnrichments();
+  }, [enrichments, requestEnrichments]);
   if (!context) throw new Error('useGallery must be used within a GalleryProvider');
   return context;
 };

@@ -27,6 +27,7 @@ import StatsStrip from '../components/home/StatsStrip';
 import CareerTimeline from '../components/home/CareerTimeline';
 import ChalkIllustrations from '../components/home/ChalkIllustrations';
 import HomeLatest from '../components/home/HomeLatest';
+import { homeHeroSlides } from '../lib/homeHero';
 
 // Stagger reveal helpers — same pattern as Profile page so list/grid items
 // cascade in once their container hits the viewport.
@@ -520,14 +521,9 @@ const HomePage = () => {
   }, [heroVisible]);
 
   // Rotating hero backdrop — falls back to a single legacy `background` field
-  // if no array is configured.
-  const heroSlides = useMemo(() => {
-    if (Array.isArray(hero.backgrounds) && hero.backgrounds.length > 0) {
-      return hero.backgrounds;
-    }
-    if (hero.background) return [hero.background];
-    return [eli.portrait];
-  }, [hero.backgrounds, hero.background, eli.portrait]);
+  // if no array is configured. The build preloads slide 0 in the home page's
+  // HTML (scripts/prerender-meta.js), from this same helper.
+  const heroSlides = useMemo(() => homeHeroSlides({ hero, eli }), [hero, eli]);
 
   const [slideIndex, setSlideIndex] = useState(0);
 
@@ -581,13 +577,13 @@ const HomePage = () => {
           '@context': 'https://schema.org',
           '@type': 'WebSite',
           name: 'Armeniaca',
-          url: 'https://armeniaca.online',
+          url: 'https://www.armeniaca.online',
           description: 'Arsip visual independen untuk Helisma Putri (Eli JKT48)',
           publisher: {
             '@type': 'Organization',
             name: 'Armeniaca',
-            url: 'https://armeniaca.online',
-            logo: { '@type': 'ImageObject', url: 'https://armeniaca.online/og-card.png' },
+            url: 'https://www.armeniaca.online',
+            logo: { '@type': 'ImageObject', url: 'https://www.armeniaca.online/og-card.png' },
           },
         }}
       />
@@ -612,6 +608,10 @@ const HomePage = () => {
             key={`overlay-${slideIndex}`}
             src={currentSlide}
             alt={about.portraitAlt}
+            // The first slide is the page's largest paint: fetch it ahead of
+            // other images when the preload in the HTML didn't (client-side
+            // navigation to the home page, dev server).
+            fetchPriority={slideIndex === 0 ? 'high' : undefined}
             className="absolute inset-0 w-full h-full object-cover animate-hero-slide-in"
           />
           {/* Tonal grade — warms to the cream palette while keeping text legible */}

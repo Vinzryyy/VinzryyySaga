@@ -13,6 +13,15 @@
  * Meta comes from src/lib/pageMeta.js, the same source as each page's <Seo>.
  * Data comes from public/data/, so every EliRecorder publish (which triggers
  * a deploy) gets previews for its new notes and recaps.
+ *
+ * It also gives dist/index.html, the home page, a preload of the first hero
+ * slide (src/lib/homeHero.js explains why); the per-page copies go without.
+ * dist/index.html also answers the URLs that have no file of their own
+ * (pages missing from PAGES, admin pages, 404s), so those get the preload
+ * too until they are added to PAGES.
+ *
+ * Usage: node scripts/prerender-meta.js [buildDir], buildDir defaulting to
+ * dist/ (pass another one to try it on a scratch build).
  */
 
 import fs from 'node:fs/promises';
@@ -22,11 +31,13 @@ import { publishedNotes } from '../src/lib/eliNotes.js';
 import { publicRecaps } from '../src/lib/liveRecaps.js';
 import { mergeEnrichments } from '../src/lib/galleryEnrichments.js';
 import { injectMeta, prerenderRoutes, routeFile } from '../src/lib/prerender.js';
+import { homeHeroSlides, injectHeroPreload, stripHeroPreload } from '../src/lib/homeHero.js';
+import { SITE_CONFIG } from '../src/config/siteConfig.js';
 import { GALLERY_IMAGES } from '../src/data/galleryData.js';
 import NEWS_ARTICLES from '../src/data/newsArticles.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const dist = path.join(root, 'dist');
+const dist = path.resolve(root, process.argv[2] || 'dist');
 const publicDir = path.join(root, 'public');
 
 const readData = async (file) => {
@@ -40,7 +51,9 @@ const readData = async (file) => {
 const exists = (p) => fs.access(p).then(() => true, () => false);
 
 try {
-  const template = await fs.readFile(path.join(dist, 'index.html'), 'utf8');
+  // Stripped so a second run on the same build doesn't copy the home page's
+  // own preload into every page.
+  const template = stripHeroPreload(await fs.readFile(path.join(dist, 'index.html'), 'utf8'));
   const [notes, recaps, enrichments] = await Promise.all(['eli-notes.json', 'live-recaps.json', 'gallery-enrichments.json'].map(readData));
   const { routes, skipped } = prerenderRoutes({
     notes: publishedNotes(notes),
@@ -64,6 +77,14 @@ try {
   }
   for (const s of skipped) console.warn(`prerender-meta: skipped ${s.path}: ${s.reason}`);
   console.log(`prerender-meta: wrote ${written} pages with their own link preview`);
+
+  const [hero] = homeHeroSlides({ hero: SITE_CONFIG.home?.hero, eli: SITE_CONFIG.eli });
+  if (hero && (await exists(path.join(publicDir, hero)))) {
+    await fs.writeFile(path.join(dist, 'index.html'), injectHeroPreload(template, hero));
+    console.log(`prerender-meta: the home page preloads its first hero slide ${hero}`);
+  } else {
+    console.warn(`prerender-meta: first hero slide ${hero} is not a file in public/, so the home page gets no preload`);
+  }
 } catch (e) {
   console.error(`prerender-meta: ${e.message}`);
   process.exit(1);

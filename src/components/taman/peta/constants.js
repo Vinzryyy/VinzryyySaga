@@ -54,7 +54,7 @@ export const MILESTONE_REVEALS = [
     eyebrow: 'Petak baru terbuka',
     desc: 'Cahaya pertama menerangi panggung terbuka di sudut tenggara kota.',
     accent: '#e8a870',
-    icon: 'ri-spotlight-line',
+    icon: 'ri-flashlight-line',
   },
   {
     threshold: 5000,

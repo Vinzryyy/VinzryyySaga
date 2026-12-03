@@ -499,7 +499,7 @@ export const ELI_FUN_FACTS = [
     label: 'Hobi Utama',
     value: 'Dance cover, ngemil, baca, tidur',
     iconList: [
-      { icon: 'ri-dance-line', name: 'Dance cover' },
+      { icon: 'ri-video-line', name: 'Dance cover' },
       { icon: 'ri-cake-3-line', name: 'Ngemil' },
       { icon: 'ri-book-open-line', name: 'Baca' },
       { icon: 'ri-zzz-line', name: 'Tidur' },

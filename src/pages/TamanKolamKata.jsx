@@ -432,57 +432,6 @@ const GroundMist = ({ count = 100 }) => {
   );
 };
 
-// Distant tree line — pohon-pohon di radius jauh (20-32 dari center)
-// dengan scale lebih kecil + color desaturated untuk simulate
-// atmospheric perspective. Bikin layer background depth — ada
-// "forest" beyond playable area. Posisi deterministik via index.
-const DISTANT_TREES = [
-  // Ring jauh — keliling perimeter
-  { pos: [-22, 0, -8], scale: 0.7, hue: 0 },
-  { pos: [-25, 0, 4], scale: 0.6, hue: 1 },
-  { pos: [-20, 0, 14], scale: 0.65, hue: 0 },
-  { pos: [-15, 0, 22], scale: 0.55, hue: 1 },
-  { pos: [-3, 0, 25], scale: 0.6, hue: 0 },
-  { pos: [10, 0, 23], scale: 0.65, hue: 1 },
-  { pos: [22, 0, 18], scale: 0.7, hue: 0 },
-  { pos: [26, 0, 5], scale: 0.6, hue: 1 },
-  { pos: [24, 0, -8], scale: 0.65, hue: 0 },
-  { pos: [20, 0, -20], scale: 0.7, hue: 1 },
-  { pos: [8, 0, -25], scale: 0.6, hue: 0 },
-  { pos: [-5, 0, -27], scale: 0.65, hue: 1 },
-  { pos: [-15, 0, -23], scale: 0.7, hue: 0 },
-  { pos: [-26, 0, -16], scale: 0.55, hue: 1 },
-];
-
-const DistantTreeLine = () => (
-  <>
-    {DISTANT_TREES.map((t, i) => (
-      <group key={`distant-tree-${i}`} position={t.pos} scale={t.scale}>
-        {/* Trunk — slightly faded */}
-        <mesh position={[0, 0.8, 0]}>
-          <cylinderGeometry args={[0.08, 0.13, 1.6, 6]} />
-          <meshStandardMaterial color="#8a7060" roughness={1} />
-        </mesh>
-        {/* Foliage desaturated — atmospheric haze */}
-        <mesh position={[0, 1.85, 0]}>
-          <sphereGeometry args={[0.55, 10, 8]} />
-          <meshStandardMaterial
-            color={t.hue === 0 ? '#88a482' : '#7a9078'}
-            roughness={0.9}
-          />
-        </mesh>
-        <mesh position={[0.18, 2.05, 0.05]}>
-          <sphereGeometry args={[0.4, 10, 8]} />
-          <meshStandardMaterial
-            color={t.hue === 0 ? '#92ae8c' : '#7e9580'}
-            roughness={0.9}
-          />
-        </mesh>
-      </group>
-    ))}
-  </>
-);
-
 // Bukit jauh — 360° ring of ridges, 2 layer (far + mid) untuk kasih
 // "bumi bulat" feel. User pan camera ke arah mana pun selalu lihat
 // horizon land. Box ridges placed evenly around angular sectors,
@@ -517,44 +466,6 @@ const HILL_MID_DEFS = (() => {
   }
   return arr;
 })();
-const DistantHills = () => (
-  <>
-    {/* Far layer — paling biru-pucat, atmospheric haze */}
-    {HILL_FAR_DEFS.map((h, i) => {
-      const x = Math.cos(h.angle) * h.r;
-      const z = Math.sin(h.angle) * h.r;
-      // Rotate box face origin (negate angle, add π/2 untuk align width
-      // tangent ke radius)
-      const rotY = -h.angle + Math.PI / 2;
-      return (
-        <mesh
-          key={`hill-far-${i}`}
-          position={[x, h.height / 2 - 0.5, z]}
-          rotation={[0, rotY, 0]}
-        >
-          <boxGeometry args={[h.width, h.height, 1]} />
-          <meshStandardMaterial color="#9aaab5" roughness={1} fog={false} />
-        </mesh>
-      );
-    })}
-    {/* Mid layer — sedikit lebih hijau, lebih dekat user */}
-    {HILL_MID_DEFS.map((h, i) => {
-      const x = Math.cos(h.angle) * h.r;
-      const z = Math.sin(h.angle) * h.r;
-      const rotY = -h.angle + Math.PI / 2;
-      return (
-        <mesh
-          key={`hill-mid-${i}`}
-          position={[x, h.height / 2 - 0.3, z]}
-          rotation={[0, rotY, 0]}
-        >
-          <boxGeometry args={[h.width, h.height, 1]} />
-          <meshStandardMaterial color="#7d9583" roughness={1} fog={false} />
-        </mesh>
-      );
-    })}
-  </>
-);
 
 // Cattails (rumput air / typha) — tanaman ikonik tepi danau.
 // Redesign: kombinasi blade leaves (daun pita panjang flat) di base

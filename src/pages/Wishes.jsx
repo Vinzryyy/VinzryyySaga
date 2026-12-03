@@ -331,8 +331,8 @@ const WishesPage = () => {
           aria-hidden="true"
           className="absolute right-0 top-0 bottom-0 w-2/5 hidden lg:block pointer-events-none opacity-[0.08]"
           style={{
-            maskImage: 'url(/logo-armeniaca.png)',
-            WebkitMaskImage: 'url(/logo-armeniaca.png)',
+            maskImage: 'url(/logo-armeniaca-760.webp)',
+            WebkitMaskImage: 'url(/logo-armeniaca-760.webp)',
             maskSize: 'contain',
             WebkitMaskSize: 'contain',
             maskRepeat: 'no-repeat',

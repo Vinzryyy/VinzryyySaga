@@ -546,7 +546,7 @@ const CountdownPage = () => {
                 to="/wishes"
                 className="group inline-flex items-center gap-2.5 px-5 sm:px-6 py-2.5 sm:py-3 rounded-full border-2 border-[color:var(--retro-burgundy)] text-[color:var(--retro-burgundy)] font-bold text-xs sm:text-sm uppercase tracking-[0.15em] hover:bg-[color:var(--retro-burgundy)] hover:text-[color:var(--retro-cream)] transition-all duration-300"
               >
-                <i className="ri-mail-heart-line text-base" />
+                <i className="ri-mail-line text-base" />
                 <span>Baca semua ucapan</span>
                 <i className="ri-arrow-right-line text-base transition-transform group-hover:translate-x-1" />
               </Link>

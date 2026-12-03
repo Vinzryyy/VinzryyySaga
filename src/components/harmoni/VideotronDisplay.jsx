@@ -1,8 +1,13 @@
 /**
  * VideotronDisplay — side-by-side portrait screens for the Videotron Project.
  *
- * Two 486×972 (1:2) screens. Autoplays muted on mount.
+ * Two 486×972 (1:2) screens. Each plays muted once it scrolls into view.
  * Replay button appears after the video ends.
+ *
+ * The clips are ~9 MB together and sit near the bottom of a long page, so
+ * nothing is fetched until a screen comes near: buffering starts 600px
+ * ahead, playback once the screen is on view. They used to download and
+ * start playing on mount, mostly unseen, on every visit to the page.
  */
 
 import React, { useRef, useState, useEffect } from 'react';
@@ -30,21 +35,52 @@ const VideotronScreen = ({ src, label, sublabel }) => {
   useEffect(() => {
     const el = videoRef.current;
     if (!el) return undefined;
+    let buffering = false;
+    const startBuffering = () => {
+      if (buffering) return;
+      buffering = true;
+      // preload="none" held the download back; load() restarts it with auto.
+      el.preload = 'auto';
+      el.load();
+    };
     const tryPlay = () => {
+      startBuffering();
       el.play()
         .then(() => setPlaying(true))
         .catch(() => {});
     };
-    // Small delay so the page has painted before autoplaying
-    const id = window.setTimeout(tryPlay, 300);
     const onPlay  = () => setPlaying(true);
     const onPause = () => setPlaying(false);
     const onEnded = () => { setPlaying(false); setEnded(true); };
     el.addEventListener('play',  onPlay);
     el.addEventListener('pause', onPause);
     el.addEventListener('ended', onEnded);
+
+    let stopWatching;
+    if (typeof IntersectionObserver === 'undefined') {
+      // Old browsers: autoplay shortly after mount, as before.
+      const id = window.setTimeout(tryPlay, 300);
+      stopWatching = () => window.clearTimeout(id);
+    } else {
+      const near = new IntersectionObserver((entries) => {
+        if (!entries.some((entry) => entry.isIntersecting)) return;
+        startBuffering();
+        near.disconnect();
+      }, { rootMargin: '600px 0px' });
+      const onView = new IntersectionObserver((entries) => {
+        if (!entries.some((entry) => entry.isIntersecting)) return;
+        tryPlay();
+        onView.disconnect();
+      }, { threshold: 0.35 });
+      near.observe(el);
+      onView.observe(el);
+      stopWatching = () => {
+        near.disconnect();
+        onView.disconnect();
+      };
+    }
     return () => {
-      window.clearTimeout(id);
+      stopWatching();
       el.removeEventListener('play',  onPlay);
       el.removeEventListener('pause', onPause);
       el.removeEventListener('ended', onEnded);
@@ -76,7 +112,7 @@ const VideotronScreen = ({ src, label, sublabel }) => {
               className="w-full h-full object-cover"
               muted
               playsInline
-              preload="auto"
+              preload="none"
             />
 
             {/* Replay overlay — shown after video ends */}
