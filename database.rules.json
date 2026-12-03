@@ -5,6 +5,7 @@
   // Default-deny di root — semua path yang gak di-declare di-tolak write & read.
   // Every client write needs a signed-in visitor (anonymous Auth, src/lib/firebase.js) and goes in one update with the visitor's own node (tree_support_by, wish_by, wish_heart_by, byu_support_by, play_by), so each visitor has their own limits; presence is one node per visitor.
   // Those own nodes can't be deleted by the visitor (newData.exists()): deleting one would reset its limit.
+  // Foto Bareng (/photostrip/bareng): photobooth_rooms + photobooth_signals carry only room state and WebRTC offers/answers; photos go phone to phone.
   "rules": {
     ".read": false,
     ".write": false,
@@ -112,7 +113,7 @@
       "$game": {
         "$day": {
           // +1 once per visitor per game per WIB day, together with play_by/{uid}/{game} in the same update.
-          ".write": "auth != null && $game.matches(/^(armepack|kuis|memory|tebak|lemari|irama|town)$/) && $day.matches(/^20[0-9][0-9]-[01][0-9]-[0-3][0-9]$/) && newData.isNumber() && (!data.exists() ? newData.val() === 1 : newData.val() === data.val() + 1) && newData.parent().parent().parent().child('play_by').child(auth.uid).child($game).val() === now"
+          ".write": "auth != null && $game.matches(/^(armepack|kuis|memory|tebak|lemari|irama|town|kapan|sorter|photostrip)$/) && $day.matches(/^20[0-9][0-9]-[01][0-9]-[0-3][0-9]$/) && newData.isNumber() && (!data.exists() ? newData.val() === 1 : newData.val() === data.val() + 1) && newData.parent().parent().parent().child('play_by').child(auth.uid).child($game).val() === now"
         }
       }
     },
@@ -121,7 +122,7 @@
         // { game: server time the visitor was last counted for it }: once per game per WIB day. 25200000 = 7 h (WIB), 86400000 = 1 day.
         ".read": "auth != null && auth.uid === $uid",
         "$game": {
-          ".write": "auth != null && auth.uid === $uid && newData.exists() && $game.matches(/^(armepack|kuis|memory|tebak|lemari|irama|town)$/)",
+          ".write": "auth != null && auth.uid === $uid && newData.exists() && $game.matches(/^(armepack|kuis|memory|tebak|lemari|irama|town|kapan|sorter|photostrip)$/)",
           ".validate": "newData.val() === now && (!data.exists() || data.val() < now - ((now + 25200000) % 86400000))"
         }
       }
@@ -155,6 +156,104 @@
       // Eli schedule entries from /admin/jadwal. Public read (the site reads via REST). No client writes: /api/admin-schedule checks the daily password and writes as the service account, which bypasses these rules.
       ".read": true,
       ".write": false
+    },
+    "photobooth_rooms": {
+      // Foto Bareng rooms (/photostrip/bareng, src/lib/photostripRoomDb.js), by an 8-character code. A room is read by its code; the only listing is of expired rooms (keep the index: without it the server would send every room), so any visitor can delete them. Photos never come here: they go phone to phone over WebRTC. A room counts as gone 2 hours (7200000 ms) after createdAt; the host deletes it at the end.
+      ".indexOn": ["createdAt"],
+      ".read": "auth != null && query.orderByChild === 'createdAt' && query.endAt <= now - 7200000 && query.limitToFirst <= 10",
+      "$code": {
+        ".read": "auth != null && $code.matches(/^[A-HJKMNP-Z2-9]{8}$/)",
+        // Create: a code not in use, with the creator as host and createdAt now. Delete: the host, or anyone once it has expired.
+        ".write": "auth != null && $code.matches(/^[A-HJKMNP-Z2-9]{8}$/) && ((!data.exists() && newData.child('host').val() === auth.uid && newData.child('createdAt').val() === now) || (!newData.exists() && (data.child('host').val() === auth.uid || data.child('createdAt').val() < now - 7200000)))",
+        ".validate": "newData.hasChildren(['host', 'createdAt'])",
+        "host": {
+          ".validate": "newData.isString() && newData.val().length <= 128 && (!data.exists() || newData.val() === data.val())"
+        },
+        "createdAt": {
+          ".validate": "newData.isNumber() && (data.exists() ? newData.val() === data.val() : newData.val() === now)"
+        },
+        "frame": {
+          // The frame every phone's strip uses (an id from src/data/photostripFrames.js). Set by the host.
+          ".write": "auth != null && root.child('photobooth_rooms').child($code).child('host').val() === auth.uid",
+          ".validate": "newData.isString() && newData.val().matches(/^[a-z0-9][a-z0-9-]{0,23}$/)"
+        },
+        "shot": {
+          // The synced shutter, set by the host while the room is fresh: round, the server time to shoot at, and who is in it (slot digits in strip order).
+          ".write": "auth != null && root.child('photobooth_rooms').child($code).child('host').val() === auth.uid && root.child('photobooth_rooms').child($code).child('createdAt').val() > now - 7200000",
+          ".validate": "newData.hasChildren(['round', 'at', 'order'])",
+          "round": {
+            ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 100000"
+          },
+          "at": {
+            ".validate": "newData.isNumber() && newData.val() > now - 5000 && newData.val() < now + 60000"
+          },
+          "order": {
+            ".validate": "newData.isString() && newData.val().matches(/^[0-3]{1,4}$/)"
+          },
+          "$other": {
+            ".validate": false
+          }
+        },
+        "slots": {
+          "$slot": {
+            // A member's place, 0–3, so at most 4 people; 0 is the host's. A member writes only their own (again after a dropped connection) while the room is fresh, and removes it to leave; the host may remove any.
+            ".write": "auth != null && $slot.matches(/^[0-3]$/) && ((newData.exists() && newData.child('uid').val() === auth.uid && (!data.exists() || data.child('uid').val() === auth.uid) && ($slot !== '0' || root.child('photobooth_rooms').child($code).child('host').val() === auth.uid) && root.child('photobooth_rooms').child($code).child('createdAt').val() > now - 7200000) || (!newData.exists() && (data.child('uid').val() === auth.uid || root.child('photobooth_rooms').child($code).child('host').val() === auth.uid)))",
+            ".validate": "$slot.matches(/^[0-3]$/) && newData.hasChildren(['uid'])",
+            "uid": {
+              ".validate": "newData.isString() && newData.val().length <= 128"
+            },
+            "ok": {
+              // The slots this member has an open connection with, e.g. '013'.
+              ".validate": "newData.isString() && newData.val().matches(/^[0-3]{0,3}$/)"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
+    "photobooth_signals": {
+      // WebRTC offers and answers for Foto Bareng: photobooth_signals/{code}/{to slot}/{from slot} holds the latest message from one member to another. Each SDP carries its own ICE candidates (gathered first, not trickled), so there are no candidate nodes and the SDP limit covers them. Only the member in {to} reads it; only the member in {from} writes it. Deleted with the room.
+      "$code": {
+        ".write": "auth != null && !newData.exists() && (root.child('photobooth_rooms').child($code).child('host').val() === auth.uid || !root.child('photobooth_rooms').child($code).exists() || root.child('photobooth_rooms').child($code).child('createdAt').val() < now - 7200000)",
+        "$to": {
+          ".read": "auth != null && root.child('photobooth_rooms').child($code).child('slots').child($to).child('uid').val() === auth.uid",
+          // The member in {to} may clear their inbox (left from an earlier member in that slot).
+          ".write": "auth != null && !newData.exists() && root.child('photobooth_rooms').child($code).child('slots').child($to).child('uid').val() === auth.uid",
+          "$from": {
+            ".write": "auth != null && $from !== $to && root.child('photobooth_rooms').child($code).child('slots').child($from).child('uid').val() === auth.uid && (!newData.exists() || (root.child('photobooth_rooms').child($code).child('slots').child($to).exists() && root.child('photobooth_rooms').child($code).child('createdAt').val() > now - 7200000))",
+            ".validate": "newData.hasChildren(['type', 'sdp', 'from', 'to', 'sid', 'n'])",
+            "type": {
+              ".validate": "newData.val() === 'offer' || newData.val() === 'answer' || newData.val() === 'retry'"
+            },
+            "sdp": {
+              ".validate": "newData.isString() && newData.val().length <= 12000"
+            },
+            "from": {
+              ".validate": "newData.val() === auth.uid"
+            },
+            "to": {
+              ".validate": "newData.val() === root.child('photobooth_rooms').child($code).child('slots').child($to).child('uid').val()"
+            },
+            "sid": {
+              ".validate": "newData.isString() && newData.val().length <= 16"
+            },
+            "n": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000"
+            },
+            "re": {
+              ".validate": "newData.isString() && newData.val().length <= 40"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        }
+      }
     }
   }
 }

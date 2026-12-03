@@ -7,11 +7,14 @@ import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { SITE_CONFIG } from '../config/siteConfig';
 import Seo from '../components/Seo';
+import { useRequestSolidNav } from '../lib/navTone';
 
 const NotFoundPage = () => {
   const eli = SITE_CONFIG.eli;
   const navigate = useNavigate();
   const goTo = (path) => navigate(path);
+  // Cream top on every unknown URL: the navbar can't know these by path.
+  useRequestSolidNav();
 
   return (
     <main className="min-h-screen bg-[color:var(--retro-bg-primary)] flex items-center">

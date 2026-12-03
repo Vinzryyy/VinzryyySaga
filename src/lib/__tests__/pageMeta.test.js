@@ -35,8 +35,8 @@ describe('fullTitle / pageUrl', () => {
   it('adds the site name, and uses the bare site URL for the homepage', () => {
     expect(fullTitle('Jadwal Eli')).toBe('Jadwal Eli · Armeniaca');
     expect(fullTitle()).toBe(DEFAULT_TITLE);
-    expect(pageUrl('/schedule')).toBe('https://armeniaca.online/schedule');
-    expect(pageUrl('/')).toBe('https://armeniaca.online');
+    expect(pageUrl('/schedule')).toBe('https://www.armeniaca.online/schedule');
+    expect(pageUrl('/')).toBe('https://www.armeniaca.online');
   });
 });
 

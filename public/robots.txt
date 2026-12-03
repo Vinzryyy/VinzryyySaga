@@ -3,4 +3,4 @@ Allow: /
 Disallow: /404
 Disallow: /admin
 
-Sitemap: https://armeniaca.online/sitemap.xml
+Sitemap: https://www.armeniaca.online/sitemap.xml

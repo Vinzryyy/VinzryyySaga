@@ -49,6 +49,9 @@ const MiniGamesPage = lazy(() => import('./pages/MiniGames'));
 const TebakMomenPage = lazy(() => import('./pages/TebakMomen'));
 const LemariPage = lazy(() => import('./pages/Lemari'));
 const IramaPage = lazy(() => import('./pages/Irama'));
+const TopLaguPage = lazy(() => import('./pages/TopLagu'));
+const KapanIniPage = lazy(() => import('./pages/KapanIni'));
+const MalamLenteraPage = lazy(() => import('./pages/MalamLentera'));
 const MomentsPage = lazy(() => import('./pages/Moments'));
 const EliNotesPage = lazy(() => import('./pages/EliNotes'));
 const LiveRecapsPage = lazy(() => import('./pages/LiveRecaps'));
@@ -137,6 +140,7 @@ const ByuMusicPage = lazy(() => import('./pages/ByuMusic'));
 const PetikanPage = lazy(() => import('./pages/Petikan'));
 const NewsPage = lazy(() => import('./pages/News'));
 const PhotostripPage = lazy(() => import('./pages/Photostrip'));
+const PhotostripBarengPage = lazy(() => import('./pages/PhotostripBareng'));
 const NotFoundPage = lazy(() => import('./pages/NotFound'));
 
 const PageLoader = () => (
@@ -485,6 +489,9 @@ function AppShell() {
             <Route path="/mini-games/tebak-momen" element={<TebakMomenPage />} />
             <Route path="/mini-games/lemari" element={<LemariPage />} />
             <Route path="/mini-games/irama" element={<IramaPage />} />
+            <Route path="/mini-games/top-lagu" element={<TopLaguPage />} />
+            <Route path="/mini-games/kapan-ini" element={<KapanIniPage />} />
+            <Route path="/malam-lentera" element={<MalamLenteraPage />} />
             <Route path="/wishes" element={<WishesPage />} />
             <Route path="/26" element={<Page26 />} />
             <Route path="/byu-music" element={<ByuMusicPage />} />
@@ -510,6 +517,7 @@ function AppShell() {
             <Route path="/news" element={<NewsPage />} />
             <Route path="/news/:slug" element={<NewsPage />} />
             <Route path="/photostrip" element={<PhotostripPage />} />
+            <Route path="/photostrip/bareng" element={<PhotostripBarengPage />} />
             <Route path="/vivo" element={<VivoPage />} />
             <Route path="/denyut" element={<DenyutPage />} />
             <Route path="/armeniacaTown" element={<TamanPage />} />

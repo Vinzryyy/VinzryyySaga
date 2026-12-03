@@ -93,7 +93,7 @@ Milestone karier Eli (pakai info ini buat jawab pertanyaan timeline):
 - Per 12 Nov 2026: 417 show theater total.
 
 ═══ TENTANG ARMENIACA (situs ini) ═══
-- URL: https://armeniaca.online
+- URL: https://www.armeniaca.online
 - Tagline: #BloomInSpring
 - Identitas: Arsip visual INDEPENDEN, bukan official JKT48. Dibangun oleh tim Armeniaca.
 - Penerbit: Armeniaca (@armeniaca15 di X). Fanbase utama Eli: Helismiley (@helismiley_ofc).

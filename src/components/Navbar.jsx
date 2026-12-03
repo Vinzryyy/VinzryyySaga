@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { SITE_CONFIG } from "../config/siteConfig";
 
 import { hashToHref, hrefToActiveId } from "../utils/routes";
+import { useSolidNavRequested } from "../lib/navTone";
 
 const NAVBAR_HIDDEN_KEY = 'navbar-hidden';
 
@@ -11,9 +12,9 @@ const NAVBAR_HIDDEN_KEY = 'navbar-hidden';
 // seen there, so these pages get the solid navbar from the top, as if
 // already scrolled.
 const LIGHT_TOP_PAGES = [
-  /^\/photostrip\/?$/,
+  /^\/photostrip(\/bareng)?\/?$/,
   /^\/armepack\/?$/,
-  /^\/mini-games\/(tebak-momen|irama|lemari)\/?$/,
+  /^\/mini-games\/(tebak-momen|irama|lemari|top-lagu|kapan-ini)\/?$/,
   /^\/news\/[^/]+\/?$/,
 ];
 
@@ -239,7 +240,8 @@ function Navbar() {
     return false;
   };
 
-  const solid = scrolled || LIGHT_TOP_PAGES.some((page) => page.test(location.pathname));
+  const solidRequested = useSolidNavRequested();
+  const solid = scrolled || solidRequested || LIGHT_TOP_PAGES.some((page) => page.test(location.pathname));
   const palette = solid
     ? {
         text: "text-[color:var(--retro-text-primary)]",
@@ -306,8 +308,8 @@ function Navbar() {
                 className="h-8 md:h-10 transition-colors duration-500"
                 style={{
                   aspectRatio: "2481 / 943",
-                  maskImage: "url(/logo-armeniaca.png)",
-                  WebkitMaskImage: "url(/logo-armeniaca.png)",
+                  maskImage: "url(/logo-armeniaca-760.webp)",
+                  WebkitMaskImage: "url(/logo-armeniaca-760.webp)",
                   maskSize: "contain",
                   WebkitMaskSize: "contain",
                   maskRepeat: "no-repeat",

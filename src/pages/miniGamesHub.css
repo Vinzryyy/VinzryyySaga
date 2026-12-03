@@ -70,6 +70,31 @@
 .hub-today__go { color: var(--retro-burgundy); }
 .hub-today__foot { margin-top: 0.4rem; font-size: 0.7rem; color: var(--retro-text-muted); }
 
+/* Streak (lib/arcadeStreak.js) */
+.hub-streak { margin-top: 0.5rem; padding-top: 0.7rem; border-top: 1px dashed var(--line); display: grid; gap: 0.35rem; }
+.hub-streak__main { display: flex; align-items: center; gap: 0.5rem; font-size: 0.85rem; }
+.hub-streak__main i { color: #c8592a; font-size: 1.15rem; }
+.hub-streak__main b { font-family: 'Fraunces Variable', Georgia, serif; font-weight: 900; font-size: 1.15rem; }
+.hub-streak__best { color: var(--retro-text-muted); font-size: 0.75rem; }
+.hub-streak__row { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; font-size: 0.75rem; color: var(--retro-text-secondary); }
+.hub-streak__note { font-size: 0.75rem; line-height: 1.4; color: var(--retro-text-secondary); }
+.hub-streak__btn {
+  display: inline-flex; align-items: center; min-height: 36px; padding: 0 0.85rem; border-radius: 999px;
+  border: 1px solid rgba(124, 45, 52, 0.35); background: #fff; color: var(--retro-burgundy);
+  font-size: 0.72rem; font-weight: 800; white-space: nowrap; cursor: pointer;
+}
+.hub-streak__btn:hover { background: rgba(124, 45, 52, 0.06); }
+.hub-milestone {
+  margin: 0.8rem 0 0.2rem; padding: 0.9rem 1rem; border-radius: 0.9rem;
+  background: var(--retro-burgundy); color: var(--retro-cream);
+}
+/* Beats .hub-hero .hub-today .hub-eyebrow (burgundy on burgundy). */
+.hub-hero .hub-today .hub-milestone .hub-eyebrow { color: var(--retro-gold-light); }
+.hub-milestone__big { font-family: 'Fraunces Variable', Georgia, serif; font-weight: 900; font-size: 2.2rem; line-height: 1.1; }
+.hub-milestone__text { font-size: 0.8rem; opacity: 0.85; margin-top: 0.2rem; }
+.hub-milestone__actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.7rem; }
+.hub-milestone__actions > button:not(.hub-streak__btn) { color: var(--retro-cream); border-color: rgba(253, 246, 227, 0.4); }
+
 /* Shared type */
 .hub-title { margin-top: 0.35rem; font-family: 'Fraunces Variable', Georgia, serif; font-weight: 900; font-size: 1.6rem; line-height: 1.05; letter-spacing: -0.01em; }
 .hub-title--xl { font-size: clamp(2.2rem, 5vw, 3.4rem); text-transform: uppercase; }

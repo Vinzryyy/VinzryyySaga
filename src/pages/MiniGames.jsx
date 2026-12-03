@@ -10,13 +10,28 @@
  * row) in Armeniaca's own colours and type.
  */
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Seo from '../components/Seo';
-import { PAGES } from '../lib/pageMeta';
+import { PAGES, pageUrl } from '../lib/pageMeta';
 import { POHON_APRIKOT_POOL } from '../data/pohonAprikot';
 import { armepackStatus, memoryStatus, quizStatus, todayList } from '../lib/arcadeStatus';
+import { tebakStatus } from '../lib/tebakHarian';
+import {
+  STREAK_FREEZE_COST,
+  STREAK_REPAIR_COST,
+  ackMilestone,
+  buyFreeze,
+  markDayDone,
+  repairStreak,
+  streakStatus,
+} from '../lib/arcadeStreak';
+import { gameBuahToday } from '../lib/gameRewards';
+import { ResultShare } from '../components/minigames/ResultShare';
 import { useEliNotes } from '../hooks/useEliNotes';
+import TopLaguArt from '../components/minigames/TopLaguArt';
+import { readTopLaguStatus } from '../lib/songSorter';
+import { kapanStatus } from '../lib/kapanIni';
 import { QUIZ_MIN_NOTES, quizPool } from '../lib/eliNotes';
 import { CANVAS_ASPECT, LEMARI_IN_HUB, LEMARI_ITEMS, LEMARI_SETS, fullSrc } from '../data/lemari';
 import { applySet, defaultOutfit, layersFor } from '../lib/lemari';
@@ -29,29 +44,42 @@ const PACK_ART = [
   EM('Arme_Sparkling_2026-05-27-07-52-00.webp'),
   EM('Arme_Score (10 Point)_2026-05-27-07-50-54.webp'),
 ];
+// A coarse mosaic for the Kapan Ini? card (colours only, no photo).
+const KAPAN_TILES = ['#2b211b', '#3d2a2e', '#5e1f26', '#5e1f26', '#3d2a2e', '#2b211b', '#3d2a2e', '#7c2d34', '#e0a3a8', '#dfae42', '#7c2d34', '#3d2a2e', '#5e1f26', '#9e3e4a', '#fdf6e3', '#f0d5a0', '#9e3e4a', '#5e1f26', '#3d2a2e', '#7c2d34', '#e0a3a8', '#c8952a', '#7c2d34', '#3d2a2e'];
 const MEMORY_TILES = ['/archive/img-036.webp', null, '/archive/img-142.webp', null, null, '/archive/img-211.webp'];
 const LEMARI_PREVIEW = LEMARI_SETS[0] ? layersFor(applySet(defaultOutfit(), LEMARI_SETS[0])) : [];
-const SOON = [
-  { icon: 'ri-question-answer-line', title: 'Kuis Harian' },
-  // Irama Eli is the rhythm game: once its card is on the hub, it is no longer coming.
-  ...(IRAMA_IN_HUB ? [] : [{ icon: 'ri-music-2-line', title: 'Ritme' }]),
-];
+// Only games that are actually being built. "Kuis Harian" became Tebak
+// Momen harian, and "Ritme" only showed because Irama is hidden, so both
+// went (P7 of the mini-games report). The row hides itself when empty.
+const SOON = [];
+const STREAK_URL = pageUrl('/mini-games');
 
-const useStatus = () => {
-  const read = () => {
+const useStatus = (tebakReady) => {
+  const read = useCallback(() => {
     const armepack = armepackStatus(POHON_APRIKOT_POOL);
     const quiz = quizStatus();
     const memory = memoryStatus();
-    return { armepack, quiz, memory, today: todayList({ armepack, quiz, memory }) };
-  };
+    const tebak = tebakReady ? tebakStatus() : null;
+    const kapan = kapanStatus();
+    const today = todayList({ armepack, quiz, memory, tebak, kapan: kapan.live ? kapan : null });
+    // A finished item counts for the streak even when its game didn't say
+    // so itself (e.g. a pluck from before the streak existed).
+    if (today.some((x) => x.done)) markDayDone();
+    return { armepack, quiz, memory, today, streak: streakStatus(), buahToday: gameBuahToday(), topLagu: readTopLaguStatus(), kapan };
+  }, [tebakReady]);
   const [status, setStatus] = useState(read);
   useEffect(() => {
-    // Coming back from a game in another tab: refresh the routine.
+    setStatus(read());
+    // Coming back from a game in another tab, or buah spent here: refresh.
     const refresh = () => setStatus(read());
     window.addEventListener('focus', refresh);
-    return () => window.removeEventListener('focus', refresh);
-  }, []);
-  return status;
+    window.addEventListener('aprikot:buah', refresh);
+    return () => {
+      window.removeEventListener('focus', refresh);
+      window.removeEventListener('aprikot:buah', refresh);
+    };
+  }, [read]);
+  return [status, () => setStatus(read())];
 };
 
 const Arrow = ({ children }) => (
@@ -62,7 +90,65 @@ const Arrow = ({ children }) => (
 
 // ── Pieces ───────────────────────────────────────────────────────────
 
-const Today = ({ items }) => {
+/** The arcade streak: days in a row, freezes, a repair offer, never a scolding. */
+const Streak = ({ s, onChange }) => {
+  const [note, setNote] = useState(null);
+  const buy = () => {
+    setNote(buyFreeze() ? 'Pembeku siap. Kalau kamu absen sehari, streak tetap aman.' : `Butuh ${STREAK_FREEZE_COST} buah untuk satu pembeku.`);
+    onChange();
+  };
+  const repair = () => {
+    const n = repairStreak();
+    setNote(n ? `Tersambung lagi: ${n} hari.` : `Butuh ${STREAK_REPAIR_COST} buah untuk menyambung.`);
+    onChange();
+  };
+  return (
+    <div className="hub-streak">
+      <p className="hub-streak__main">
+        <i className="ri-fire-fill" aria-hidden="true" />
+        {s.current > 0
+          ? <span><b>{s.current}</b> hari berturut-turut{s.best > s.current ? <span className="hub-streak__best"> · terbaik {s.best}</span> : null}</span>
+          : <span>Selesaikan satu butir untuk memulai streak.</span>}
+      </p>
+      <p className="hub-streak__row">
+        <span title="Pembeku dipakai otomatis saat kamu absen sehari">
+          <i className="ri-snowflake-line" aria-hidden="true" /> {s.freezes}/{s.freezeMax} pembeku
+        </span>
+        {s.freezes < s.freezeMax && (
+          <button type="button" className="hub-streak__btn" onClick={buy}>Beli · {STREAK_FREEZE_COST} 🍑</button>
+        )}
+      </p>
+      {s.froze > 0 && <p className="hub-streak__note">{s.froze} pembeku terpakai untuk hari yang terlewat. Streak-mu aman.</p>}
+      {s.canRepair && (
+        <p className="hub-streak__note">
+          Streak {s.brokenLength} harimu sempat terputus.{' '}
+          <button type="button" className="hub-streak__btn" onClick={repair}>Sambung lagi · {STREAK_REPAIR_COST} 🍑</button>
+        </p>
+      )}
+      {note && <p className="hub-streak__note" role="status">{note}</p>}
+    </div>
+  );
+};
+
+/** 7, 30 and 100 days: a small celebration with a card to share. */
+const Milestone = ({ n, onClose }) => (
+  <div className="hub-milestone" role="status">
+    <span className="hub-eyebrow">Streak arcade</span>
+    <p className="hub-milestone__big">{n} hari</p>
+    <p className="hub-milestone__text">Berturut-turut main sambil mengingat. Terima kasih sudah mampir tiap hari.</p>
+    <div className="hub-milestone__actions">
+      <ResultShare
+        text={`Streak Arcade Armeniaca: ${n} hari berturut-turut 🔥\n${STREAK_URL}`}
+        story={{ title: 'Streak Arcade', sub: 'hari berturut-turut', big: String(n), emote: EM('Arme_Sparkling_2026-05-27-07-52-00.webp'), url: STREAK_URL }}
+        filename={`streak-arcade-${n}.png`}
+        title="Streak Arcade"
+      />
+      <button type="button" className="hub-streak__btn" onClick={onClose}>Tutup</button>
+    </div>
+  </div>
+);
+
+const Today = ({ items, streak, buahToday, onChange }) => {
   const done = items.filter((x) => x.done).length;
   return (
     <aside className="hub-today" aria-label="Rutinitas hari ini">
@@ -70,6 +156,7 @@ const Today = ({ items }) => {
         <span className="hub-eyebrow">Hari ini</span>
         <span className="hub-today__count">{done}/{items.length}</span>
       </div>
+      {streak.milestone && <Milestone n={streak.milestone} onClose={() => { ackMilestone(streak.milestone); onChange(); }} />}
       <ul>
         {items.map((x) => (
           <li key={x.id}>
@@ -84,7 +171,11 @@ const Today = ({ items }) => {
           </li>
         ))}
       </ul>
-      <p className="hub-today__foot">{done === items.length ? 'Semua beres. Sampai besok!' : 'Reset setiap tengah malam WIB.'}</p>
+      <Streak s={streak} onChange={onChange} />
+      <p className="hub-today__foot">
+        {done === items.length ? 'Semua beres. Sampai besok!' : 'Reset setiap tengah malam WIB.'}
+        {' '}Buah dari game hari ini: {buahToday.total}/{buahToday.max} 🍑
+      </p>
     </aside>
   );
 };
@@ -145,9 +236,9 @@ const GameCard = ({ to, label, title, text, art, status, cta = 'Main', locked = 
 // ── Page ─────────────────────────────────────────────────────────────
 
 const MiniGames = () => {
-  const { armepack, memory, today } = useStatus();
   const { notes } = useEliNotes();
   const tebak = useMemo(() => quizPool(notes), [notes]);
+  const [{ armepack, memory, today, streak, buahToday, topLagu, kapan }, refresh] = useStatus(tebak.ready);
 
   return (
     <div className="hub min-h-screen pb-20">
@@ -164,7 +255,7 @@ const MiniGames = () => {
               Setiap game di sini dibuat dari arsip penggemar. Menang itu bonus; yang penting momennya teringat lagi.
             </p>
           </div>
-          <Today items={today} />
+          <Today items={today} streak={streak} buahToday={buahToday} onChange={refresh} />
         </div>
       </header>
 
@@ -172,6 +263,25 @@ const MiniGames = () => {
         <Featured s={armepack} />
 
         <div className="hub-grid">
+          <GameCard
+            to="/mini-games/kapan-ini"
+            label="Teka-teki foto · harian"
+            title="Kapan Ini?"
+            cta="Tebak"
+            text="Satu foto arsip tiap hari, mula-mula berupa mozaik. Tebak bulan dan tahunnya dalam enam kesempatan."
+            status={kapan.done ? <>Hari ini <b>{kapan.solved ? kapan.guesses : 'X'}/{kapan.max}</b></> : kapan.live ? `Teka-teki #${kapan.number} menunggu` : 'Mulai 3 Desember'}
+            art={
+              <div className="absolute inset-0 flex flex-col items-center justify-center gap-2.5" style={{ background: 'linear-gradient(135deg, #2b211b, #4a3a2e)' }}>
+                <div className="grid grid-cols-6 overflow-hidden rounded-md shadow-lg" style={{ width: '8.25rem', height: '5.5rem' }}>
+                  {KAPAN_TILES.map((c, i) => <span key={i} style={{ background: c }} />)}
+                </div>
+                <div className="flex gap-1.5 text-[0.62rem] font-black">
+                  <span className="rounded-full bg-[#fffaf0] px-2 py-0.5 text-[color:var(--retro-burgundy)]">Mar 2025 <i className="ri-arrow-left-double-line" /></span>
+                  <span className="rounded-full bg-[#dfae42] px-2 py-0.5 text-[#3d342b]">Agu 2024 <i className="ri-arrow-left-s-line" /></span>
+                </div>
+              </div>
+            }
+          />
           <GameCard
             to="/mini-games/memory"
             label="Memori · harian & tantangan"
@@ -202,6 +312,15 @@ const MiniGames = () => {
                 <span className="hub-quote__opts"><span>Rabu</span><span className="is-right">Kamis</span><span>Sabtu</span></span>
               </div>
             }
+          />
+          <GameCard
+            to="/mini-games/top-lagu"
+            label="Peringkat · edisi 2026"
+            title="Top 10 Lagu Eli"
+            text="Pilih satu dari dua lagu unit yang pernah Eli bawakan di teater sampai Top 10-mu terbentuk, lalu bagikan posternya."
+            status={topLagu.done ? <>Nomor satumu: <b>{topLagu.top}</b></> : topLagu.started ? 'Lanjutkan pilihanmu' : 'Edisi 2026 · bisa dilanjut nanti'}
+            cta={topLagu.started && !topLagu.done ? 'Lanjut' : topLagu.done ? 'Lihat' : 'Mulai'}
+            art={<TopLaguArt />}
           />
           {LEMARI_IN_HUB && (
             <GameCard
@@ -272,10 +391,12 @@ const MiniGames = () => {
           />
         </div>
 
-        <p className="hub-soon">
-          <span className="hub-eyebrow">Segera hadir</span>
-          {SOON.map((g) => <span key={g.title} className="hub-soon__item"><i className={g.icon} /> {g.title}</span>)}
-        </p>
+        {SOON.length > 0 && (
+          <p className="hub-soon">
+            <span className="hub-eyebrow">Segera hadir</span>
+            {SOON.map((g) => <span key={g.title} className="hub-soon__item"><i className={g.icon} /> {g.title}</span>)}
+          </p>
+        )}
       </main>
     </div>
   );

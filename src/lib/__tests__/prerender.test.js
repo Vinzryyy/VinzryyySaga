@@ -16,12 +16,12 @@ describe('injectMeta', () => {
     const html = injectMeta(TEMPLATE, PAGES.schedule);
     const title = 'Jadwal Eli · Armeniaca';
     expect(titleOf(html)).toBe(title);
-    expect(tag(html, 'rel', 'canonical', 'href')).toBe('https://armeniaca.online/schedule');
+    expect(tag(html, 'rel', 'canonical', 'href')).toBe('https://www.armeniaca.online/schedule');
     for (const [key, name] of [['property', 'og:title'], ['name', 'twitter:title']]) expect(tag(html, key, name)).toBe(title);
     for (const [key, name] of [['name', 'description'], ['property', 'og:description'], ['name', 'twitter:description']]) {
       expect(unescape(tag(html, key, name))).toBe(PAGES.schedule.description);
     }
-    expect(tag(html, 'property', 'og:url')).toBe('https://armeniaca.online/schedule');
+    expect(tag(html, 'property', 'og:url')).toBe('https://www.armeniaca.online/schedule');
     expect(tag(html, 'property', 'og:image')).toBe(DEFAULT_IMAGE);
     expect(tag(html, 'name', 'twitter:image')).toBe(DEFAULT_IMAGE);
     expect(tag(html, 'property', 'og:image:type')).toBe('image/jpeg');
@@ -45,7 +45,7 @@ describe('injectMeta', () => {
 
   it("uses a page's own image, with its type and the page title as alt text", () => {
     const html = injectMeta(TEMPLATE, PAGES.armepack);
-    expect(tag(html, 'property', 'og:image')).toBe('https://armeniaca.online/og-petikan.png');
+    expect(tag(html, 'property', 'og:image')).toBe('https://www.armeniaca.online/og-petikan.png');
     expect(tag(html, 'property', 'og:image:type')).toBe('image/png');
     expect(tag(html, 'property', 'og:image:alt')).toBe('ArmePack — The Life of Armeniaca · Armeniaca');
     expect(tag(html, 'name', 'twitter:image:alt')).toBe('ArmePack — The Life of Armeniaca · Armeniaca');

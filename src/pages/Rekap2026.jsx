@@ -27,7 +27,7 @@ import {
 } from '../lib/rekap';
 
 const YEAR = 2026;
-const PAGE_URL = 'https://armeniaca.online/rekap-2026';
+const PAGE_URL = 'https://www.armeniaca.online/rekap-2026';
 const HERO_FALLBACK = '/archive/img-036.webp';
 
 const fmt = (n) => n.toLocaleString('id-ID');

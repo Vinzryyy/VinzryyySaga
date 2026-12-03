@@ -5,7 +5,8 @@ import React, { useEffect, useState } from 'react';
 import { readSoundOn, subscribeSound, writeSoundOn } from '../../lib/gameSfx';
 import { MEMORY_POOL_URL } from '../../lib/memoryGame';
 
-export const SITE_URL = 'https://armeniaca.online';
+// One source for the site's address (the canonical host is www; see lib/pageMeta.js).
+export { SITE_URL } from '../../lib/pageMeta';
 
 let poolPromise = null;
 export const loadPool = () => {

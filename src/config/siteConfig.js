@@ -40,7 +40,7 @@ export const SITE_CONFIG = {
     title: 'Armeniaca — Arsip Visual Eli JKT48',
     description:
       'Arsip visual independen untuk Helisma Putri (Eli JKT48). Mendokumentasikan panggung, event, dan momen Ceu Eli dari Generasi 7 hingga era Team Dream JKT48 Fight 2026.',
-    url: 'https://armeniaca.online',
+    url: 'https://www.armeniaca.online',
     keywords: ['Eli JKT48', 'Helisma Putri', 'JKT48', 'Team Dream', 'JKT48 Fight 2026', 'fan archive', 'Armeniaca'],
   },
 
@@ -158,10 +158,31 @@ export const SITE_CONFIG = {
             icon: 'ri-layout-grid-line',
           },
           {
+            label: 'Kapan Ini?',
+            hash: 'mini-games/kapan-ini',
+            description: 'Satu foto arsip tiap hari: tebak bulan dan tahunnya.',
+            icon: 'ri-image-line',
+            availableFromIso: '2026-12-03T00:00:00+07:00',
+          },
+          {
             label: 'Tebak Momen',
             hash: 'mini-games/tebak-momen',
             description: 'Eli bilang ini di live hari apa?',
             icon: 'ri-chat-quote-line',
+          },
+          {
+            label: 'Top 10 Lagu Eli',
+            hash: 'mini-games/top-lagu',
+            description: 'Pilih satu dari dua sampai jadi Top 10-mu.',
+            icon: 'ri-trophy-line',
+          },
+          {
+            label: 'Malam Lentera',
+            hash: 'malam-lentera',
+            description: '15 tahun JKT48 · 8 tahun Eli',
+            icon: 'ri-sparkling-2-line',
+            availableFromIso: '2026-12-06T00:00:00+07:00',
+            availableUntilIso: '2027-01-01T00:00:00+07:00',
           },
           {
             label: 'ArmePack',
@@ -773,7 +794,7 @@ export const SITE_CONFIG = {
         'Tema Armeniaca berakar di momen itu — yang dingin akan lewat, yang baru akan mekar. Setiap simbol di logo membawa cerita kecilnya sendiri: dari bunga yang mekar, kupu-kupu yang siap terbang, sampai bintang yang menandai mimpi.',
       ],
       logo: {
-        src: '/logo-armeniaca.png',
+        src: '/logo-armeniaca-1344.webp',
         alt: 'Wordmark Armeniaca dengan motif bunga aprikot, kupu-kupu, kepingan salju, dan bintang.',
       },
       motifsTitle: 'Setiap simbol punya arti.',

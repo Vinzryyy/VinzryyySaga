@@ -216,8 +216,8 @@ const ProfilePage = () => {
           birthDate: '2000-06-15',
           birthPlace: { '@type': 'Place', name: 'Bandung, Jawa Barat, Indonesia' },
           memberOf: { '@type': 'MusicGroup', name: 'JKT48' },
-          image: 'https://armeniaca.online/archive/img-364.webp',
-          url: 'https://armeniaca.online/profile',
+          image: 'https://www.armeniaca.online/archive/img-364.webp',
+          url: 'https://www.armeniaca.online/profile',
           sameAs: [
             'https://www.instagram.com/jkt48.eli/',
             'https://x.com/H_EliJKT48',

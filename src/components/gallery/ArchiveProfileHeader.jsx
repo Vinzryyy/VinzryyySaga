@@ -191,7 +191,7 @@ const ArchiveProfileHeader = memo(function ArchiveProfileHeader() {
             </p>
           )}
           <a
-            href={SITE_CONFIG.site?.url || 'https://armeniaca.online'}
+            href={SITE_CONFIG.site?.url || 'https://www.armeniaca.online'}
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex items-center gap-1 text-xs sm:text-sm text-[color:var(--retro-burgundy)] font-bold hover:underline"

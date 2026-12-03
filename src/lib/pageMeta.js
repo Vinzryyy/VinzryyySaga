@@ -16,7 +16,7 @@
 import { PLATFORMS, fmtMinute } from './eliNotes.js';
 import { fmtDuration, fmtN, prettyDay, weekLabel, weekSentences } from './liveRecaps.js';
 
-export const SITE_URL = 'https://armeniaca.online';
+export const SITE_URL = 'https://www.armeniaca.online';
 export const DEFAULT_TITLE = 'Armeniaca — Arsip Visual Eli JKT48';
 // A JPEG under 300 KB: WhatsApp shows no image for share images over
 // ~600 KB, and og-card.png is 730 KB.
@@ -27,7 +27,7 @@ export const NOINDEX = 'noindex, nofollow';
 /** 'Jadwal Eli' → 'Jadwal Eli · Armeniaca'; no title → the site's own name. */
 export const fullTitle = (title) => (title ? `${title} · Armeniaca` : DEFAULT_TITLE);
 
-/** '/schedule' → 'https://armeniaca.online/schedule'; '/' → the bare site URL. */
+/** '/schedule' → 'https://www.armeniaca.online/schedule'; '/' → the bare site URL. */
 export const pageUrl = (path = '/') => `${SITE_URL}${path === '/' ? '' : path}`;
 
 /**
@@ -119,6 +119,12 @@ export const PAGES = {
     title: 'Galeri Kebaikan — Harmoni Kebaikan',
     description: 'Arsip aksi kebaikan yang dilakukan atas nama Helisma Putri (Eli JKT48) untuk seitansai ke-26 pada 15 Juni 2026. Project Helismiley × Armeniaca.',
   },
+  harmoniKebaikan: {
+    path: '/harmoni-kebaikan',
+    title: 'Rekap Harmoni Kebaikan',
+    description: 'Rekap Harmoni Kebaikan di CGV FX, 15 Juni 2026: Galeri Kebaikan untuk seitansai ke-26 Helisma Putri (Eli JKT48).',
+    noindex: true,
+  },
   page26: {
     path: '/26',
     title: '#26 — Pohon Kebaikan',
@@ -138,17 +144,51 @@ export const PAGES = {
   miniGames: {
     path: '/mini-games',
     title: 'Mini Games',
-    description: 'Arcade Armeniaca: ArmePack, Pasangkan Momen, Tebak Momen, dan ArmeniacaTown. Main sebentar tiap hari sambil mengingat momen-momen Eli JKT48.',
+    description: 'Arcade Armeniaca: ArmePack, Kapan Ini?, Pasangkan Momen, Tebak Momen, Top 10 Lagu Eli, dan ArmeniacaTown. Main sebentar tiap hari sambil mengingat momen-momen Eli JKT48.',
+    image: `${SITE_URL}/og/mini-games.jpg`,
   },
   memory: {
     path: '/mini-games/memory',
     title: 'Pasangkan Momen',
     description: 'Mini game memory: cocokkan pasangan foto Eli JKT48 dari arsip Armeniaca. Ada mode harian yang sama untuk semua orang.',
+    image: `${SITE_URL}/og/memory.jpg`,
   },
   tebakMomen: {
     path: '/mini-games/tebak-momen',
     title: 'Tebak Momen · Mini Games',
     description: 'Tebak Momen: Eli bilang ini di live tanggal berapa? Mini game dari Eli Notes, catatan momen live Eli JKT48.',
+    image: `${SITE_URL}/og/tebak-momen.jpg`,
+  },
+  topLagu: {
+    path: '/mini-games/top-lagu',
+    title: 'Top 10 Lagu Eli · Mini Games',
+    description: 'Top 10 Lagu Eli edisi 2026: pilih satu dari dua lagu unit yang pernah Eli JKT48 bawakan di teater sampai Top 10 versimu terbentuk, lalu bagikan posternya.',
+    image: `${SITE_URL}/og/top-lagu.jpg`,
+  },
+  kapanIni: {
+    path: '/mini-games/kapan-ini',
+    title: 'Kapan Ini? · Mini Games',
+    description: 'Kapan Ini?: satu foto arsip Eli JKT48 setiap hari, mula-mula berupa mozaik. Tebak bulan dan tahunnya dalam enam kesempatan, lalu bagikan skormu.',
+    image: `${SITE_URL}/og/kapan-ini.jpg`,
+  },
+  malamLentera: {
+    path: '/malam-lentera',
+    title: 'Malam Lentera',
+    description: 'Malam Lentera, 15 tahun JKT48 · 8 tahun Eli: setiap siraman Pohon untuk Eli menyalakan satu lentera, dan lima belas lentera besar membuka lima belas momen perjalanan Eli. 6–19 Desember 2026.',
+    image: `${SITE_URL}/og/malam-lentera.jpg`,
+  },
+  photostrip: {
+    path: '/photostrip',
+    title: 'Photostrip',
+    description: 'Photostrip Armeniaca: photobox online dengan bingkai Armeniaca. Ambil 3–6 foto dari HP-mu, pilih bingkai dan filter, lalu simpan atau bagikan stripnya. Foto diproses di perangkatmu.',
+    image: `${SITE_URL}/og/photostrip.jpg`,
+  },
+  photostripBareng: {
+    path: '/photostrip/bareng',
+    title: 'Foto Bareng',
+    description: 'Foto Bareng: photobox online untuk 2–4 penggemar, dari HP masing-masing. Gabung pakai kode, hitung mundur bareng, semua dapat strip yang sama. Foto dikirim langsung antar-HP, tidak disimpan di server.',
+    image: `${SITE_URL}/og/photostrip.jpg`,
+    noindex: true,
   },
   lemari: {
     path: '/mini-games/lemari',
