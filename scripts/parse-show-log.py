@@ -74,6 +74,21 @@ def main():
 
     rows.sort(key=lambda r: (r["date"], r["no"]))
 
+    # One spelling per unit song: titles typed with different capitals
+    # ("Ame No Pianist" / "Ame no Pianist") would count as two songs on the
+    # site. Keep the most used spelling for each case-insensitive title.
+    spellings = defaultdict(lambda: defaultdict(int))
+    for r in rows:
+        if r["unitSong"]:
+            spellings[r["unitSong"].casefold()][r["unitSong"]] += 1
+    canonical = {k: max(v.items(), key=lambda kv: (kv[1], kv[0]))[0] for k, v in spellings.items()}
+    for k, v in spellings.items():
+        if len(v) > 1:
+            print(f"note: merged unit song spellings {sorted(v)} -> {canonical[k]!r}")
+    for r in rows:
+        if r["unitSong"]:
+            r["unitSong"] = canonical[r["unitSong"].casefold()]
+
     # Aggregates the frontend would otherwise re-derive on every load
     setlist_counts = defaultdict(int)
     setlist_first = {}

@@ -1,0 +1,15 @@
+/* Top 10 Lagu Eli: each new pair of songs settles in, instead of blinking. */
+.tl-in {
+  animation: tl-in 0.26s cubic-bezier(0.2, 0.7, 0.3, 1) both;
+}
+.tl-in + * + .tl-in {
+  animation-delay: 0.05s;
+}
+@keyframes tl-in {
+  from { opacity: 0; transform: translateY(6px) scale(0.985); }
+  to { opacity: 1; transform: none; }
+}
+/* index.css also stops this for html[data-motion="off"] ("Jeda animasi"). */
+@media (prefers-reduced-motion: reduce) {
+  .tl-in { animation: none; }
+}
