@@ -1,6 +1,95 @@
 {
   "recaps": [
     {
+      "id": "2026-12-03-idn",
+      "date": "2026-12-03",
+      "platform": "idn",
+      "title": "Annyeong",
+      "startedAt": "2026-12-03T16:51:21.561Z",
+      "durationSec": 82,
+      "comments": 105,
+      "commenters": 49,
+      "peak": {
+        "minute": 0,
+        "count": 70
+      },
+      "perMinute": [
+        70,
+        35
+      ],
+      "moments": [],
+      "chatWords": [
+        [
+          "suara",
+          21
+        ],
+        [
+          "bude",
+          19
+        ],
+        [
+          "budhe",
+          15
+        ],
+        [
+          "suaranya",
+          15
+        ],
+        [
+          "idn",
+          9
+        ],
+        [
+          "mute",
+          9
+        ],
+        [
+          "ngambek",
+          5
+        ],
+        [
+          "gaada",
+          4
+        ],
+        [
+          "gada",
+          4
+        ],
+        [
+          "apk",
+          3
+        ],
+        [
+          "grad",
+          3
+        ],
+        [
+          "ngebug",
+          3
+        ]
+      ],
+      "chatEmoji": [
+        [
+          "🤣",
+          3
+        ],
+        [
+          "😭",
+          3
+        ],
+        [
+          "🥲",
+          1
+        ],
+        [
+          "😂",
+          1
+        ]
+      ],
+      "talkWords": [],
+      "publishedAt": "2026-12-03T16:52:47.256Z"
+    },
+    {
       "id": "2026-12-02-idn-2",
       "date": "2026-12-02",
       "platform": "idn",
