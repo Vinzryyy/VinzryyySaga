@@ -1,0 +1,29 @@
+/*
+ * Kapan Ini? (/mini-games/kapan-ini): sizes and motion that Tailwind
+ * classes can't say neatly. The mosaic's box keeps one height whatever the
+ * photo's shape, so the picker under it never jumps between puzzles.
+ */
+.kapan-stage {
+  height: min(46vh, 440px);
+  min-height: 220px;
+}
+
+/* Each sharper stage arrives a little out of focus, like a lens pulling in. */
+.kapan-mosaic {
+  animation: kapan-focus 0.5s ease-out;
+}
+
+@keyframes kapan-focus {
+  from {
+    filter: blur(6px);
+  }
+  to {
+    filter: blur(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kapan-mosaic {
+    animation: none;
+  }
+}
