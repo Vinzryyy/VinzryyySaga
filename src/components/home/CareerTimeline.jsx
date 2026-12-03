@@ -17,6 +17,7 @@ const FEATURED_IDS = [
   'show-400',
   'revoice',
   'ayo-senyumlah-mv',
+  'graduation-announce',
 ];
 
 const CareerTimeline = () => {

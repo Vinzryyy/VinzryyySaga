@@ -237,6 +237,17 @@ export const ELI_TIMELINE = [
       'Eli tampil dalam music video "Ayo Senyumlah", single ke-28 JKT48 dengan center Jazzlyn Trisha. Syutingnya digelar saat Car Free Day di kawasan Gelora Bung Karno, Senayan, dengan kostum yang menonjolkan batik Indonesia. Lagu ini kemudian dibawa berkeliling lewat Ayo Senyumlah Mini Tour, salah satunya di Manado.',
     badge: 'Single · MV',
   },
+  {
+    // Announced on stage, reported by fans at the show on 3 Dec 2026.
+    // Graduation show date not announced yet; add it here when it is.
+    id: 'graduation-announce',
+    date: '2026-12-03',
+    period: '3 Desember 2026',
+    title: 'Mengumumkan Kelulusan',
+    body:
+      'Di pertunjukan theater "Cara Meminum Ramune" (Ramune no Nomikata), setlist yang sama dengan show ke-300 dan ke-400-nya, Eli mengumumkan bahwa ia akan lulus dari JKT48. Tanggal graduation show belum diumumkan.',
+    badge: 'Graduation',
+  },
 ];
 
 // Roster member shape (shared by Rapsodi Senbatsu + 2026 Undergirls):

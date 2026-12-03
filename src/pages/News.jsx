@@ -47,6 +47,7 @@ const CATEGORY_ICON = {
   Theater: 'ri-mic-line',
   Birthday: 'ri-cake-2-line',
   Media: 'ri-film-line',
+  Graduation: 'ri-graduation-cap-line',
   Other: 'ri-megaphone-line',
 };
 

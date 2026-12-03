@@ -32,6 +32,13 @@ export const revoiceUpdate = (projects = ELI_PROJECTS) => {
 
 const WRITTEN = [
   {
+    date: '2026-12-03',
+    title: 'Kabar kelulusan Eli',
+    text: 'Eli mengumumkan kelulusannya di pertunjukan Cara Meminum Ramune, 3 Desember 2026. Ringkasannya ada di Berita, dan momennya sudah masuk Perjalanan Eli.',
+    to: '/news/eli-umumkan-kelulusan',
+    icon: 'ri-graduation-cap-line',
+  },
+  {
     date: '2026-11-24',
     title: 'Ringkasan mingguan',
     text: 'Seminggu live Eli dalam satu halaman: berapa kali live, menit terlama, kata favorit penonton, dan momen dari Eli Notes.',

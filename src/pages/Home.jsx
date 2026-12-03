@@ -20,6 +20,7 @@ import { useShowroomLive } from '../hooks/useShowroomLive';
 import { useIdnLive } from '../hooks/useIdnLive';
 import { useEliSchedule, deriveLiveState } from '../hooks/useEliSchedule';
 import EliStatusHero from '../components/home/EliStatusHero';
+import GraduationNotice from '../components/home/GraduationNotice';
 import NewsStrip from '../components/home/NewsStrip';
 import AnnouncementPopup from '../components/home/AnnouncementPopup';
 import VideotronPopup from '../components/home/VideotronPopup';
@@ -733,6 +734,9 @@ const HomePage = () => {
           </a>
         )}
       </section>
+
+      {/* KABAR KELULUSAN — Eli announced her graduation on 3 Dec 2026. */}
+      <GraduationNotice />
 
       {/* STATUS ELI SEKARANG — unified hero, selalu render. Empat state:
           live (IDN/SHOWROOM) → imminent (≤24h) → upcoming (≤30d) → idle.

@@ -10,6 +10,26 @@
 
 const NEWS_ARTICLES = [
   {
+    // Fans at the show reported it on X on 3 Dec 2026. JKT48 hadn't posted
+    // an official notice yet, so the graduation show date is left open.
+    // Update `details` and `body` when the official announcement comes out.
+    id: 'eli-umumkan-kelulusan',
+    slug: 'eli-umumkan-kelulusan',
+    title: 'Eli Mengumumkan Kelulusan dari JKT48',
+    subtitle: 'Disampaikan di pertunjukan "Cara Meminum Ramune", Kamis 3 Desember 2026',
+    date: '2026-12-03',
+    category: 'Graduation',
+    image: '/archive/img-009.webp',
+    details: [
+      { label: 'Diumumkan', value: 'Kamis, 3 Desember 2026' },
+      { label: 'Pertunjukan', value: 'Cara Meminum Ramune (Ramune no Nomikata)' },
+      { label: 'Graduation show', value: 'Belum diumumkan' },
+      { label: 'Pengumuman resmi JKT48', value: 'Menyusul' },
+    ],
+    body: 'Helisma Putri, Eli, mengumumkan bahwa ia akan lulus dari JKT48. Kabar ini ia sampaikan di pertunjukan theater "Cara Meminum Ramune" pada 3 Desember 2026, setlist yang sama dengan tempat ia mencapai show ke-300 dan ke-400. Tanggal graduation show dan pengumuman resmi dari JKT48 belum keluar; Armeniaca akan memperbarui halaman ini begitu informasinya ada. Terima kasih, Ceu Eli, untuk hampir delapan tahun di panggung theater sejak debut 16 Desember 2018.',
+    credit: 'Armeniaca',
+  },
+  {
     id: 'request-hour-2026',
     slug: 'request-hour-2026',
     title: 'JKT48 Request Hour 2026 Setlist Best 40',
