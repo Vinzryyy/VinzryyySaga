@@ -90,6 +90,221 @@
       "publishedAt": "2026-12-03T16:52:47.256Z"
     },
     {
+      "id": "2026-12-03-idn-2",
+      "date": "2026-12-03",
+      "platform": "idn",
+      "title": "Annyeong",
+      "startedAt": "2026-12-03T16:06:20.508Z",
+      "durationSec": 2652,
+      "comments": 2544,
+      "commenters": 591,
+      "peak": {
+        "minute": 7,
+        "count": 174
+      },
+      "perMinute": [
+        43,
+        62,
+        93,
+        101,
+        78,
+        99,
+        88,
+        174,
+        158,
+        89,
+        85,
+        64,
+        64,
+        56,
+        32,
+        58,
+        43,
+        24,
+        36,
+        35,
+        17,
+        41,
+        87,
+        48,
+        38,
+        52,
+        49,
+        55,
+        43,
+        47,
+        61,
+        22,
+        20,
+        20,
+        21,
+        41,
+        28,
+        30,
+        39,
+        86,
+        52,
+        41,
+        57,
+        55,
+        12
+      ],
+      "moments": [
+        {
+          "t": 467.5,
+          "reasons": [
+            "chat 7.5× lebih ramai",
+            "suara keras",
+            "banyak reaksi"
+          ],
+          "commentCount": 156
+        },
+        {
+          "t": 187.5,
+          "reasons": [
+            "chat 5.8× lebih ramai",
+            "banyak reaksi"
+          ],
+          "commentCount": 96
+        },
+        {
+          "t": 532.5,
+          "reasons": [
+            "chat 4.0× lebih ramai",
+            "banyak reaksi"
+          ],
+          "commentCount": 87
+        }
+      ],
+      "chatWords": [
+        [
+          "budhe",
+          282
+        ],
+        [
+          "budee",
+          184
+        ],
+        [
+          "bude",
+          174
+        ],
+        [
+          "ceu",
+          140
+        ],
+        [
+          "last",
+          116
+        ],
+        [
+          "semangat",
+          101
+        ],
+        [
+          "budhee",
+          97
+        ],
+        [
+          "kemaren",
+          89
+        ],
+        [
+          "thankyou",
+          88
+        ],
+        [
+          "dulu",
+          74
+        ],
+        [
+          "wkwk",
+          68
+        ],
+        [
+          "elii",
+          59
+        ]
+      ],
+      "chatEmoji": [
+        [
+          "🤍",
+          98
+        ],
+        [
+          "😭",
+          84
+        ],
+        [
+          "🥹",
+          37
+        ],
+        [
+          "🥺",
+          23
+        ],
+        [
+          "🥲",
+          18
+        ],
+        [
+          "🫶",
+          16
+        ]
+      ],
+      "talkWords": [
+        [
+          "budhe",
+          69
+        ],
+        [
+          "budha",
+          23
+        ],
+        [
+          "ngerti",
+          23
+        ],
+        [
+          "nangis",
+          17
+        ],
+        [
+          "dulu",
+          15
+        ],
+        [
+          "harus",
+          14
+        ],
+        [
+          "tau",
+          14
+        ],
+        [
+          "aduh",
+          13
+        ],
+        [
+          "revoice",
+          12
+        ],
+        [
+          "waktu",
+          11
+        ],
+        [
+          "maksudnya",
+          10
+        ],
+        [
+          "kayaknya",
+          9
+        ]
+      ],
+      "publishedAt": "2026-12-03T16:53:13.557Z"
+    },
+    {
       "id": "2026-12-02-idn-2",
       "date": "2026-12-02",
       "platform": "idn",
