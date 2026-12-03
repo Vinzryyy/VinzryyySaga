@@ -15,9 +15,20 @@
  * Falls back gracefully when Firebase env vars aren't set: the
  * component still renders, the tree stays at stage 0, and tapping
  * shows a "demo mode" message instead of crashing.
+ *
+ * Malam Lentera (JKT48's 15th anniversary, Dec 2026; dates and numbers in
+ * data/malamLentera.js, logic in lib/malamLentera.js): while it runs, the
+ * watering wears a lantern skin. Each watering lights a lantern, and the
+ * lantern total is this same counter. Fifteen lanterns drawn as a "15"
+ * float over the canopy, one per milestone, a lantern rises after each
+ * watering, and the night sky comes on the 17th. The visitor's lantern
+ * number (the total right after their watering) is kept on this device
+ * for their card on /malam-lentera. After the end the tree is back to
+ * normal, with a small link to the keepsake page.
  */
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
   MAX_PER_DAY,
   subscribeToTreeSupports,
@@ -28,6 +39,22 @@ import { isFirebaseConfigured } from '../../lib/firebase';
 import { dayKeyWIB } from '../../utils/calendar';
 import { SITE_CONFIG } from '../../config/siteConfig';
 import { addBuah as addPetikanBuah } from '../../lib/petikanStorage';
+import {
+  addMyLantern,
+  fmtLantern,
+  isLitUp,
+  lenteraDates,
+  lenteraPhase,
+  litCount,
+  milestoneStates,
+  nextMilestone,
+  readMyLanterns,
+} from '../../lib/malamLentera';
+import { lenteraPreviewCount, useLenteraClock } from '../../hooks/useLenteraClock';
+import { LanternIcon, TreeLanterns, TreeNightSky } from '../lentera/LenteraArt';
+import LenteraTreeBanner from '../lentera/LenteraTreeBanner';
+
+const LENTERA_DATES = lenteraDates();
 
 // Same hash function used in /wishes so curated seeds get a stable
 // id we can show alongside live RTDB submissions.
@@ -1030,7 +1057,10 @@ const VIEWBOX_Y = -260;
 const VIEWBOX_W = 400;
 const VIEWBOX_H = 660;
 
-const TreeArt = ({ stage, count = 0, wishes = [], onOpenWish }) => {
+// `lentera` is set while Malam Lentera runs: { states, litUp } for the
+// fifteen lanterns and the night sky; `rising` adds the lantern a watering
+// just lit (TreeArt remounts on every watering, so it plays each time).
+const TreeArt = ({ stage, count = 0, wishes = [], onOpenWish, lentera = null, rising = false }) => {
   // Procedural ecosystem — flowers, grass, butterflies etc. populate
   // the ground based on the raw support count, so each new vote
   // visibly enriches the garden. Memoized so the seeded RNG only
@@ -1067,8 +1097,15 @@ const TreeArt = ({ stage, count = 0, wishes = [], onOpenWish }) => {
       viewBox={`${VIEWBOX_X} ${VIEWBOX_Y} ${VIEWBOX_W} ${VIEWBOX_H}`}
       className="w-full h-auto drop-shadow-[0_24px_40px_rgba(61,52,43,0.22)]"
       role="img"
-      aria-label={`Pohon Eli stage ${stage} dari ${MAX_STAGE}`}
+      aria-label={
+        lentera
+          ? `Pohon Eli stage ${stage} dari ${MAX_STAGE}, dengan ${litCount(lentera.states)} dari ${lentera.states.length} lentera besar menyala`
+          : `Pohon Eli stage ${stage} dari ${MAX_STAGE}`
+      }
     >
+      {/* Malam Lentera's night sky, from the anniversary night: under everything. */}
+      {lentera?.litUp && <TreeNightSky />}
+
       {/* Stage-10 glow halo — soft golden aura behind the canopy */}
       {stage >= MAX_STAGE && (
         <circle
@@ -1402,8 +1439,8 @@ const TreeArt = ({ stage, count = 0, wishes = [], onOpenWish }) => {
 
       {/* Sparkles for the maxed-out tree — placed around the canopy
           which now lives in the upper portion of the (negative-y)
-          viewBox. */}
-      {stage >= MAX_STAGE && (
+          viewBox. The lanterns take their sky during Malam Lentera. */}
+      {stage >= MAX_STAGE && !lentera && (
         <g style={{ transition: 'opacity 0.8s ease' }}>
           {[
             [40, -200], [360, -190], [20, -60], [380, -50], [60, -130], [340, -120],
@@ -1423,6 +1460,10 @@ const TreeArt = ({ stage, count = 0, wishes = [], onOpenWish }) => {
           ))}
         </g>
       )}
+
+      {/* Malam Lentera: the drawn "15" of fifteen lanterns over the
+          canopy, plus the lantern the last watering lit, rising. */}
+      {lentera && <TreeLanterns states={lentera.states} litUp={lentera.litUp} rising={rising} />}
 
       {/* Flying creatures — drawn after the canopy so they appear
           IN FRONT of the foliage. Butterflies from the base population
@@ -2003,7 +2044,7 @@ const EliTree = () => {
   // supportedToday flag — sekarang user bisa nyiram 5×/hari WIB.
   const [supportCount, setSupportCount] = useState(0);
   const [submitting, setSubmitting] = useState(false);
-  const [feedback, setFeedback] = useState(null); // { kind: 'success'|'error', message }
+  const [feedback, setFeedback] = useState(null); // { kind: 'success'|'error', message, lantern? }
   const [justAdvancedStage, setJustAdvancedStage] = useState(null);
   // Wobble state — tree goyang singkat begitu support sukses.
   const [wobbleKey, setWobbleKey] = useState(0);
@@ -2014,12 +2055,42 @@ const EliTree = () => {
   // (Math.random() during render trips react-hooks/purity).
   const [shuffleSeed] = useState(() => Math.floor(Math.random() * 0x7fffffff));
 
+  // Dev only (?lenteraCount=…, see useLenteraClock): local dev has no
+  // Firebase, so this stands in for the live total to preview the tree as
+  // it really is. Always null in production builds.
+  const [previewCount] = useState(lenteraPreviewCount);
+  const shownCount = previewCount ?? count;
+
   // Animated counter — display tween dari nilai sebelumnya ke target.
-  const displayCount = useCountUp(count);
+  const displayCount = useCountUp(shownCount);
+
+  // Malam Lentera. The clock only moves at the event's own moments (start,
+  // the anniversary night, end), so a page left open changes on time.
+  const now = useLenteraClock();
+  const lenteraPhaseNow = lenteraPhase(now);
+  const lenteraOn = lenteraPhaseNow === 'running';
+  const litUp = isLitUp(now);
+  const lanternStates = useMemo(() => milestoneStates(shownCount, now), [shownCount, now]);
+  const nextLantern = nextMilestone(lanternStates, shownCount);
+  const [myLatest, setMyLatest] = useState(() => readMyLanterns().at(-1) ?? null);
+  // The latest snapshot, for reading a watering's lantern number right after
+  // the write (`count` in handleSupport's closure is stale by then). A
+  // watering that somehow finishes before the first snapshot takes its
+  // number from that snapshot instead (pendingLanternRef).
+  const countRef = useRef(null);
+  const pendingLanternRef = useRef(false);
 
   useEffect(() => {
     setSupportCount(getSupportCountToday());
-    const unsubCount = subscribeToTreeSupports(setCount);
+    const unsubCount = subscribeToTreeSupports((c) => {
+      countRef.current = c;
+      setCount(c);
+      if (pendingLanternRef.current) {
+        pendingLanternRef.current = false;
+        addMyLantern(c);
+        setMyLatest(c);
+      }
+    });
     const unsubWishes = subscribeToWishes(setLiveWishes);
     return () => {
       unsubCount();
@@ -2063,10 +2134,10 @@ const EliTree = () => {
     return () => window.removeEventListener('keydown', handler);
   }, [openWish]);
 
-  const stage = Math.min(MAX_STAGE, Math.floor(count / SUPPORTS_PER_STAGE));
+  const stage = Math.min(MAX_STAGE, Math.floor(shownCount / SUPPORTS_PER_STAGE));
   const stageMeta = STAGES[stage];
   const isMaxStage = stage >= MAX_STAGE;
-  const intoCurrentStage = count - stage * SUPPORTS_PER_STAGE;
+  const intoCurrentStage = shownCount - stage * SUPPORTS_PER_STAGE;
   const progressPct = isMaxStage ? 100 : (intoCurrentStage / SUPPORTS_PER_STAGE) * 100;
   const supportsToNext = isMaxStage ? 0 : SUPPORTS_PER_STAGE - intoCurrentStage;
 
@@ -2093,13 +2164,32 @@ const EliTree = () => {
       // Capped at BUAH_CAP (30) di storage layer.
       const buahAfter = addPetikanBuah(1);
       const remaining = MAX_SUPPORTS_PER_DAY - newCount;
-      setFeedback({
-        kind: 'success',
-        message:
-          remaining > 0
-            ? `Terima kasih! Kamu dapat 🍑 1 buah untuk Petikan (total: ${buahAfter}). Sisa ${remaining} siraman lagi hari ini 🌱`
-            : `Terima kasih! 🍑 ${buahAfter} buah total. Siraman hari ini penuh (${MAX_SUPPORTS_PER_DAY}/${MAX_SUPPORTS_PER_DAY}) — kembali besok 🌱`,
-      });
+      // Malam Lentera: this watering's lantern is the total right after it.
+      // The listener has the confirmed total by now: the server answers the
+      // listen before it acknowledges the write.
+      let lanternNo = null;
+      if (lenteraOn) {
+        if (countRef.current != null) {
+          lanternNo = countRef.current;
+          addMyLantern(lanternNo);
+          setMyLatest(lanternNo);
+        } else {
+          pendingLanternRef.current = true;
+        }
+      }
+      const dayLeft =
+        remaining > 0
+          ? `Sisa ${remaining} siraman lagi hari ini 🌱`
+          : `Siraman hari ini penuh (${MAX_SUPPORTS_PER_DAY}/${MAX_SUPPORTS_PER_DAY}) — kembali besok 🌱`;
+      let message =
+        remaining > 0
+          ? `Terima kasih! Kamu dapat 🍑 1 buah untuk Petikan (total: ${buahAfter}). ${dayLeft}`
+          : `Terima kasih! 🍑 ${buahAfter} buah total. ${dayLeft}`;
+      if (lenteraOn) {
+        const lit = lanternNo ? `Lentera ke-${fmtLantern(lanternNo)} menyala! 🏮` : 'Lenteramu menyala! 🏮';
+        message = `${lit} Kamu juga dapat 🍑 1 buah untuk Petikan (total: ${buahAfter}). ${dayLeft}`;
+      }
+      setFeedback({ kind: 'success', message, lantern: lenteraOn });
       // Trigger wobble (re-mount via key bump supaya animation restart).
       setWobbleKey((k) => k + 1);
       const newStage = Math.min(MAX_STAGE, Math.floor((result.count || count + 1) / SUPPORTS_PER_STAGE));
@@ -2135,9 +2225,11 @@ const EliTree = () => {
               >
                 <TreeArt
                   stage={stage}
-                  count={count}
+                  count={shownCount}
                   wishes={hangingWishes}
                   onOpenWish={setOpenWish}
+                  lentera={lenteraOn ? { states: lanternStates, litUp } : null}
+                  rising={lenteraOn && wobbleKey > 0}
                 />
               </div>
 
@@ -2228,6 +2320,15 @@ const EliTree = () => {
               <p className="mt-2 text-sm text-[color:var(--retro-text-secondary)] max-w-xs mx-auto leading-snug">
                 {stageMeta.detail}
               </p>
+              {lenteraPhaseNow === 'ended' && (
+                <Link
+                  to="/malam-lentera"
+                  className="mt-2 inline-flex min-h-[44px] items-center gap-2 text-[10px] font-black uppercase tracking-[0.25em] text-[color:var(--retro-burgundy)] hover:underline underline-offset-4"
+                >
+                  <LanternIcon className="text-base" />
+                  Kenangan Malam Lentera
+                </Link>
+              )}
             </div>
           </div>
 
@@ -2244,34 +2345,55 @@ const EliTree = () => {
             <p className="mt-4 text-sm md:text-base text-[color:var(--retro-text-secondary)] leading-relaxed max-w-md">
               Tekan tombol di bawah untuk memberi 1 dukungan. Setiap 100 dukungan, pohonnya
               tumbuh ke tahap berikutnya — sampai berbunga dan berbuah aprikot. Satu orang
-              hanya bisa menyiram 1× per hari, jadi kembalilah besok untuk menyiram lagi.
+              bisa menyiram {MAX_SUPPORTS_PER_DAY}× per hari, lalu kembali lagi besok.
             </p>
 
-            {/* Big counter */}
+            {lenteraOn && <LenteraTreeBanner states={lanternStates} litUp={litUp} myLatest={myLatest} />}
+
+            {/* Big counter. During Malam Lentera the count is the lantern
+                total and the bar runs to the next of the fifteen lanterns
+                (the tree itself is long past its last stage). */}
             <div className="mt-6 flex items-end gap-4 flex-wrap">
               <div>
                 <p className="text-[10px] font-black uppercase tracking-[0.3em] text-[color:var(--retro-text-muted)] mb-1">
-                  Dukungan Terkumpul
+                  {lenteraOn ? 'Lentera Menyala' : 'Dukungan Terkumpul'}
                 </p>
                 <p className="font-header text-6xl md:text-7xl font-black tabular-nums text-[color:var(--retro-burgundy)] leading-none">
                   {displayCount.toLocaleString('id-ID')}
                 </p>
               </div>
-              {!isMaxStage && (
+              {lenteraOn ? (
                 <p className="text-xs text-[color:var(--retro-text-muted)] mb-2 font-bold">
-                  +{supportsToNext} lagi menuju{' '}
-                  <span className="text-[color:var(--retro-burgundy)] uppercase tracking-[0.2em] text-[10px] font-black">
-                    {STAGES[stage + 1]?.label}
-                  </span>
+                  {nextLantern ? (
+                    <>
+                      +{fmtLantern(nextLantern.remaining)} lagi menuju{' '}
+                      <span className="text-[color:var(--retro-burgundy)] uppercase tracking-[0.2em] text-[10px] font-black">
+                        lentera besar ke-{nextLantern.number}
+                      </span>
+                    </>
+                  ) : lanternStates.some((s) => s.waiting) ? (
+                    `Lentera besar ke-${lanternStates.length} menunggu malam ${LENTERA_DATES.lightsUp}`
+                  ) : (
+                    'Kelima belas lentera besar menyala'
+                  )}
                 </p>
+              ) : (
+                !isMaxStage && (
+                  <p className="text-xs text-[color:var(--retro-text-muted)] mb-2 font-bold">
+                    +{supportsToNext} lagi menuju{' '}
+                    <span className="text-[color:var(--retro-burgundy)] uppercase tracking-[0.2em] text-[10px] font-black">
+                      {STAGES[stage + 1]?.label}
+                    </span>
+                  </p>
+                )
               )}
             </div>
 
-            {/* Progress bar to next stage */}
+            {/* Progress bar to next stage (or next lantern) */}
             <div className="mt-3 h-2 rounded-full bg-[color:var(--retro-burgundy)]/12 overflow-hidden">
               <div
                 className="h-full rounded-full bg-gradient-to-r from-[color:var(--retro-burgundy)] to-[color:var(--retro-gold)] transition-[width] duration-700 ease-out"
-                style={{ width: `${progressPct}%` }}
+                style={{ width: `${lenteraOn ? (nextLantern ? nextLantern.progress * 100 : 100) : progressPct}%` }}
               />
             </div>
 
@@ -2303,6 +2425,11 @@ const EliTree = () => {
                       <i className="ri-loader-4-line text-lg animate-spin" />
                       Mengirim…
                     </>
+                  ) : lenteraOn ? (
+                    <>
+                      <LanternIcon className="text-lg" />
+                      Nyalakan Lentera ({remaining}/{MAX_SUPPORTS_PER_DAY})
+                    </>
                   ) : (
                     <>
                       <i className="ri-water-flash-line text-lg" />
@@ -2324,10 +2451,19 @@ const EliTree = () => {
                 {feedback.message}
               </p>
             )}
+            {feedback?.lantern && (
+              <Link
+                to="/malam-lentera#kartu"
+                className="mt-1 flex w-fit min-h-[44px] items-center gap-1.5 text-sm font-bold text-[color:var(--retro-burgundy)] underline underline-offset-4"
+              >
+                Lihat kartu lenteramu
+                <i className="ri-arrow-right-line" aria-hidden="true" />
+              </Link>
+            )}
 
             <p className="mt-5 text-[10px] font-black uppercase tracking-[0.3em] text-[color:var(--retro-text-muted)] inline-flex items-center gap-2">
               <i className="ri-time-line text-base" />
-              Reset tiap tengah malam · 1 device · 1 dukungan / hari
+              Reset tiap tengah malam WIB · {MAX_SUPPORTS_PER_DAY} siraman / hari
             </p>
           </div>
         </div>
@@ -2378,7 +2514,7 @@ const WishModal = ({ wish, onClose }) => {
         </button>
         <div className="p-6 sm:p-8">
           <p className="text-[10px] font-black uppercase tracking-[0.3em] text-[color:var(--retro-burgundy)] inline-flex items-center gap-2 mb-4">
-            <i className="ri-mail-heart-line text-base" />
+            <i className="ri-mail-line text-base" />
             Ucapan untuk Eli
           </p>
           <h3 className="font-header text-2xl md:text-3xl font-black text-[color:var(--retro-text-primary)] tracking-tight leading-tight">

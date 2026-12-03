@@ -1,0 +1,63 @@
+/* Malam Lentera — lantern motion, shared by the tree on /26 and /malam-lentera.
+   Transforms sit on inner <g>s that have no transform attribute of their own
+   (a CSS transform would replace it). In SVG, px here are user units, so the
+   motion scales with the drawing. "Jeda animasi" (html[data-motion="off"],
+   index.css) and reduced motion both stop it. */
+
+.lentera-bob {
+  animation: lentera-bob 5.2s ease-in-out infinite;
+}
+@keyframes lentera-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-2.2px); }
+}
+
+.lentera-flame {
+  animation: lentera-flame 1.6s ease-in-out infinite alternate;
+}
+@keyframes lentera-flame {
+  from { opacity: 0.7; }
+  to { opacity: 1; }
+}
+
+/* Count reached, waiting for the anniversary night: a slow warm breath. */
+.lentera-ready {
+  animation: lentera-ready 2.4s ease-in-out infinite;
+}
+@keyframes lentera-ready {
+  0%, 100% { opacity: 0.25; }
+  50% { opacity: 0.75; }
+}
+
+.lentera-twinkle {
+  animation: lentera-twinkle 3.6s ease-in-out infinite;
+}
+@keyframes lentera-twinkle {
+  0%, 100% { opacity: 0.25; }
+  50% { opacity: 0.95; }
+}
+
+/* The lantern a watering lights: rises from the canopy towards the "15", then
+   fades. Invisible unless it animates, so it never sits frozen mid-air. */
+.lentera-rise {
+  opacity: 0;
+  animation: lentera-rise 2.8s cubic-bezier(0.25, 0.7, 0.3, 1) 0.35s forwards;
+}
+@keyframes lentera-rise {
+  0% { opacity: 0; transform: translate(0, 0); }
+  15% { opacity: 1; }
+  75% { opacity: 1; }
+  100% { opacity: 0; transform: translate(5px, -96px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lentera-bob,
+  .lentera-flame,
+  .lentera-ready,
+  .lentera-twinkle {
+    animation: none;
+  }
+  .lentera-rise {
+    display: none;
+  }
+}
