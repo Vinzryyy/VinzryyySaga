@@ -74,6 +74,8 @@ const decodeHtmlEntities = (s) =>
 const stripEmoji = (s) =>
   s
     .replace(
+      // Strips each emoji code point on its own, joiners and modifiers included, on purpose.
+      // eslint-disable-next-line no-misleading-character-class
       /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{1F3FB}-\u{1F3FF}\u{200D}\u{FE0F}]/gu,
       '',
     )

@@ -66,7 +66,8 @@ const KartuBrewek = ({
   const [cutting, setCutting] = useState(false);
   const [hovered, setHovered] = useState(false);
   const [particleTrigger, setParticleTrigger] = useState(0);
-  const polaroidTiltRef = useRef((Math.random() - 0.5) * 5);
+  // Picked in the effect below when a card arrives (no Math.random in render).
+  const polaroidTiltRef = useRef(0);
 
   const prefersReducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
 

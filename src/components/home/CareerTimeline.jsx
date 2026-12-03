@@ -126,8 +126,6 @@ const CareerTimeline = () => {
               const isFirst = i === 0;
               const isLast  = i === entries.length - 1;
               const year    = entry.date ? entry.date.slice(0, 4) : '2026';
-
-              const accentColor  = isShowMilestone ? 'var(--retro-gold)'     : 'var(--retro-burgundy)';
               const yearClass    = isShowMilestone ? 'text-[color:var(--retro-gold)]'     : 'text-[color:var(--retro-burgundy)]';
               const dotClass     = isShowMilestone
                 ? 'bg-[color:var(--retro-gold)]     ring-[color:var(--retro-gold)]/20'
