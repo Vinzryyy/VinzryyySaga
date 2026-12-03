@@ -2,76 +2,44 @@
  * Photostrip — web photobox experience.
  *
  * Features:
- *  - 3-shot or 6-shot capture (user-selectable)
+ *  - Frame picker: the frames, their windows and photo counts live in
+ *    src/data/photostripFrames.js (e.g. 3 or 6 photos in a two-strip frame)
  *  - Gallery upload mode: pick photos from device (twibon-style)
  *  - Camera mode: 3-2-1 GSAP-animated countdown, shutter sound, auto-capture
  *  - Live thumbnail strip below camera (fills as shots are taken)
+ *  - Low-light hint while the camera picture is too dark (lib/photostripLight)
  *  - Review phase: per-slot re-take / re-upload + filter selector before compositing
  *  - Front / back camera toggle
  *  - Filters: Normal · Grayscale · Warm · Vintage (CSS on previews, the same
  *    steps on the strip's pixels: see lib/photostripFilters)
+ *  - Result: change the filter, or the frame among those taking as many photos;
+ *    save the strip or any single photo
  *  - Petal burst animation on result reveal
  *  - Web Share API (native share sheet on mobile)
  *  - iOS download: share sheet ("Simpan Gambar"), else a normal download
+ *  - A way to Foto Bareng (/photostrip/bareng), the same strip with friends
+ *    on their own phones
  *
- * Template: /Photobox/FRAME ARMEN 2.png  (1180 × 1770 px dual-strip)
+ * Drawing is in lib/photostripCompose (shared with Foto Bareng).
  */
 
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { Helmet } from 'react-helmet-async';
+import { Link } from 'react-router-dom';
 import gsap from 'gsap';
-import { FILTERS, applyFilterSteps } from '../lib/photostripFilters';
+import FramePicker, { FrameCredit } from '../components/photostrip/FramePicker';
+import { DEFAULT_FRAME_ID, FRAMES, frameById } from '../data/photostripFrames';
+import { pageUrl } from '../lib/pageMeta';
+import { cameraErrorMessage, isIosDevice, openCamera, playShutter, useLowLightHint } from '../lib/photostripCamera';
+import { canvasToBlob, captureVideoFrame, drawStrip, loadFrameAssets, renderShotBlob } from '../lib/photostripCompose';
+import { FILTERS } from '../lib/photostripFilters';
+import { framesFor, slotMapFor, windowAspect } from '../lib/photostripLayout';
+import { saveImage, shareImage } from '../lib/photostripShare';
+import { countPlay } from '../lib/playCounter';
 
-// ─── Photo windows in the frame ─────────────────────────────────────────────
-// The six transparent windows in FRAME ARMEN 2.png, measured from its alpha
-// channel. Each is 508 × 350 px with a soft one-pixel edge. Photos are drawn
-// BLEED px past every side, under the frame, so the white canvas never shows
-// at a window's edge.
-const WINDOW_W = 508;
-const WINDOW_H = 350;
-const WINDOWS = [
-  { x: 41,  y: 191  }, // left  1
-  { x: 41,  y: 597  }, // left  2
-  { x: 41,  y: 1003 }, // left  3
-  { x: 631, y: 191  }, // right 1
-  { x: 631, y: 597  }, // right 2
-  { x: 631, y: 1003 }, // right 3
-];
-const BLEED = 2;
-const SLOT_PX = WINDOWS.map(({ x, y }) => ({
-  x: x - BLEED, y: y - BLEED, w: WINDOW_W + 2 * BLEED, h: WINDOW_H + 2 * BLEED,
-}));
-
-// slot-to-shot mapping per shot count
-// 3 shots: duplicate left column into right column
-// 6 shots: each slot gets a unique photo
-const SLOT_SHOT_MAP_3 = [0, 1, 2, 0, 1, 2];
-const SLOT_SHOT_MAP_6 = [0, 1, 2, 3, 4, 5];
-
-const FRAME_SRC        = '/Photobox/FRAME ARMEN 2.png';
 const COUNTDOWN_START  = 3;
 const BETWEEN_SHOTS_MS = 900;
-
-// ─── Web Audio shutter click ─────────────────────────────────────────────────
-function playShutter() {
-  try {
-    const ac = new (window.AudioContext || window.webkitAudioContext)();
-    const len = Math.floor(ac.sampleRate * 0.06);
-    const buf = ac.createBuffer(1, len, ac.sampleRate);
-    const data = buf.getChannelData(0);
-    for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1);
-    const src  = ac.createBufferSource();
-    const gain = ac.createGain();
-    src.buffer = buf;
-    gain.gain.setValueAtTime(0.22, ac.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + 0.06);
-    src.connect(gain);
-    gain.connect(ac.destination);
-    src.start();
-    src.stop(ac.currentTime + 0.06);
-    src.addEventListener('ended', () => ac.close());
-  } catch {}
-}
+const SHARE_TITLE      = 'HarmoniKebaikan × Armeniaca';
 
 // ─── Petal burst at an element center ───────────────────────────────────────
 function triggerPetalBurst(el) {
@@ -111,77 +79,52 @@ function triggerPetalBurst(el) {
   }
 }
 
-// ─── Cover-crop helper ───────────────────────────────────────────────────────
-function drawCoverCrop(ctx, shot, x, y, w, h) {
-  if (!shot) return;
-  const sw0 = shot.videoWidth  ?? shot.naturalWidth  ?? shot.width;
-  const sh0 = shot.videoHeight ?? shot.naturalHeight ?? shot.height;
-  if (!sw0 || !sh0) return;
-  const slotAR = w / h;
-  const shotAR = sw0 / sh0;
-  let sx = 0, sy = 0, sw = sw0, sh = sh0;
-  if (shotAR > slotAR) {
-    sw = Math.round(sh0 * slotAR);
-    sx = Math.round((sw0 - sw) / 2);
-  } else {
-    sh = Math.round(sw0 / slotAR);
-    sy = Math.round((sh0 - sh) / 2);
-  }
-  ctx.drawImage(shot, sx, sy, sw, sh, x, y, w, h);
+// A pill-shaped choice (photo count, mode, filter, frame), 44 px tall to tap.
+function Chip({ selected, onClick, disabled, children }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      aria-pressed={selected}
+      className="min-h-11 px-4 rounded-full text-xs font-medium border-2 transition disabled:opacity-40"
+      style={{
+        borderColor: selected ? 'var(--retro-burgundy)' : 'var(--retro-border)',
+        backgroundColor: selected ? 'var(--retro-burgundy)' : 'transparent',
+        color: selected ? 'var(--retro-cream)' : 'var(--retro-text-secondary)',
+      }}
+    >
+      {children}
+    </button>
+  );
 }
 
-// ─── Frame image: loaded once, tried again after a failure ──────────────────
-let framePromise = null;
-function loadFrame() {
-  if (!framePromise) {
-    framePromise = new Promise((resolve, reject) => {
-      const img = new Image();
-      img.onload = () => resolve(img);
-      img.onerror = () => {
-        framePromise = null;
-        reject(new Error('Frame image failed to load'));
-      };
-      img.src = FRAME_SRC;
-    });
-  }
-  return framePromise;
+// An underlined text button with a 44 px tall tap area.
+function TextButton({ onClick, children }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="min-h-11 px-4 text-xs underline"
+      style={{ color: 'var(--retro-text-muted)' }}
+    >
+      {children}
+    </button>
+  );
 }
 
-// ─── Canvas → Blob ───────────────────────────────────────────────────────────
-// The strip stays a Blob from here on. Download and share must not fetch() it
-// back from a data: URL, because the site's CSP (connect-src) blocks that.
-function canvasToBlob(canvas, type, quality) {
-  return new Promise((resolve, reject) => {
-    canvas.toBlob(
-      blob => (blob ? resolve(blob) : reject(new Error('canvas.toBlob returned nothing'))),
-      type,
-      quality,
-    );
-  });
-}
-
-// ─── Camera error → message ─────────────────────────────────────────────────
-function cameraErrorMessage(err) {
-  switch (err?.name) {
-    case 'NotAllowedError':
-    case 'SecurityError':
-      return 'Izin kamera ditolak. Izinkan kamera untuk situs ini di pengaturan browser, lalu coba lagi.';
-    case 'NotFoundError':
-    case 'OverconstrainedError':
-      return 'Kamera tidak ditemukan di perangkat ini. Kamu tetap bisa memakai mode Dari Galeri.';
-    case 'NotReadableError':
-    case 'AbortError':
-      return 'Kamera sedang dipakai aplikasi lain. Tutup aplikasi itu, lalu coba lagi.';
-    default:
-      return 'Tidak bisa mengakses kamera. Pastikan izin kamera sudah diberikan di browser kamu.';
-  }
-}
+const DownloadIcon = () => (
+  <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M5 21h14"/>
+  </svg>
+);
 
 // ────────────────────────────────────────────────────────────────────────────
 export default function PhotostripPage() {
   // phase: 'idle' | 'camera' | 'gallery' | 'combo' | 'review' | 'result'
   const [phase, setPhase]               = useState('idle');
-  const [shotCount, setShotCount]       = useState(3);       // 3 or 6
+  const [frameId, setFrameId]           = useState(DEFAULT_FRAME_ID);
+  const [shotCount, setShotCount]       = useState(() => frameById(DEFAULT_FRAME_ID).shots[0]);
   const [inputMode, setInputMode]       = useState('camera'); // 'camera' | 'gallery' | 'combo'
   const [shotsTaken, setShotsTaken]     = useState(0);
   const [shotPreviews, setShotPreviews] = useState([]);
@@ -195,6 +138,12 @@ export default function PhotostripPage() {
   const [canShare, setCanShare]         = useState(false);
   const [swapIndex, setSwapIndex]       = useState(null); // index of slot selected for swap in review
   const [isCompositing, setIsCompositing] = useState(false);
+  const [singles, setSingles]           = useState([]);   // a JPEG Blob per photo, for saving one at a time
+
+  const frame  = frameById(frameId);
+  const aspect = windowAspect(frame);
+  // Review, gallery and combo grids: 3 across for 3 or 6 photos, else 2.
+  const cols   = shotCount % 3 === 0 ? 3 : 2;
 
   const videoRef             = useRef(null);
   const streamRef            = useRef(null);
@@ -203,7 +152,7 @@ export default function PhotostripPage() {
   const timerRef             = useRef(null);
   const retakeSlotRef        = useRef(null);
   const facingModeRef        = useRef('user');
-  const shotCountRef         = useRef(3);
+  const shotCountRef         = useRef(shotCount);
   const countdownElRef       = useRef(null);
   const resultImgRef         = useRef(null);
   const galleryInputRef       = useRef(null);
@@ -212,15 +161,13 @@ export default function PhotostripPage() {
   const resultBlobRef         = useRef(null);     // the strip as a JPEG Blob, for download and share
   const resultUrlRef          = useRef(null);     // its object URL, revoked when replaced
   const streamTokenRef        = useRef(0);        // bumped per camera start; older starts give up
-  const slotMapRef            = useRef(SLOT_SHOT_MAP_3); // remembered for re-compositing from result
+  const singlesTokenRef       = useRef(0);        // bumped per batch of single photos; older batches stop
+
+  const lowLight = useLowLightHint(videoRef, phase === 'camera');
+  const isIos = isIosDevice();
 
   // Keep refs in sync with state
   useEffect(() => { shotCountRef.current = shotCount; }, [shotCount]);
-
-  // Preload frame image
-  useEffect(() => {
-    loadFrame().catch(() => {}); // composeStrip asks again and reports a failure
-  }, []);
 
   // Check Web Share API support
   useEffect(() => {
@@ -237,6 +184,7 @@ export default function PhotostripPage() {
   useEffect(() => () => {
     stopCamera();
     clearTimeout(timerRef.current);
+    singlesTokenRef.current++;
     if (resultUrlRef.current) URL.revokeObjectURL(resultUrlRef.current);
   }, [stopCamera]);
 
@@ -256,38 +204,38 @@ export default function PhotostripPage() {
     }
   }, [countdown]);
 
+  // ── Single photos, made ahead so a tap can save one at once ──────────────
+  // (an await inside a tap handler loses the gesture the share sheet needs).
+  const prepareSingles = useCallback(async (shots, filter, shape) => {
+    const token = ++singlesTokenRef.current;
+    setSingles([]);
+    const made = [];
+    for (let i = 0; i < shots.length; i++) {
+      // One photo at a time, letting the page answer taps in between.
+      await new Promise(res => setTimeout(res, 0));
+      if (token !== singlesTokenRef.current) return;
+      try {
+        made[i] = await renderShotBlob(shots[i], shape, FILTERS[filter].steps);
+      } catch {
+        made[i] = null;
+      }
+      if (token !== singlesTokenRef.current) return;
+      setSingles([...made]);
+    }
+  }, []);
+
   // ── Composite shots + frame onto hidden canvas ────────────────────────────
-  const composeStrip = useCallback(async (shots, filter, slotMap, { celebrate = false } = {}) => {
+  const composeStrip = useCallback(async (shots, filter, stripFrame, count, { celebrate = false } = {}) => {
     setIsCompositing(true);
     setNotice(null);
-    slotMapRef.current = slotMap;
 
     try {
-      const frameImg = await loadFrame();
+      const assets = await loadFrameAssets(stripFrame);
       // Let the spinner paint before the pixel work below holds the page.
       await new Promise(res => requestAnimationFrame(() => setTimeout(res, 0)));
 
-      const W = frameImg.naturalWidth;
-      const H = frameImg.naturalHeight;
       const canvas = canvasRef.current;
-      canvas.width  = W;
-      canvas.height = H;
-      const ctx = canvas.getContext('2d');
-
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(0, 0, W, H);
-
-      const { steps } = FILTERS[filter];
-      SLOT_PX.forEach((slot, i) => {
-        drawCoverCrop(ctx, shots[slotMap[i]], slot.x, slot.y, slot.w, slot.h);
-        if (steps.length) {
-          const pixels = ctx.getImageData(slot.x, slot.y, slot.w, slot.h);
-          applyFilterSteps(pixels.data, steps);
-          ctx.putImageData(pixels, slot.x, slot.y);
-        }
-      });
-
-      ctx.drawImage(frameImg, 0, 0, W, H);
+      drawStrip(canvas, stripFrame, assets, shots, FILTERS[filter].steps, slotMapFor(stripFrame, count));
 
       // Made before any tap, so download and share can run straight from it
       // (an await inside a tap handler loses the gesture on mobile).
@@ -305,30 +253,23 @@ export default function PhotostripPage() {
       setIsCompositing(false);
     }
 
+    prepareSingles(shots.slice(0, count), filter, windowAspect(stripFrame));
+
     // Petal burst after the image renders (first build only, not filter changes)
     if (celebrate) {
       requestAnimationFrame(() => {
         requestAnimationFrame(() => triggerPetalBurst(resultImgRef.current));
       });
     }
-  }, []);
+  }, [prepareSingles]);
 
   // ── Capture one frame from the live video ────────────────────────────────
   const captureFrame = useCallback(() => {
     const video = videoRef.current;
     if (!video || video.readyState < 2) return;
 
-    const tmp = document.createElement('canvas');
-    tmp.width  = video.videoWidth;
-    tmp.height = video.videoHeight;
-    const ctx = tmp.getContext('2d');
-
     // Mirror only for front camera (matches mirrored preview)
-    if (facingModeRef.current === 'user') {
-      ctx.translate(tmp.width, 0);
-      ctx.scale(-1, 1);
-    }
-    ctx.drawImage(video, 0, 0);
+    const tmp = captureVideoFrame(video, facingModeRef.current === 'user');
 
     playShutter();
     setFlash(true);
@@ -393,10 +334,7 @@ export default function PhotostripPage() {
     const token = ++streamTokenRef.current;
     const isCurrent = () => token === streamTokenRef.current;
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: facing, width: { ideal: 1280 }, height: { ideal: 720 } },
-        audio: false,
-      });
+      const stream = await openCamera(facing);
       if (!isCurrent()) {
         stream.getTracks().forEach(t => t.stop());
         return;
@@ -481,11 +419,20 @@ export default function PhotostripPage() {
     startStream(facingMode);
   }, [facingMode, startStream]);
 
+  // A frame offers its own photo counts; keep the count when it has it.
+  const handleSelectFrame = useCallback((id) => {
+    const next = frameById(id);
+    setFrameId(next.id);
+    if (!next.shots.includes(shotCountRef.current)) setShotCount(next.shots[0]);
+  }, []);
+
   const handleStart = useCallback(() => {
     const n = shotCountRef.current;
     setNotice(null); // e.g. a camera error from before switching to Dari Galeri
     setShotsTaken(0);
     retakeSlotRef.current = null;
+    // The full frame image is only needed for the strip; fetch it while the photos are taken.
+    loadFrameAssets(frame).catch(() => {}); // composeStrip asks again and reports a failure
 
     if (inputMode === 'gallery' || inputMode === 'combo') {
       shotBufferRef.current = new Array(n).fill(null); // index-based assignment
@@ -497,7 +444,7 @@ export default function PhotostripPage() {
       setShotPreviews([]);
       startStream(facingMode);
     }
-  }, [facingMode, inputMode, startStream]);
+  }, [facingMode, frame, inputMode, startStream]);
 
   const handleFlip = useCallback(async () => {
     const next = facingMode === 'user' ? 'environment' : 'user';
@@ -546,59 +493,58 @@ export default function PhotostripPage() {
   }, []);
 
   const handleBuildStrip = useCallback(() => {
-    const map = shotCountRef.current === 6 ? SLOT_SHOT_MAP_6 : SLOT_SHOT_MAP_3;
-    composeStrip(shotBufferRef.current, selectedFilter, map, { celebrate: true });
-  }, [composeStrip, selectedFilter]);
+    countPlay('photostrip'); // once per visitor per WIB day (lib/playCounter.js)
+    composeStrip(shotBufferRef.current, selectedFilter, frame, shotCountRef.current, { celebrate: true });
+  }, [composeStrip, frame, selectedFilter]);
 
   const handleResultFilterChange = useCallback((filter) => {
     setSelectedFilter(filter);
-    composeStrip(shotBufferRef.current, filter, slotMapRef.current);
-  }, [composeStrip]);
+    composeStrip(shotBufferRef.current, filter, frame, shotCountRef.current);
+  }, [composeStrip, frame]);
+
+  const handleResultFrameChange = useCallback((id) => {
+    const next = frameById(id);
+    setFrameId(next.id);
+    composeStrip(shotBufferRef.current, selectedFilter, next, shotCountRef.current);
+  }, [composeStrip, selectedFilter]);
 
   // ── Download / Share ──────────────────────────────────────────────────────
-  // iPadOS says it is a Mac, so a touch screen tells the two apart.
-  const isIos = /iPad|iPhone|iPod/.test(navigator.userAgent)
-    || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-
-  const stripFile = (name) => new File([resultBlobRef.current], name, { type: 'image/jpeg' });
-
-  // Both handlers reach navigator.share without an await first: mobile
-  // browsers only allow it while the tap that asked for it is being handled.
+  // Both reach navigator.share without an await first (lib/photostripShare).
   const handleDownload = () => {
     if (!resultBlobRef.current) return;
-    const filename = `armeniaca-photostrip-${Date.now()}.jpg`;
-
-    // iOS only saves into Photos from the share sheet ("Simpan Gambar").
-    // Without file sharing, the download below goes to the Files app.
-    if (isIos) {
-      const file = stripFile(filename);
-      if (navigator.canShare?.({ files: [file] })) {
-        navigator.share({ files: [file], title: 'Armeniaca Photostrip' }).catch(() => {});
-        return;
-      }
-    }
-
-    const a = document.createElement('a');
-    a.href = resultUrlRef.current;
-    a.download = filename;
-    a.click();
+    saveImage({
+      blob: resultBlobRef.current,
+      url: resultUrlRef.current,
+      filename: `armeniaca-photostrip-${Date.now()}.jpg`,
+      title: 'Armeniaca Photostrip',
+      ios: isIos,
+    });
   };
 
   const handleShare = () => {
-    if (!navigator.share || !resultBlobRef.current) return;
-    const title = 'HarmoniKebaikan × Armeniaca';
-    const file = stripFile('armeniaca-photostrip.jpg');
-    const shared = navigator.canShare?.({ files: [file] })
-      ? navigator.share({ title, files: [file] })
-      : navigator.share({ title, url: window.location.href });
-    shared.catch(e => {
-      if (e.name !== 'AbortError') console.warn('Share failed', e);
+    if (!resultBlobRef.current) return;
+    shareImage({
+      blob: resultBlobRef.current,
+      filename: 'armeniaca-photostrip.jpg',
+      title: SHARE_TITLE,
+      pageLink: pageUrl('/photostrip'),
+    });
+  };
+
+  const handleSaveSingle = (i) => {
+    if (!singles[i]) return;
+    saveImage({
+      blob: singles[i],
+      filename: `armeniaca-foto-${i + 1}-${Date.now()}.jpg`,
+      title: 'Armeniaca Photostrip',
+      ios: isIos,
     });
   };
 
   const handleRetry = () => {
     clearTimeout(timerRef.current);
     streamTokenRef.current++; // a camera still starting is dropped when it arrives
+    singlesTokenRef.current++; // single photos still being made are dropped
     stopCamera();
     if (resultUrlRef.current) {
       URL.revokeObjectURL(resultUrlRef.current);
@@ -607,13 +553,14 @@ export default function PhotostripPage() {
     resultBlobRef.current = null;
     setNotice(null);
     setResultUrl(null);
+    setSingles([]);
     setShotsTaken(0);
     setShotPreviews([]);
     setCountdown(null);
     setFlash(false);
     setSelectedFilter('none');
     setPhase('idle');
-    // Keep shotCount and inputMode so user doesn't have to reselect
+    // Keep the frame, shotCount and inputMode so user doesn't have to reselect
   };
 
   // Leave the camera: a retake goes back to where it came from, a full
@@ -633,6 +580,8 @@ export default function PhotostripPage() {
 
   // Gallery phase: count of filled slots
   const gallerySlotsFilledCount = shotPreviews.filter(Boolean).length;
+  // Frames the photos already taken also fit, for "Ganti bingkai" on the result.
+  const resultFrames = framesFor(FRAMES, shotCount);
 
   // ─────────────────────────────────────────────────────────────────────────
   return (
@@ -673,26 +622,20 @@ export default function PhotostripPage() {
 
       {/* ── IDLE ─────────────────────────────────────────────────────────── */}
       {phase === 'idle' && (
-        <div className="flex flex-col items-center gap-5 max-w-xs w-full">
-          <img src={FRAME_SRC} alt="Bingkai HarmoniKebaikan" className="w-52 rounded-xl shadow-md" />
+        <div className="flex flex-col items-center gap-5 max-w-sm w-full">
+          <div className="flex flex-col items-center gap-1 w-full">
+            <FramePicker frames={FRAMES} selectedId={frame.id} onSelect={handleSelectFrame} />
+            <FrameCredit frame={frame} />
+          </div>
 
-          {/* Shot count selector */}
+          {/* Shot count selector: the counts this frame offers */}
           <div className="flex flex-col items-center gap-2 w-full">
             <span className="text-xs" style={{ color: 'var(--retro-text-muted)' }}>Jumlah foto</span>
             <div className="flex gap-2">
-              {[3, 6].map(n => (
-                <button
-                  key={n}
-                  onClick={() => setShotCount(n)}
-                  className="px-5 py-1.5 rounded-full text-xs font-medium border-2 transition"
-                  style={{
-                    borderColor: shotCount === n ? 'var(--retro-burgundy)' : 'var(--retro-border)',
-                    backgroundColor: shotCount === n ? 'var(--retro-burgundy)' : 'transparent',
-                    color: shotCount === n ? 'var(--retro-cream)' : 'var(--retro-text-secondary)',
-                  }}
-                >
+              {frame.shots.map(n => (
+                <Chip key={n} selected={shotCount === n} onClick={() => setShotCount(n)}>
                   {n} foto
-                </button>
+                </Chip>
               ))}
             </div>
           </div>
@@ -706,28 +649,19 @@ export default function PhotostripPage() {
                 { key: 'gallery', label: 'Dari Galeri' },
                 { key: 'combo',   label: 'Combo' },
               ].map(({ key, label }) => (
-                <button
-                  key={key}
-                  onClick={() => setInputMode(key)}
-                  className="px-4 py-1.5 rounded-full text-xs font-medium border-2 transition"
-                  style={{
-                    borderColor: inputMode === key ? 'var(--retro-burgundy)' : 'var(--retro-border)',
-                    backgroundColor: inputMode === key ? 'var(--retro-burgundy)' : 'transparent',
-                    color: inputMode === key ? 'var(--retro-cream)' : 'var(--retro-text-secondary)',
-                  }}
-                >
+                <Chip key={key} selected={inputMode === key} onClick={() => setInputMode(key)}>
                   {label}
-                </button>
+                </Chip>
               ))}
             </div>
           </div>
 
-          <p className="text-sm text-center leading-relaxed" style={{ color: 'var(--retro-text-secondary)' }}>
+          <p className="text-sm text-center leading-relaxed max-w-xs" style={{ color: 'var(--retro-text-secondary)' }}>
             {inputMode === 'gallery'
               ? <>Pilih <strong>{shotCount} foto</strong> dari galeri untuk dimasukkan ke bingkai.</>
               : inputMode === 'combo'
               ? <>Tiap slot bisa kamu isi dari <strong>kamera</strong> atau <strong>galeri</strong> — bebas campur sesuai keinginan.</>
-              : <>Abadikan momen bersama bingkai HarmoniKebaikan.<br />Ambil <strong>{shotCount} foto</strong> — hasilnya langsung bisa kamu download!</>
+              : <>Abadikan momen bersama bingkai pilihanmu.<br />Ambil <strong>{shotCount} foto</strong> — hasilnya langsung bisa kamu download!</>
             }
           </p>
 
@@ -737,11 +671,19 @@ export default function PhotostripPage() {
 
           <button
             onClick={handleStart}
-            className="px-8 py-2.5 rounded-full font-semibold text-sm transition hover:opacity-90 active:scale-95"
+            className="min-h-11 px-8 rounded-full font-semibold text-sm transition hover:opacity-90 active:scale-95"
             style={{ backgroundColor: 'var(--retro-burgundy)', color: 'var(--retro-cream)' }}
           >
             Mulai
           </button>
+
+          <Link
+            to="/photostrip/bareng"
+            className="min-h-11 inline-flex items-center text-center text-xs underline px-2"
+            style={{ color: 'var(--retro-text-secondary)' }}
+          >
+            Mau foto bareng teman dari HP masing-masing? Coba Foto Bareng
+          </Link>
         </div>
       )}
 
@@ -769,7 +711,7 @@ export default function PhotostripPage() {
           {/* Camera viewport: the shape of a frame window, so the photo shows what you saw */}
           <div
             className="relative w-full bg-black rounded-xl overflow-hidden shadow-lg"
-            style={{ aspectRatio: `${WINDOW_W} / ${WINDOW_H}` }}
+            style={{ aspectRatio: aspect }}
           >
             <video
               ref={videoRef}
@@ -777,6 +719,15 @@ export default function PhotostripPage() {
               className="w-full h-full object-cover"
               style={{ transform: facingMode === 'user' ? 'scaleX(-1)' : 'none' }}
             />
+
+            {/* Low light: a hint, never a block */}
+            <div role="status" className="absolute top-3 inset-x-0 flex justify-center px-3 pointer-events-none">
+              {lowLight && (
+                <span className="px-3 py-1.5 rounded-full text-xs font-medium bg-black/65 text-white text-center">
+                  Cahaya kurang, coba hadap ke lampu
+                </span>
+              )}
+            </div>
 
             {/* Countdown */}
             {countdown !== null && (
@@ -797,7 +748,7 @@ export default function PhotostripPage() {
             {/* Flip camera button */}
             <button
               onClick={handleFlip}
-              className="absolute bottom-3 right-3 p-2 rounded-full bg-black/40 text-white hover:bg-black/60 transition active:scale-90"
+              className="absolute bottom-2 right-2 p-3 rounded-full bg-black/40 text-white hover:bg-black/60 transition active:scale-90"
               aria-label="Balik kamera"
             >
               <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -808,12 +759,13 @@ export default function PhotostripPage() {
           </div>
 
           {/* Live thumbnails */}
-          <div className={`grid gap-2 w-full ${shotCount === 6 ? 'grid-cols-6' : 'grid-cols-3'}`}>
+          <div className="grid gap-2 w-full" style={{ gridTemplateColumns: `repeat(${shotCount}, minmax(0, 1fr))` }}>
             {Array.from({ length: shotCount }, (_, i) => (
               <div
                 key={i}
-                className="aspect-[3/2] rounded-lg overflow-hidden border-2 transition-colors"
+                className="rounded-lg overflow-hidden border-2 transition-colors"
                 style={{
+                  aspectRatio: aspect,
                   borderColor: i < shotsTaken ? 'var(--retro-burgundy)' : 'var(--retro-border)',
                   backgroundColor: 'var(--retro-bg-secondary)',
                 }}
@@ -840,16 +792,10 @@ export default function PhotostripPage() {
             <div className="w-9 h-9 rounded-full" style={{ backgroundColor: 'var(--retro-burgundy)' }} />
           </button>
 
-          <p className="text-xs" style={{ color: 'var(--retro-text-muted)' }}>
+          <p className="text-xs text-center" style={{ color: 'var(--retro-text-muted)' }}>
             Tekan tombol di atas untuk foto sekarang, atau tunggu hitungan mundur
           </p>
-          <button
-            onClick={handleCancelCamera}
-            className="text-xs underline"
-            style={{ color: 'var(--retro-text-muted)' }}
-          >
-            Batal
-          </button>
+          <TextButton onClick={handleCancelCamera}>Batal</TextButton>
         </div>
       )}
 
@@ -866,13 +812,14 @@ export default function PhotostripPage() {
           </div>
 
           {/* Upload slots grid */}
-          <div className={`grid gap-3 w-full ${shotCount === 6 ? 'grid-cols-3' : 'grid-cols-3'}`}>
+          <div className="grid gap-3 w-full" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
             {Array.from({ length: shotCount }, (_, i) => (
-              <div key={i} className="flex flex-col items-center gap-1">
+              <div key={i} className="flex flex-col items-center">
                 <button
                   onClick={() => openGalleryPicker(i)}
-                  className="w-full aspect-[3/2] rounded-lg overflow-hidden border-2 transition hover:opacity-80 flex items-center justify-center"
+                  className="w-full rounded-lg overflow-hidden border-2 transition hover:opacity-80 flex items-center justify-center"
                   style={{
+                    aspectRatio: aspect,
                     borderColor: shotPreviews[i] ? 'var(--retro-burgundy)' : 'var(--retro-border)',
                     backgroundColor: 'var(--retro-bg-secondary)',
                   }}
@@ -887,17 +834,19 @@ export default function PhotostripPage() {
                     </svg>
                   )}
                 </button>
-                <span className="text-[10px]" style={{ color: 'var(--retro-text-muted)' }}>
-                  {shotPreviews[i] ? (
-                    <button
-                      onClick={() => openGalleryPicker(i)}
-                      className="underline hover:opacity-70 transition"
-                      style={{ color: 'var(--retro-text-secondary)' }}
-                    >
-                      Ganti
-                    </button>
-                  ) : `Slot ${i + 1}`}
-                </span>
+                {shotPreviews[i] ? (
+                  <button
+                    onClick={() => openGalleryPicker(i)}
+                    className="min-h-11 px-3 text-[11px] underline hover:opacity-70 transition"
+                    style={{ color: 'var(--retro-text-secondary)' }}
+                  >
+                    Ganti
+                  </button>
+                ) : (
+                  <span className="min-h-11 flex items-center text-[11px]" style={{ color: 'var(--retro-text-muted)' }}>
+                    Slot {i + 1}
+                  </span>
+                )}
               </div>
             ))}
           </div>
@@ -905,18 +854,12 @@ export default function PhotostripPage() {
           <button
             onClick={() => setPhase('review')}
             disabled={gallerySlotsFilledCount < shotCount}
-            className="w-full py-2.5 rounded-full font-semibold text-sm transition hover:opacity-90 active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed"
+            className="w-full min-h-11 rounded-full font-semibold text-sm transition hover:opacity-90 active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed"
             style={{ backgroundColor: 'var(--retro-burgundy)', color: 'var(--retro-cream)' }}
           >
             Lanjut →
           </button>
-          <button
-            onClick={handleRetry}
-            className="text-xs underline"
-            style={{ color: 'var(--retro-text-muted)' }}
-          >
-            Mulai ulang
-          </button>
+          <TextButton onClick={handleRetry}>Mulai ulang</TextButton>
         </div>
       )}
 
@@ -932,68 +875,68 @@ export default function PhotostripPage() {
             </p>
           </div>
 
-          <div className="grid grid-cols-3 gap-3 w-full">
+          <div className="grid gap-3 w-full" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
             {Array.from({ length: shotCount }, (_, i) => (
               <div key={i} className="flex flex-col gap-1">
                 {shotPreviews[i] ? (
                   /* Filled slot — show preview + two replace buttons */
                   <>
                     <div
-                      className="w-full aspect-[3/2] rounded-lg overflow-hidden border-2"
-                      style={{ borderColor: 'var(--retro-burgundy)' }}
+                      className="w-full rounded-lg overflow-hidden border-2"
+                      style={{ aspectRatio: aspect, borderColor: 'var(--retro-burgundy)' }}
                     >
                       <img src={shotPreviews[i]} alt={`Foto ${i + 1}`} className="w-full h-full object-cover" />
                     </div>
                     <div className="flex gap-1">
                       <button
                         onClick={() => handleComboCamera(i)}
-                        className="flex-1 py-0.5 rounded text-[10px] border transition hover:opacity-80 flex items-center justify-center"
+                        className="flex-1 min-h-11 rounded border transition hover:opacity-80 flex items-center justify-center"
                         style={{ borderColor: 'var(--retro-border-dark)', color: 'var(--retro-text-secondary)' }}
                         aria-label={`Ganti slot ${i + 1} via kamera`}
                       >
-                        <svg xmlns="http://www.w3.org/2000/svg" className="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                        <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                           <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/>
                         </svg>
                       </button>
                       <button
                         onClick={() => openGalleryPicker(i)}
-                        className="flex-1 py-0.5 rounded text-[10px] border transition hover:opacity-80 flex items-center justify-center"
+                        className="flex-1 min-h-11 rounded border transition hover:opacity-80 flex items-center justify-center"
                         style={{ borderColor: 'var(--retro-border-dark)', color: 'var(--retro-text-secondary)' }}
                         aria-label={`Ganti slot ${i + 1} via galeri`}
                       >
-                        <svg xmlns="http://www.w3.org/2000/svg" className="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                        <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                           <rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/>
                         </svg>
                       </button>
                     </div>
                   </>
                 ) : (
-                  /* Empty slot — two stacked action buttons */
+                  /* Empty slot — two stacked action buttons, each 44 px tall */
                   <div
-                    className="w-full aspect-[3/2] rounded-lg border-2 flex flex-col overflow-hidden"
+                    className="w-full rounded-lg border-2 flex flex-col overflow-hidden"
                     style={{ borderColor: 'var(--retro-border)', backgroundColor: 'var(--retro-bg-secondary)' }}
                   >
                     <button
                       onClick={() => handleComboCamera(i)}
-                      className="flex-1 flex flex-col items-center justify-center gap-0.5 border-b transition hover:bg-black/5 active:scale-95"
+                      className="min-h-11 flex items-center justify-center gap-1.5 border-b transition hover:bg-black/5 active:scale-95"
                       style={{ borderColor: 'var(--retro-border)', color: 'var(--retro-text-secondary)' }}
                       aria-label={`Foto slot ${i + 1} via kamera`}
                     >
                       <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
                         <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/>
                       </svg>
-                      <span className="text-[9px]">Kamera</span>
+                      <span className="text-[10px]">Kamera</span>
                     </button>
                     <button
                       onClick={() => openGalleryPicker(i)}
-                      className="flex-1 flex flex-col items-center justify-center gap-0.5 transition hover:bg-black/5 active:scale-95"
+                      className="min-h-11 flex items-center justify-center gap-1.5 transition hover:bg-black/5 active:scale-95"
                       style={{ color: 'var(--retro-text-secondary)' }}
                       aria-label={`Foto slot ${i + 1} via galeri`}
                     >
                       <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
                         <rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/>
                       </svg>
-                      <span className="text-[9px]">Galeri</span>
+                      <span className="text-[10px]">Galeri</span>
                     </button>
                   </div>
                 )}
@@ -1004,18 +947,12 @@ export default function PhotostripPage() {
           <button
             onClick={() => setPhase('review')}
             disabled={gallerySlotsFilledCount < shotCount}
-            className="w-full py-2.5 rounded-full font-semibold text-sm transition hover:opacity-90 active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed"
+            className="w-full min-h-11 rounded-full font-semibold text-sm transition hover:opacity-90 active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed"
             style={{ backgroundColor: 'var(--retro-burgundy)', color: 'var(--retro-cream)' }}
           >
             Lanjut →
           </button>
-          <button
-            onClick={handleRetry}
-            className="text-xs underline"
-            style={{ color: 'var(--retro-text-muted)' }}
-          >
-            Mulai ulang
-          </button>
+          <TextButton onClick={handleRetry}>Mulai ulang</TextButton>
         </div>
       )}
 
@@ -1034,17 +971,18 @@ export default function PhotostripPage() {
           </div>
 
           {/* Thumbnail slots — tappable for swap */}
-          <div className="grid grid-cols-3 gap-2 w-full">
+          <div className="grid gap-2 w-full" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
             {Array.from({ length: shotCount }, (_, i) => {
               const isSelected  = swapIndex === i;
               const isSwapReady = swapIndex !== null && !isSelected;
               return (
-                <div key={i} className="flex flex-col items-center gap-1">
+                <div key={i} className="flex flex-col items-center">
                   {/* Tappable thumbnail */}
                   <button
                     onClick={() => handleSwapSlot(i)}
-                    className="relative w-full aspect-[3/2] rounded-lg overflow-hidden border-2 transition-all active:scale-95"
+                    className="relative w-full rounded-lg overflow-hidden border-2 transition-all active:scale-95"
                     style={{
+                      aspectRatio: aspect,
                       borderColor: isSelected
                         ? 'var(--retro-gold-light, #d4a843)'
                         : isSwapReady
@@ -1083,12 +1021,13 @@ export default function PhotostripPage() {
 
                   {/* Retake / replace — hidden during swap mode */}
                   {swapIndex === null && (
-                    <button
-                      onClick={() => handleRetakeSlot(i)}
-                      className="text-[10px] px-2 py-0.5 rounded-full border transition hover:opacity-80"
-                      style={{ borderColor: 'var(--retro-border-dark)', color: 'var(--retro-text-secondary)' }}
-                    >
-                      {inputMode === 'camera' ? 'Ulangi' : 'Ganti'}
+                    <button onClick={() => handleRetakeSlot(i)} className="min-h-11 flex items-center px-2">
+                      <span
+                        className="text-[11px] px-2.5 py-0.5 rounded-full border transition hover:opacity-80"
+                        style={{ borderColor: 'var(--retro-border-dark)', color: 'var(--retro-text-secondary)' }}
+                      >
+                        {inputMode === 'camera' ? 'Ulangi' : 'Ganti'}
+                      </span>
                     </button>
                   )}
                 </div>
@@ -1098,13 +1037,7 @@ export default function PhotostripPage() {
 
           {/* Cancel swap hint */}
           {swapIndex !== null && (
-            <button
-              onClick={() => setSwapIndex(null)}
-              className="text-xs underline"
-              style={{ color: 'var(--retro-text-muted)' }}
-            >
-              Batalkan pilihan
-            </button>
+            <TextButton onClick={() => setSwapIndex(null)}>Batalkan pilihan</TextButton>
           )}
 
           {/* Filter selector — hidden during swap mode */}
@@ -1113,18 +1046,9 @@ export default function PhotostripPage() {
               <span className="text-xs" style={{ color: 'var(--retro-text-muted)' }}>Filter</span>
               <div className="flex gap-2 flex-wrap justify-center">
                 {Object.entries(FILTERS).map(([key, { label }]) => (
-                  <button
-                    key={key}
-                    onClick={() => setSelectedFilter(key)}
-                    className="px-3 py-1 rounded-full text-xs font-medium border-2 transition"
-                    style={{
-                      borderColor: selectedFilter === key ? 'var(--retro-burgundy)' : 'var(--retro-border)',
-                      backgroundColor: selectedFilter === key ? 'var(--retro-burgundy)' : 'transparent',
-                      color: selectedFilter === key ? 'var(--retro-cream)' : 'var(--retro-text-secondary)',
-                    }}
-                  >
+                  <Chip key={key} selected={selectedFilter === key} onClick={() => setSelectedFilter(key)}>
                     {label}
-                  </button>
+                  </Chip>
                 ))}
               </div>
             </div>
@@ -1133,7 +1057,7 @@ export default function PhotostripPage() {
           <button
             onClick={handleBuildStrip}
             disabled={swapIndex !== null || isCompositing}
-            className="w-full py-2.5 rounded-full font-semibold text-sm transition hover:opacity-90 active:scale-95 disabled:opacity-30 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+            className="w-full min-h-11 rounded-full font-semibold text-sm transition hover:opacity-90 active:scale-95 disabled:opacity-30 disabled:cursor-not-allowed flex items-center justify-center gap-2"
             style={{ backgroundColor: 'var(--retro-burgundy)', color: 'var(--retro-cream)' }}
           >
             {isCompositing ? (
@@ -1145,13 +1069,7 @@ export default function PhotostripPage() {
               </>
             ) : 'Buat Strip'}
           </button>
-          <button
-            onClick={handleRetry}
-            className="text-xs underline"
-            style={{ color: 'var(--retro-text-muted)' }}
-          >
-            Mulai ulang
-          </button>
+          <TextButton onClick={handleRetry}>Mulai ulang</TextButton>
         </div>
       )}
 
@@ -1159,14 +1077,14 @@ export default function PhotostripPage() {
       {phase === 'result' && resultUrl && (
         <div className="flex flex-col items-center gap-5 w-full max-w-xs">
 
-          {/* Strip image with compositing overlay */}
-          <div className="relative w-full">
+          {/* Strip image with compositing overlay; a one-strip frame is tall, so it is capped by the screen height */}
+          <div className="relative w-full flex justify-center">
             <img
               ref={resultImgRef}
               src={resultUrl}
               alt="Hasil photostrip kamu"
-              className="w-full rounded-xl shadow-lg"
-              style={{ opacity: isCompositing ? 0.4 : 1, transition: 'opacity 0.2s' }}
+              className="max-w-full rounded-xl shadow-lg"
+              style={{ maxHeight: '70vh', opacity: isCompositing ? 0.4 : 1, transition: 'opacity 0.2s' }}
             />
             {isCompositing && (
               <div className="absolute inset-0 flex items-center justify-center rounded-xl">
@@ -1178,28 +1096,33 @@ export default function PhotostripPage() {
               </div>
             )}
           </div>
+          <FrameCredit frame={frame} />
 
           {/* Filter selector */}
           <div className="flex flex-col items-center gap-2 w-full">
             <span className="text-xs" style={{ color: 'var(--retro-text-muted)' }}>Ganti filter</span>
             <div className="flex gap-2 flex-wrap justify-center">
               {Object.entries(FILTERS).map(([key, { label }]) => (
-                <button
-                  key={key}
-                  onClick={() => handleResultFilterChange(key)}
-                  disabled={isCompositing}
-                  className="px-3 py-1 rounded-full text-xs font-medium border-2 transition disabled:opacity-40"
-                  style={{
-                    borderColor: selectedFilter === key ? 'var(--retro-burgundy)' : 'var(--retro-border)',
-                    backgroundColor: selectedFilter === key ? 'var(--retro-burgundy)' : 'transparent',
-                    color: selectedFilter === key ? 'var(--retro-cream)' : 'var(--retro-text-secondary)',
-                  }}
-                >
+                <Chip key={key} selected={selectedFilter === key} onClick={() => handleResultFilterChange(key)} disabled={isCompositing}>
                   {label}
-                </button>
+                </Chip>
               ))}
             </div>
           </div>
+
+          {/* Frame selector: frames that take as many photos */}
+          {resultFrames.length > 1 && (
+            <div className="flex flex-col items-center gap-2 w-full">
+              <span className="text-xs" style={{ color: 'var(--retro-text-muted)' }}>Ganti bingkai</span>
+              <div className="flex gap-2 flex-wrap justify-center">
+                {resultFrames.map(f => (
+                  <Chip key={f.id} selected={f.id === frame.id} onClick={() => handleResultFrameChange(f.id)} disabled={isCompositing}>
+                    {f.name}
+                  </Chip>
+                ))}
+              </div>
+            </div>
+          )}
 
           <p className="text-xs text-center" style={{ color: 'var(--retro-text-muted)' }}>
             {isIos
@@ -1210,7 +1133,7 @@ export default function PhotostripPage() {
             <button
               onClick={handleDownload}
               disabled={isCompositing}
-              className="flex-1 py-2.5 rounded-full font-semibold text-sm transition hover:opacity-90 active:scale-95 disabled:opacity-40"
+              className="flex-1 min-h-11 rounded-full font-semibold text-sm transition hover:opacity-90 active:scale-95 disabled:opacity-40"
               style={{ backgroundColor: 'var(--retro-burgundy)', color: 'var(--retro-cream)' }}
             >
               Download
@@ -1219,20 +1142,46 @@ export default function PhotostripPage() {
               <button
                 onClick={handleShare}
                 disabled={isCompositing}
-                className="flex-1 py-2.5 rounded-full font-semibold text-sm border-2 transition hover:opacity-80 active:scale-95 disabled:opacity-40"
+                className="flex-1 min-h-11 rounded-full font-semibold text-sm border-2 transition hover:opacity-80 active:scale-95 disabled:opacity-40"
                 style={{ borderColor: 'var(--retro-burgundy)', color: 'var(--retro-burgundy)' }}
               >
                 Bagikan
               </button>
             )}
           </div>
-          <button
-            onClick={handleRetry}
-            className="text-xs underline"
-            style={{ color: 'var(--retro-text-muted)' }}
-          >
-            Foto ulang
-          </button>
+
+          {/* Single photos, each with the filter, in the shape of a window */}
+          <div className="flex flex-col items-center gap-2 w-full">
+            <span className="text-xs text-center" style={{ color: 'var(--retro-text-muted)' }}>
+              Simpan satu per satu: ketuk fotonya
+            </span>
+            <div className="grid gap-2 w-full" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
+              {Array.from({ length: shotCount }, (_, i) => (
+                <button
+                  key={i}
+                  onClick={() => handleSaveSingle(i)}
+                  disabled={!singles[i] || isCompositing}
+                  aria-label={`Simpan foto ${i + 1}`}
+                  className="relative w-full rounded-lg overflow-hidden border-2 transition active:scale-95 disabled:opacity-50"
+                  style={{ aspectRatio: aspect, borderColor: 'var(--retro-border)' }}
+                >
+                  {shotPreviews[i] && (
+                    <img
+                      src={shotPreviews[i]}
+                      alt=""
+                      className="w-full h-full object-cover"
+                      style={{ filter: FILTERS[selectedFilter].css }}
+                    />
+                  )}
+                  <span className="absolute bottom-1 right-1 w-7 h-7 rounded-full bg-black/55 text-white flex items-center justify-center">
+                    <DownloadIcon />
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <TextButton onClick={handleRetry}>Foto ulang</TextButton>
         </div>
       )}
     </main>

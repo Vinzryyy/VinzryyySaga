@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Krem Klasik — a photostrip frame for armeniaca.online (/photostrip).
+  Hand-written vector art in the site palette (src/index.css), no AI and no
+  images of anyone. The page draws the photos first, then this frame, then
+  the Armeniaca logo (positions in src/data/photostripFrames.js).
+  The windows are holes in the first path; they must match the "windows" of
+  this frame in src/data/photostripFrames.js (the tests check).
+-->
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="600" height="1800" viewBox="0 0 600 1800">
+  <title>Krem Klasik</title>
+  <defs>
+    <path id="petal" d="M0 0C-9 -5 -21 -19 -18 -32C-15 -43 -5 -46 0 -40C5 -46 15 -43 18 -32C21 -19 9 -5 0 0Z"/>
+    <path id="sparkle" d="M0 -10C1.2 -2.6 2.6 -1.2 10 0C2.6 1.2 1.2 2.6 0 10C-1.2 2.6 -2.6 1.2 -10 0C-2.6 -1.2 -1.2 -2.6 0 -10Z"/>
+    <g id="blossom">
+      <g fill="#FDF6E3" stroke="#9E3E4A" stroke-width="1.6" stroke-linejoin="round"><use xlink:href="#petal" transform="rotate(0)"/><use xlink:href="#petal" transform="rotate(72)"/><use xlink:href="#petal" transform="rotate(144)"/><use xlink:href="#petal" transform="rotate(216)"/><use xlink:href="#petal" transform="rotate(288)"/></g>
+      <circle r="15" fill="#9E3E4A" opacity="0.35"/>
+      <path d="M4.9 0.99L14.7 2.98M3.98 3.02L13.94 10.57M2.28 4.45L9.11 17.8M0.12 5L0.37 15M-2.06 4.56L-7.21 15.95M-3.83 3.21L-15.33 12.85M-4.85 1.23L-14.54 3.69M-4.9 -0.99L-17.15 -3.48M-3.98 -3.02L-15.94 -12.08M-2.28 -4.45L-6.84 -13.35M-0.12 -5L-0.43 -17.49M2.06 -4.56L8.24 -18.23M3.83 -3.21L11.5 -9.64M4.85 -1.23L16.96 -4.31" stroke="#C8952A" stroke-width="1.5" stroke-linecap="round" fill="none"/>
+      <g fill="#7C2D34"><circle cx="14.7" cy="2.98" r="2.1"/><circle cx="13.94" cy="10.57" r="2.1"/><circle cx="9.11" cy="17.8" r="2.1"/><circle cx="0.37" cy="15" r="2.1"/><circle cx="-7.21" cy="15.95" r="2.1"/><circle cx="-15.33" cy="12.85" r="2.1"/><circle cx="-14.54" cy="3.69" r="2.1"/><circle cx="-17.15" cy="-3.48" r="2.1"/><circle cx="-15.94" cy="-12.08" r="2.1"/><circle cx="-6.84" cy="-13.35" r="2.1"/><circle cx="-0.43" cy="-17.49" r="2.1"/><circle cx="8.24" cy="-18.23" r="2.1"/><circle cx="11.5" cy="-9.64" r="2.1"/><circle cx="16.96" cy="-4.31" r="2.1"/></g>
+      <circle r="4.5" fill="#C8952A"/>
+    </g>
+    <linearGradient id="paper" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FDF6E3"/>
+      <stop offset="1" stop-color="#F5E6C8"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#paper)" fill-rule="evenodd" d="M0 0H600V1800H0Z M39 56h522v348h-522Z M39 426h522v348h-522Z M39 796h522v348h-522Z M39 1166h522v348h-522Z"/>
+  <!-- double rule -->
+  <rect x="14" y="14" width="572" height="1772" fill="none" stroke="#7C2D34" stroke-width="3"/>
+  <rect x="22" y="22" width="556" height="1756" fill="none" stroke="#7C2D34" stroke-width="1"/>
+  <!-- a thin sepia line around each photo -->
+  <g>
+    <rect x="33" y="50" width="534" height="360" fill="none" stroke="#D4A574" stroke-width="2"/>
+    <rect x="33" y="420" width="534" height="360" fill="none" stroke="#D4A574" stroke-width="2"/>
+    <rect x="33" y="790" width="534" height="360" fill="none" stroke="#D4A574" stroke-width="2"/>
+    <rect x="33" y="1160" width="534" height="360" fill="none" stroke="#D4A574" stroke-width="2"/>
+  </g>
+  <!-- a blossom on each corner of the rule -->
+  <g>
+    <use xlink:href="#blossom" transform="translate(22 22) rotate(18) scale(0.34)"/>
+    <use xlink:href="#blossom" transform="translate(578 22) rotate(18) scale(0.34)"/>
+    <use xlink:href="#blossom" transform="translate(22 1778) rotate(18) scale(0.34)"/>
+    <use xlink:href="#blossom" transform="translate(578 1778) rotate(18) scale(0.34)"/>
+  </g>
+  <!-- under the logo: gold rule, blossom, gold rule -->
+  <path d="M190 1738H272M328 1738H410" stroke="#C8952A" stroke-width="2" stroke-linecap="round"/>
+  <use xlink:href="#blossom" transform="translate(300 1738) rotate(-10) scale(0.5)"/>
+  <use xlink:href="#sparkle" transform="translate(98 1690) scale(0.7)" fill="#C8952A"/>
+  <use xlink:href="#sparkle" transform="translate(502 1594) scale(0.55)" fill="#C8952A"/>
+</svg>
