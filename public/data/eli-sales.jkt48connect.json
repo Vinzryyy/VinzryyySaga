@@ -68,13 +68,13 @@
           "endTime": "18:00",
           "zone": "WIB",
           "jalur": "Jalur 11",
-          "soldOut": false,
-          "status": "available",
+          "soldOut": true,
+          "status": "sold_out",
           "remainingQuota": null
         }
       ],
-      "lastChangedAt": "2026-12-03T06:36:35.734Z"
+      "lastChangedAt": "2026-12-04T06:31:21.329Z"
     }
   ],
-  "fetchedAt": "2026-12-03T07:42:38.386Z"
+  "fetchedAt": "2026-12-04T08:00:47.379Z"
 }
