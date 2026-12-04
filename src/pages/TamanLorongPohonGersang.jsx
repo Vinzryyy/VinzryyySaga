@@ -148,6 +148,7 @@ import {
   PerfSampler,
   PerfHUD,
 } from '../components/taman/r1/perf';
+import '../components/taman/look/townShaders';
 
 // Drought-only decay dressing — fallen branches, broken logs, dried
 // leaf piles, dan satu tree yang roboh. Distribusi deterministik via

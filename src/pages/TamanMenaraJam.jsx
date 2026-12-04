@@ -42,6 +42,7 @@ import { OrbitControls, Stats } from '@react-three/drei';
 import {
   Bloom,
   EffectComposer,
+  N8AO,
   ToneMapping,
   Vignette,
 } from '@react-three/postprocessing';
@@ -66,6 +67,9 @@ import {
   AlmanakCard,
   CountdownChip,
 } from '../components/taman/r4/Overlays';
+import '../components/taman/look/townShaders';
+import '../components/taman/kit/register';
+import RoomShadows from '../components/taman/kit/RoomShadows';
 
 const Scene = ({ restored, isMobile }) => (
   <>
@@ -113,17 +117,21 @@ const TamanMenaraJamPage = ({ restored = false }) => {
             camera={{ fov: 44, position: [7, 4.5, 13] }}
             dpr={isMobile ? [1, 1] : [1, 2]}
             gl={{
-              antialias: !isMobile,
+              antialias: true,
               powerPreference: 'high-performance',
             }}
-            shadows={false}
+            shadows={isMobile ? false : 'percentage'}
             onCreated={({ gl }) => {
               gl.toneMappingExposure = 1.4;
             }}
           >
+            {/* Revamp: bayangan lembut otomatis (desktop). */}
+            {!isMobile && <RoomShadows intensity={0.65} />}
             <Scene restored={restored} isMobile={isMobile} />
             {!isMobile && (
-              <EffectComposer multisampling={0}>
+              <EffectComposer multisampling={4}>
+                {/* Revamp: AO kontak supaya benda menapak. */}
+                <N8AO halfRes aoRadius={1.2} distanceFalloff={1} intensity={1.6} color="#1e1218" />
                 <Bloom
                   intensity={0.5}
                   luminanceThreshold={0.78}

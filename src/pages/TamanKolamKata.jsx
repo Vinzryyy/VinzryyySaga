@@ -50,6 +50,7 @@ import {
 import {
   Bloom,
   EffectComposer,
+  N8AO,
   ToneMapping,
   Vignette,
 } from '@react-three/postprocessing';
@@ -80,6 +81,10 @@ import {
 } from '../components/taman/r3/utils';
 import { SITE_CONFIG } from '../config/siteConfig';
 import { subscribeToWishes } from '../lib/wishesDb';
+import '../components/taman/look/townShaders';
+import '../components/taman/kit/register';
+import RoomShadows from '../components/taman/kit/RoomShadows';
+import { kitBlob, kitCrown, kitRock, kitTrunk } from '../components/taman/kit/treeParts';
 
 // Bunga teratai mekar — 6 outer petals (cone tilted outward) + 3 inner
 // petals (cone tilted upright) + center stamen (sphere with strong
@@ -247,7 +252,7 @@ const LilyWishPad = ({ pad, hovered, hideLabel, onPointerOver, onPointerOut, onC
       {/* Daun teratai (lily pad disc) — hex cylinder rendah dengan
           warna hijau gelap (malam). Side surface catch light. */}
       <mesh>
-        <cylinderGeometry args={[padRadius, padRadius * 1.05, 0.06, 24]} />
+        <townCylinderGeometry args={[padRadius, padRadius * 1.05, 0.06, 24]} />
         <meshStandardMaterial
           ref={matRef}
           color={pad.leafColor}
@@ -547,17 +552,17 @@ const CattailCluster = ({ pos }) => {
         <group key={`stem-${i}`} position={[s.x, 0, s.z]}>
           {/* Stem tipis */}
           <mesh position={[0, s.height / 2, 0]}>
-            <cylinderGeometry args={[0.012, 0.015, s.height, 6]} />
+            <townCylinderGeometry args={[0.012, 0.015, s.height, 6]} />
             <meshStandardMaterial color="#6a8050" roughness={1} />
           </mesh>
           {/* Cattail head — sausage-shape proportional */}
           <mesh position={[0, s.height + 0.11, 0]}>
-            <cylinderGeometry args={[0.04, 0.04, 0.22, 10]} />
+            <townCylinderGeometry args={[0.04, 0.04, 0.22, 10]} />
             <meshStandardMaterial color="#5a3a1f" roughness={0.95} />
           </mesh>
           {/* Tip kecil di atas head */}
           <mesh position={[0, s.height + 0.27, 0]}>
-            <cylinderGeometry args={[0.005, 0.01, 0.1, 4]} />
+            <townCylinderGeometry args={[0.005, 0.01, 0.1, 4]} />
             <meshStandardMaterial color="#6a8050" roughness={1} />
           </mesh>
         </group>
@@ -742,29 +747,29 @@ const Bridge = () => {
     <group position={[0, 0, BRIDGE_Z]}>
       {/* Floor (plank) */}
       <mesh position={[0, 0.15, 0]} castShadow>
-        <boxGeometry args={[BRIDGE_SPAN, 0.1, 1.6]} />
+        <townBoxGeometry args={[BRIDGE_SPAN, 0.1, 1.6]} />
         <meshStandardMaterial color="#5a3e2b" roughness={0.9} />
       </mesh>
       {/* Plank lines on top — dekoratif horizontal */}
       <mesh position={[0, 0.21, -0.5]}>
-        <boxGeometry args={[BRIDGE_SPAN - 0.2, 0.005, 0.05]} />
+        <townBoxGeometry args={[BRIDGE_SPAN - 0.2, 0.005, 0.05]} />
         <meshStandardMaterial color="#3a2616" roughness={1} />
       </mesh>
       <mesh position={[0, 0.21, 0]}>
-        <boxGeometry args={[BRIDGE_SPAN - 0.2, 0.005, 0.05]} />
+        <townBoxGeometry args={[BRIDGE_SPAN - 0.2, 0.005, 0.05]} />
         <meshStandardMaterial color="#3a2616" roughness={1} />
       </mesh>
       <mesh position={[0, 0.21, 0.5]}>
-        <boxGeometry args={[BRIDGE_SPAN - 0.2, 0.005, 0.05]} />
+        <townBoxGeometry args={[BRIDGE_SPAN - 0.2, 0.005, 0.05]} />
         <meshStandardMaterial color="#3a2616" roughness={1} />
       </mesh>
       {/* Railing kiri & kanan — 2 horizontal rail */}
       <mesh position={[0, 0.7, -0.75]}>
-        <boxGeometry args={[BRIDGE_SPAN, 0.06, 0.06]} />
+        <townBoxGeometry args={[BRIDGE_SPAN, 0.06, 0.06]} />
         <meshStandardMaterial color="#4a3826" roughness={0.9} />
       </mesh>
       <mesh position={[0, 0.7, 0.75]}>
-        <boxGeometry args={[BRIDGE_SPAN, 0.06, 0.06]} />
+        <townBoxGeometry args={[BRIDGE_SPAN, 0.06, 0.06]} />
         <meshStandardMaterial color="#4a3826" roughness={0.9} />
       </mesh>
       {/* Vertical posts */}
@@ -773,7 +778,7 @@ const Bridge = () => {
           key={`post-${i}`}
           position={[p.x, 0.45, p.side * 0.75]}
         >
-          <boxGeometry args={[0.08, 0.6, 0.08]} />
+          <townBoxGeometry args={[0.08, 0.6, 0.08]} />
           <meshStandardMaterial color="#3a2c1c" roughness={0.95} />
         </mesh>
       ))}
@@ -816,7 +821,7 @@ const Duck = ({ def }) => {
       </mesh>
       {/* Leher — silinder pendek miring */}
       <mesh position={[0.18, 0.18, 0]} rotation={[0, 0, -0.3]}>
-        <cylinderGeometry args={[0.07, 0.08, 0.22, 8]} />
+        <townCylinderGeometry args={[0.07, 0.08, 0.22, 8]} />
         <meshStandardMaterial color="#f4ecd8" roughness={0.85} />
       </mesh>
       {/* Kepala — sphere kecil di atas leher */}
@@ -1048,7 +1053,7 @@ const Pigeon = ({ def }) => {
         <group ref={headRef} position={[0.14, 0.04, 0]}>
           {/* Neck — silinder pendek miring ke depan-atas */}
           <mesh position={[0.03, 0.05, 0]} rotation={[0, 0, -0.6]}>
-            <cylinderGeometry args={[0.035, 0.045, 0.10, 8]} />
+            <townCylinderGeometry args={[0.035, 0.045, 0.10, 8]} />
             <meshStandardMaterial color={bodyColor} roughness={0.85} />
           </mesh>
           {/* Kepala */}
@@ -1073,11 +1078,11 @@ const Pigeon = ({ def }) => {
         </group>
         {/* Kaki — 2 silinder oranye tipis, panjang 0.08 nempel ke ground */}
         <mesh position={[0.02, -0.10, 0.04]}>
-          <cylinderGeometry args={[0.008, 0.008, 0.08, 6]} />
+          <townCylinderGeometry args={[0.008, 0.008, 0.08, 6]} />
           <meshStandardMaterial color="#d4775a" roughness={0.6} />
         </mesh>
         <mesh position={[0.02, -0.10, -0.04]}>
-          <cylinderGeometry args={[0.008, 0.008, 0.08, 6]} />
+          <townCylinderGeometry args={[0.008, 0.008, 0.08, 6]} />
           <meshStandardMaterial color="#d4775a" roughness={0.6} />
         </mesh>
       </group>
@@ -1109,16 +1114,13 @@ const Pigeons = ({ count }) => (
 // volume vegetation tambahan. Color match BankTree foliage.
 const Bush = ({ pos, scale = 1 }) => (
   <group position={pos} scale={scale}>
-    <mesh position={[0, 0.3, 0]} castShadow>
-      <sphereGeometry args={[0.45, 12, 10]} />
+    <mesh position={[0, 0.3, 0]} castShadow geometry={kitBlob(0.45, 4.1)}>
       <meshStandardMaterial color="#5a8045" roughness={0.85} />
     </mesh>
-    <mesh position={[0.3, 0.25, 0.1]} castShadow>
-      <sphereGeometry args={[0.32, 12, 10]} />
+    <mesh position={[0.3, 0.25, 0.1]} castShadow geometry={kitBlob(0.32, 5.3)}>
       <meshStandardMaterial color="#6e9358" roughness={0.85} />
     </mesh>
-    <mesh position={[-0.25, 0.28, 0.05]} castShadow>
-      <sphereGeometry args={[0.36, 12, 10]} />
+    <mesh position={[-0.25, 0.28, 0.05]} castShadow geometry={kitBlob(0.36, 6.7)}>
       <meshStandardMaterial color="#4f7438" roughness={0.85} />
     </mesh>
   </group>
@@ -1158,21 +1160,21 @@ const SignPost = () => (
   <group position={[-(RIVER_WIDTH / 2 + 1.5), 0, -12]}>
     {/* Tiang */}
     <mesh position={[0, 0.7, 0]} castShadow>
-      <cylinderGeometry args={[0.06, 0.08, 1.4, 6]} />
+      <townCylinderGeometry args={[0.06, 0.08, 1.4, 6]} />
       <meshStandardMaterial color="#3a2c1c" roughness={0.95} />
     </mesh>
     {/* Plank papan horizontal */}
     <mesh position={[0, 1.15, 0]} castShadow>
-      <boxGeometry args={[0.9, 0.32, 0.06]} />
+      <townBoxGeometry args={[0.9, 0.32, 0.06]} />
       <meshStandardMaterial color="#5a3e2b" roughness={0.85} />
     </mesh>
     {/* Tepi plank — frame kayu lebih gelap */}
     <mesh position={[0, 1.32, 0.03]}>
-      <boxGeometry args={[0.92, 0.04, 0.03]} />
+      <townBoxGeometry args={[0.92, 0.04, 0.03]} />
       <meshStandardMaterial color="#3a2616" roughness={0.95} />
     </mesh>
     <mesh position={[0, 0.98, 0.03]}>
-      <boxGeometry args={[0.92, 0.04, 0.03]} />
+      <townBoxGeometry args={[0.92, 0.04, 0.03]} />
       <meshStandardMaterial color="#3a2616" roughness={0.95} />
     </mesh>
     <Html
@@ -1203,51 +1205,51 @@ const PicnicTable = () => (
   <group position={[10, 0, 7]} rotation={[0, -0.4, 0]}>
     {/* Meja top */}
     <mesh position={[0, 0.62, 0]} castShadow>
-      <boxGeometry args={[1.6, 0.06, 0.7]} />
+      <townBoxGeometry args={[1.6, 0.06, 0.7]} />
       <meshStandardMaterial color="#5a3e2b" roughness={0.85} />
     </mesh>
     {/* Plank lines on top */}
     <mesh position={[0, 0.66, -0.18]}>
-      <boxGeometry args={[1.55, 0.005, 0.04]} />
+      <townBoxGeometry args={[1.55, 0.005, 0.04]} />
       <meshStandardMaterial color="#2a1d12" roughness={1} />
     </mesh>
     <mesh position={[0, 0.66, 0.18]}>
-      <boxGeometry args={[1.55, 0.005, 0.04]} />
+      <townBoxGeometry args={[1.55, 0.005, 0.04]} />
       <meshStandardMaterial color="#2a1d12" roughness={1} />
     </mesh>
     {/* Meja kaki — 2 X-shaped support */}
     <mesh position={[-0.7, 0.32, 0]} rotation={[0, 0, 0.3]}>
-      <boxGeometry args={[0.06, 0.7, 0.6]} />
+      <townBoxGeometry args={[0.06, 0.7, 0.6]} />
       <meshStandardMaterial color="#3a2c1c" roughness={0.95} />
     </mesh>
     <mesh position={[0.7, 0.32, 0]} rotation={[0, 0, -0.3]}>
-      <boxGeometry args={[0.06, 0.7, 0.6]} />
+      <townBoxGeometry args={[0.06, 0.7, 0.6]} />
       <meshStandardMaterial color="#3a2c1c" roughness={0.95} />
     </mesh>
     {/* Bench depan */}
     <mesh position={[0, 0.36, 0.62]} castShadow>
-      <boxGeometry args={[1.6, 0.06, 0.3]} />
+      <townBoxGeometry args={[1.6, 0.06, 0.3]} />
       <meshStandardMaterial color="#5a3e2b" roughness={0.85} />
     </mesh>
     <mesh position={[-0.7, 0.18, 0.62]}>
-      <boxGeometry args={[0.06, 0.4, 0.25]} />
+      <townBoxGeometry args={[0.06, 0.4, 0.25]} />
       <meshStandardMaterial color="#3a2c1c" roughness={0.95} />
     </mesh>
     <mesh position={[0.7, 0.18, 0.62]}>
-      <boxGeometry args={[0.06, 0.4, 0.25]} />
+      <townBoxGeometry args={[0.06, 0.4, 0.25]} />
       <meshStandardMaterial color="#3a2c1c" roughness={0.95} />
     </mesh>
     {/* Bench belakang */}
     <mesh position={[0, 0.36, -0.62]} castShadow>
-      <boxGeometry args={[1.6, 0.06, 0.3]} />
+      <townBoxGeometry args={[1.6, 0.06, 0.3]} />
       <meshStandardMaterial color="#5a3e2b" roughness={0.85} />
     </mesh>
     <mesh position={[-0.7, 0.18, -0.62]}>
-      <boxGeometry args={[0.06, 0.4, 0.25]} />
+      <townBoxGeometry args={[0.06, 0.4, 0.25]} />
       <meshStandardMaterial color="#3a2c1c" roughness={0.95} />
     </mesh>
     <mesh position={[0.7, 0.18, -0.62]}>
-      <boxGeometry args={[0.06, 0.4, 0.25]} />
+      <townBoxGeometry args={[0.06, 0.4, 0.25]} />
       <meshStandardMaterial color="#3a2c1c" roughness={0.95} />
     </mesh>
   </group>
@@ -1262,24 +1264,24 @@ const BikeRack = () => (
   <group position={[11.5, 0, -7]}>
     {/* Base concrete plate */}
     <mesh position={[0, 0.015, 0]} receiveShadow>
-      <boxGeometry args={[0.7, 0.03, 1.5]} />
+      <townBoxGeometry args={[0.7, 0.03, 1.5]} />
       <meshStandardMaterial color="#9a9690" roughness={0.95} />
     </mesh>
     {RACK_HOOP_OFFSETS.map((dz, i) => (
       <group key={`hoop-${i}`} position={[0, 0, dz]}>
         {/* Post kiri */}
         <mesh position={[-0.22, 0.3, 0]} castShadow>
-          <cylinderGeometry args={[0.022, 0.022, 0.6, 10]} />
+          <townCylinderGeometry args={[0.022, 0.022, 0.6, 10]} />
           <meshStandardMaterial color="#3a3530" roughness={0.4} metalness={0.7} />
         </mesh>
         {/* Post kanan */}
         <mesh position={[0.22, 0.3, 0]} castShadow>
-          <cylinderGeometry args={[0.022, 0.022, 0.6, 10]} />
+          <townCylinderGeometry args={[0.022, 0.022, 0.6, 10]} />
           <meshStandardMaterial color="#3a3530" roughness={0.4} metalness={0.7} />
         </mesh>
         {/* Top bar horizontal antara 2 post */}
         <mesh position={[0, 0.6, 0]} rotation={[0, 0, Math.PI / 2]} castShadow>
-          <cylinderGeometry args={[0.022, 0.022, 0.44, 10]} />
+          <townCylinderGeometry args={[0.022, 0.022, 0.44, 10]} />
           <meshStandardMaterial color="#3a3530" roughness={0.4} metalness={0.7} />
         </mesh>
         {/* Curve kiri (1/4 torus) */}
@@ -1305,7 +1307,7 @@ const tube = (a, b, color, radius = 0.018) => {
   const angle = -Math.atan2(dx, dy);
   return (
     <mesh position={[cx, cy, 0]} rotation={[0, 0, angle]} castShadow>
-      <cylinderGeometry args={[radius, radius, len, 8]} />
+      <townCylinderGeometry args={[radius, radius, len, 8]} />
       <meshStandardMaterial color={color} roughness={0.5} metalness={0.3} />
     </mesh>
   );
@@ -1332,7 +1334,7 @@ const Bike = ({ position, rotation = [0, 0, 0], color = '#c4544c' }) => {
           </mesh>
           {/* Hub */}
           <mesh rotation={[Math.PI / 2, 0, 0]}>
-            <cylinderGeometry args={[0.025, 0.025, 0.05, 8]} />
+            <townCylinderGeometry args={[0.025, 0.025, 0.05, 8]} />
             <meshStandardMaterial
               color="#7a7a7a"
               roughness={0.4}
@@ -1341,11 +1343,11 @@ const Bike = ({ position, rotation = [0, 0, 0], color = '#c4544c' }) => {
           </mesh>
           {/* Spokes — 2 pasang silang tipis */}
           <mesh rotation={[0, Math.PI / 2, 0]}>
-            <cylinderGeometry args={[0.005, 0.005, 0.34, 4]} />
+            <townCylinderGeometry args={[0.005, 0.005, 0.34, 4]} />
             <meshStandardMaterial color="#9a9a9a" roughness={0.4} metalness={0.6} />
           </mesh>
           <mesh rotation={[0, Math.PI / 2, Math.PI / 2]}>
-            <cylinderGeometry args={[0.005, 0.005, 0.34, 4]} />
+            <townCylinderGeometry args={[0.005, 0.005, 0.34, 4]} />
             <meshStandardMaterial color="#9a9a9a" roughness={0.4} metalness={0.6} />
           </mesh>
         </group>
@@ -1359,7 +1361,7 @@ const Bike = ({ position, rotation = [0, 0, 0], color = '#c4544c' }) => {
       {tube(headTop, wheelFront, color, 0.014)}
       {/* Seat */}
       <mesh position={[-0.14, 0.59, 0]} rotation={[0, 0, -0.1]} castShadow>
-        <boxGeometry args={[0.16, 0.025, 0.06]} />
+        <townBoxGeometry args={[0.16, 0.025, 0.06]} />
         <meshStandardMaterial color="#1a1410" roughness={0.85} />
       </mesh>
       {/* Handlebar — perpendicular ke frame */}
@@ -1368,16 +1370,16 @@ const Bike = ({ position, rotation = [0, 0, 0], color = '#c4544c' }) => {
         rotation={[Math.PI / 2, 0, 0]}
         castShadow
       >
-        <cylinderGeometry args={[0.012, 0.012, 0.28, 8]} />
+        <townCylinderGeometry args={[0.012, 0.012, 0.28, 8]} />
         <meshStandardMaterial color="#2a2218" roughness={0.7} />
       </mesh>
       {/* Pedal kiri/kanan kecil di BB */}
       <mesh position={[0, 0.20, 0.06]}>
-        <boxGeometry args={[0.06, 0.012, 0.025]} />
+        <townBoxGeometry args={[0.06, 0.012, 0.025]} />
         <meshStandardMaterial color="#1a1410" roughness={0.85} />
       </mesh>
       <mesh position={[0, 0.24, -0.06]}>
-        <boxGeometry args={[0.06, 0.012, 0.025]} />
+        <townBoxGeometry args={[0.06, 0.012, 0.025]} />
         <meshStandardMaterial color="#1a1410" roughness={0.85} />
       </mesh>
     </group>
@@ -1453,7 +1455,7 @@ const Butterfly = ({ home, color, phase }) => {
         </mesh>
         {/* Body */}
         <mesh>
-          <cylinderGeometry args={[0.012, 0.015, 0.16, 6]} />
+          <townCylinderGeometry args={[0.012, 0.015, 0.16, 6]} />
           <meshStandardMaterial color="#1a1a1a" roughness={0.95} />
         </mesh>
       </group>
@@ -1503,7 +1505,7 @@ const Dragonfly = ({ home, phase }) => {
     <group ref={groupRef}>
       {/* Body — silinder hijau metallic */}
       <mesh rotation={[0, 0, Math.PI / 2]}>
-        <cylinderGeometry args={[0.025, 0.018, 0.32, 8]} />
+        <townCylinderGeometry args={[0.025, 0.018, 0.32, 8]} />
         <meshStandardMaterial
           color="#3a8060"
           roughness={0.4}
@@ -1588,7 +1590,7 @@ const Sunflower = ({ pos, scale = 1 }) => (
   <group position={pos} scale={scale}>
     {/* Stem panjang */}
     <mesh position={[0, 0.75, 0]} castShadow>
-      <cylinderGeometry args={[0.025, 0.04, 1.5, 6]} />
+      <townCylinderGeometry args={[0.025, 0.04, 1.5, 6]} />
       <meshStandardMaterial color="#4a7035" roughness={1} />
     </mesh>
     {/* Daun 1 di stem */}
@@ -1603,7 +1605,7 @@ const Sunflower = ({ pos, scale = 1 }) => (
     </mesh>
     {/* Center disk — coklat-kuning */}
     <mesh position={[0, 1.55, 0]}>
-      <cylinderGeometry args={[0.13, 0.13, 0.05, 16]} />
+      <townCylinderGeometry args={[0.13, 0.13, 0.05, 16]} />
       <meshStandardMaterial color="#5a3826" roughness={0.95} />
     </mesh>
     {/* Petal kelopak — 12 cones di sekeliling disk */}
@@ -1663,7 +1665,7 @@ const Mushroom = ({ size = 1 }) => (
   <group scale={size}>
     {/* Stem */}
     <mesh position={[0, 0.07, 0]}>
-      <cylinderGeometry args={[0.04, 0.05, 0.15, 8]} />
+      <townCylinderGeometry args={[0.04, 0.05, 0.15, 8]} />
       <meshStandardMaterial color="#f4ecd8" roughness={0.85} />
     </mesh>
     {/* Cap dome */}
@@ -1762,7 +1764,7 @@ const FlowerBed = ({ pos, colors }) => {
         <group key={j} position={[f.x, 0, f.z]} scale={f.scale}>
           {/* Stem hijau tipis */}
           <mesh position={[0, f.h / 2, 0]}>
-            <cylinderGeometry args={[0.012, 0.018, f.h, 4]} />
+            <townCylinderGeometry args={[0.012, 0.018, f.h, 4]} />
             <meshStandardMaterial color="#5a7045" roughness={1} />
           </mesh>
           {/* Petal — sphere warna-warni dengan slight emissive */}
@@ -1838,8 +1840,9 @@ const StoneCluster = ({ pos, rot }) => {
           key={i}
           position={[s.x, s.size / 2, s.z]}
           rotation={[s.tilt * 0.3, s.tilt, 0]}
+          scale={[s.size * 1.4, s.size, s.size * 1.2]}
+          geometry={kitRock(i % 5)}
         >
-          <boxGeometry args={[s.size * 1.4, s.size, s.size * 1.2]} />
           <meshStandardMaterial color="#7a7468" roughness={0.95} />
         </mesh>
       ))}
@@ -2155,11 +2158,11 @@ const HighBirdFlock = ({ count = 6 }) => {
         >
           {/* Tiny V silhouette */}
           <mesh rotation={[0, 0, 0.3]} position={[-0.1, 0, 0]}>
-            <boxGeometry args={[0.18, 0.02, 0.04]} />
+            <townBoxGeometry args={[0.18, 0.02, 0.04]} />
             <meshBasicMaterial color="#3a4858" fog={false} />
           </mesh>
           <mesh rotation={[0, 0, -0.3]} position={[0.1, 0, 0]}>
-            <boxGeometry args={[0.18, 0.02, 0.04]} />
+            <townBoxGeometry args={[0.18, 0.02, 0.04]} />
             <meshBasicMaterial color="#3a4858" fog={false} />
           </mesh>
         </group>
@@ -2175,12 +2178,12 @@ const Lantern = ({ pos }) => (
   <group position={pos}>
     {/* Tiang */}
     <mesh position={[0, 0.8, 0]}>
-      <cylinderGeometry args={[0.04, 0.06, 1.6, 6]} />
+      <townCylinderGeometry args={[0.04, 0.06, 1.6, 6]} />
       <meshStandardMaterial color="#3a2a1f" roughness={0.95} />
     </mesh>
     {/* Body lentera */}
     <mesh position={[0, 1.65, 0]}>
-      <boxGeometry args={[0.28, 0.32, 0.28]} />
+      <townBoxGeometry args={[0.28, 0.32, 0.28]} />
       <meshStandardMaterial color="#2a1d14" roughness={0.9} />
     </mesh>
     {/* Atap lentera (piramida tipis) */}
@@ -2221,6 +2224,8 @@ const BankTree = ({ pos, scale = 1 }) => {
   // Phase deterministik dari position — supaya 2 tree dengan posisi
   // sama selalu sync, tapi tree berbeda nggak.
   const phase = (pos[0] + pos[2]) * 0.3;
+  // Varian batang/tajuk kit, tetap untuk posisi yang sama.
+  const treeSeed = Math.abs(Math.round(pos[0] * 7 + pos[2] * 13));
 
   useFrame((state) => {
     if (!foliageRef.current) return;
@@ -2231,20 +2236,21 @@ const BankTree = ({ pos, scale = 1 }) => {
 
   return (
     <group position={pos} scale={scale}>
-      <mesh position={[0, 0.8, 0]} castShadow>
-        <cylinderGeometry args={[0.08, 0.13, 1.6, 8]} />
+      <mesh castShadow geometry={kitTrunk({ height: 1.6, r0: 0.13, r1: 0.08, seed: 100 + (treeSeed % 6) })}>
         <meshStandardMaterial color="#5a3e2b" roughness={0.95} />
       </mesh>
       {/* Foliage group — sway via parent rotation di useFrame.
           Anchor rotation di base pohon (y=0) supaya pohon "goyang"
           di atasnya, bukan rotate di tengah. */}
       <group ref={foliageRef} position={[0, 1.6, 0]}>
-        <mesh position={[0, 0.25, 0]} castShadow>
-          <sphereGeometry args={[0.55, 12, 10]} />
+        <mesh position={[0, 0.25, 0]} castShadow geometry={kitCrown({ radius: 0.55, seed: 110 + (treeSeed % 7) })}>
           <meshStandardMaterial color="#5a8045" roughness={0.8} />
         </mesh>
-        <mesh position={[0.18, 0.45, 0.05]} castShadow>
-          <sphereGeometry args={[0.4, 12, 10]} />
+        <mesh
+          position={[0.18, 0.45, 0.05]}
+          castShadow
+          geometry={kitCrown({ radius: 0.4, seed: 120 + (treeSeed % 5), lobes: 4, detail: 3 })}
+        >
           <meshStandardMaterial color="#6e9358" roughness={0.8} />
         </mesh>
       </group>
@@ -2356,12 +2362,12 @@ const GardenLantern = ({ pos, rot = 0 }) => (
   <group position={pos} rotation={[0, rot, 0]}>
     {/* Wood pole */}
     <mesh position={[0, 0.8, 0]} castShadow>
-      <cylinderGeometry args={[0.05, 0.06, 1.6, 6]} />
+      <townCylinderGeometry args={[0.05, 0.06, 1.6, 6]} />
       <meshStandardMaterial color="#5a3d28" roughness={0.95} />
     </mesh>
     {/* Cap di bawah lamp */}
     <mesh position={[0, 1.62, 0]}>
-      <cylinderGeometry args={[0.16, 0.12, 0.06, 6]} />
+      <townCylinderGeometry args={[0.16, 0.12, 0.06, 6]} />
       <meshStandardMaterial color="#3d2818" roughness={0.9} />
     </mesh>
     {/* Paper lamp body — soft warm glow */}
@@ -2412,21 +2418,21 @@ const WoodenBench = ({ pos, rot = 0 }) => (
   <group position={pos} rotation={[0, rot, 0]}>
     {/* Seat plank */}
     <mesh position={[0, 0.45, 0]} castShadow>
-      <boxGeometry args={[1.6, 0.08, 0.4]} />
+      <townBoxGeometry args={[1.6, 0.08, 0.4]} />
       <meshStandardMaterial color="#7a5a3a" roughness={0.9} />
     </mesh>
     {/* Back rest */}
     <mesh position={[0, 0.78, -0.16]} castShadow>
-      <boxGeometry args={[1.6, 0.5, 0.06]} />
+      <townBoxGeometry args={[1.6, 0.5, 0.06]} />
       <meshStandardMaterial color="#7a5a3a" roughness={0.9} />
     </mesh>
     {/* Legs */}
     <mesh position={[-0.65, 0.22, 0]}>
-      <boxGeometry args={[0.08, 0.45, 0.36]} />
+      <townBoxGeometry args={[0.08, 0.45, 0.36]} />
       <meshStandardMaterial color="#5a3d28" roughness={0.95} />
     </mesh>
     <mesh position={[0.65, 0.22, 0]}>
-      <boxGeometry args={[0.08, 0.45, 0.36]} />
+      <townBoxGeometry args={[0.08, 0.45, 0.36]} />
       <meshStandardMaterial color="#5a3d28" roughness={0.95} />
     </mesh>
   </group>
@@ -2455,21 +2461,21 @@ const LogPile = ({ pos, rot = 0 }) => (
   <group position={pos} rotation={[0, rot, 0]}>
     {/* Bottom 2 logs */}
     <mesh position={[-0.18, 0.16, 0]} rotation={[0, 0, Math.PI / 2]} castShadow>
-      <cylinderGeometry args={[0.16, 0.16, 1.0, 8]} />
+      <townCylinderGeometry args={[0.16, 0.16, 1.0, 8]} />
       <meshStandardMaterial color="#7a5a3a" roughness={0.95} />
     </mesh>
     <mesh position={[0.18, 0.16, 0]} rotation={[0, 0, Math.PI / 2]} castShadow>
-      <cylinderGeometry args={[0.16, 0.16, 1.0, 8]} />
+      <townCylinderGeometry args={[0.16, 0.16, 1.0, 8]} />
       <meshStandardMaterial color="#6a4d2f" roughness={0.95} />
     </mesh>
     {/* Top log */}
     <mesh position={[0, 0.4, 0]} rotation={[0, 0, Math.PI / 2]} castShadow>
-      <cylinderGeometry args={[0.15, 0.15, 1.0, 8]} />
+      <townCylinderGeometry args={[0.15, 0.15, 1.0, 8]} />
       <meshStandardMaterial color="#7a5a3a" roughness={0.95} />
     </mesh>
     {/* Cross log */}
     <mesh position={[0, 0.18, 0.5]} rotation={[Math.PI / 2, 0, 0]}>
-      <cylinderGeometry args={[0.13, 0.13, 0.5, 8]} />
+      <townCylinderGeometry args={[0.13, 0.13, 0.5, 8]} />
       <meshStandardMaterial color="#5a3d28" roughness={0.95} />
     </mesh>
   </group>
@@ -2544,7 +2550,7 @@ const SCATTERED_FLOWER_DEFS = (() => {
 const ScatteredFlower = ({ pos, h, color }) => (
   <group position={pos}>
     <mesh position={[0, h / 2, 0]}>
-      <cylinderGeometry args={[0.012, 0.018, h, 4]} />
+      <townCylinderGeometry args={[0.012, 0.018, h, 4]} />
       <meshStandardMaterial color="#5a7045" roughness={1} />
     </mesh>
     <mesh position={[0, h, 0]}>
@@ -2577,26 +2583,26 @@ const WishingWell = ({ pos, rot = 0 }) => (
   <group position={pos} rotation={[0, rot, 0]}>
     {/* Stone base ring */}
     <mesh position={[0, 0.4, 0]} castShadow>
-      <cylinderGeometry args={[0.7, 0.75, 0.8, 12]} />
+      <townCylinderGeometry args={[0.7, 0.75, 0.8, 12]} />
       <meshStandardMaterial color="#8a7d6a" roughness={1} />
     </mesh>
     {/* Inner dark hole */}
     <mesh position={[0, 0.78, 0]}>
-      <cylinderGeometry args={[0.55, 0.55, 0.05, 12]} />
+      <townCylinderGeometry args={[0.55, 0.55, 0.05, 12]} />
       <meshStandardMaterial color="#1a1410" roughness={1} />
     </mesh>
     {/* Two posts */}
     <mesh position={[-0.55, 1.4, 0]}>
-      <cylinderGeometry args={[0.05, 0.06, 1.4, 6]} />
+      <townCylinderGeometry args={[0.05, 0.06, 1.4, 6]} />
       <meshStandardMaterial color="#5a3d28" roughness={0.95} />
     </mesh>
     <mesh position={[0.55, 1.4, 0]}>
-      <cylinderGeometry args={[0.05, 0.06, 1.4, 6]} />
+      <townCylinderGeometry args={[0.05, 0.06, 1.4, 6]} />
       <meshStandardMaterial color="#5a3d28" roughness={0.95} />
     </mesh>
     {/* Crossbar */}
     <mesh position={[0, 2.1, 0]} rotation={[0, 0, Math.PI / 2]}>
-      <cylinderGeometry args={[0.04, 0.04, 1.3, 6]} />
+      <townCylinderGeometry args={[0.04, 0.04, 1.3, 6]} />
       <meshStandardMaterial color="#3d2818" roughness={0.95} />
     </mesh>
     {/* Roof — peaked tent shape */}
@@ -2606,12 +2612,12 @@ const WishingWell = ({ pos, rot = 0 }) => (
     </mesh>
     {/* Bucket hanging */}
     <mesh position={[0, 1.6, 0]}>
-      <cylinderGeometry args={[0.16, 0.14, 0.22, 8]} />
+      <townCylinderGeometry args={[0.16, 0.14, 0.22, 8]} />
       <meshStandardMaterial color="#7a5a3a" roughness={0.9} />
     </mesh>
     {/* Rope */}
     <mesh position={[0, 1.85, 0]}>
-      <cylinderGeometry args={[0.012, 0.012, 0.32, 4]} />
+      <townCylinderGeometry args={[0.012, 0.012, 0.32, 4]} />
       <meshStandardMaterial color="#5a4d3a" roughness={1} />
     </mesh>
   </group>
@@ -2622,17 +2628,17 @@ const WishingWell = ({ pos, rot = 0 }) => (
 const TreeStump = ({ pos, rot = 0, scale = 1 }) => (
   <group position={pos} rotation={[0, rot, 0]} scale={scale}>
     <mesh position={[0, 0.22, 0]} castShadow>
-      <cylinderGeometry args={[0.32, 0.36, 0.44, 10]} />
+      <townCylinderGeometry args={[0.32, 0.36, 0.44, 10]} />
       <meshStandardMaterial color="#6a4d2f" roughness={0.95} />
     </mesh>
     {/* Top tan ring */}
     <mesh position={[0, 0.443, 0]}>
-      <cylinderGeometry args={[0.31, 0.31, 0.01, 10]} />
+      <townCylinderGeometry args={[0.31, 0.31, 0.01, 10]} />
       <meshStandardMaterial color="#a87850" roughness={0.85} />
     </mesh>
     {/* Center growth ring darker */}
     <mesh position={[0, 0.444, 0]}>
-      <cylinderGeometry args={[0.16, 0.16, 0.01, 10]} />
+      <townCylinderGeometry args={[0.16, 0.16, 0.01, 10]} />
       <meshStandardMaterial color="#7a5530" roughness={0.85} />
     </mesh>
   </group>
@@ -2660,26 +2666,26 @@ const Wheelbarrow = ({ pos, rot = 0 }) => (
   <group position={pos} rotation={[0, rot, 0]}>
     {/* Bak — flat box tilt slight */}
     <mesh position={[0, 0.42, 0]} rotation={[0.05, 0, 0]} castShadow>
-      <boxGeometry args={[0.7, 0.32, 0.5]} />
+      <townBoxGeometry args={[0.7, 0.32, 0.5]} />
       <meshStandardMaterial color="#7a5a3a" roughness={0.9} />
     </mesh>
     {/* Wheel */}
     <mesh position={[0, 0.22, 0.42]} rotation={[0, 0, Math.PI / 2]}>
-      <cylinderGeometry args={[0.22, 0.22, 0.08, 12]} />
+      <townCylinderGeometry args={[0.22, 0.22, 0.08, 12]} />
       <meshStandardMaterial color="#3d2818" roughness={0.9} />
     </mesh>
     {/* Wheel hub */}
     <mesh position={[0, 0.22, 0.42]} rotation={[0, 0, Math.PI / 2]}>
-      <cylinderGeometry args={[0.06, 0.06, 0.1, 8]} />
+      <townCylinderGeometry args={[0.06, 0.06, 0.1, 8]} />
       <meshStandardMaterial color="#1a1410" roughness={0.7} metalness={0.4} />
     </mesh>
     {/* Handles */}
     <mesh position={[-0.28, 0.42, -0.4]} rotation={[0.3, 0, 0]}>
-      <cylinderGeometry args={[0.03, 0.03, 0.7, 6]} />
+      <townCylinderGeometry args={[0.03, 0.03, 0.7, 6]} />
       <meshStandardMaterial color="#5a3d28" roughness={0.95} />
     </mesh>
     <mesh position={[0.28, 0.42, -0.4]} rotation={[0.3, 0, 0]}>
-      <cylinderGeometry args={[0.03, 0.03, 0.7, 6]} />
+      <townCylinderGeometry args={[0.03, 0.03, 0.7, 6]} />
       <meshStandardMaterial color="#5a3d28" roughness={0.95} />
     </mesh>
     {/* Soil/flowers in bak — small bunga cluster */}
@@ -2715,22 +2721,22 @@ const BirdBath = ({ pos, rot = 0 }) => (
   <group position={pos} rotation={[0, rot, 0]}>
     {/* Base */}
     <mesh position={[0, 0.06, 0]}>
-      <cylinderGeometry args={[0.32, 0.36, 0.12, 10]} />
+      <townCylinderGeometry args={[0.32, 0.36, 0.12, 10]} />
       <meshStandardMaterial color="#7a7065" roughness={0.95} />
     </mesh>
     {/* Pedestal */}
     <mesh position={[0, 0.5, 0]} castShadow>
-      <cylinderGeometry args={[0.13, 0.16, 0.76, 8]} />
+      <townCylinderGeometry args={[0.13, 0.16, 0.76, 8]} />
       <meshStandardMaterial color="#8a7d6a" roughness={1} />
     </mesh>
     {/* Basin outer */}
     <mesh position={[0, 0.92, 0]}>
-      <cylinderGeometry args={[0.42, 0.32, 0.1, 16]} />
+      <townCylinderGeometry args={[0.42, 0.32, 0.1, 16]} />
       <meshStandardMaterial color="#7a7065" roughness={0.95} />
     </mesh>
     {/* Basin water */}
     <mesh position={[0, 0.97, 0]}>
-      <cylinderGeometry args={[0.36, 0.36, 0.04, 16]} />
+      <townCylinderGeometry args={[0.36, 0.36, 0.04, 16]} />
       <meshStandardMaterial
         color="#a8d4e8"
         roughness={0.2}
@@ -2764,7 +2770,7 @@ const Pinwheel = ({ pos, color, rot = 0 }) => {
     <group position={pos} rotation={[0, rot, 0]}>
       {/* Pole */}
       <mesh position={[0, 0.45, 0]}>
-        <cylinderGeometry args={[0.025, 0.03, 0.9, 6]} />
+        <townCylinderGeometry args={[0.025, 0.03, 0.9, 6]} />
         <meshStandardMaterial color="#8a6a4a" roughness={0.95} />
       </mesh>
       {/* Blade group */}
@@ -2783,7 +2789,7 @@ const Pinwheel = ({ pos, color, rot = 0 }) => {
         ))}
         {/* Center hub */}
         <mesh position={[0, 0, 0.05]}>
-          <cylinderGeometry args={[0.04, 0.04, 0.04, 8]} />
+          <townCylinderGeometry args={[0.04, 0.04, 0.04, 8]} />
           <meshStandardMaterial color="#3d2818" roughness={0.9} />
         </mesh>
       </group>
@@ -2815,16 +2821,16 @@ const WelcomeArch = ({ pos, rot = 0 }) => (
   <group position={pos} rotation={[0, rot, 0]}>
     {/* Two posts */}
     <mesh position={[-1.0, 1.4, 0]} castShadow>
-      <cylinderGeometry args={[0.1, 0.12, 2.8, 8]} />
+      <townCylinderGeometry args={[0.1, 0.12, 2.8, 8]} />
       <meshStandardMaterial color="#5a3d28" roughness={0.95} />
     </mesh>
     <mesh position={[1.0, 1.4, 0]} castShadow>
-      <cylinderGeometry args={[0.1, 0.12, 2.8, 8]} />
+      <townCylinderGeometry args={[0.1, 0.12, 2.8, 8]} />
       <meshStandardMaterial color="#5a3d28" roughness={0.95} />
     </mesh>
     {/* Top crossbar (curved approx with box) */}
     <mesh position={[0, 2.85, 0]} rotation={[0, 0, 0]}>
-      <boxGeometry args={[2.4, 0.18, 0.18]} />
+      <townBoxGeometry args={[2.4, 0.18, 0.18]} />
       <meshStandardMaterial color="#6a4d2f" roughness={0.95} />
     </mesh>
     {/* Vine bloom dots di top */}
@@ -2865,7 +2871,7 @@ const PicnicBlanket = ({ pos, rot = 0, blanketColor }) => (
     </mesh>
     {/* Basket */}
     <mesh position={[-0.4, 0.18, -0.3]}>
-      <boxGeometry args={[0.36, 0.32, 0.28]} />
+      <townBoxGeometry args={[0.36, 0.32, 0.28]} />
       <meshStandardMaterial color="#8a6a4a" roughness={0.95} />
     </mesh>
     {/* Basket handle */}
@@ -2875,11 +2881,11 @@ const PicnicBlanket = ({ pos, rot = 0, blanketColor }) => (
     </mesh>
     {/* Two cups */}
     <mesh position={[0.35, 0.06, -0.2]}>
-      <cylinderGeometry args={[0.08, 0.07, 0.12, 8]} />
+      <townCylinderGeometry args={[0.08, 0.07, 0.12, 8]} />
       <meshStandardMaterial color="#f4d4a0" roughness={0.7} />
     </mesh>
     <mesh position={[0.4, 0.06, 0.2]}>
-      <cylinderGeometry args={[0.07, 0.06, 0.1, 8]} />
+      <townCylinderGeometry args={[0.07, 0.06, 0.1, 8]} />
       <meshStandardMaterial color="#e8a878" roughness={0.7} />
     </mesh>
     {/* Plate kecil */}
@@ -2922,12 +2928,12 @@ const Gazebo = ({ pos, rot = 0 }) => {
     <group position={pos} rotation={[0, rot, 0]}>
       {/* Floor — slight raised hex platform */}
       <mesh position={[0, 0.08, 0]} receiveShadow>
-        <cylinderGeometry args={[R + 0.15, R + 0.2, 0.16, 6]} />
+        <townCylinderGeometry args={[R + 0.15, R + 0.2, 0.16, 6]} />
         <meshStandardMaterial color="#8a6a4a" roughness={0.9} />
       </mesh>
       {/* Inner floor lighter wood ring */}
       <mesh position={[0, 0.17, 0]}>
-        <cylinderGeometry args={[R - 0.05, R - 0.05, 0.02, 6]} />
+        <townCylinderGeometry args={[R - 0.05, R - 0.05, 0.02, 6]} />
         <meshStandardMaterial color="#a88860" roughness={0.85} />
       </mesh>
       {/* 6 posts */}
@@ -2937,7 +2943,7 @@ const Gazebo = ({ pos, rot = 0 }) => {
           position={[Math.cos(a) * R, 1.4, Math.sin(a) * R]}
           castShadow
         >
-          <cylinderGeometry args={[0.08, 0.1, 2.6, 8]} />
+          <townCylinderGeometry args={[0.08, 0.1, 2.6, 8]} />
           <meshStandardMaterial color="#5a3d28" roughness={0.95} />
         </mesh>
       ))}
@@ -2954,7 +2960,7 @@ const Gazebo = ({ pos, rot = 0 }) => {
         if (i === 4) return null;
         return (
           <mesh key={`rail-${i}`} position={[mx, 0.6, mz]} rotation={[0, -yaw, 0]}>
-            <boxGeometry args={[len * 0.92, 0.06, 0.08]} />
+            <townBoxGeometry args={[len * 0.92, 0.06, 0.08]} />
             <meshStandardMaterial color="#6a4d2f" roughness={0.95} />
           </mesh>
         );
@@ -2966,7 +2972,7 @@ const Gazebo = ({ pos, rot = 0 }) => {
       </mesh>
       {/* Roof underside trim */}
       <mesh position={[0, 2.78, 0]}>
-        <cylinderGeometry args={[ROOF_R - 0.05, ROOF_R - 0.05, 0.1, 6]} />
+        <townCylinderGeometry args={[ROOF_R - 0.05, ROOF_R - 0.05, 0.1, 6]} />
         <meshStandardMaterial color="#5a3d28" roughness={0.95} />
       </mesh>
       {/* Roof tip ornament */}
@@ -2976,11 +2982,11 @@ const Gazebo = ({ pos, rot = 0 }) => {
       </mesh>
       {/* Hanging lantern di center underneath roof */}
       <mesh position={[0, 2.5, 0]}>
-        <cylinderGeometry args={[0.01, 0.01, 0.3, 4]} />
+        <townCylinderGeometry args={[0.01, 0.01, 0.3, 4]} />
         <meshStandardMaterial color="#3d2818" roughness={1} />
       </mesh>
       <mesh position={[0, 2.25, 0]}>
-        <boxGeometry args={[0.22, 0.28, 0.22]} />
+        <townBoxGeometry args={[0.22, 0.28, 0.22]} />
         <meshStandardMaterial
           color="#ffdc9a"
           emissive="#ffb070"
@@ -3007,11 +3013,11 @@ const Hammock = ({ pos, rot = 0, color = '#c4685a' }) => {
     <group position={pos} rotation={[0, rot, 0]}>
       {/* Two posts */}
       <mesh position={[-1.4, 0.9, 0]} castShadow>
-        <cylinderGeometry args={[0.08, 0.1, 1.8, 8]} />
+        <townCylinderGeometry args={[0.08, 0.1, 1.8, 8]} />
         <meshStandardMaterial color="#5a3d28" roughness={0.95} />
       </mesh>
       <mesh position={[1.4, 0.9, 0]} castShadow>
-        <cylinderGeometry args={[0.08, 0.1, 1.8, 8]} />
+        <townCylinderGeometry args={[0.08, 0.1, 1.8, 8]} />
         <meshStandardMaterial color="#5a3d28" roughness={0.95} />
       </mesh>
       {/* Post tops — small caps */}
@@ -3027,36 +3033,36 @@ const Hammock = ({ pos, rot = 0, color = '#c4685a' }) => {
       <group ref={hammockRef} position={[0, 1.5, 0]}>
         {/* Left rope */}
         <mesh position={[-1.1, -0.05, 0]} rotation={[0, 0, -0.4]}>
-          <cylinderGeometry args={[0.012, 0.012, 0.5, 4]} />
+          <townCylinderGeometry args={[0.012, 0.012, 0.5, 4]} />
           <meshStandardMaterial color="#5a4d3a" roughness={1} />
         </mesh>
         {/* Right rope */}
         <mesh position={[1.1, -0.05, 0]} rotation={[0, 0, 0.4]}>
-          <cylinderGeometry args={[0.012, 0.012, 0.5, 4]} />
+          <townCylinderGeometry args={[0.012, 0.012, 0.5, 4]} />
           <meshStandardMaterial color="#5a4d3a" roughness={1} />
         </mesh>
         {/* Cloth middle — saggy box */}
         <mesh position={[0, -0.45, 0]} castShadow>
-          <boxGeometry args={[1.8, 0.08, 0.7]} />
+          <townBoxGeometry args={[1.8, 0.08, 0.7]} />
           <meshStandardMaterial color={color} roughness={0.85} />
         </mesh>
         {/* Cloth edge ends — slope up */}
         <mesh position={[-0.95, -0.32, 0]} rotation={[0, 0, 0.3]}>
-          <boxGeometry args={[0.3, 0.07, 0.7]} />
+          <townBoxGeometry args={[0.3, 0.07, 0.7]} />
           <meshStandardMaterial color={color} roughness={0.85} />
         </mesh>
         <mesh position={[0.95, -0.32, 0]} rotation={[0, 0, -0.3]}>
-          <boxGeometry args={[0.3, 0.07, 0.7]} />
+          <townBoxGeometry args={[0.3, 0.07, 0.7]} />
           <meshStandardMaterial color={color} roughness={0.85} />
         </mesh>
         {/* Decorative stripe */}
         <mesh position={[0, -0.405, 0]}>
-          <boxGeometry args={[1.7, 0.01, 0.18]} />
+          <townBoxGeometry args={[1.7, 0.01, 0.18]} />
           <meshStandardMaterial color="#f4d870" roughness={0.7} />
         </mesh>
         {/* Pillow */}
         <mesh position={[-0.6, -0.36, 0]}>
-          <boxGeometry args={[0.4, 0.12, 0.55]} />
+          <townBoxGeometry args={[0.4, 0.12, 0.55]} />
           <meshStandardMaterial color="#f4ecd8" roughness={0.85} />
         </mesh>
       </group>
@@ -3070,12 +3076,12 @@ const Birdhouse = ({ pos, rot = 0, color = '#d4685a', roofColor = '#5a3d28' }) =
   <group position={pos} rotation={[0, rot, 0]}>
     {/* Pole */}
     <mesh position={[0, 0.9, 0]} castShadow>
-      <cylinderGeometry args={[0.05, 0.06, 1.8, 6]} />
+      <townCylinderGeometry args={[0.05, 0.06, 1.8, 6]} />
       <meshStandardMaterial color="#5a3d28" roughness={0.95} />
     </mesh>
     {/* House box */}
     <mesh position={[0, 1.95, 0]} castShadow>
-      <boxGeometry args={[0.42, 0.42, 0.36]} />
+      <townBoxGeometry args={[0.42, 0.42, 0.36]} />
       <meshStandardMaterial color={color} roughness={0.85} />
     </mesh>
     {/* Sloped roof — 2 slanted planes (approximation) */}
@@ -3085,12 +3091,12 @@ const Birdhouse = ({ pos, rot = 0, color = '#d4685a', roofColor = '#5a3d28' }) =
     </mesh>
     {/* Entrance hole (dark dot) */}
     <mesh position={[0, 2.0, 0.181]} rotation={[Math.PI / 2, 0, 0]}>
-      <cylinderGeometry args={[0.07, 0.07, 0.01, 12]} />
+      <townCylinderGeometry args={[0.07, 0.07, 0.01, 12]} />
       <meshStandardMaterial color="#1a1410" roughness={1} />
     </mesh>
     {/* Tiny perch stick */}
     <mesh position={[0, 1.92, 0.2]} rotation={[Math.PI / 2, 0, 0]}>
-      <cylinderGeometry args={[0.018, 0.018, 0.18, 5]} />
+      <townCylinderGeometry args={[0.018, 0.018, 0.18, 5]} />
       <meshStandardMaterial color="#3d2818" roughness={0.95} />
     </mesh>
   </group>
@@ -3123,24 +3129,24 @@ const VeggiePatch = ({ pos, rot = 0 }) => {
     <group position={pos} rotation={[0, rot, 0]}>
       {/* Raised bed frame — 4 wood planks */}
       <mesh position={[0, 0.08, -0.55]}>
-        <boxGeometry args={[1.6, 0.16, 0.06]} />
+        <townBoxGeometry args={[1.6, 0.16, 0.06]} />
         <meshStandardMaterial color="#7a5a3a" roughness={0.95} />
       </mesh>
       <mesh position={[0, 0.08, 0.55]}>
-        <boxGeometry args={[1.6, 0.16, 0.06]} />
+        <townBoxGeometry args={[1.6, 0.16, 0.06]} />
         <meshStandardMaterial color="#7a5a3a" roughness={0.95} />
       </mesh>
       <mesh position={[-0.78, 0.08, 0]}>
-        <boxGeometry args={[0.06, 0.16, 1.1]} />
+        <townBoxGeometry args={[0.06, 0.16, 1.1]} />
         <meshStandardMaterial color="#7a5a3a" roughness={0.95} />
       </mesh>
       <mesh position={[0.78, 0.08, 0]}>
-        <boxGeometry args={[0.06, 0.16, 1.1]} />
+        <townBoxGeometry args={[0.06, 0.16, 1.1]} />
         <meshStandardMaterial color="#7a5a3a" roughness={0.95} />
       </mesh>
       {/* Soil top */}
       <mesh position={[0, 0.14, 0]} receiveShadow>
-        <boxGeometry args={[1.5, 0.04, 1.05]} />
+        <townBoxGeometry args={[1.5, 0.04, 1.05]} />
         <meshStandardMaterial color="#4a3522" roughness={1} />
       </mesh>
       {/* Carrot row — orange triangle tops + green sprig */}
@@ -3167,7 +3173,7 @@ const VeggiePatch = ({ pos, rot = 0 }) => {
       {tomatoes.map((x, i) => (
         <group key={`tomato-${i}`} position={[x, 0.16, 0.35]}>
           <mesh position={[0, 0.18, 0]}>
-            <cylinderGeometry args={[0.015, 0.015, 0.36, 4]} />
+            <townCylinderGeometry args={[0.015, 0.015, 0.36, 4]} />
             <meshStandardMaterial color="#7a5a3a" roughness={0.95} />
           </mesh>
           <mesh position={[0.06, 0.18, 0]}>
@@ -3182,11 +3188,11 @@ const VeggiePatch = ({ pos, rot = 0 }) => {
       ))}
       {/* Small wooden sign */}
       <mesh position={[-0.7, 0.42, -0.5]}>
-        <boxGeometry args={[0.04, 0.5, 0.04]} />
+        <townBoxGeometry args={[0.04, 0.5, 0.04]} />
         <meshStandardMaterial color="#5a3d28" roughness={0.95} />
       </mesh>
       <mesh position={[-0.7, 0.6, -0.5]}>
-        <boxGeometry args={[0.28, 0.16, 0.03]} />
+        <townBoxGeometry args={[0.28, 0.16, 0.03]} />
         <meshStandardMaterial color="#a88860" roughness={0.9} />
       </mesh>
     </group>
@@ -3218,7 +3224,7 @@ const Kite = ({ stakePos = [-6, 0, 16], skyHeight = 8 }) => {
     <>
       {/* Ground stake */}
       <mesh position={[stakePos[0], 0.18, stakePos[2]]}>
-        <cylinderGeometry args={[0.04, 0.02, 0.36, 5]} />
+        <townCylinderGeometry args={[0.04, 0.02, 0.36, 5]} />
         <meshStandardMaterial color="#5a3d28" roughness={0.95} />
       </mesh>
       {/* Kite + tail */}
@@ -3236,11 +3242,11 @@ const Kite = ({ stakePos = [-6, 0, 16], skyHeight = 8 }) => {
         </mesh>
         {/* Cross frame visible */}
         <mesh position={[0, 0, 0.005]} rotation={[0, 0, Math.PI / 4]}>
-          <boxGeometry args={[0.9, 0.02, 0.005]} />
+          <townBoxGeometry args={[0.9, 0.02, 0.005]} />
           <meshStandardMaterial color="#5a3d28" roughness={0.95} />
         </mesh>
         <mesh position={[0, 0, 0.005]} rotation={[0, 0, -Math.PI / 4]}>
-          <boxGeometry args={[0.9, 0.02, 0.005]} />
+          <townBoxGeometry args={[0.9, 0.02, 0.005]} />
           <meshStandardMaterial color="#5a3d28" roughness={0.95} />
         </mesh>
         {/* Tail with bowties */}
@@ -3251,7 +3257,7 @@ const Kite = ({ stakePos = [-6, 0, 16], skyHeight = 8 }) => {
               position={[Math.sin(i * 0.4) * 0.1, -0.2 - i * 0.25, 0]}
               rotation={[0, 0, i * 0.3]}
             >
-              <boxGeometry args={[0.14, 0.05, 0.01]} />
+              <townBoxGeometry args={[0.14, 0.05, 0.01]} />
               <meshStandardMaterial
                 color={['#ffd470', '#8ad4ff', '#d8a0e8', '#a8e88a', '#ffa8d4'][i]}
                 emissive={['#ffd470', '#8ad4ff', '#d8a0e8', '#a8e88a', '#ffa8d4'][i]}
@@ -3263,7 +3269,7 @@ const Kite = ({ stakePos = [-6, 0, 16], skyHeight = 8 }) => {
           ))}
           {/* String continuation down */}
           <mesh position={[0.05, -0.75, 0]} rotation={[0, 0, 0.1]}>
-            <cylinderGeometry args={[0.005, 0.005, 1.4, 3]} />
+            <townCylinderGeometry args={[0.005, 0.005, 1.4, 3]} />
             <meshStandardMaterial color="#f4ecd8" roughness={1} />
           </mesh>
         </group>
@@ -3305,7 +3311,7 @@ const WaterLantern = ({ def, withLight = true }) => {
     <group ref={ref}>
       {/* Paper bowl — square base with tilted side panels (use box + cone) */}
       <mesh position={[0, 0.08, 0]}>
-        <cylinderGeometry args={[0.16, 0.13, 0.16, 6]} />
+        <townCylinderGeometry args={[0.16, 0.13, 0.16, 6]} />
         <meshStandardMaterial
           color={def.color}
           emissive={def.color}
@@ -3317,7 +3323,7 @@ const WaterLantern = ({ def, withLight = true }) => {
       </mesh>
       {/* Base float — small wood disc */}
       <mesh position={[0, 0.0, 0]}>
-        <cylinderGeometry args={[0.17, 0.17, 0.025, 6]} />
+        <townCylinderGeometry args={[0.17, 0.17, 0.025, 6]} />
         <meshStandardMaterial color="#5a3d28" roughness={0.95} />
       </mesh>
       {/* Flame inside */}
@@ -3386,18 +3392,18 @@ const FirePit = ({ pos }) => {
         const sh = 0.18 + (i % 3) * 0.04;
         return (
           <mesh key={`fs-${i}`} position={[sx, sh / 2, sz]} rotation={[0, a, 0]} castShadow>
-            <boxGeometry args={[0.34, sh, 0.28]} />
+            <townBoxGeometry args={[0.34, sh, 0.28]} />
             <meshStandardMaterial color={['#7a7065', '#8a7d6a', '#6a605a'][i % 3]} roughness={1} />
           </mesh>
         );
       })}
       {/* Logs crossed di tengah */}
       <mesh position={[0, 0.1, 0]} rotation={[0, 0, Math.PI / 2]}>
-        <cylinderGeometry args={[0.07, 0.07, 0.9, 6]} />
+        <townCylinderGeometry args={[0.07, 0.07, 0.9, 6]} />
         <meshStandardMaterial color="#3d2818" roughness={1} />
       </mesh>
       <mesh position={[0, 0.1, 0]} rotation={[Math.PI / 2, 0, 0.4]}>
-        <cylinderGeometry args={[0.07, 0.07, 0.9, 6]} />
+        <townCylinderGeometry args={[0.07, 0.07, 0.9, 6]} />
         <meshStandardMaterial color="#2a1810" roughness={1} />
       </mesh>
       {/* Flame inner */}
@@ -3443,42 +3449,42 @@ const GardenSwing = ({ pos, rot = 0 }) => {
     <group position={pos} rotation={[0, rot, 0]}>
       {/* A-frame left posts (2 angled meeting at top) */}
       <mesh position={[-0.6, 1.1, -0.6]} rotation={[0, 0, 0.22]} castShadow>
-        <cylinderGeometry args={[0.06, 0.07, 2.4, 6]} />
+        <townCylinderGeometry args={[0.06, 0.07, 2.4, 6]} />
         <meshStandardMaterial color="#5a3d28" roughness={0.95} />
       </mesh>
       <mesh position={[-0.6, 1.1, 0.6]} rotation={[0, 0, 0.22]} castShadow>
-        <cylinderGeometry args={[0.06, 0.07, 2.4, 6]} />
+        <townCylinderGeometry args={[0.06, 0.07, 2.4, 6]} />
         <meshStandardMaterial color="#5a3d28" roughness={0.95} />
       </mesh>
       {/* A-frame right posts */}
       <mesh position={[0.6, 1.1, -0.6]} rotation={[0, 0, -0.22]} castShadow>
-        <cylinderGeometry args={[0.06, 0.07, 2.4, 6]} />
+        <townCylinderGeometry args={[0.06, 0.07, 2.4, 6]} />
         <meshStandardMaterial color="#5a3d28" roughness={0.95} />
       </mesh>
       <mesh position={[0.6, 1.1, 0.6]} rotation={[0, 0, -0.22]} castShadow>
-        <cylinderGeometry args={[0.06, 0.07, 2.4, 6]} />
+        <townCylinderGeometry args={[0.06, 0.07, 2.4, 6]} />
         <meshStandardMaterial color="#5a3d28" roughness={0.95} />
       </mesh>
       {/* Top crossbar */}
       <mesh position={[0, 2.15, 0]} rotation={[Math.PI / 2, 0, 0]}>
-        <cylinderGeometry args={[0.06, 0.06, 1.6, 6]} />
+        <townCylinderGeometry args={[0.06, 0.06, 1.6, 6]} />
         <meshStandardMaterial color="#6a4d2f" roughness={0.95} />
       </mesh>
       {/* Swinging plank assembly — pivot di top */}
       <group ref={swingRef} position={[0, 2.15, 0]}>
         {/* Rope L */}
         <mesh position={[0, -0.85, -0.4]}>
-          <cylinderGeometry args={[0.015, 0.015, 1.7, 4]} />
+          <townCylinderGeometry args={[0.015, 0.015, 1.7, 4]} />
           <meshStandardMaterial color="#5a4d3a" roughness={1} />
         </mesh>
         {/* Rope R */}
         <mesh position={[0, -0.85, 0.4]}>
-          <cylinderGeometry args={[0.015, 0.015, 1.7, 4]} />
+          <townCylinderGeometry args={[0.015, 0.015, 1.7, 4]} />
           <meshStandardMaterial color="#5a4d3a" roughness={1} />
         </mesh>
         {/* Plank seat */}
         <mesh position={[0, -1.7, 0]} castShadow>
-          <boxGeometry args={[0.7, 0.06, 1.0]} />
+          <townBoxGeometry args={[0.7, 0.06, 1.0]} />
           <meshStandardMaterial color="#8a6a4a" roughness={0.9} />
         </mesh>
       </group>
@@ -3493,27 +3499,27 @@ const Mailbox = ({ pos, rot = 0 }) => (
   <group position={pos} rotation={[0, rot, 0]}>
     {/* Post */}
     <mesh position={[0, 0.65, 0]} castShadow>
-      <cylinderGeometry args={[0.06, 0.07, 1.3, 6]} />
+      <townCylinderGeometry args={[0.06, 0.07, 1.3, 6]} />
       <meshStandardMaterial color="#5a3d28" roughness={0.95} />
     </mesh>
     {/* Box body — half cylinder approximation (cylinder tilted) */}
     <mesh position={[0, 1.4, 0]} rotation={[Math.PI / 2, 0, 0]} castShadow>
-      <cylinderGeometry args={[0.18, 0.18, 0.5, 8, 1, false, Math.PI, Math.PI]} />
+      <townCylinderGeometry args={[0.18, 0.18, 0.5, 8, 1, false, Math.PI, Math.PI]} />
       <meshStandardMaterial color="#c84838" roughness={0.7} />
     </mesh>
     {/* Bottom flat plate for box */}
     <mesh position={[0, 1.22, 0]}>
-      <boxGeometry args={[0.36, 0.02, 0.5]} />
+      <townBoxGeometry args={[0.36, 0.02, 0.5]} />
       <meshStandardMaterial color="#a83828" roughness={0.85} />
     </mesh>
     {/* Front door (slight darker) */}
     <mesh position={[0, 1.36, 0.251]}>
-      <boxGeometry args={[0.3, 0.26, 0.01]} />
+      <townBoxGeometry args={[0.3, 0.26, 0.01]} />
       <meshStandardMaterial color="#a83828" roughness={0.8} />
     </mesh>
     {/* Letter slot (dark slit) */}
     <mesh position={[0, 1.4, 0.258]}>
-      <boxGeometry args={[0.2, 0.04, 0.005]} />
+      <townBoxGeometry args={[0.2, 0.04, 0.005]} />
       <meshStandardMaterial color="#1a1410" roughness={1} />
     </mesh>
     {/* Knob */}
@@ -3523,11 +3529,11 @@ const Mailbox = ({ pos, rot = 0 }) => (
     </mesh>
     {/* Flag (red, raised up = mail) */}
     <mesh position={[-0.22, 1.5, 0]}>
-      <boxGeometry args={[0.02, 0.18, 0.02]} />
+      <townBoxGeometry args={[0.02, 0.18, 0.02]} />
       <meshStandardMaterial color="#3a2818" roughness={0.95} />
     </mesh>
     <mesh position={[-0.16, 1.55, 0]}>
-      <boxGeometry args={[0.14, 0.1, 0.01]} />
+      <townBoxGeometry args={[0.14, 0.1, 0.01]} />
       <meshStandardMaterial color="#ff5848" roughness={0.7} />
     </mesh>
   </group>
@@ -3539,58 +3545,58 @@ const ReadingNook = ({ pos, rot = 0 }) => (
   <group position={pos} rotation={[0, rot, 0]}>
     {/* Chair seat */}
     <mesh position={[0, 0.42, 0]} castShadow>
-      <boxGeometry args={[0.6, 0.08, 0.55]} />
+      <townBoxGeometry args={[0.6, 0.08, 0.55]} />
       <meshStandardMaterial color="#7a5a3a" roughness={0.9} />
     </mesh>
     {/* Chair back */}
     <mesh position={[0, 0.85, -0.24]} castShadow>
-      <boxGeometry args={[0.55, 0.85, 0.06]} />
+      <townBoxGeometry args={[0.55, 0.85, 0.06]} />
       <meshStandardMaterial color="#7a5a3a" roughness={0.9} />
     </mesh>
     {/* Chair legs — 4 */}
     {[[-0.25, -0.22], [0.25, -0.22], [-0.25, 0.22], [0.25, 0.22]].map(([x, z], i) => (
       <mesh key={`leg-${i}`} position={[x, 0.19, z]}>
-        <boxGeometry args={[0.06, 0.4, 0.06]} />
+        <townBoxGeometry args={[0.06, 0.4, 0.06]} />
         <meshStandardMaterial color="#5a3d28" roughness={0.95} />
       </mesh>
     ))}
     {/* Cushion */}
     <mesh position={[0, 0.5, 0]}>
-      <boxGeometry args={[0.52, 0.08, 0.48]} />
+      <townBoxGeometry args={[0.52, 0.08, 0.48]} />
       <meshStandardMaterial color="#d4a8a0" roughness={0.85} />
     </mesh>
     {/* Side table */}
     <mesh position={[0.85, 0.46, 0]} castShadow>
-      <boxGeometry args={[0.42, 0.05, 0.42]} />
+      <townBoxGeometry args={[0.42, 0.05, 0.42]} />
       <meshStandardMaterial color="#7a5a3a" roughness={0.9} />
     </mesh>
     {/* Table single leg post */}
     <mesh position={[0.85, 0.22, 0]}>
-      <cylinderGeometry args={[0.04, 0.05, 0.44, 6]} />
+      <townCylinderGeometry args={[0.04, 0.05, 0.44, 6]} />
       <meshStandardMaterial color="#5a3d28" roughness={0.95} />
     </mesh>
     {/* Table base disc */}
     <mesh position={[0.85, 0.02, 0]}>
-      <cylinderGeometry args={[0.16, 0.18, 0.04, 8]} />
+      <townCylinderGeometry args={[0.16, 0.18, 0.04, 8]} />
       <meshStandardMaterial color="#5a3d28" roughness={0.95} />
     </mesh>
     {/* Open book on table (V-shape — two slanted planes) */}
     <mesh position={[0.78, 0.5, 0]} rotation={[-0.3, 0, 0.15]}>
-      <boxGeometry args={[0.16, 0.01, 0.22]} />
+      <townBoxGeometry args={[0.16, 0.01, 0.22]} />
       <meshStandardMaterial color="#f4ecd8" roughness={0.85} />
     </mesh>
     <mesh position={[0.92, 0.5, 0]} rotation={[-0.3, 0, -0.15]}>
-      <boxGeometry args={[0.16, 0.01, 0.22]} />
+      <townBoxGeometry args={[0.16, 0.01, 0.22]} />
       <meshStandardMaterial color="#f4ecd8" roughness={0.85} />
     </mesh>
     {/* Book spine */}
     <mesh position={[0.85, 0.495, 0]} rotation={[-0.3, 0, 0]}>
-      <boxGeometry args={[0.04, 0.02, 0.22]} />
+      <townBoxGeometry args={[0.04, 0.02, 0.22]} />
       <meshStandardMaterial color="#7a4a28" roughness={0.85} />
     </mesh>
     {/* Teacup */}
     <mesh position={[0.92, 0.52, 0.13]}>
-      <cylinderGeometry args={[0.05, 0.04, 0.07, 8]} />
+      <townCylinderGeometry args={[0.05, 0.04, 0.07, 8]} />
       <meshStandardMaterial color="#ffffff" roughness={0.6} />
     </mesh>
     {/* Teacup handle */}
@@ -3600,7 +3606,7 @@ const ReadingNook = ({ pos, rot = 0 }) => (
     </mesh>
     {/* Saucer */}
     <mesh position={[0.92, 0.49, 0.13]}>
-      <cylinderGeometry args={[0.08, 0.08, 0.008, 12]} />
+      <townCylinderGeometry args={[0.08, 0.08, 0.008, 12]} />
       <meshStandardMaterial color="#ffffff" roughness={0.6} />
     </mesh>
   </group>
@@ -3633,16 +3639,16 @@ const EmaTablets = ({ pos, rot = 0, isMobile = false }) => {
     <group position={pos} rotation={[0, rot, 0]}>
       {/* 2 posts */}
       <mesh position={[-2.0, 1.1, 0]} castShadow>
-        <cylinderGeometry args={[0.07, 0.08, 2.2, 6]} />
+        <townCylinderGeometry args={[0.07, 0.08, 2.2, 6]} />
         <meshStandardMaterial color="#5a3d28" roughness={0.95} />
       </mesh>
       <mesh position={[2.0, 1.1, 0]} castShadow>
-        <cylinderGeometry args={[0.07, 0.08, 2.2, 6]} />
+        <townCylinderGeometry args={[0.07, 0.08, 2.2, 6]} />
         <meshStandardMaterial color="#5a3d28" roughness={0.95} />
       </mesh>
       {/* Crossbar */}
       <mesh position={[0, 2.1, 0]} rotation={[0, 0, Math.PI / 2]}>
-        <cylinderGeometry args={[0.05, 0.05, 4.2, 6]} />
+        <townCylinderGeometry args={[0.05, 0.05, 4.2, 6]} />
         <meshStandardMaterial color="#6a4d2f" roughness={0.95} />
       </mesh>
       {/* Decorative top caps */}
@@ -3665,12 +3671,12 @@ const EmaTablets = ({ pos, rot = 0, isMobile = false }) => {
         >
           {/* Tali */}
           <mesh position={[0, -def.rope / 2, 0]}>
-            <cylinderGeometry args={[0.006, 0.006, def.rope, 3]} />
+            <townCylinderGeometry args={[0.006, 0.006, def.rope, 3]} />
             <meshStandardMaterial color="#5a4d3a" roughness={1} />
           </mesh>
           {/* Wood tag — pentagon-ish: use box w/ small triangle top */}
           <mesh position={[0, -def.rope - 0.15, 0]} castShadow>
-            <boxGeometry args={[0.26, 0.3, 0.025]} />
+            <townBoxGeometry args={[0.26, 0.3, 0.025]} />
             <meshStandardMaterial color={def.color} roughness={0.85} />
           </mesh>
           {/* Top triangle accent (small cone) */}
@@ -3680,11 +3686,11 @@ const EmaTablets = ({ pos, rot = 0, isMobile = false }) => {
           </mesh>
           {/* Tiny "writing" dot */}
           <mesh position={[0, -def.rope - 0.15, 0.014]}>
-            <boxGeometry args={[0.14, 0.02, 0.001]} />
+            <townBoxGeometry args={[0.14, 0.02, 0.001]} />
             <meshStandardMaterial color="#3d2818" roughness={0.95} />
           </mesh>
           <mesh position={[0, -def.rope - 0.2, 0.014]}>
-            <boxGeometry args={[0.1, 0.02, 0.001]} />
+            <townBoxGeometry args={[0.1, 0.02, 0.001]} />
             <meshStandardMaterial color="#3d2818" roughness={0.95} />
           </mesh>
         </group>
@@ -3700,22 +3706,22 @@ const StoneToro = ({ pos, rot = 0, withLight = true }) => (
   <group position={pos} rotation={[0, rot, 0]}>
     {/* Base block */}
     <mesh position={[0, 0.12, 0]} castShadow>
-      <cylinderGeometry args={[0.4, 0.42, 0.24, 6]} />
+      <townCylinderGeometry args={[0.4, 0.42, 0.24, 6]} />
       <meshStandardMaterial color="#7a7065" roughness={1} />
     </mesh>
     {/* Lower middle */}
     <mesh position={[0, 0.42, 0]}>
-      <cylinderGeometry args={[0.18, 0.22, 0.32, 6]} />
+      <townCylinderGeometry args={[0.18, 0.22, 0.32, 6]} />
       <meshStandardMaterial color="#8a7d70" roughness={1} />
     </mesh>
     {/* Mid platform */}
     <mesh position={[0, 0.62, 0]}>
-      <cylinderGeometry args={[0.32, 0.32, 0.06, 6]} />
+      <townCylinderGeometry args={[0.32, 0.32, 0.06, 6]} />
       <meshStandardMaterial color="#7a7065" roughness={1} />
     </mesh>
     {/* Chamber (lantern body) — open box dgn warm glow */}
     <mesh position={[0, 0.86, 0]}>
-      <cylinderGeometry args={[0.24, 0.24, 0.36, 6]} />
+      <townCylinderGeometry args={[0.24, 0.24, 0.36, 6]} />
       <meshStandardMaterial
         color="#f4d098"
         emissive="#ffb070"
@@ -3772,12 +3778,12 @@ const WindChime = ({ pos, rot = 0 }) => {
     <group position={pos} rotation={[0, rot, 0]}>
       {/* Tall post */}
       <mesh position={[0, 1.3, 0]} castShadow>
-        <cylinderGeometry args={[0.06, 0.07, 2.6, 6]} />
+        <townCylinderGeometry args={[0.06, 0.07, 2.6, 6]} />
         <meshStandardMaterial color="#5a3d28" roughness={0.95} />
       </mesh>
       {/* Horizontal arm */}
       <mesh position={[0.45, 2.55, 0]} rotation={[0, 0, Math.PI / 2]}>
-        <cylinderGeometry args={[0.035, 0.035, 0.9, 6]} />
+        <townCylinderGeometry args={[0.035, 0.035, 0.9, 6]} />
         <meshStandardMaterial color="#5a3d28" roughness={0.95} />
       </mesh>
       <mesh position={[0.85, 2.55, 0]}>
@@ -3788,12 +3794,12 @@ const WindChime = ({ pos, rot = 0 }) => {
       <group ref={chimeRef} position={[0.85, 2.5, 0]}>
         {/* Rope from arm */}
         <mesh position={[0, -0.06, 0]}>
-          <cylinderGeometry args={[0.005, 0.005, 0.12, 3]} />
+          <townCylinderGeometry args={[0.005, 0.005, 0.12, 3]} />
           <meshStandardMaterial color="#5a4d3a" roughness={1} />
         </mesh>
         {/* Top disc */}
         <mesh position={[0, -0.15, 0]}>
-          <cylinderGeometry args={[0.13, 0.13, 0.02, 8]} />
+          <townCylinderGeometry args={[0.13, 0.13, 0.02, 8]} />
           <meshStandardMaterial color="#a8702a" roughness={0.5} metalness={0.6} />
         </mesh>
         {/* 5 tubes hanging */}
@@ -3802,19 +3808,19 @@ const WindChime = ({ pos, rot = 0 }) => {
           const r = 0.085;
           return (
             <mesh key={i} position={[Math.cos(a) * r, -0.45, Math.sin(a) * r]}>
-              <cylinderGeometry args={[0.015, 0.015, 0.5 - (i % 3) * 0.05, 5]} />
+              <townCylinderGeometry args={[0.015, 0.015, 0.5 - (i % 3) * 0.05, 5]} />
               <meshStandardMaterial color="#d4a868" roughness={0.4} metalness={0.7} />
             </mesh>
           );
         })}
         {/* Center striker disc */}
         <mesh position={[0, -0.55, 0]}>
-          <cylinderGeometry args={[0.045, 0.045, 0.02, 8]} />
+          <townCylinderGeometry args={[0.045, 0.045, 0.02, 8]} />
           <meshStandardMaterial color="#8a6a3a" roughness={0.5} metalness={0.5} />
         </mesh>
         {/* Wind catcher leaf di bawah */}
         <mesh position={[0, -0.78, 0]} rotation={[0, 0, 0]}>
-          <boxGeometry args={[0.12, 0.18, 0.008]} />
+          <townBoxGeometry args={[0.12, 0.18, 0.008]} />
           <meshStandardMaterial
             color="#c4544c"
             emissive="#c4544c"
@@ -3824,7 +3830,7 @@ const WindChime = ({ pos, rot = 0 }) => {
         </mesh>
         {/* String connecting striker to catcher */}
         <mesh position={[0, -0.66, 0]}>
-          <cylinderGeometry args={[0.003, 0.003, 0.22, 3]} />
+          <townCylinderGeometry args={[0.003, 0.003, 0.22, 3]} />
           <meshStandardMaterial color="#5a4d3a" roughness={1} />
         </mesh>
       </group>
@@ -3904,16 +3910,16 @@ const PaperCraneGarland = ({ pos, rot = 0, isMobile }) => {
     <group position={pos} rotation={[0, rot, 0]}>
       {/* 2 short posts */}
       <mesh position={[-span / 2, 1.0, 0]} castShadow>
-        <cylinderGeometry args={[0.05, 0.06, 2.0, 6]} />
+        <townCylinderGeometry args={[0.05, 0.06, 2.0, 6]} />
         <meshStandardMaterial color="#5a3d28" roughness={0.95} />
       </mesh>
       <mesh position={[span / 2, 1.0, 0]} castShadow>
-        <cylinderGeometry args={[0.05, 0.06, 2.0, 6]} />
+        <townCylinderGeometry args={[0.05, 0.06, 2.0, 6]} />
         <meshStandardMaterial color="#5a3d28" roughness={0.95} />
       </mesh>
       {/* Suspended string — slight sag approximated dgn straight cylinder */}
       <mesh position={[0, 2.0, 0]} rotation={[0, 0, Math.PI / 2]}>
-        <cylinderGeometry args={[0.005, 0.005, span, 3]} />
+        <townCylinderGeometry args={[0.005, 0.005, span, 3]} />
         <meshStandardMaterial color="#f4ecd8" roughness={1} />
       </mesh>
       {/* Cranes */}
@@ -3930,12 +3936,12 @@ const PaperCraneGarland = ({ pos, rot = 0, isMobile }) => {
           >
             {/* Hanging string */}
             <mesh position={[0, 0.12, 0]}>
-              <cylinderGeometry args={[0.003, 0.003, 0.15, 3]} />
+              <townCylinderGeometry args={[0.003, 0.003, 0.15, 3]} />
               <meshStandardMaterial color="#5a4d3a" roughness={1} />
             </mesh>
             {/* Body — diamond approx (rotated box) */}
             <mesh rotation={[0, 0, Math.PI / 4]}>
-              <boxGeometry args={[0.14, 0.14, 0.04]} />
+              <townBoxGeometry args={[0.14, 0.14, 0.04]} />
               <meshStandardMaterial color={color} roughness={0.8} side={THREE.DoubleSide} />
             </mesh>
             {/* Wings — 2 triangles (cones) */}
@@ -3969,21 +3975,21 @@ const Torii = ({ pos, rot = 0, scale = 1 }) => {
     <group position={pos} rotation={[0, rot, 0]}>
       {/* Pillars (slightly tilted inward for authentic shape) */}
       <mesh position={[-SPAN / 2, PILLAR_H / 2, 0]} rotation={[0, 0, 0.025]} castShadow>
-        <cylinderGeometry args={[0.18 * scale, 0.22 * scale, PILLAR_H, 8]} />
+        <townCylinderGeometry args={[0.18 * scale, 0.22 * scale, PILLAR_H, 8]} />
         <meshStandardMaterial color="#c84838" roughness={0.6} />
       </mesh>
       <mesh position={[SPAN / 2, PILLAR_H / 2, 0]} rotation={[0, 0, -0.025]} castShadow>
-        <cylinderGeometry args={[0.18 * scale, 0.22 * scale, PILLAR_H, 8]} />
+        <townCylinderGeometry args={[0.18 * scale, 0.22 * scale, PILLAR_H, 8]} />
         <meshStandardMaterial color="#c84838" roughness={0.6} />
       </mesh>
       {/* Shimaki — straight beam below curved top */}
       <mesh position={[0, PILLAR_H - 0.45 * scale, 0]} castShadow>
-        <boxGeometry args={[SPAN + 0.3 * scale, 0.22 * scale, 0.35 * scale]} />
+        <townBoxGeometry args={[SPAN + 0.3 * scale, 0.22 * scale, 0.35 * scale]} />
         <meshStandardMaterial color="#3d2818" roughness={0.85} />
       </mesh>
       {/* Kasagi — curved top beam (approximated dgn wider box + 2 end caps) */}
       <mesh position={[0, PILLAR_H - 0.15 * scale, 0]} castShadow>
-        <boxGeometry args={[SPAN + 1.0 * scale, 0.28 * scale, 0.45 * scale]} />
+        <townBoxGeometry args={[SPAN + 1.0 * scale, 0.28 * scale, 0.45 * scale]} />
         <meshStandardMaterial color="#c84838" roughness={0.6} />
       </mesh>
       {/* Upturned end caps on kasagi */}
@@ -3991,32 +3997,32 @@ const Torii = ({ pos, rot = 0, scale = 1 }) => {
         position={[-(SPAN + 1.0 * scale) / 2 + 0.08, PILLAR_H + 0.02 * scale, 0]}
         rotation={[0, 0, 0.3]}
       >
-        <boxGeometry args={[0.4 * scale, 0.28 * scale, 0.45 * scale]} />
+        <townBoxGeometry args={[0.4 * scale, 0.28 * scale, 0.45 * scale]} />
         <meshStandardMaterial color="#c84838" roughness={0.6} />
       </mesh>
       <mesh
         position={[(SPAN + 1.0 * scale) / 2 - 0.08, PILLAR_H + 0.02 * scale, 0]}
         rotation={[0, 0, -0.3]}
       >
-        <boxGeometry args={[0.4 * scale, 0.28 * scale, 0.45 * scale]} />
+        <townBoxGeometry args={[0.4 * scale, 0.28 * scale, 0.45 * scale]} />
         <meshStandardMaterial color="#c84838" roughness={0.6} />
       </mesh>
       {/* Center plaque (gakuzuka) */}
       <mesh position={[0, PILLAR_H - 0.85 * scale, 0]}>
-        <boxGeometry args={[0.5 * scale, 0.4 * scale, 0.1 * scale]} />
+        <townBoxGeometry args={[0.5 * scale, 0.4 * scale, 0.1 * scale]} />
         <meshStandardMaterial color="#e8d098" roughness={0.85} />
       </mesh>
       <mesh position={[0, PILLAR_H - 0.85 * scale, 0.055 * scale]}>
-        <boxGeometry args={[0.32 * scale, 0.18 * scale, 0.01 * scale]} />
+        <townBoxGeometry args={[0.32 * scale, 0.18 * scale, 0.01 * scale]} />
         <meshStandardMaterial color="#3d2818" roughness={0.9} />
       </mesh>
       {/* Tie at base pillars */}
       <mesh position={[-SPAN / 2, 0.5 * scale, 0]}>
-        <cylinderGeometry args={[0.23 * scale, 0.23 * scale, 0.12 * scale, 8]} />
+        <townCylinderGeometry args={[0.23 * scale, 0.23 * scale, 0.12 * scale, 8]} />
         <meshStandardMaterial color="#3d2818" roughness={0.85} />
       </mesh>
       <mesh position={[SPAN / 2, 0.5 * scale, 0]}>
-        <cylinderGeometry args={[0.23 * scale, 0.23 * scale, 0.12 * scale, 8]} />
+        <townCylinderGeometry args={[0.23 * scale, 0.23 * scale, 0.12 * scale, 8]} />
         <meshStandardMaterial color="#3d2818" roughness={0.85} />
       </mesh>
     </group>
@@ -4029,12 +4035,12 @@ const JizoStatue = ({ pos, rot = 0 }) => (
   <group position={pos} rotation={[0, rot, 0]}>
     {/* Stone base */}
     <mesh position={[0, 0.06, 0]}>
-      <cylinderGeometry args={[0.18, 0.2, 0.12, 8]} />
+      <townCylinderGeometry args={[0.18, 0.2, 0.12, 8]} />
       <meshStandardMaterial color="#6a605a" roughness={1} />
     </mesh>
     {/* Body — pear-shaped (cylinder + sphere top) */}
     <mesh position={[0, 0.35, 0]} castShadow>
-      <cylinderGeometry args={[0.14, 0.16, 0.4, 8]} />
+      <townCylinderGeometry args={[0.14, 0.16, 0.4, 8]} />
       <meshStandardMaterial color="#a8a098" roughness={0.95} />
     </mesh>
     {/* Head — round dome */}
@@ -4044,26 +4050,26 @@ const JizoStatue = ({ pos, rot = 0 }) => (
     </mesh>
     {/* Eyes — closed (small slit dots) */}
     <mesh position={[-0.05, 0.64, 0.13]}>
-      <boxGeometry args={[0.025, 0.005, 0.001]} />
+      <townBoxGeometry args={[0.025, 0.005, 0.001]} />
       <meshStandardMaterial color="#3a2818" roughness={1} />
     </mesh>
     <mesh position={[0.05, 0.64, 0.13]}>
-      <boxGeometry args={[0.025, 0.005, 0.001]} />
+      <townBoxGeometry args={[0.025, 0.005, 0.001]} />
       <meshStandardMaterial color="#3a2818" roughness={1} />
     </mesh>
     {/* Small mouth */}
     <mesh position={[0, 0.6, 0.135]}>
-      <boxGeometry args={[0.02, 0.004, 0.001]} />
+      <townBoxGeometry args={[0.02, 0.004, 0.001]} />
       <meshStandardMaterial color="#3a2818" roughness={1} />
     </mesh>
     {/* Red knit bib — soft hanging cloth */}
     <mesh position={[0, 0.5, 0.08]} rotation={[0.3, 0, 0]}>
-      <boxGeometry args={[0.28, 0.14, 0.02]} />
+      <townBoxGeometry args={[0.28, 0.14, 0.02]} />
       <meshStandardMaterial color="#c84838" roughness={0.85} />
     </mesh>
     {/* Bib bottom — slightly wider */}
     <mesh position={[0, 0.42, 0.1]} rotation={[0.4, 0, 0]}>
-      <boxGeometry args={[0.3, 0.08, 0.02]} />
+      <townBoxGeometry args={[0.3, 0.08, 0.02]} />
       <meshStandardMaterial color="#a83828" roughness={0.85} />
     </mesh>
   </group>
@@ -4093,27 +4099,27 @@ const BambooStalk = ({ pos, height = 4.2, color = '#8ba868' }) => {
   return (
     <group position={pos}>
       <mesh position={[0, height / 2, 0]} castShadow>
-        <cylinderGeometry args={[0.07, 0.08, height, 6]} />
+        <townCylinderGeometry args={[0.07, 0.08, height, 6]} />
         <meshStandardMaterial color={color} roughness={0.85} />
       </mesh>
       {/* Nodes */}
       {nodes.map((y, i) => (
         <mesh key={`node-${i}`} position={[0, y, 0]}>
-          <cylinderGeometry args={[0.082, 0.082, 0.03, 6]} />
+          <townCylinderGeometry args={[0.082, 0.082, 0.03, 6]} />
           <meshStandardMaterial color="#5a7045" roughness={0.95} />
         </mesh>
       ))}
       {/* Top leaves — 3 small horizontal sprays */}
       <mesh position={[0.1, height - 0.2, 0]} rotation={[0, 0, 0.5]}>
-        <boxGeometry args={[0.35, 0.04, 0.08]} />
+        <townBoxGeometry args={[0.35, 0.04, 0.08]} />
         <meshStandardMaterial color="#7a9858" roughness={0.85} />
       </mesh>
       <mesh position={[-0.08, height - 0.4, 0.1]} rotation={[0.3, 0.5, -0.4]}>
-        <boxGeometry args={[0.3, 0.04, 0.08]} />
+        <townBoxGeometry args={[0.3, 0.04, 0.08]} />
         <meshStandardMaterial color="#6e8c4c" roughness={0.85} />
       </mesh>
       <mesh position={[0.05, height - 0.6, -0.08]} rotation={[-0.2, 0.3, 0.4]}>
-        <boxGeometry args={[0.32, 0.04, 0.08]} />
+        <townBoxGeometry args={[0.32, 0.04, 0.08]} />
         <meshStandardMaterial color="#7a9858" roughness={0.85} />
       </mesh>
     </group>
@@ -4175,37 +4181,37 @@ const Rowboat = ({ pos, rot = 0 }) => {
       </mesh>
       {/* Bench seat across middle */}
       <mesh position={[0, 0.25, 0]}>
-        <boxGeometry args={[0.16, 0.04, 0.7]} />
+        <townBoxGeometry args={[0.16, 0.04, 0.7]} />
         <meshStandardMaterial color="#8a6a4a" roughness={0.9} />
       </mesh>
       {/* Bench seat second */}
       <mesh position={[-0.55, 0.25, 0]}>
-        <boxGeometry args={[0.14, 0.04, 0.65]} />
+        <townBoxGeometry args={[0.14, 0.04, 0.65]} />
         <meshStandardMaterial color="#8a6a4a" roughness={0.9} />
       </mesh>
       {/* Oar L */}
       <mesh position={[0.1, 0.35, -0.5]} rotation={[0, -0.4, 0.4]}>
-        <cylinderGeometry args={[0.025, 0.025, 1.4, 6]} />
+        <townCylinderGeometry args={[0.025, 0.025, 1.4, 6]} />
         <meshStandardMaterial color="#5a3d28" roughness={0.95} />
       </mesh>
       {/* Oar L blade */}
       <mesh position={[0.55, 0.18, -0.95]} rotation={[0, -0.4, 0.4]}>
-        <boxGeometry args={[0.32, 0.04, 0.14]} />
+        <townBoxGeometry args={[0.32, 0.04, 0.14]} />
         <meshStandardMaterial color="#7a5a3a" roughness={0.9} />
       </mesh>
       {/* Oar R */}
       <mesh position={[0.1, 0.35, 0.5]} rotation={[0, 0.4, 0.4]}>
-        <cylinderGeometry args={[0.025, 0.025, 1.4, 6]} />
+        <townCylinderGeometry args={[0.025, 0.025, 1.4, 6]} />
         <meshStandardMaterial color="#5a3d28" roughness={0.95} />
       </mesh>
       {/* Oar R blade */}
       <mesh position={[0.55, 0.18, 0.95]} rotation={[0, 0.4, 0.4]}>
-        <boxGeometry args={[0.32, 0.04, 0.14]} />
+        <townBoxGeometry args={[0.32, 0.04, 0.14]} />
         <meshStandardMaterial color="#7a5a3a" roughness={0.9} />
       </mesh>
       {/* Mooring rope to dock direction (+x toward bank) */}
       <mesh position={[0.8, 0.22, 0]} rotation={[0, 0, -0.1]}>
-        <cylinderGeometry args={[0.012, 0.012, 1.2, 4]} />
+        <townCylinderGeometry args={[0.012, 0.012, 1.2, 4]} />
         <meshStandardMaterial color="#5a4d3a" roughness={1} />
       </mesh>
     </group>
@@ -4259,11 +4265,11 @@ const FlyingFlock = ({ isMobile }) => {
         >
           {/* Tiny V silhouette */}
           <mesh rotation={[0, 0, 0.3]} position={[-0.12, 0, 0]}>
-            <boxGeometry args={[0.22, 0.025, 0.05]} />
+            <townBoxGeometry args={[0.22, 0.025, 0.05]} />
             <meshBasicMaterial color="#3a3a48" fog={false} />
           </mesh>
           <mesh rotation={[0, 0, -0.3]} position={[0.12, 0, 0]}>
-            <boxGeometry args={[0.22, 0.025, 0.05]} />
+            <townBoxGeometry args={[0.22, 0.025, 0.05]} />
             <meshBasicMaterial color="#3a3a48" fog={false} />
           </mesh>
         </group>
@@ -4422,32 +4428,32 @@ const Bench = () => (
   <group position={[-(RIVER_WIDTH / 2 + 2.5), 0, -2]} rotation={[0, Math.PI / 2, 0]}>
     {/* Tempat duduk (seat plank) */}
     <mesh position={[0, 0.45, 0]} castShadow>
-      <boxGeometry args={[1.6, 0.06, 0.4]} />
+      <townBoxGeometry args={[1.6, 0.06, 0.4]} />
       <meshStandardMaterial color="#4a3a26" roughness={0.85} />
     </mesh>
     {/* Sandaran (back rest) */}
     <mesh position={[0, 0.75, -0.18]} castShadow>
-      <boxGeometry args={[1.6, 0.5, 0.06]} />
+      <townBoxGeometry args={[1.6, 0.5, 0.06]} />
       <meshStandardMaterial color="#4a3a26" roughness={0.85} />
     </mesh>
     {/* Kaki kiri */}
     <mesh position={[-0.65, 0.22, 0]}>
-      <boxGeometry args={[0.08, 0.45, 0.32]} />
+      <townBoxGeometry args={[0.08, 0.45, 0.32]} />
       <meshStandardMaterial color="#3a2c1c" roughness={0.9} />
     </mesh>
     {/* Kaki kanan */}
     <mesh position={[0.65, 0.22, 0]}>
-      <boxGeometry args={[0.08, 0.45, 0.32]} />
+      <townBoxGeometry args={[0.08, 0.45, 0.32]} />
       <meshStandardMaterial color="#3a2c1c" roughness={0.9} />
     </mesh>
     {/* Sandaran tangan kiri */}
     <mesh position={[-0.78, 0.55, 0]}>
-      <boxGeometry args={[0.08, 0.25, 0.4]} />
+      <townBoxGeometry args={[0.08, 0.25, 0.4]} />
       <meshStandardMaterial color="#3a2c1c" roughness={0.9} />
     </mesh>
     {/* Sandaran tangan kanan */}
     <mesh position={[0.78, 0.55, 0]}>
-      <boxGeometry args={[0.08, 0.25, 0.4]} />
+      <townBoxGeometry args={[0.08, 0.25, 0.4]} />
       <meshStandardMaterial color="#3a2c1c" roughness={0.9} />
     </mesh>
   </group>
@@ -4475,7 +4481,7 @@ const BenchVisitor = () => {
         <group ref={upperRef}>
           {/* Torso — sweater abu-tua, bottom nempel di atas paha (y=0.07) */}
           <mesh position={[0, 0.27, 0]} castShadow>
-            <boxGeometry args={[0.32, 0.4, 0.22]} />
+            <townBoxGeometry args={[0.32, 0.4, 0.22]} />
             <meshStandardMaterial color="#5a6878" roughness={0.9} />
           </mesh>
           {/* Kepala — di atas leher pendek */}
@@ -4496,7 +4502,7 @@ const BenchVisitor = () => {
             rotation={[-0.5, 0, 0.12]}
             castShadow
           >
-            <cylinderGeometry args={[0.05, 0.05, 0.36, 8]} />
+            <townCylinderGeometry args={[0.05, 0.05, 0.36, 8]} />
             <meshStandardMaterial color="#5a6878" roughness={0.9} />
           </mesh>
           {/* Lengan kanan */}
@@ -4505,7 +4511,7 @@ const BenchVisitor = () => {
             rotation={[-0.5, 0, -0.12]}
             castShadow
           >
-            <cylinderGeometry args={[0.05, 0.05, 0.36, 8]} />
+            <townCylinderGeometry args={[0.05, 0.05, 0.36, 8]} />
             <meshStandardMaterial color="#5a6878" roughness={0.9} />
           </mesh>
         </group>
@@ -4515,7 +4521,7 @@ const BenchVisitor = () => {
           rotation={[Math.PI / 2, 0, 0]}
           castShadow
         >
-          <cylinderGeometry args={[0.07, 0.07, 0.4, 8]} />
+          <townCylinderGeometry args={[0.07, 0.07, 0.4, 8]} />
           <meshStandardMaterial color="#2c3848" roughness={0.92} />
         </mesh>
         <mesh
@@ -4523,25 +4529,25 @@ const BenchVisitor = () => {
           rotation={[Math.PI / 2, 0, 0]}
           castShadow
         >
-          <cylinderGeometry args={[0.07, 0.07, 0.4, 8]} />
+          <townCylinderGeometry args={[0.07, 0.07, 0.4, 8]} />
           <meshStandardMaterial color="#2c3848" roughness={0.92} />
         </mesh>
         {/* Betis — vertical turun dari lutut (z=0.38) */}
         <mesh position={[-0.08, -0.14, 0.4]} castShadow>
-          <cylinderGeometry args={[0.06, 0.06, 0.42, 8]} />
+          <townCylinderGeometry args={[0.06, 0.06, 0.42, 8]} />
           <meshStandardMaterial color="#2c3848" roughness={0.92} />
         </mesh>
         <mesh position={[0.08, -0.14, 0.4]} castShadow>
-          <cylinderGeometry args={[0.06, 0.06, 0.42, 8]} />
+          <townCylinderGeometry args={[0.06, 0.06, 0.42, 8]} />
           <meshStandardMaterial color="#2c3848" roughness={0.92} />
         </mesh>
         {/* Sepatu kecil — di ujung betis, sedikit forward */}
         <mesh position={[-0.08, -0.38, 0.46]} castShadow>
-          <boxGeometry args={[0.1, 0.06, 0.16]} />
+          <townBoxGeometry args={[0.1, 0.06, 0.16]} />
           <meshStandardMaterial color="#1a1410" roughness={0.85} />
         </mesh>
         <mesh position={[0.08, -0.38, 0.46]} castShadow>
-          <boxGeometry args={[0.1, 0.06, 0.16]} />
+          <townBoxGeometry args={[0.1, 0.06, 0.16]} />
           <meshStandardMaterial color="#1a1410" roughness={0.85} />
         </mesh>
       </group>
@@ -4560,37 +4566,37 @@ const Dock = () => {
     <group position={[0, 0, 4]}>
       {/* Platform kayu — 1 plane datar */}
       <mesh position={[baseX - PLANK_LENGTH / 2, 0.04, 0]} castShadow>
-        <boxGeometry args={[PLANK_LENGTH, 0.08, PLANK_WIDTH]} />
+        <townBoxGeometry args={[PLANK_LENGTH, 0.08, PLANK_WIDTH]} />
         <meshStandardMaterial color="#4a3826" roughness={0.85} />
       </mesh>
       {/* Plank lines on top — dekoratif, kasih kesan plank-plank */}
       <mesh position={[baseX - PLANK_LENGTH / 2, 0.085, -0.4]}>
-        <boxGeometry args={[PLANK_LENGTH - 0.1, 0.005, 0.04]} />
+        <townBoxGeometry args={[PLANK_LENGTH - 0.1, 0.005, 0.04]} />
         <meshStandardMaterial color="#2a1d12" roughness={1} />
       </mesh>
       <mesh position={[baseX - PLANK_LENGTH / 2, 0.085, 0]}>
-        <boxGeometry args={[PLANK_LENGTH - 0.1, 0.005, 0.04]} />
+        <townBoxGeometry args={[PLANK_LENGTH - 0.1, 0.005, 0.04]} />
         <meshStandardMaterial color="#2a1d12" roughness={1} />
       </mesh>
       <mesh position={[baseX - PLANK_LENGTH / 2, 0.085, 0.4]}>
-        <boxGeometry args={[PLANK_LENGTH - 0.1, 0.005, 0.04]} />
+        <townBoxGeometry args={[PLANK_LENGTH - 0.1, 0.005, 0.04]} />
         <meshStandardMaterial color="#2a1d12" roughness={1} />
       </mesh>
       {/* 4 pilar pendukung di air — 1 di tiap sudut */}
       <mesh position={[baseX - 0.3, -0.3, -0.65]}>
-        <cylinderGeometry args={[0.06, 0.08, 0.7, 6]} />
+        <townCylinderGeometry args={[0.06, 0.08, 0.7, 6]} />
         <meshStandardMaterial color="#3a2c1c" roughness={0.95} />
       </mesh>
       <mesh position={[baseX - 0.3, -0.3, 0.65]}>
-        <cylinderGeometry args={[0.06, 0.08, 0.7, 6]} />
+        <townCylinderGeometry args={[0.06, 0.08, 0.7, 6]} />
         <meshStandardMaterial color="#3a2c1c" roughness={0.95} />
       </mesh>
       <mesh position={[baseX - PLANK_LENGTH + 0.3, -0.3, -0.65]}>
-        <cylinderGeometry args={[0.06, 0.08, 0.7, 6]} />
+        <townCylinderGeometry args={[0.06, 0.08, 0.7, 6]} />
         <meshStandardMaterial color="#3a2c1c" roughness={0.95} />
       </mesh>
       <mesh position={[baseX - PLANK_LENGTH + 0.3, -0.3, 0.65]}>
-        <cylinderGeometry args={[0.06, 0.08, 0.7, 6]} />
+        <townCylinderGeometry args={[0.06, 0.08, 0.7, 6]} />
         <meshStandardMaterial color="#3a2c1c" roughness={0.95} />
       </mesh>
     </group>
@@ -4629,8 +4635,8 @@ const RiverStones = () => (
         position={s.pos}
         rotation={[0, s.rot, 0]}
         scale={s.scale}
+        geometry={kitRock((i + 2) % 5)}
       >
-        <boxGeometry args={[1, 1, 1]} />
         <meshStandardMaterial
           color="#4a4540"
           roughness={0.95}
@@ -4914,12 +4920,12 @@ const Playground = ({ pos = [-16, 0, 6], rot = 0 }) => (
     <group position={[-1.8, 0, 0]}>
       {/* Ladder side */}
       <mesh position={[0, 0.8, 0]}>
-        <boxGeometry args={[0.08, 1.6, 0.6]} />
+        <townBoxGeometry args={[0.08, 1.6, 0.6]} />
         <meshStandardMaterial color="#8a5a3a" roughness={0.95} />
       </mesh>
       {/* Top platform */}
       <mesh position={[0.4, 1.55, 0]}>
-        <boxGeometry args={[0.8, 0.06, 0.7]} />
+        <townBoxGeometry args={[0.8, 0.06, 0.7]} />
         <meshStandardMaterial color="#a86848" roughness={0.9} />
       </mesh>
       {/* Slope (slide track) */}
@@ -4927,7 +4933,7 @@ const Playground = ({ pos = [-16, 0, 6], rot = 0 }) => (
         position={[1.4, 0.85, 0]}
         rotation={[0, 0, -0.7]}
       >
-        <boxGeometry args={[2.0, 0.05, 0.55]} />
+        <townBoxGeometry args={[2.0, 0.05, 0.55]} />
         <meshStandardMaterial color="#d8a050" metalness={0.2} roughness={0.5} />
       </mesh>
       {/* Slide rails */}
@@ -4935,47 +4941,47 @@ const Playground = ({ pos = [-16, 0, 6], rot = 0 }) => (
         position={[1.4, 1.0, 0.28]}
         rotation={[0, 0, -0.7]}
       >
-        <boxGeometry args={[2.0, 0.06, 0.04]} />
+        <townBoxGeometry args={[2.0, 0.06, 0.04]} />
         <meshStandardMaterial color="#c89048" />
       </mesh>
       <mesh
         position={[1.4, 1.0, -0.28]}
         rotation={[0, 0, -0.7]}
       >
-        <boxGeometry args={[2.0, 0.06, 0.04]} />
+        <townBoxGeometry args={[2.0, 0.06, 0.04]} />
         <meshStandardMaterial color="#c89048" />
       </mesh>
     </group>
     {/* Swing set — 2 vertical posts + horizontal beam + 2 swings */}
     <group position={[1.5, 0, 0]}>
       <mesh position={[-0.9, 1.1, 0]}>
-        <boxGeometry args={[0.08, 2.2, 0.08]} />
+        <townBoxGeometry args={[0.08, 2.2, 0.08]} />
         <meshStandardMaterial color="#5a3e2b" roughness={0.95} />
       </mesh>
       <mesh position={[0.9, 1.1, 0]}>
-        <boxGeometry args={[0.08, 2.2, 0.08]} />
+        <townBoxGeometry args={[0.08, 2.2, 0.08]} />
         <meshStandardMaterial color="#5a3e2b" roughness={0.95} />
       </mesh>
       <mesh position={[0, 2.15, 0]}>
-        <boxGeometry args={[1.95, 0.08, 0.08]} />
+        <townBoxGeometry args={[1.95, 0.08, 0.08]} />
         <meshStandardMaterial color="#5a3e2b" roughness={0.95} />
       </mesh>
       {/* Swing 1 — ropes + plank */}
       <mesh position={[-0.4, 1.45, 0]}>
-        <cylinderGeometry args={[0.012, 0.012, 1.4, 4]} />
+        <townCylinderGeometry args={[0.012, 0.012, 1.4, 4]} />
         <meshStandardMaterial color="#7a5a40" />
       </mesh>
       <mesh position={[-0.4, 0.78, 0]}>
-        <boxGeometry args={[0.4, 0.04, 0.18]} />
+        <townBoxGeometry args={[0.4, 0.04, 0.18]} />
         <meshStandardMaterial color="#a86848" />
       </mesh>
       {/* Swing 2 */}
       <mesh position={[0.4, 1.45, 0]}>
-        <cylinderGeometry args={[0.012, 0.012, 1.4, 4]} />
+        <townCylinderGeometry args={[0.012, 0.012, 1.4, 4]} />
         <meshStandardMaterial color="#7a5a40" />
       </mesh>
       <mesh position={[0.4, 0.78, 0]}>
-        <boxGeometry args={[0.4, 0.04, 0.18]} />
+        <townBoxGeometry args={[0.4, 0.04, 0.18]} />
         <meshStandardMaterial color="#a86848" />
       </mesh>
     </group>
@@ -4983,19 +4989,19 @@ const Playground = ({ pos = [-16, 0, 6], rot = 0 }) => (
     <group position={[3.5, 0, 0]}>
       {/* Border 4 sisi */}
       <mesh position={[0, 0.05, -0.6]}>
-        <boxGeometry args={[1.4, 0.1, 0.06]} />
+        <townBoxGeometry args={[1.4, 0.1, 0.06]} />
         <meshStandardMaterial color="#8a5a3a" />
       </mesh>
       <mesh position={[0, 0.05, 0.6]}>
-        <boxGeometry args={[1.4, 0.1, 0.06]} />
+        <townBoxGeometry args={[1.4, 0.1, 0.06]} />
         <meshStandardMaterial color="#8a5a3a" />
       </mesh>
       <mesh position={[-0.7, 0.05, 0]}>
-        <boxGeometry args={[0.06, 0.1, 1.2]} />
+        <townBoxGeometry args={[0.06, 0.1, 1.2]} />
         <meshStandardMaterial color="#8a5a3a" />
       </mesh>
       <mesh position={[0.7, 0.05, 0]}>
-        <boxGeometry args={[0.06, 0.1, 1.2]} />
+        <townBoxGeometry args={[0.06, 0.1, 1.2]} />
         <meshStandardMaterial color="#8a5a3a" />
       </mesh>
       {/* Sand fill */}
@@ -5018,19 +5024,19 @@ const PicnicNPC = ({ offset = [0, 0, 0], rot = 0, shirt, hair, skin = '#e8c8a8',
       position={[-0.06, 0.07, 0.18]}
       rotation={[Math.PI / 2 - 0.3, 0, 0.4]}
     >
-      <cylinderGeometry args={[0.07, 0.07, 0.42, 8]} />
+      <townCylinderGeometry args={[0.07, 0.07, 0.42, 8]} />
       <meshStandardMaterial color={pants} roughness={0.92} />
     </mesh>
     <mesh
       position={[0.06, 0.07, 0.18]}
       rotation={[Math.PI / 2 - 0.3, 0, -0.4]}
     >
-      <cylinderGeometry args={[0.07, 0.07, 0.42, 8]} />
+      <townCylinderGeometry args={[0.07, 0.07, 0.42, 8]} />
       <meshStandardMaterial color={pants} roughness={0.92} />
     </mesh>
     {/* Torso vertical — duduk tegak di belakang legs */}
     <mesh position={[0, 0.34, -0.05]}>
-      <boxGeometry args={[0.3, 0.4, 0.2]} />
+      <townBoxGeometry args={[0.3, 0.4, 0.2]} />
       <meshStandardMaterial color={shirt} roughness={0.9} />
     </mesh>
     {/* Head */}
@@ -5050,7 +5056,7 @@ const PicnicNPC = ({ offset = [0, 0, 0], rot = 0, shirt, hair, skin = '#e8c8a8',
       position={[-0.18, 0.3, -0.04]}
       rotation={[-0.2, 0, 0.25]}
     >
-      <cylinderGeometry args={[0.045, 0.045, 0.34, 8]} />
+      <townCylinderGeometry args={[0.045, 0.045, 0.34, 8]} />
       <meshStandardMaterial color={shirt} roughness={0.9} />
     </mesh>
     {/* Lengan kanan */}
@@ -5058,7 +5064,7 @@ const PicnicNPC = ({ offset = [0, 0, 0], rot = 0, shirt, hair, skin = '#e8c8a8',
       position={[0.18, 0.3, -0.04]}
       rotation={[-0.2, 0, -0.25]}
     >
-      <cylinderGeometry args={[0.045, 0.045, 0.34, 8]} />
+      <townCylinderGeometry args={[0.045, 0.045, 0.34, 8]} />
       <meshStandardMaterial color={shirt} roughness={0.9} />
     </mesh>
   </group>
@@ -5123,7 +5129,7 @@ const PicnicGroup = ({ pos, rot = 0, theme = 'red' }) => {
       {/* Picnic basket — wood weave + handle + cloth cover */}
       <group position={[0, 0, -0.55]}>
         <mesh position={[0, 0.12, 0]}>
-          <boxGeometry args={[0.42, 0.24, 0.32]} />
+          <townBoxGeometry args={[0.42, 0.24, 0.32]} />
           <meshStandardMaterial color="#a8784a" roughness={0.95} />
         </mesh>
         {/* Lid cloth lebar */}
@@ -5142,7 +5148,7 @@ const PicnicGroup = ({ pos, rot = 0, theme = 'red' }) => {
       </group>
       {/* Drink bottle / cup di pinggir blanket */}
       <mesh position={[-0.85, 0.12, -0.4]}>
-        <cylinderGeometry args={[0.06, 0.07, 0.24, 12]} />
+        <townCylinderGeometry args={[0.06, 0.07, 0.24, 12]} />
         <meshStandardMaterial color="#8aa8d8" transparent opacity={0.78} roughness={0.4} metalness={0.1} />
       </mesh>
       {/* Apple/buah ungu accent */}
@@ -5660,14 +5666,16 @@ const TamanKolamKataPage = () => {
             camera={{ fov: 50, position: [4, 20, 8] }}
             dpr={isMobile ? [1, 1] : [1, 2]}
             gl={{
-              antialias: !isMobile,
+              antialias: true,
               powerPreference: 'high-performance',
             }}
-            shadows={!isMobile}
+            shadows={isMobile ? false : 'percentage'}
             onCreated={({ camera }) => {
               camera.lookAt(0, 4, 0);
             }}
           >
+            {/* Revamp: semua benda ikut memberi/menerima bayangan (desktop); kamera bayangan bawaan Telaga tetap. */}
+            {!isMobile && <RoomShadows fit={false} />}
             <TelagaScene
               pads={pads}
               hoveredPadId={hoveredPadId}
@@ -5680,7 +5688,9 @@ const TamanKolamKataPage = () => {
               onPadClick={handlePadClick}
             />
             {!isMobile && (
-              <EffectComposer>
+              <EffectComposer multisampling={4}>
+                {/* Revamp: AO kontak supaya pohon, batu dan perahu menapak. */}
+                <N8AO halfRes aoRadius={1.4} distanceFalloff={1} intensity={1.7} color="#2a1c12" />
                 {/* Bloom yang JAUH lebih subtle — threshold tinggi 0.95
                     biar cuma highlight ekstrem (specular sun) yang
                     glow, intensity 0.25 biar nggak mendominasi. */}

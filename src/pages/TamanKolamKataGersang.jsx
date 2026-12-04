@@ -91,6 +91,7 @@ import {
 import { SITE_CONFIG } from '../config/siteConfig';
 import { subscribeToWishes } from '../lib/wishesDb';
 import { subscribeToTreeSupports } from '../lib/treeDb';
+import '../components/taman/look/townShaders';
 
 // Bunga teratai mekar — 6 outer petals (cone tilted outward) + 3 inner
 // petals (cone tilted upright) + center stamen (sphere with strong

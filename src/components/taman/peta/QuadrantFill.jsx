@@ -21,6 +21,7 @@
  */
 
 import React from 'react';
+import '../kit/register';
 
 // Drought tone palette
 const COLORS = {
@@ -54,7 +55,7 @@ const DriedBush = ({ pos, scale = 1, purified = false, purifyProgress = 0 }) => 
       </mesh>
       {/* Sparse twig sticking out — hint "ada cabang yg pernah hidup" */}
       <mesh position={[0.15, 0.5, 0]} rotation={[0, 0, 0.3]}>
-        <cylinderGeometry args={[0.02, 0.02, 0.3, 6]} />
+        <townCylinderGeometry args={[0.02, 0.02, 0.3, 6]} />
         <meshStandardMaterial color={COLORS.twig} roughness={0.95} />
       </mesh>
       {/* Purified-only: bloom kecil di top, fade-in via scale */}
@@ -123,12 +124,12 @@ const BurntStump = ({
     <group position={pos} rotation={[0, rot, 0]} scale={scale}>
       {/* Stump body — tapered cylinder, blackened */}
       <mesh position={[0, 0.2, 0]}>
-        <cylinderGeometry args={[0.25, 0.3, 0.4, 8]} />
+        <townCylinderGeometry args={[0.25, 0.3, 0.4, 8]} />
         <meshStandardMaterial color={COLORS.stumpBody} roughness={0.9} />
       </mesh>
       {/* Top charred lip — darker disc */}
       <mesh position={[0, 0.41, 0]}>
-        <cylinderGeometry args={[0.27, 0.25, 0.03, 8]} />
+        <townCylinderGeometry args={[0.27, 0.25, 0.03, 8]} />
         <meshStandardMaterial color={COLORS.stumpChar} roughness={0.95} />
       </mesh>
       {/* Purified-only: sapling sprout keluar dari center stump */}
@@ -139,7 +140,7 @@ const BurntStump = ({
         >
           {/* Stem kecil */}
           <mesh position={[0, 0.15, 0]}>
-            <cylinderGeometry args={[0.015, 0.02, 0.3, 6]} />
+            <townCylinderGeometry args={[0.015, 0.02, 0.3, 6]} />
             <meshStandardMaterial color={COLORS.saplingStem} roughness={0.8} />
           </mesh>
           {/* 2 leaf bola kecil simetris di atas stem */}

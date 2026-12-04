@@ -20,6 +20,8 @@ import * as THREE from 'three';
 import { Html } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
 import { getWind } from './utils';
+import '../kit/register';
+import { kitCrown, kitTrunk } from '../kit/treeParts';
 
 // Lentera kayu di sepanjang lorong — way-finding + memory metaphor
 // (cahaya sebagai penanda waktu yang lewat). Flicker via combo slow
@@ -95,12 +97,12 @@ const LanternPost = ({ pos, phase, dead = false, signatureEvent, viewMode }) => 
     <group ref={groupRef} position={pos}>
       {/* Tiang kayu */}
       <mesh position={[0, 0.9, 0]}>
-        <cylinderGeometry args={[0.05, 0.07, 1.8, 6]} />
+        <townCylinderGeometry args={[0.05, 0.07, 1.8, 6]} />
         <meshStandardMaterial color="#3a2a1f" roughness={0.95} />
       </mesh>
       {/* Lamp body — panel emissive warna api */}
       <mesh position={[0, 1.95, 0]}>
-        <boxGeometry args={[0.28, 0.32, 0.28]} />
+        <townBoxGeometry args={[0.28, 0.32, 0.28]} />
         <meshStandardMaterial
           ref={matRef}
           color="#a8784a"
@@ -114,7 +116,7 @@ const LanternPost = ({ pos, phase, dead = false, signatureEvent, viewMode }) => 
       {[-1, 1].flatMap((sx) =>
         [-1, 1].map((sz) => (
           <mesh key={`f-${sx}-${sz}`} position={[sx * 0.13, 1.95, sz * 0.13]}>
-            <boxGeometry args={[0.04, 0.34, 0.04]} />
+            <townBoxGeometry args={[0.04, 0.34, 0.04]} />
             <meshStandardMaterial color="#1a0d08" roughness={0.95} />
           </mesh>
         ))
@@ -498,12 +500,12 @@ export const CorridorDoorway = () => {
     <group position={[0, 0, -37]}>
       {/* Pillar kiri */}
       <mesh position={[-1.55, 1.5, 0]}>
-        <boxGeometry args={[0.28, 3.0, 0.28]} />
+        <townBoxGeometry args={[0.28, 3.0, 0.28]} />
         <meshStandardMaterial color="#0a0d18" roughness={1} />
       </mesh>
       {/* Pillar kanan */}
       <mesh position={[1.55, 1.5, 0]}>
-        <boxGeometry args={[0.28, 3.0, 0.28]} />
+        <townBoxGeometry args={[0.28, 3.0, 0.28]} />
         <meshStandardMaterial color="#0a0d18" roughness={1} />
       </mesh>
       {/* Arched top — half torus dari pillar kiri ke kanan, inner
@@ -515,7 +517,7 @@ export const CorridorDoorway = () => {
       </mesh>
       {/* Keystone — small box di puncak arch sebagai detail */}
       <mesh position={[0, 4.55, 0]}>
-        <boxGeometry args={[0.36, 0.3, 0.32]} />
+        <townBoxGeometry args={[0.36, 0.3, 0.32]} />
         <meshStandardMaterial color="#0a0d18" roughness={1} />
       </mesh>
       {/* Light rays — 6 thin radiating planes dari arch center.
@@ -650,8 +652,7 @@ export const BigTreeReturnPortal = ({
     <group position={[TREE_POS_X, 0, TREE_POS_Z]}>
       {/* Trunk — tall thick, taper bawah lebih lebar.
           Drought: warna lebih kering/abu */}
-      <mesh position={[0, 2, 0]}>
-        <cylinderGeometry args={[0.45, 0.7, 4, 12]} />
+      <mesh geometry={kitTrunk({ height: 4.1, r0: 0.7, r1: 0.42, seed: 91, branches: 4, lean: 0.06 })}>
         <meshStandardMaterial
           color={restored ? '#3a2a1f' : '#4e4030'}
           roughness={0.95}
@@ -661,8 +662,11 @@ export const BigTreeReturnPortal = ({
         <>
           {/* Foliage clusters — soft green dgn emissive warm-pale glow */}
           {BIG_TREE_FOLIAGE.map((c, i) => (
-            <mesh key={`bigtree-foliage-${i}`} position={c.pos}>
-              <sphereGeometry args={[c.r, 16, 12]} />
+            <mesh
+              key={`bigtree-foliage-${i}`}
+              position={c.pos}
+              geometry={kitCrown({ radius: c.r, seed: 95 + i, lobes: 6 })}
+            >
               <meshStandardMaterial
                 ref={(m) => {
                   foliageMatRefs.current[i] = m;
@@ -687,19 +691,19 @@ export const BigTreeReturnPortal = ({
           {/* Drought big tree — pohon raksasa mati, cabang patah, gak
               ada foliage, gak ada beacon glow. Tetap functional hit-detect. */}
           <mesh position={[1.2, 5.5, 0.3]} rotation={[0, 0, -1.1]}>
-            <cylinderGeometry args={[0.08, 0.18, 2.4, 6]} />
+            <townCylinderGeometry args={[0.08, 0.18, 2.4, 6]} />
             <meshStandardMaterial color="#2a1f15" roughness={1} />
           </mesh>
           <mesh position={[-1.1, 5.2, -0.2]} rotation={[0, 0, 1.0]}>
-            <cylinderGeometry args={[0.08, 0.17, 2.2, 6]} />
+            <townCylinderGeometry args={[0.08, 0.17, 2.2, 6]} />
             <meshStandardMaterial color="#2a1f15" roughness={1} />
           </mesh>
           <mesh position={[0.2, 6.0, -0.4]} rotation={[0.3, 0, 0.25]}>
-            <cylinderGeometry args={[0.06, 0.12, 1.6, 6]} />
+            <townCylinderGeometry args={[0.06, 0.12, 1.6, 6]} />
             <meshStandardMaterial color="#2a1f15" roughness={1} />
           </mesh>
           <mesh position={[-0.3, 6.4, 0.3]} rotation={[-0.2, 0, -0.3]}>
-            <cylinderGeometry args={[0.05, 0.1, 1.4, 6]} />
+            <townCylinderGeometry args={[0.05, 0.1, 1.4, 6]} />
             <meshStandardMaterial color="#2a1f15" roughness={1} />
           </mesh>
         </>
@@ -896,17 +900,17 @@ export const StoneMonument = ({ onClick }) => (
   >
     {/* Base block — wider stone foundation */}
     <mesh position={[0, 0.2, 0]} castShadow>
-      <boxGeometry args={[1.5, 0.4, 0.6]} />
+      <townBoxGeometry args={[1.5, 0.4, 0.6]} />
       <meshStandardMaterial color="#3a3530" roughness={0.95} />
     </mesh>
     {/* Vertical slab (main body) */}
     <mesh position={[0, 1.2, 0]} castShadow>
-      <boxGeometry args={[1.0, 1.6, 0.18]} />
+      <townBoxGeometry args={[1.0, 1.6, 0.18]} />
       <meshStandardMaterial color="#4a4540" roughness={0.92} />
     </mesh>
     {/* Curved arch top — half cylinder */}
     <mesh position={[0, 2.0, 0]} rotation={[Math.PI / 2, 0, 0]}>
-      <cylinderGeometry args={[0.5, 0.5, 0.18, 16, 1, false, 0, Math.PI]} />
+      <townCylinderGeometry args={[0.5, 0.5, 0.18, 16, 1, false, 0, Math.PI]} />
       <meshStandardMaterial color="#4a4540" roughness={0.92} />
     </mesh>
     {/* Engraving Html — text terukir di slab */}
@@ -970,30 +974,30 @@ export const OldBench = ({ onClick }) => (
   >
     {/* Seat plank */}
     <mesh position={[0, 0.4, 0]} castShadow>
-      <boxGeometry args={[1.4, 0.05, 0.36]} />
+      <townBoxGeometry args={[1.4, 0.05, 0.36]} />
       <meshStandardMaterial color="#3a2818" roughness={0.95} />
     </mesh>
     {/* Backrest */}
     <mesh position={[0, 0.66, -0.16]} castShadow>
-      <boxGeometry args={[1.4, 0.45, 0.05]} />
+      <townBoxGeometry args={[1.4, 0.45, 0.05]} />
       <meshStandardMaterial color="#3a2818" roughness={0.95} />
     </mesh>
     {/* Legs kiri-kanan */}
     <mesh position={[-0.55, 0.2, 0]}>
-      <boxGeometry args={[0.07, 0.4, 0.28]} />
+      <townBoxGeometry args={[0.07, 0.4, 0.28]} />
       <meshStandardMaterial color="#2a1d10" roughness={1} />
     </mesh>
     <mesh position={[0.55, 0.2, 0]}>
-      <boxGeometry args={[0.07, 0.4, 0.28]} />
+      <townBoxGeometry args={[0.07, 0.4, 0.28]} />
       <meshStandardMaterial color="#2a1d10" roughness={1} />
     </mesh>
     {/* Sandaran tangan */}
     <mesh position={[-0.68, 0.5, 0]}>
-      <boxGeometry args={[0.07, 0.22, 0.36]} />
+      <townBoxGeometry args={[0.07, 0.22, 0.36]} />
       <meshStandardMaterial color="#2a1d10" roughness={1} />
     </mesh>
     <mesh position={[0.68, 0.5, 0]}>
-      <boxGeometry args={[0.07, 0.22, 0.36]} />
+      <townBoxGeometry args={[0.07, 0.22, 0.36]} />
       <meshStandardMaterial color="#2a1d10" roughness={1} />
     </mesh>
     {/* Daun gugur di seat — kerasa "udah lama nggak diduduki" */}
@@ -1061,7 +1065,7 @@ export const TreeSwing = ({ activeRef, onClick }) => {
     <>
       {/* Branch horizontal di foliage tree[5] (y=2.7 = foliage center) */}
       <mesh position={[1.95, 2.7, -18.67]} rotation={[0, 0, Math.PI / 2]}>
-        <cylinderGeometry args={[0.05, 0.07, 1.3, 6]} />
+        <townCylinderGeometry args={[0.05, 0.07, 1.3, 6]} />
         <meshStandardMaterial color="#3a2818" roughness={1} />
       </mesh>
       {/* Swing pivot di tip cabang (1.3, 2.7, -18.67), rope 2.1 ke plank */}
@@ -1074,16 +1078,16 @@ export const TreeSwing = ({ activeRef, onClick }) => {
         >
           {/* 2 rope hanging — 2.1 panjang */}
           <mesh position={[-0.16, -1.05, 0]}>
-            <cylinderGeometry args={[0.012, 0.012, 2.1, 6]} />
+            <townCylinderGeometry args={[0.012, 0.012, 2.1, 6]} />
             <meshStandardMaterial color="#5a4530" roughness={1} />
           </mesh>
           <mesh position={[0.16, -1.05, 0]}>
-            <cylinderGeometry args={[0.012, 0.012, 2.1, 6]} />
+            <townCylinderGeometry args={[0.012, 0.012, 2.1, 6]} />
             <meshStandardMaterial color="#5a4530" roughness={1} />
           </mesh>
           {/* Plank seat — di y=0.6 world (rest level) */}
           <mesh position={[0, -2.12, 0]} castShadow>
-            <boxGeometry args={[0.42, 0.04, 0.15]} />
+            <townBoxGeometry args={[0.42, 0.04, 0.15]} />
             <meshStandardMaterial color="#4a3220" roughness={0.9} />
           </mesh>
         </group>
@@ -1136,7 +1140,7 @@ export const WindChime = ({ activeRef, onClick }) => {
     <>
       {/* Branch horizontal di foliage tree[2] (y=2.85 sedikit upper foliage) */}
       <mesh position={[-1.95, 2.85, -8.67]} rotation={[0, 0, Math.PI / 2]}>
-        <cylinderGeometry args={[0.04, 0.06, 1.0, 6]} />
+        <townCylinderGeometry args={[0.04, 0.06, 1.0, 6]} />
         <meshStandardMaterial color="#3a2818" roughness={1} />
       </mesh>
       {/* Chime pivot di tip cabang (-1.45, 2.85, -8.67) */}
@@ -1149,12 +1153,12 @@ export const WindChime = ({ activeRef, onClick }) => {
         >
           {/* String dari branch ke top disc */}
           <mesh position={[0, -0.18, 0]}>
-            <cylinderGeometry args={[0.005, 0.005, 0.3, 4]} />
+            <townCylinderGeometry args={[0.005, 0.005, 0.3, 4]} />
             <meshStandardMaterial color="#5a4530" roughness={1} />
           </mesh>
           {/* Top wooden disc */}
           <mesh position={[0, -0.36, 0]}>
-            <cylinderGeometry args={[0.10, 0.10, 0.025, 12]} />
+            <townCylinderGeometry args={[0.10, 0.10, 0.025, 12]} />
             <meshStandardMaterial color="#3a2818" roughness={0.9} />
           </mesh>
           {/* 5 chime tubes — metal silver sedikit emissive */}
@@ -1164,12 +1168,12 @@ export const WindChime = ({ activeRef, onClick }) => {
               <group key={`tube-${i}`}>
                 {/* String tube ke disc */}
                 <mesh position={[dx, -0.45, 0]}>
-                  <cylinderGeometry args={[0.003, 0.003, 0.15, 4]} />
+                  <townCylinderGeometry args={[0.003, 0.003, 0.15, 4]} />
                   <meshStandardMaterial color="#5a4530" roughness={1} />
                 </mesh>
                 {/* Metal tube */}
                 <mesh position={[dx, -0.55 - len / 2, 0]}>
-                  <cylinderGeometry args={[0.013, 0.013, len, 8]} />
+                  <townCylinderGeometry args={[0.013, 0.013, len, 8]} />
                   <meshStandardMaterial
                     color="#bcbcad"
                     roughness={0.35}

@@ -14,6 +14,8 @@ import * as THREE from 'three';
 import { MeshReflectorMaterial } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
 import { PATH_START_Z, PATH_END_Z, getWind } from './utils';
+import '../kit/register';
+import { kitBlob, kitCrown, kitRock, kitTrunk } from '../kit/treeParts';
 
 // Dead branches set — 3 cabang gundul untuk gantian foliage sphere
 // saat restorationLevel < 0.5 (ekosistem mati). size param ngeskalain
@@ -21,21 +23,21 @@ import { PATH_START_Z, PATH_END_Z, getWind } from './utils';
 const DeadBranches = ({ size = 1 }) => (
   <>
     <mesh position={[0.2 * size, 0.2 * size, 0]} rotation={[0, 0, -0.7]}>
-      <cylinderGeometry args={[0.03 * size, 0.05 * size, 0.7 * size, 5]} />
+      <townCylinderGeometry args={[0.03 * size, 0.05 * size, 0.7 * size, 5]} />
       <meshStandardMaterial color="#2a1f15" roughness={1} />
     </mesh>
     <mesh
       position={[-0.22 * size, 0.05 * size, 0.05 * size]}
       rotation={[0, 0, 0.8]}
     >
-      <cylinderGeometry args={[0.025 * size, 0.045 * size, 0.6 * size, 5]} />
+      <townCylinderGeometry args={[0.025 * size, 0.045 * size, 0.6 * size, 5]} />
       <meshStandardMaterial color="#2a1f15" roughness={1} />
     </mesh>
     <mesh
       position={[0.05 * size, 0.35 * size, -0.1 * size]}
       rotation={[0.2, 0, 0.2]}
     >
-      <cylinderGeometry args={[0.02 * size, 0.035 * size, 0.45 * size, 4]} />
+      <townCylinderGeometry args={[0.02 * size, 0.035 * size, 0.45 * size, 4]} />
       <meshStandardMaterial color="#2a1f15" roughness={1} />
     </mesh>
   </>
@@ -162,8 +164,8 @@ export const PathEdgeStones = () => (
         position={s.pos}
         scale={s.scale}
         rotation={[0, s.rot, 0]}
+        geometry={kitRock(i % 5)}
       >
-        <boxGeometry args={[1, 1, 1]} />
         <meshStandardMaterial color="#3a3128" roughness={0.95} metalness={0.05} />
       </mesh>
     ))}
@@ -261,16 +263,13 @@ const BUSH_DEFS = [
 
 const Bush = ({ pos, scale }) => (
   <group position={pos} scale={scale}>
-    <mesh position={[0, 0.3, 0]}>
-      <sphereGeometry args={[0.4, 10, 8]} />
+    <mesh position={[0, 0.3, 0]} geometry={kitBlob(0.4, 1.1)}>
       <meshStandardMaterial color="#3a4828" roughness={1} />
     </mesh>
-    <mesh position={[0.25, 0.25, 0.08]}>
-      <sphereGeometry args={[0.3, 10, 8]} />
+    <mesh position={[0.25, 0.25, 0.08]} geometry={kitBlob(0.3, 2.3)}>
       <meshStandardMaterial color="#2e3a20" roughness={1} />
     </mesh>
-    <mesh position={[-0.2, 0.27, 0.05]}>
-      <sphereGeometry args={[0.32, 10, 8]} />
+    <mesh position={[-0.2, 0.27, 0.05]} geometry={kitBlob(0.32, 3.7)}>
       <meshStandardMaterial color="#3a4828" roughness={1} />
     </mesh>
   </group>
@@ -304,7 +303,7 @@ const MushroomCluster = ({ pos }) => (
           scale={scale}
         >
           <mesh position={[0, 0.06, 0]}>
-            <cylinderGeometry args={[0.02, 0.03, 0.12, 6]} />
+            <townCylinderGeometry args={[0.02, 0.03, 0.12, 6]} />
             <meshStandardMaterial color="#d8c8b0" roughness={0.85} />
           </mesh>
           <mesh position={[0, 0.13, 0]}>
@@ -352,12 +351,10 @@ export const DistantForest = ({ isMobile }) => {
     <>
       {list.map((t, i) => (
         <group key={`distant-${i}`} position={t.pos} scale={t.scale}>
-          <mesh position={[0, 0.6, 0]}>
-            <cylinderGeometry args={[0.1, 0.18, 1.2, 6]} />
+          <mesh geometry={kitTrunk({ height: 1.25, r0: 0.18, r1: 0.1, seed: 40 + (i % 3), branches: 2 })}>
             <meshStandardMaterial color="#15182a" roughness={1} />
           </mesh>
-          <mesh position={[0, 1.85, 0]}>
-            <sphereGeometry args={[0.7, 10, 8]} />
+          <mesh position={[0, 1.85, 0]} geometry={kitCrown({ radius: 0.7, seed: 50 + (i % 4), detail: 3 })}>
             <meshStandardMaterial color={t.hue} roughness={1} />
           </mesh>
         </group>
@@ -439,8 +436,7 @@ export const SideTrees = ({ isMobile, viewMode, restorationLevel = 1 }) => {
           position={tree.pos}
           scale={tree.scale}
         >
-          <mesh position={[0, 0.85, 0]}>
-            <cylinderGeometry args={[0.07, 0.12, 1.7, 6]} />
+          <mesh geometry={kitTrunk({ height: 1.7, r0: 0.12, r1: 0.07, seed: 20 + (i % 4) })}>
             <meshStandardMaterial
               color={restored ? '#3a2818' : '#4a3e2e'}
               roughness={1}
@@ -453,8 +449,7 @@ export const SideTrees = ({ isMobile, viewMode, restorationLevel = 1 }) => {
             position={[0, 1.7, 0]}
           >
             {restored ? (
-              <mesh position={[0, 0.45, 0]}>
-                <sphereGeometry args={[0.7, 12, 8]} />
+              <mesh position={[0, 0.45, 0]} geometry={kitCrown({ radius: 0.7, seed: 60 + (i % 5) })}>
                 <meshStandardMaterial
                   color={SIDE_TREE_COLORS[tree.hueIdx]}
                   roughness={1}
@@ -520,8 +515,7 @@ export const GardenAnchorTrees = ({ isMobile, restorationLevel = 1 }) => {
     <>
       {list.map((tree, i) => (
         <group key={`anchor-${i}`} position={tree.pos} scale={tree.scale}>
-          <mesh position={[0, 0.95, 0]}>
-            <cylinderGeometry args={[0.09, 0.14, 1.9, 6]} />
+          <mesh geometry={kitTrunk({ height: 1.9, r0: 0.14, r1: 0.09, seed: 30 + (i % 5) })}>
             <meshStandardMaterial
               color={restored ? '#3a2818' : '#4a3e2e'}
               roughness={1}
@@ -535,15 +529,13 @@ export const GardenAnchorTrees = ({ isMobile, restorationLevel = 1 }) => {
           >
             {restored ? (
               <>
-                <mesh position={[0, 0.55, 0]}>
-                  <sphereGeometry args={[0.85, 14, 10]} />
+                <mesh position={[0, 0.55, 0]} geometry={kitCrown({ radius: 0.85, seed: 70 + (i % 6), lobes: 6 })}>
                   <meshStandardMaterial
                     color={SIDE_TREE_COLORS[tree.hueIdx]}
                     roughness={1}
                   />
                 </mesh>
-                <mesh position={[0.3, 0.25, 0.1]}>
-                  <sphereGeometry args={[0.45, 10, 8]} />
+                <mesh position={[0.3, 0.25, 0.1]} geometry={kitCrown({ radius: 0.45, seed: 80 + (i % 4), lobes: 3, detail: 3 })}>
                   <meshStandardMaterial
                     color={SIDE_TREE_COLORS[(tree.hueIdx + 2) % 4]}
                     roughness={1}

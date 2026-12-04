@@ -23,6 +23,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { playSfx } from '../../../lib/townSfx';
+import '../kit/register';
 
 const STORAGE_KEY = 'armeniaca-discoveries';
 const COMPLETION_KEY = 'armeniaca-discoveries-completed';
@@ -194,7 +195,7 @@ const FlowerBloom = () => (
   <group>
     {/* Stem */}
     <mesh position={[0, 0.2, 0]}>
-      <cylinderGeometry args={[0.015, 0.02, 0.4, 6]} />
+      <townCylinderGeometry args={[0.015, 0.02, 0.4, 6]} />
       <meshStandardMaterial color="#3a5a3a" roughness={0.9} />
     </mesh>
     {/* Petals — pink apricot bloom */}
@@ -219,12 +220,12 @@ const Kendi = () => (
   <group>
     {/* Body */}
     <mesh position={[0, 0.22, 0]}>
-      <cylinderGeometry args={[0.18, 0.22, 0.4, 10]} />
+      <townCylinderGeometry args={[0.18, 0.22, 0.4, 10]} />
       <meshStandardMaterial color="#8a5840" roughness={0.95} />
     </mesh>
     {/* Neck */}
     <mesh position={[0, 0.5, 0]}>
-      <cylinderGeometry args={[0.08, 0.12, 0.18, 10]} />
+      <townCylinderGeometry args={[0.08, 0.12, 0.18, 10]} />
       <meshStandardMaterial color="#7a4a32" roughness={0.95} />
     </mesh>
     {/* Lip */}
@@ -238,16 +239,16 @@ const Kendi = () => (
 const Plank = () => (
   <group>
     <mesh position={[0, 0.04, 0]} rotation={[-Math.PI / 2, 0, 0.3]}>
-      <boxGeometry args={[0.5, 0.04, 0.7]} />
+      <townBoxGeometry args={[0.5, 0.04, 0.7]} />
       <meshStandardMaterial color="#5a3e28" roughness={0.95} />
     </mesh>
     {/* Carved "7" notch — small darker rect */}
     <mesh position={[0.05, 0.07, -0.05]} rotation={[-Math.PI / 2, 0, 0.3]}>
-      <boxGeometry args={[0.18, 0.005, 0.04]} />
+      <townBoxGeometry args={[0.18, 0.005, 0.04]} />
       <meshStandardMaterial color="#2a1810" roughness={1} />
     </mesh>
     <mesh position={[0.12, 0.07, 0.05]} rotation={[-Math.PI / 2, 0, 0.3]}>
-      <boxGeometry args={[0.04, 0.005, 0.24]} />
+      <townBoxGeometry args={[0.04, 0.005, 0.24]} />
       <meshStandardMaterial color="#2a1810" roughness={1} />
     </mesh>
   </group>
@@ -257,12 +258,12 @@ const SignpostMini = () => (
   <group>
     {/* Stick */}
     <mesh position={[0, 0.35, 0]}>
-      <cylinderGeometry args={[0.025, 0.025, 0.7, 6]} />
+      <townCylinderGeometry args={[0.025, 0.025, 0.7, 6]} />
       <meshStandardMaterial color="#4a3220" roughness={0.95} />
     </mesh>
     {/* Plank — angled */}
     <mesh position={[0.05, 0.55, 0]} rotation={[0, 0, -0.15]}>
-      <boxGeometry args={[0.32, 0.12, 0.03]} />
+      <townBoxGeometry args={[0.32, 0.12, 0.03]} />
       <meshStandardMaterial color="#6a4a30" roughness={0.95} />
     </mesh>
   </group>
@@ -272,12 +273,12 @@ const CatBowl = () => (
   <group>
     {/* Bowl exterior */}
     <mesh position={[0, 0.05, 0]}>
-      <cylinderGeometry args={[0.18, 0.14, 0.1, 12]} />
+      <townCylinderGeometry args={[0.18, 0.14, 0.1, 12]} />
       <meshStandardMaterial color="#a8c8e0" roughness={0.6} />
     </mesh>
     {/* Bowl interior (dark) */}
     <mesh position={[0, 0.08, 0]}>
-      <cylinderGeometry args={[0.14, 0.1, 0.06, 12]} />
+      <townCylinderGeometry args={[0.14, 0.1, 0.06, 12]} />
       <meshStandardMaterial color="#3a4858" roughness={0.85} />
     </mesh>
   </group>
@@ -287,21 +288,21 @@ const RetroCassette = () => (
   <group>
     {/* Main casing */}
     <mesh position={[0, 0.03, 0]}>
-      <boxGeometry args={[0.4, 0.06, 0.25]} />
+      <townBoxGeometry args={[0.4, 0.06, 0.25]} />
       <meshStandardMaterial color="#1a1a22" roughness={0.5} />
     </mesh>
     {/* Tape window */}
     <mesh position={[0, 0.065, 0]}>
-      <boxGeometry args={[0.22, 0.005, 0.1]} />
+      <townBoxGeometry args={[0.22, 0.005, 0.1]} />
       <meshStandardMaterial color="#3a3a4a" roughness={0.3} />
     </mesh>
     {/* Reels */}
     <mesh position={[-0.08, 0.07, 0]}>
-      <cylinderGeometry args={[0.035, 0.035, 0.005, 8]} />
+      <townCylinderGeometry args={[0.035, 0.035, 0.005, 8]} />
       <meshStandardMaterial color="#dadada" roughness={0.4} />
     </mesh>
     <mesh position={[0.08, 0.07, 0]}>
-      <cylinderGeometry args={[0.035, 0.035, 0.005, 8]} />
+      <townCylinderGeometry args={[0.035, 0.035, 0.005, 8]} />
       <meshStandardMaterial color="#dadada" roughness={0.4} />
     </mesh>
   </group>
@@ -311,12 +312,12 @@ const Book = () => (
   <group>
     {/* Cover */}
     <mesh position={[0, 0.04, 0]} rotation={[-Math.PI / 2, 0, 0.2]}>
-      <boxGeometry args={[0.32, 0.06, 0.42]} />
+      <townBoxGeometry args={[0.32, 0.06, 0.42]} />
       <meshStandardMaterial color="#7a3a30" roughness={0.9} />
     </mesh>
     {/* Pages slightly lighter */}
     <mesh position={[0, 0.08, 0]} rotation={[-Math.PI / 2, 0, 0.2]}>
-      <boxGeometry args={[0.3, 0.005, 0.4]} />
+      <townBoxGeometry args={[0.3, 0.005, 0.4]} />
       <meshStandardMaterial color="#e8d8b8" roughness={0.95} />
     </mesh>
   </group>
@@ -326,7 +327,7 @@ const WovenBasket = () => (
   <group>
     {/* Open cylinder body */}
     <mesh position={[0, 0.18, 0]}>
-      <cylinderGeometry args={[0.25, 0.2, 0.36, 12, 1, true]} />
+      <townCylinderGeometry args={[0.25, 0.2, 0.36, 12, 1, true]} />
       <meshStandardMaterial color="#a07a48" roughness={0.95} side={2} />
     </mesh>
     {/* Rim */}
@@ -336,7 +337,7 @@ const WovenBasket = () => (
     </mesh>
     {/* Inside shadow base */}
     <mesh position={[0, 0.04, 0]}>
-      <cylinderGeometry args={[0.19, 0.19, 0.04, 12]} />
+      <townCylinderGeometry args={[0.19, 0.19, 0.04, 12]} />
       <meshStandardMaterial color="#2a1810" roughness={1} />
     </mesh>
   </group>
@@ -408,7 +409,7 @@ const HiddenInteractable = ({ def, found, onDiscover, phase }) => {
           Bumped 0.8u → 1.2u (~17% screen width @ camera dist ≈ 64px on
           375px viewport) supaya nyaman tap di portrait. */}
       <mesh position={[0, 0.5, 0]} visible={false}>
-        <boxGeometry args={[1.2, 1.4, 1.2]} />
+        <townBoxGeometry args={[1.2, 1.4, 1.2]} />
         <meshBasicMaterial transparent opacity={0} />
       </mesh>
 

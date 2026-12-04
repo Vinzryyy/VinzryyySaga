@@ -42,6 +42,15 @@ export const wibDayStart = (ms) => ms - ((ms + WIB_MS) % DAY_MS);
  * @returns {() => void} unsubscribe
  */
 export function subscribeToTreeSupports(callback) {
+  // Dev saja: ?count=N memaksa jumlah siraman untuk pratinjau keadaan kota
+  // (mis. ?count=27824 = keadaan produksi). Produksi mengabaikannya.
+  if (import.meta.env.DEV && typeof window !== 'undefined') {
+    const forced = new URLSearchParams(window.location.search).get('count');
+    if (forced !== null && forced !== '' && !Number.isNaN(Number(forced))) {
+      callback(Number(forced));
+      return () => {};
+    }
+  }
   if (!isFirebaseConfigured) {
     callback(0);
     return () => {};

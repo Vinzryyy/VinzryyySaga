@@ -34,6 +34,7 @@ import { Html, OrbitControls, Stats } from '@react-three/drei';
 import {
   Bloom,
   EffectComposer,
+  N8AO,
   ToneMapping,
   Vignette,
 } from '@react-three/postprocessing';
@@ -57,6 +58,9 @@ import {
 } from '../data/arsipBooks';
 import BookOverlay from '../components/taman/r2/BookOverlay';
 import PerpustakaanMusic from '../components/taman/r2/PerpustakaanMusic';
+import '../components/taman/look/townShaders';
+import '../components/taman/kit/register';
+import RoomShadows from '../components/taman/kit/RoomShadows';
 
 // =====================================================================
 // Layout konstanta
@@ -175,7 +179,7 @@ const WallCracks = () => {
     <group>
       {cracks.map((c, i) => (
         <mesh key={`crack-${i}`} position={c.pos} rotation={c.rot}>
-          <boxGeometry args={c.size} />
+          <townBoxGeometry args={c.size} />
           <meshStandardMaterial color="#2a1812" roughness={1} />
         </mesh>
       ))}
@@ -201,12 +205,12 @@ const Walls = ({ restored }) => {
       {/* South wall (entry, z=-10) — punya pintu opening di tengah */}
       {/* Left segment x:-8..-1.5 */}
       <mesh position={[-4.75, ROOM_H / 2, -ROOM_D / 2]}>
-        <boxGeometry args={[6.5, ROOM_H, 0.2]} />
+        <townBoxGeometry args={[6.5, ROOM_H, 0.2]} />
         {wallMat}
       </mesh>
       {/* Right segment x:1.5..8 */}
       <mesh position={[4.75, ROOM_H / 2, -ROOM_D / 2]}>
-        <boxGeometry args={[6.5, ROOM_H, 0.2]} />
+        <townBoxGeometry args={[6.5, ROOM_H, 0.2]} />
         {wallMat}
       </mesh>
       {/* Top transom above door — full height dari door top (y=4) ke
@@ -214,31 +218,31 @@ const Walls = ({ restored }) => {
           gap 0.5 unit di atas — void terlihat lewat. Extend ke 2 tall
           biar nyambung ke ceiling. */}
       <mesh position={[0, ROOM_H - 1, -ROOM_D / 2]}>
-        <boxGeometry args={[3, 2, 0.2]} />
+        <townBoxGeometry args={[3, 2, 0.2]} />
         {wallMat}
       </mesh>
 
       {/* North wall (back, z=10) — solid */}
       <mesh position={[0, ROOM_H / 2, ROOM_D / 2]}>
-        <boxGeometry args={[ROOM_W, ROOM_H, 0.2]} />
+        <townBoxGeometry args={[ROOM_W, ROOM_H, 0.2]} />
         {wallMat}
       </mesh>
 
       {/* East wall (x=8) — solid */}
       <mesh position={[ROOM_W / 2, ROOM_H / 2, 0]}>
-        <boxGeometry args={[0.2, ROOM_H, ROOM_D]} />
+        <townBoxGeometry args={[0.2, ROOM_H, ROOM_D]} />
         {plasterMat}
       </mesh>
 
       {/* West wall (x=-8) — split jadi 2 segment dengan breach z:3..6 */}
       {/* South segment z:-10..3 (length 13) */}
       <mesh position={[-ROOM_W / 2, ROOM_H / 2, -3.5]}>
-        <boxGeometry args={[0.2, ROOM_H, 13]} />
+        <townBoxGeometry args={[0.2, ROOM_H, 13]} />
         {plasterMat}
       </mesh>
       {/* North segment z:6..10 (length 4) */}
       <mesh position={[-ROOM_W / 2, ROOM_H / 2, 8]}>
-        <boxGeometry args={[0.2, ROOM_H, 4]} />
+        <townBoxGeometry args={[0.2, ROOM_H, 4]} />
         {plasterMat}
       </mesh>
       {/* Breach rubble — pile bata di base celah. Drought only —
@@ -246,11 +250,11 @@ const Walls = ({ restored }) => {
       {!restored && (
         <>
           <mesh position={[-ROOM_W / 2 + 0.4, 0.3, 4.5]} rotation={[0, 0.3, 0.1]}>
-            <boxGeometry args={[0.8, 0.6, 2.2]} />
+            <townBoxGeometry args={[0.8, 0.6, 2.2]} />
             <meshStandardMaterial color="#7a5648" roughness={0.95} />
           </mesh>
           <mesh position={[-ROOM_W / 2 + 0.9, 0.18, 3.4]} rotation={[0, -0.4, 0]}>
-            <boxGeometry args={[0.5, 0.35, 0.9]} />
+            <townBoxGeometry args={[0.5, 0.35, 0.9]} />
             <meshStandardMaterial color="#8a6258" roughness={0.95} />
           </mesh>
         </>
@@ -263,17 +267,17 @@ const Walls = ({ restored }) => {
         <group position={[-ROOM_W / 2 + 0.06, 0, 0]}>
           {[3.2, 3.9, 4.6, 5.3, 6.0].map((z, i) => (
             <mesh key={`bp-${i}`} position={[0, ROOM_H / 2, z]}>
-              <boxGeometry args={[0.06, ROOM_H, 0.65]} />
+              <townBoxGeometry args={[0.06, ROOM_H, 0.65]} />
               <meshStandardMaterial color="#5a4030" roughness={0.95} />
             </mesh>
           ))}
           {/* Cross-braces 2 horizontal planks */}
           <mesh position={[0, 2, 4.5]}>
-            <boxGeometry args={[0.08, 0.12, 3.2]} />
+            <townBoxGeometry args={[0.08, 0.12, 3.2]} />
             <meshStandardMaterial color="#4a3020" roughness={0.95} />
           </mesh>
           <mesh position={[0, 4.5, 4.5]}>
-            <boxGeometry args={[0.08, 0.12, 3.2]} />
+            <townBoxGeometry args={[0.08, 0.12, 3.2]} />
             <meshStandardMaterial color="#4a3020" roughness={0.95} />
           </mesh>
         </group>
@@ -287,7 +291,7 @@ const Walls = ({ restored }) => {
           const h = 1.8 + (i % 2) * 0.8;
           return (
             <mesh key={`ruin-${i}`} position={[-dx, h / 2, (i - 1.5) * 0.6]}>
-              <boxGeometry args={[0.6, h, 0.6]} />
+              <townBoxGeometry args={[0.6, h, 0.6]} />
               <meshBasicMaterial
                 color={restored ? '#3a2a22' : '#2a1a12'}
                 fog
@@ -314,22 +318,22 @@ const Ceiling = ({ restored = false }) => {
     <group position={[0, ROOM_H, 0]}>
       {/* Segment NW kiri hole — x:-8..-6 (lebar 2) */}
       <mesh position={[-7, 0, 6]}>
-        <boxGeometry args={[2, 0.2, 4]} />
+        <townBoxGeometry args={[2, 0.2, 4]} />
         {beamMat}
       </mesh>
       {/* Segment NW kanan hole — x:-2..8 (lebar 10) di z:4..8 */}
       <mesh position={[3, 0, 6]}>
-        <boxGeometry args={[10, 0.2, 4]} />
+        <townBoxGeometry args={[10, 0.2, 4]} />
         {beamMat}
       </mesh>
       {/* Segment south z:-10..4 (length 14) full width */}
       <mesh position={[0, 0, -3]}>
-        <boxGeometry args={[ROOM_W, 0.2, 14]} />
+        <townBoxGeometry args={[ROOM_W, 0.2, 14]} />
         {beamMat}
       </mesh>
       {/* Segment north z:8..10 (length 2) full width */}
       <mesh position={[0, 0, 9]}>
-        <boxGeometry args={[ROOM_W, 0.2, 2]} />
+        <townBoxGeometry args={[ROOM_W, 0.2, 2]} />
         {beamMat}
       </mesh>
 
@@ -337,11 +341,11 @@ const Ceiling = ({ restored = false }) => {
           gak runtuh tapi bengkok. Restored: beam-beam udah balik ke
           posisi tapi tetap visible buat narrative "patch work." */}
       <mesh position={[-3, -0.3, 5]} rotation={[0, 0, -0.4]}>
-        <boxGeometry args={[1.2, 0.15, 0.15]} />
+        <townBoxGeometry args={[1.2, 0.15, 0.15]} />
         {beamMat}
       </mesh>
       <mesh position={[-5, -0.5, 7]} rotation={[0.3, 0, 0.2]}>
-        <boxGeometry args={[0.15, 0.15, 1.5]} />
+        <townBoxGeometry args={[0.15, 0.15, 1.5]} />
         {beamMat}
       </mesh>
 
@@ -351,7 +355,7 @@ const Ceiling = ({ restored = false }) => {
         <group position={[-4, -0.02, 6]}>
           {[-1.3, 0, 1.3].map((dz, i) => (
             <mesh key={`ptch-${i}`} position={[0, 0, dz]}>
-              <boxGeometry args={[4.1, 0.06, 1.35]} />
+              <townBoxGeometry args={[4.1, 0.06, 1.35]} />
               <meshStandardMaterial color="#5a4030" roughness={0.95} />
             </mesh>
           ))}
@@ -371,17 +375,17 @@ const Ceiling = ({ restored = false }) => {
         // x:-8..-6 (segmen kecil di luar hole)
       ].map((b, i) => (
         <mesh key={`beam-full-${i}`} position={[0, -0.18, b.z]}>
-          <boxGeometry args={[ROOM_W - 0.4, 0.18, 0.18]} />
+          <townBoxGeometry args={[ROOM_W - 0.4, 0.18, 0.18]} />
           {beamMat}
         </mesh>
       ))}
       {/* Beam z=8 split: sisi timur (panjang) + sisi barat (pendek) */}
       <mesh position={[3, -0.18, 8]}>
-        <boxGeometry args={[10, 0.18, 0.18]} />
+        <townBoxGeometry args={[10, 0.18, 0.18]} />
         {beamMat}
       </mesh>
       <mesh position={[-7, -0.18, 8]}>
-        <boxGeometry args={[2, 0.18, 0.18]} />
+        <townBoxGeometry args={[2, 0.18, 0.18]} />
         {beamMat}
       </mesh>
     </group>
@@ -407,13 +411,13 @@ const ReadingTable = ({ onClickOpenBook, hoveredOpenBook, onHoverOpenBook, onOut
     <group>
       {/* Table top */}
       <mesh position={[0, 0.75, 0]} castShadow>
-        <boxGeometry args={[2.4, 0.05, 1.2]} />
+        <townBoxGeometry args={[2.4, 0.05, 1.2]} />
         <meshStandardMaterial color={COLORS.tableWood} roughness={0.7} />
       </mesh>
       {/* Table legs */}
       {[[1.1, 0.5], [-1.1, 0.5], [1.1, -0.5], [-1.1, -0.5]].map(([x, z], i) => (
         <mesh key={`leg-${i}`} position={[x, 0.375, z]}>
-          <boxGeometry args={[0.08, 0.75, 0.08]} />
+          <townBoxGeometry args={[0.08, 0.75, 0.08]} />
           <meshStandardMaterial color={COLORS.tableWood} roughness={0.8} />
         </mesh>
       ))}
@@ -424,18 +428,18 @@ const ReadingTable = ({ onClickOpenBook, hoveredOpenBook, onHoverOpenBook, onOut
           biar kerasa "baru ditinggal pergi". */}
       <group position={[0, 0, -1.6]}>
         <mesh position={[0, 0.4, 0]} rotation={[-0.04, 0, 0]}>
-          <boxGeometry args={[0.6, 0.08, 0.6]} />
+          <townBoxGeometry args={[0.6, 0.08, 0.6]} />
           <meshStandardMaterial color={COLORS.chairWood} roughness={0.75} />
         </mesh>
         {/* Backrest — di selatan (negative z local) */}
         <mesh position={[0, 0.85, -0.27]} rotation={[-0.04, 0, 0]}>
-          <boxGeometry args={[0.6, 0.9, 0.06]} />
+          <townBoxGeometry args={[0.6, 0.9, 0.06]} />
           <meshStandardMaterial color={COLORS.chairWood} roughness={0.78} />
         </mesh>
         {/* Legs */}
         {[[0.25, 0.25], [-0.25, 0.25], [0.25, -0.25], [-0.25, -0.25]].map(([x, z], i) => (
           <mesh key={`chleg-${i}`} position={[x, 0.2, z]}>
-            <boxGeometry args={[0.06, 0.4, 0.06]} />
+            <townBoxGeometry args={[0.06, 0.4, 0.06]} />
             <meshStandardMaterial color={COLORS.chairWood} roughness={0.8} />
           </mesh>
         ))}
@@ -447,15 +451,15 @@ const ReadingTable = ({ onClickOpenBook, hoveredOpenBook, onHoverOpenBook, onOut
           baca. */}
       <group position={[-0.85, 0.8, 0.35]}>
         <mesh>
-          <cylinderGeometry args={[0.09, 0.12, 0.12, 12]} />
+          <townCylinderGeometry args={[0.09, 0.12, 0.12, 12]} />
           <meshStandardMaterial color={COLORS.lenternaCeramic} roughness={0.7} />
         </mesh>
         <mesh position={[0, 0.13, 0]}>
-          <cylinderGeometry args={[0.05, 0.05, 0.06, 12]} />
+          <townCylinderGeometry args={[0.05, 0.05, 0.06, 12]} />
           <meshStandardMaterial color="#3a2418" roughness={0.5} />
         </mesh>
         <mesh position={[0, 0.22, 0]}>
-          <cylinderGeometry args={[0.11, 0.08, 0.16, 12, 1, true]} />
+          <townCylinderGeometry args={[0.11, 0.08, 0.16, 12, 1, true]} />
           <meshBasicMaterial
             color="#f4d090"
             transparent
@@ -519,7 +523,7 @@ const ReadingTable = ({ onClickOpenBook, hoveredOpenBook, onHoverOpenBook, onOut
         </mesh>
         {/* Spine ridge between pages */}
         <mesh position={[0, -0.005, 0]}>
-          <boxGeometry args={[0.02, 0.015, 0.45]} />
+          <townBoxGeometry args={[0.02, 0.015, 0.45]} />
           <meshStandardMaterial color="#8B4040" roughness={0.7} />
         </mesh>
         {/* Indicator orb mengambang di atas open book — petunjuk
@@ -562,11 +566,11 @@ const ReadingTable = ({ onClickOpenBook, hoveredOpenBook, onHoverOpenBook, onOut
             open book. Detail dekoratif kerasa "sedang dibaca, ada
             penanda halaman." Static. */}
         <mesh position={[0.08, -0.005, 0.28]} rotation={[0, 0, 0.03]}>
-          <boxGeometry args={[0.015, 0.006, 0.18]} />
+          <townBoxGeometry args={[0.015, 0.006, 0.18]} />
           <meshStandardMaterial color="#8B4040" roughness={0.85} />
         </mesh>
         <mesh position={[0.075, -0.01, 0.4]} rotation={[0.15, 0, 0.05]}>
-          <boxGeometry args={[0.018, 0.005, 0.04]} />
+          <townBoxGeometry args={[0.018, 0.005, 0.04]} />
           <meshStandardMaterial color="#8B4040" roughness={0.85} />
         </mesh>
       </group>
@@ -626,18 +630,18 @@ const Bookshelf = ({
     <group position={position} rotation={rotation}>
       {/* Shelf frame */}
       <mesh position={[0, 0, 0]}>
-        <boxGeometry args={[w, h, d]} />
+        <townBoxGeometry args={[w, h, d]} />
         <meshStandardMaterial color={COLORS.shelfWood} roughness={0.85} />
       </mesh>
       {/* Shelf inset (slightly recessed front face) — kasih kesan ada
           books di dalamnya */}
       <mesh position={[0, 0, d / 2 - 0.05]}>
-        <boxGeometry args={[w - 0.1, h - 0.1, 0.02]} />
+        <townBoxGeometry args={[w - 0.1, h - 0.1, 0.02]} />
         <meshStandardMaterial color="#3a2418" roughness={0.95} />
       </mesh>
       {/* Mid divider shelf */}
       <mesh position={[0, 0, d / 2 - 0.1]}>
-        <boxGeometry args={[w - 0.05, 0.04, 0.4]} />
+        <townBoxGeometry args={[w - 0.05, 0.04, 0.4]} />
         <meshStandardMaterial color={COLORS.shelfWood} roughness={0.85} />
       </mesh>
 
@@ -677,7 +681,7 @@ const Bookshelf = ({
             }}
           >
             <mesh>
-              <boxGeometry args={[spineW, spineH, 0.36]} />
+              <townBoxGeometry args={[spineW, spineH, 0.36]} />
               <meshStandardMaterial
                 color={book.spineColor}
                 emissive={hovered ? COLORS.spineHover : book.spineColor}
@@ -804,7 +808,7 @@ const Bookshelf = ({
               rotation={[0, 0, (seed - 0.5) * 0.06]}
             >
               <mesh>
-                <boxGeometry args={[bookW, bookH, 0.32]} />
+                <townBoxGeometry args={[bookW, bookH, 0.32]} />
                 <meshStandardMaterial
                   color={spineColor}
                   roughness={0.85}
@@ -812,7 +816,7 @@ const Bookshelf = ({
               </mesh>
               {hasTitleBand && (
                 <mesh position={[0, bookH * 0.15, 0.161]}>
-                  <boxGeometry args={[bookW * 0.85, 0.05, 0.002]} />
+                  <townBoxGeometry args={[bookW * 0.85, 0.05, 0.002]} />
                   <meshStandardMaterial
                     color={bandColor}
                     metalness={0.3}
@@ -851,7 +855,7 @@ const Bookshelf = ({
                 ]}
                 rotation={[0, 0, (baseSeed - 0.5) * 0.04]}
               >
-                <boxGeometry args={[0.3, 0.06, 0.34]} />
+                <townBoxGeometry args={[0.3, 0.06, 0.34]} />
                 <meshStandardMaterial
                   color={horizColors[(i + Math.floor(baseSeed * horizColors.length)) % horizColors.length]}
                   roughness={0.88}
@@ -867,7 +871,7 @@ const Bookshelf = ({
               ]}
               rotation={[0, 0, 0.25]}
             >
-              <boxGeometry args={[0.12, 0.44, 0.32]} />
+              <townBoxGeometry args={[0.12, 0.44, 0.32]} />
               <meshStandardMaterial color={leanColor1} roughness={0.85} />
             </mesh>
             <mesh
@@ -878,7 +882,7 @@ const Bookshelf = ({
               ]}
               rotation={[0, 0, 0.18]}
             >
-              <boxGeometry args={[0.11, 0.42, 0.32]} />
+              <townBoxGeometry args={[0.11, 0.42, 0.32]} />
               <meshStandardMaterial color={leanColor2} roughness={0.85} />
             </mesh>
           </>
@@ -1119,7 +1123,7 @@ const TwigDebris = ({ isMobile }) => {
           position={[t.x, t.thick / 2 + 0.003, t.z]}
           rotation={[t.tilt * 0.2, t.rotY, t.tilt * 0.6]}
         >
-          <boxGeometry args={[t.length, t.thick, t.thick * 0.9]} />
+          <townBoxGeometry args={[t.length, t.thick, t.thick * 0.9]} />
           <meshStandardMaterial color={t.color} roughness={0.95} />
         </mesh>
       ))}
@@ -1183,7 +1187,7 @@ const DamagedBooks = ({ isMobile }) => {
             <group key={`db-${i}`} position={[b.x, 0, b.z]} rotation={[0, b.rotY, 0]}>
               {/* Spine bare (no cover) — kertas terlihat */}
               <mesh position={[0, 0.04, 0]} rotation={[0, 0, b.tilt]}>
-                <boxGeometry args={[0.22, 0.06, 0.16]} />
+                <townBoxGeometry args={[0.22, 0.06, 0.16]} />
                 <meshStandardMaterial color="#e8d4a8" roughness={0.95} />
               </mesh>
               {/* Cover yang terlepas, posisi samping */}
@@ -1191,7 +1195,7 @@ const DamagedBooks = ({ isMobile }) => {
                 position={[0.25, 0.02, 0.05]}
                 rotation={[0, b.rotY * 0.5, b.tilt * 2]}
               >
-                <boxGeometry args={[0.16, 0.025, 0.22]} />
+                <townBoxGeometry args={[0.16, 0.025, 0.22]} />
                 <meshStandardMaterial color={b.color} roughness={0.9} />
               </mesh>
             </group>
@@ -1221,7 +1225,7 @@ const DamagedBooks = ({ isMobile }) => {
               </mesh>
               {/* Spine ridge */}
               <mesh position={[0, 0.025, 0]} rotation={[0, 0, b.tilt]}>
-                <boxGeometry args={[0.018, 0.012, 0.24]} />
+                <townBoxGeometry args={[0.018, 0.012, 0.24]} />
                 <meshStandardMaterial color={b.color} roughness={0.85} />
               </mesh>
             </group>
@@ -1234,7 +1238,7 @@ const DamagedBooks = ({ isMobile }) => {
             position={[b.x, 0.025, b.z]}
             rotation={[b.tilt * 0.5, b.rotY, b.tilt * 1.5]}
           >
-            <boxGeometry args={[0.24, 0.04, 0.18]} />
+            <townBoxGeometry args={[0.24, 0.04, 0.18]} />
             <meshStandardMaterial color={b.color} roughness={0.95} />
           </mesh>
         );
@@ -1354,7 +1358,7 @@ const WindStreamlines = ({ isMobile }) => {
           position={[-7, s.baseY, s.baseZ]}
           rotation={[0, 0, 0]}
         >
-          <boxGeometry args={[s.length, 0.008, 0.008]} />
+          <townBoxGeometry args={[s.length, 0.008, 0.008]} />
           <meshBasicMaterial
             color="#f4d090"
             transparent
@@ -1450,7 +1454,7 @@ const FallenBookPile = ({ isMobile = false }) => {
             position={[b.x, 0.04, b.z]}
             rotation={[0, b.rotY, b.rotZ]}
           >
-            <boxGeometry args={[0.28, 0.06, 0.2]} />
+            <townBoxGeometry args={[0.28, 0.06, 0.2]} />
             <meshStandardMaterial color={b.color} roughness={0.9} />
           </mesh>
         ) : (
@@ -1460,7 +1464,7 @@ const FallenBookPile = ({ isMobile = false }) => {
             position={[b.x, 0.12, b.z]}
             rotation={[(b.rotZ || 0) * 0.5, b.rotY, b.rotZ * 1.5]}
           >
-            <boxGeometry args={[0.1, 0.24, 0.16]} />
+            <townBoxGeometry args={[0.1, 0.24, 0.16]} />
             <meshStandardMaterial color={b.color} roughness={0.9} />
           </mesh>
         ),
@@ -1516,7 +1520,7 @@ const BookScatter = ({ isMobile }) => {
             position={[b.x, 0.04, b.z]}
             rotation={[0, b.rotY, b.tilt]}
           >
-            <boxGeometry args={[0.22, 0.05, 0.16]} />
+            <townBoxGeometry args={[0.22, 0.05, 0.16]} />
             <meshStandardMaterial color={b.color} roughness={0.9} />
           </mesh>
         ) : (
@@ -1525,7 +1529,7 @@ const BookScatter = ({ isMobile }) => {
             position={[b.x, 0.1, b.z]}
             rotation={[b.tilt * 0.6, b.rotY, b.tilt * 1.6]}
           >
-            <boxGeometry args={[0.09, 0.2, 0.13]} />
+            <townBoxGeometry args={[0.09, 0.2, 0.13]} />
             <meshStandardMaterial color={b.color} roughness={0.9} />
           </mesh>
         ),
@@ -1583,7 +1587,7 @@ const PlasterChunks = ({ isMobile }) => {
           position={[c.x, c.size / 2, c.z]}
           rotation={[c.tilt, c.rotY, c.tilt]}
         >
-          <boxGeometry args={[c.size, c.size * 0.6, c.size * 0.9]} />
+          <townBoxGeometry args={[c.size, c.size * 0.6, c.size * 0.9]} />
           <meshStandardMaterial color={c.color} roughness={0.95} />
         </mesh>
       ))}
@@ -1627,7 +1631,7 @@ const WoodDebris = ({ isMobile }) => {
           position={[p.x, p.size[1] / 2 + 0.005, p.z]}
           rotation={[p.tilt * 0.3, p.rotY, p.tilt]}
         >
-          <boxGeometry args={p.size} />
+          <townBoxGeometry args={p.size} />
           <meshStandardMaterial color={COLORS.shelfWood} roughness={0.95} />
         </mesh>
       ))}
@@ -1642,19 +1646,19 @@ const TippedChair = () => (
   <group position={[5, 0.15, -3]} rotation={[Math.PI / 2.3, 0.3, 0.4]}>
     {/* Seat */}
     <mesh position={[0, 0.4, 0]}>
-      <boxGeometry args={[0.55, 0.08, 0.55]} />
+      <townBoxGeometry args={[0.55, 0.08, 0.55]} />
       <meshStandardMaterial color={COLORS.chairWood} roughness={0.78} />
     </mesh>
     {/* Backrest */}
     <mesh position={[0, 0.85, -0.25]}>
-      <boxGeometry args={[0.55, 0.85, 0.06]} />
+      <townBoxGeometry args={[0.55, 0.85, 0.06]} />
       <meshStandardMaterial color={COLORS.chairWood} roughness={0.8} />
     </mesh>
     {/* Legs */}
     {[[0.22, 0.22], [-0.22, 0.22], [0.22, -0.22], [-0.22, -0.22]].map(
       ([x, z], i) => (
         <mesh key={`tcleg-${i}`} position={[x, 0.2, z]}>
-          <boxGeometry args={[0.06, 0.4, 0.06]} />
+          <townBoxGeometry args={[0.06, 0.4, 0.06]} />
           <meshStandardMaterial color={COLORS.chairWood} roughness={0.85} />
         </mesh>
       ),
@@ -1669,17 +1673,17 @@ const ReadingLectern = ({ restored }) => (
   <group position={[5.5, 0, 5]} rotation={[0, -0.4, 0]}>
     {/* Base wide untuk stability */}
     <mesh position={[0, 0.04, 0]}>
-      <boxGeometry args={[0.5, 0.08, 0.5]} />
+      <townBoxGeometry args={[0.5, 0.08, 0.5]} />
       <meshStandardMaterial color={COLORS.tableWood} roughness={0.85} />
     </mesh>
     {/* Vertical post */}
     <mesh position={[0, 0.7, 0]}>
-      <boxGeometry args={[0.1, 1.3, 0.1]} />
+      <townBoxGeometry args={[0.1, 1.3, 0.1]} />
       <meshStandardMaterial color={COLORS.tableWood} roughness={0.85} />
     </mesh>
     {/* Angled top — book holder */}
     <mesh position={[0, 1.36, 0]} rotation={[-0.3, 0, 0]}>
-      <boxGeometry args={[0.45, 0.04, 0.5]} />
+      <townBoxGeometry args={[0.45, 0.04, 0.5]} />
       <meshStandardMaterial color={COLORS.tableWood} roughness={0.85} />
     </mesh>
     {/* Book di atas — restored: terbuka, drought: tertutup */}
@@ -1695,13 +1699,13 @@ const ReadingLectern = ({ restored }) => (
         </mesh>
         {/* Spine ridge */}
         <mesh position={[0, -0.005, 0]}>
-          <boxGeometry args={[0.02, 0.012, 0.32]} />
+          <townBoxGeometry args={[0.02, 0.012, 0.32]} />
           <meshStandardMaterial color="#5a3025" roughness={0.8} />
         </mesh>
       </group>
     ) : (
       <mesh position={[0, 1.43, 0]} rotation={[-0.3, 0, 0.05]}>
-        <boxGeometry args={[0.3, 0.04, 0.4]} />
+        <townBoxGeometry args={[0.3, 0.04, 0.4]} />
         <meshStandardMaterial color="#5a3025" roughness={0.95} />
       </mesh>
     )}
@@ -1718,16 +1722,16 @@ const LibraryLadder = ({ restored }) => {
       <group position={[-3, 0, 7.4]} rotation={[0, 0.4, -0.18]}>
         {/* 2 vertical rails */}
         <mesh position={[-0.18, 1, 0]}>
-          <boxGeometry args={[0.06, 2, 0.06]} />
+          <townBoxGeometry args={[0.06, 2, 0.06]} />
           <meshStandardMaterial color={COLORS.shelfWood} roughness={0.85} />
         </mesh>
         <mesh position={[0.18, 1, 0]}>
-          <boxGeometry args={[0.06, 2, 0.06]} />
+          <townBoxGeometry args={[0.06, 2, 0.06]} />
           <meshStandardMaterial color={COLORS.shelfWood} roughness={0.85} />
         </mesh>
         {rungs.map((y, i) => (
           <mesh key={`rng-${i}`} position={[0, y, 0]}>
-            <boxGeometry args={[0.36, 0.04, 0.04]} />
+            <townBoxGeometry args={[0.36, 0.04, 0.04]} />
             <meshStandardMaterial color={COLORS.shelfWood} roughness={0.85} />
           </mesh>
         ))}
@@ -1738,16 +1742,16 @@ const LibraryLadder = ({ restored }) => {
   return (
     <group position={[-4, 0, 4]} rotation={[Math.PI / 2 - 0.1, 0.5, 0.2]}>
       <mesh position={[-0.18, 1, 0]}>
-        <boxGeometry args={[0.06, 2, 0.06]} />
+        <townBoxGeometry args={[0.06, 2, 0.06]} />
         <meshStandardMaterial color={COLORS.shelfWood} roughness={0.95} />
       </mesh>
       <mesh position={[0.18, 1, 0]}>
-        <boxGeometry args={[0.06, 2, 0.06]} />
+        <townBoxGeometry args={[0.06, 2, 0.06]} />
         <meshStandardMaterial color={COLORS.shelfWood} roughness={0.95} />
       </mesh>
       {rungs.map((y, i) => (
         <mesh key={`rng-${i}`} position={[0, y, 0]}>
-          <boxGeometry args={[0.36, 0.04, 0.04]} />
+          <townBoxGeometry args={[0.36, 0.04, 0.04]} />
           <meshStandardMaterial color={COLORS.shelfWood} roughness={0.95} />
         </mesh>
       ))}
@@ -1762,12 +1766,12 @@ const ScrollHolder = ({ restored }) => (
   <group position={[1.7, 0, -0.7]}>
     {/* Wooden bucket */}
     <mesh position={[0, 0.2, 0]}>
-      <cylinderGeometry args={[0.18, 0.16, 0.4, 14]} />
+      <townCylinderGeometry args={[0.18, 0.16, 0.4, 14]} />
       <meshStandardMaterial color={COLORS.shelfWood} roughness={0.85} />
     </mesh>
     {/* Wooden rim ring */}
     <mesh position={[0, 0.41, 0]}>
-      <cylinderGeometry args={[0.19, 0.19, 0.03, 14]} />
+      <townCylinderGeometry args={[0.19, 0.19, 0.03, 14]} />
       <meshStandardMaterial color="#3a2418" roughness={0.85} />
     </mesh>
     {/* Scrolls poking up — 4 vertical cylinders dengan height variation */}
@@ -1782,7 +1786,7 @@ const ScrollHolder = ({ restored }) => (
         position={[s.x, 0.2 + s.h / 2, s.z]}
         rotation={[s.tilt * 0.5, 0, s.tilt]}
       >
-        <cylinderGeometry args={[0.028, 0.028, s.h, 8]} />
+        <townCylinderGeometry args={[0.028, 0.028, s.h, 8]} />
         <meshStandardMaterial color={s.c} roughness={0.95} />
       </mesh>
     ))}
@@ -1790,11 +1794,11 @@ const ScrollHolder = ({ restored }) => (
     {!restored && (
       <>
         <mesh position={[0.42, 0.03, 0.18]} rotation={[0, 0.5, Math.PI / 2]}>
-          <cylinderGeometry args={[0.03, 0.03, 0.4, 8]} />
+          <townCylinderGeometry args={[0.03, 0.03, 0.4, 8]} />
           <meshStandardMaterial color="#c8a874" roughness={0.95} />
         </mesh>
         <mesh position={[-0.28, 0.03, -0.3]} rotation={[0, -0.3, Math.PI / 2]}>
-          <cylinderGeometry args={[0.03, 0.03, 0.35, 8]} />
+          <townCylinderGeometry args={[0.03, 0.03, 0.35, 8]} />
           <meshStandardMaterial color="#d4b890" roughness={0.95} />
         </mesh>
       </>
@@ -1809,12 +1813,12 @@ const VaseDecoration = ({ restored }) => (
   <group position={[-2, 0, -2.5]}>
     {/* Vase body — wider middle, narrower top */}
     <mesh position={[0, 0.15, 0]}>
-      <cylinderGeometry args={[0.08, 0.12, 0.3, 16]} />
+      <townCylinderGeometry args={[0.08, 0.12, 0.3, 16]} />
       <meshStandardMaterial color={COLORS.lenternaCeramic} roughness={0.7} />
     </mesh>
     {/* Vase neck */}
     <mesh position={[0, 0.32, 0]}>
-      <cylinderGeometry args={[0.07, 0.08, 0.04, 16]} />
+      <townCylinderGeometry args={[0.07, 0.08, 0.04, 16]} />
       <meshStandardMaterial color={COLORS.lenternaCeramic} roughness={0.7} />
     </mesh>
     {/* Branches/twigs poking out — 4 cabang dengan rotation varied */}
@@ -1826,7 +1830,7 @@ const VaseDecoration = ({ restored }) => (
     ].map((b, i) => (
       <group key={`br-${i}`} position={[0, 0.36, 0]} rotation={b.rot}>
         <mesh position={[0, b.length / 2, 0]}>
-          <cylinderGeometry args={[0.012, 0.018, b.length, 6]} />
+          <townCylinderGeometry args={[0.012, 0.018, b.length, 6]} />
           <meshStandardMaterial color="#4a3020" roughness={0.95} />
         </mesh>
         {/* Restored: small pink apricot blooms di tip & dekat tip */}
@@ -1918,7 +1922,7 @@ const Butterfly = () => {
       <group ref={groupRef}>
         {/* Body */}
         <mesh>
-          <boxGeometry args={[0.015, 0.015, 0.05]} />
+          <townBoxGeometry args={[0.015, 0.015, 0.05]} />
           <meshStandardMaterial color="#3a2418" roughness={0.85} />
         </mesh>
         {/* Left wing */}
@@ -1956,17 +1960,17 @@ const ForgottenTeacup = ({ restored }) => (
   <group position={[0.85, 0.78, -0.4]}>
     {/* Saucer */}
     <mesh position={[0, 0.005, 0]}>
-      <cylinderGeometry args={[0.08, 0.075, 0.01, 16]} />
+      <townCylinderGeometry args={[0.08, 0.075, 0.01, 16]} />
       <meshStandardMaterial color={COLORS.lenternaCeramic} roughness={0.75} />
     </mesh>
     {/* Cup body */}
     <mesh position={[0, 0.045, 0]}>
-      <cylinderGeometry args={[0.045, 0.038, 0.06, 16]} />
+      <townCylinderGeometry args={[0.045, 0.038, 0.06, 16]} />
       <meshStandardMaterial color={COLORS.lenternaCeramic} roughness={0.6} />
     </mesh>
     {/* Cup rim — slight lip */}
     <mesh position={[0, 0.078, 0]}>
-      <cylinderGeometry args={[0.046, 0.045, 0.005, 16]} />
+      <townCylinderGeometry args={[0.046, 0.045, 0.005, 16]} />
       <meshStandardMaterial color={COLORS.lenternaCeramic} roughness={0.6} />
     </mesh>
     {/* Handle (simplified torus) */}
@@ -1976,7 +1980,7 @@ const ForgottenTeacup = ({ restored }) => (
     </mesh>
     {/* Tea inside */}
     <mesh position={[0, 0.071, 0]}>
-      <cylinderGeometry args={[0.043, 0.043, 0.005, 12]} />
+      <townCylinderGeometry args={[0.043, 0.043, 0.005, 12]} />
       <meshStandardMaterial
         color={restored ? '#7a4525' : '#3a2418'}
         roughness={restored ? 0.4 : 0.95}
@@ -1996,11 +2000,11 @@ const ForgottenTeacup = ({ restored }) => (
 const Globe = ({ restored }) => (
   <group position={[-5.5, 0, -3]}>
     <mesh position={[0, 0.05, 0]}>
-      <cylinderGeometry args={[0.18, 0.22, 0.1, 12]} />
+      <townCylinderGeometry args={[0.18, 0.22, 0.1, 12]} />
       <meshStandardMaterial color={COLORS.tableWood} roughness={0.85} />
     </mesh>
     <mesh position={[0, 0.4, 0]}>
-      <boxGeometry args={[0.05, 0.6, 0.05]} />
+      <townBoxGeometry args={[0.05, 0.6, 0.05]} />
       <meshStandardMaterial color={COLORS.tableWood} roughness={0.85} />
     </mesh>
     <mesh position={[0, 0.85, 0]} rotation={[0.4, 0.3, 0]}>
@@ -2025,7 +2029,7 @@ const CardCatalog = ({ restored = false }) => {
   return (
     <group position={[-5.5, 0, -6]} rotation={[0, 0.3, 0]}>
       <mesh position={[0, 0.6, 0]}>
-        <boxGeometry args={[1.1, 1.2, 0.6]} />
+        <townBoxGeometry args={[1.1, 1.2, 0.6]} />
         <meshStandardMaterial color={COLORS.shelfWood} roughness={0.85} />
       </mesh>
       {/* Interior darkness behind drawers — biar kalo ada drawer
@@ -2033,7 +2037,7 @@ const CardCatalog = ({ restored = false }) => {
           face. Restored only. */}
       {restored && (
         <mesh position={[0, 0.6, 0.05]}>
-          <boxGeometry args={[1.0, 1.1, 0.5]} />
+          <townBoxGeometry args={[1.0, 1.1, 0.5]} />
           <meshStandardMaterial color="#1a0e08" roughness={0.95} />
         </mesh>
       )}
@@ -2046,17 +2050,17 @@ const CardCatalog = ({ restored = false }) => {
         return (
           <group key={`dr-${i}`} position={[x, y, 0.32 + pullOut]}>
             <mesh>
-              <boxGeometry args={[0.32, 0.26, 0.04]} />
+              <townBoxGeometry args={[0.32, 0.26, 0.04]} />
               <meshStandardMaterial color="#3a2418" roughness={0.95} />
             </mesh>
             <mesh position={[0, 0, 0.025]}>
-              <boxGeometry args={[0.06, 0.02, 0.01]} />
+              <townBoxGeometry args={[0.06, 0.02, 0.01]} />
               <meshStandardMaterial color="#a87850" metalness={0.4} roughness={0.6} />
             </mesh>
             {/* Label slot — small beige rectangle near top of drawer face */}
             {restored && (
               <mesh position={[0, 0.08, 0.025]}>
-                <boxGeometry args={[0.16, 0.05, 0.005]} />
+                <townBoxGeometry args={[0.16, 0.05, 0.005]} />
                 <meshStandardMaterial color="#e8d8b0" roughness={0.9} />
               </mesh>
             )}
@@ -2066,15 +2070,15 @@ const CardCatalog = ({ restored = false }) => {
               <>
                 {/* Drawer side walls (extending back into the body) */}
                 <mesh position={[-0.15, 0, -pullOut / 2]}>
-                  <boxGeometry args={[0.02, 0.24, pullOut]} />
+                  <townBoxGeometry args={[0.02, 0.24, pullOut]} />
                   <meshStandardMaterial color="#2a1810" roughness={0.95} />
                 </mesh>
                 <mesh position={[0.15, 0, -pullOut / 2]}>
-                  <boxGeometry args={[0.02, 0.24, pullOut]} />
+                  <townBoxGeometry args={[0.02, 0.24, pullOut]} />
                   <meshStandardMaterial color="#2a1810" roughness={0.95} />
                 </mesh>
                 <mesh position={[0, -0.12, -pullOut / 2]}>
-                  <boxGeometry args={[0.32, 0.02, pullOut]} />
+                  <townBoxGeometry args={[0.32, 0.02, pullOut]} />
                   <meshStandardMaterial color="#2a1810" roughness={0.95} />
                 </mesh>
                 {/* Index cards stacked inside — packed thin planes
@@ -2097,7 +2101,7 @@ const CardCatalog = ({ restored = false }) => {
                           0,
                         ]}
                       >
-                        <boxGeometry args={[0.26, 0.005, pullOut * 0.75]} />
+                        <townBoxGeometry args={[0.26, 0.005, pullOut * 0.75]} />
                         <meshStandardMaterial
                           color={ci % 7 === 0 ? '#d4b890' : '#e8d8b0'}
                           roughness={0.95}
@@ -2109,11 +2113,11 @@ const CardCatalog = ({ restored = false }) => {
                 {/* Top card with subtle scribble — small dark strip
                     suggesting handwriting */}
                 <mesh position={[0, 0.005, -pullOut / 2]}>
-                  <boxGeometry args={[0.22, 0.002, pullOut * 0.6]} />
+                  <townBoxGeometry args={[0.22, 0.002, pullOut * 0.6]} />
                   <meshStandardMaterial color="#f0e0c0" roughness={0.95} />
                 </mesh>
                 <mesh position={[-0.04, 0.008, -pullOut / 2]}>
-                  <boxGeometry args={[0.12, 0.001, 0.008]} />
+                  <townBoxGeometry args={[0.12, 0.001, 0.008]} />
                   <meshStandardMaterial color="#3a2418" roughness={0.95} />
                 </mesh>
               </>
@@ -2122,7 +2126,7 @@ const CardCatalog = ({ restored = false }) => {
         );
       })}
       <mesh position={[0, 1.21, 0]}>
-        <boxGeometry args={[1.15, 0.03, 0.65]} />
+        <townBoxGeometry args={[1.15, 0.03, 0.65]} />
         <meshStandardMaterial color={COLORS.tableWood} roughness={0.8} />
       </mesh>
     </group>
@@ -2135,12 +2139,12 @@ const FloorCushion = () => (
   <group position={[5.6, 0, -3.7]} rotation={[0, 0.6, 0]}>
     {/* Main cushion */}
     <mesh position={[0, 0.08, 0]} rotation={[0, 0, 0.03]}>
-      <boxGeometry args={[0.45, 0.16, 0.4]} />
+      <townBoxGeometry args={[0.45, 0.16, 0.4]} />
       <meshStandardMaterial color="#7a3a3a" roughness={0.95} />
     </mesh>
     {/* Smaller pillow on top */}
     <mesh position={[0.05, 0.2, -0.05]} rotation={[0.08, 0.3, -0.05]}>
-      <boxGeometry args={[0.28, 0.1, 0.24]} />
+      <townBoxGeometry args={[0.28, 0.1, 0.24]} />
       <meshStandardMaterial color="#c8a060" roughness={0.95} />
     </mesh>
   </group>
@@ -2161,13 +2165,13 @@ const LetterStack = () => (
         position={[0, 0.003 + i * 0.006, 0]}
         rotation={[0, l.tilt, 0]}
       >
-        <boxGeometry args={[0.18, 0.005, 0.13]} />
+        <townBoxGeometry args={[0.18, 0.005, 0.13]} />
         <meshStandardMaterial color={l.c} roughness={0.95} />
       </mesh>
     ))}
     {/* Wax seal merah burgundy di top letter */}
     <mesh position={[0.05, 0.03, 0.02]}>
-      <cylinderGeometry args={[0.012, 0.012, 0.005, 8]} />
+      <townCylinderGeometry args={[0.012, 0.012, 0.005, 8]} />
       <meshStandardMaterial
         color="#8B4040"
         emissive="#8B4040"
@@ -2185,17 +2189,17 @@ const FloorLamp = ({ restored }) => (
   <group position={[5.7, 0, -4.3]}>
     {/* Base */}
     <mesh position={[0, 0.03, 0]}>
-      <cylinderGeometry args={[0.18, 0.22, 0.06, 12]} />
+      <townCylinderGeometry args={[0.18, 0.22, 0.06, 12]} />
       <meshStandardMaterial color="#3a2418" roughness={0.85} />
     </mesh>
     {/* Pole */}
     <mesh position={[0, 0.85, 0]}>
-      <cylinderGeometry args={[0.025, 0.025, 1.7, 8]} />
+      <townCylinderGeometry args={[0.025, 0.025, 1.7, 8]} />
       <meshStandardMaterial color="#3a2418" roughness={0.7} metalness={0.2} />
     </mesh>
     {/* Lampshade — cone shape */}
     <mesh position={[0, 1.78, 0]}>
-      <cylinderGeometry args={[0.18, 0.26, 0.2, 14, 1, true]} />
+      <townCylinderGeometry args={[0.18, 0.26, 0.2, 14, 1, true]} />
       <meshStandardMaterial
         color={restored ? '#d4b890' : '#5a4030'}
         roughness={0.85}
@@ -2239,12 +2243,12 @@ const GreenBankerLamp = () => {
     <group position={[0.85, 0.78, 0.3]}>
       {/* Brass base disc */}
       <mesh position={[0, 0.015, 0]}>
-        <cylinderGeometry args={[0.08, 0.09, 0.025, 12]} />
+        <townCylinderGeometry args={[0.08, 0.09, 0.025, 12]} />
         <meshStandardMaterial color="#a87850" metalness={0.5} roughness={0.4} />
       </mesh>
       {/* Brass stem */}
       <mesh position={[0, 0.1, 0]}>
-        <cylinderGeometry args={[0.012, 0.015, 0.18, 8]} />
+        <townCylinderGeometry args={[0.012, 0.015, 0.18, 8]} />
         <meshStandardMaterial color="#a87850" metalness={0.5} roughness={0.4} />
       </mesh>
       {/* Stem joint elbow */}
@@ -2254,7 +2258,7 @@ const GreenBankerLamp = () => {
       </mesh>
       {/* Emerald glass shade — angled forward */}
       <mesh position={[0, 0.21, 0.1]} rotation={[-Math.PI / 8, 0, 0]}>
-        <boxGeometry args={[0.22, 0.06, 0.14]} />
+        <townBoxGeometry args={[0.22, 0.06, 0.14]} />
         <meshStandardMaterial
           color="#2a5a3a"
           emissive="#3a7a4a"
@@ -2277,7 +2281,7 @@ const GreenBankerLamp = () => {
       />
       {/* Pull chain */}
       <mesh position={[0.06, 0.16, 0.1]}>
-        <boxGeometry args={[0.003, 0.05, 0.003]} />
+        <townBoxGeometry args={[0.003, 0.05, 0.003]} />
         <meshStandardMaterial color="#a87850" metalness={0.6} roughness={0.4} />
       </mesh>
     </group>
@@ -2289,47 +2293,47 @@ const WheeledLadder = () => (
   <group position={[3.5, 0, 7.5]} rotation={[0, 0, -0.05]}>
     {/* Rail di atas rak (horizontal) */}
     <mesh position={[0, 2.6, 0.6]} rotation={[0, 0, 0]}>
-      <boxGeometry args={[3.5, 0.04, 0.05]} />
+      <townBoxGeometry args={[3.5, 0.04, 0.05]} />
       <meshStandardMaterial color={COLORS.shelfWood} roughness={0.85} />
     </mesh>
     {/* Ladder rails */}
     <mesh position={[-0.18, 1.05, 0]}>
-      <boxGeometry args={[0.06, 2.1, 0.06]} />
+      <townBoxGeometry args={[0.06, 2.1, 0.06]} />
       <meshStandardMaterial color={COLORS.shelfWood} roughness={0.85} />
     </mesh>
     <mesh position={[0.18, 1.05, 0]}>
-      <boxGeometry args={[0.06, 2.1, 0.06]} />
+      <townBoxGeometry args={[0.06, 2.1, 0.06]} />
       <meshStandardMaterial color={COLORS.shelfWood} roughness={0.85} />
     </mesh>
     {/* Rungs */}
     {[0.3, 0.7, 1.1, 1.5, 1.9].map((y, i) => (
       <mesh key={`wlr-${i}`} position={[0, y, 0]}>
-        <boxGeometry args={[0.36, 0.04, 0.04]} />
+        <townBoxGeometry args={[0.36, 0.04, 0.04]} />
         <meshStandardMaterial color={COLORS.shelfWood} roughness={0.85} />
       </mesh>
     ))}
     {/* Top brackets connecting to rail */}
     <mesh position={[-0.18, 2.1, 0.3]}>
-      <boxGeometry args={[0.04, 0.04, 0.6]} />
+      <townBoxGeometry args={[0.04, 0.04, 0.6]} />
       <meshStandardMaterial color="#a87850" metalness={0.4} roughness={0.5} />
     </mesh>
     <mesh position={[0.18, 2.1, 0.3]}>
-      <boxGeometry args={[0.04, 0.04, 0.6]} />
+      <townBoxGeometry args={[0.04, 0.04, 0.6]} />
       <meshStandardMaterial color="#a87850" metalness={0.4} roughness={0.5} />
     </mesh>
     {/* Brass wheels on rail */}
     <mesh position={[-0.18, 2.6, 0.6]}>
-      <cylinderGeometry args={[0.04, 0.04, 0.02, 10]} />
+      <townCylinderGeometry args={[0.04, 0.04, 0.02, 10]} />
       <meshStandardMaterial color="#a87850" metalness={0.5} roughness={0.4} />
     </mesh>
     <mesh position={[0.18, 2.6, 0.6]}>
-      <cylinderGeometry args={[0.04, 0.04, 0.02, 10]} />
+      <townCylinderGeometry args={[0.04, 0.04, 0.02, 10]} />
       <meshStandardMaterial color="#a87850" metalness={0.5} roughness={0.4} />
     </mesh>
     {/* Floor wheels */}
     {[-0.18, 0.18].map((x, i) => (
       <mesh key={`fw-${i}`} position={[x, 0.02, 0]} rotation={[Math.PI / 2, 0, 0]}>
-        <cylinderGeometry args={[0.025, 0.025, 0.02, 8]} />
+        <townCylinderGeometry args={[0.025, 0.025, 0.02, 8]} />
         <meshStandardMaterial color="#3a2418" roughness={0.85} />
       </mesh>
     ))}
@@ -2341,46 +2345,46 @@ const ReadingDaybed = () => (
   <group position={[-5.5, 0, 6.5]} rotation={[0, 0.4, 0]}>
     {/* Frame base */}
     <mesh position={[0, 0.1, 0]}>
-      <boxGeometry args={[1.8, 0.2, 0.7]} />
+      <townBoxGeometry args={[1.8, 0.2, 0.7]} />
       <meshStandardMaterial color={COLORS.shelfWood} roughness={0.85} />
     </mesh>
     {/* Cushion top */}
     <mesh position={[0, 0.27, 0]}>
-      <boxGeometry args={[1.75, 0.14, 0.65]} />
+      <townBoxGeometry args={[1.75, 0.14, 0.65]} />
       <meshStandardMaterial color="#7a4848" roughness={0.95} />
     </mesh>
     {/* Backrest along one side */}
     <mesh position={[0, 0.55, -0.32]}>
-      <boxGeometry args={[1.75, 0.4, 0.1]} />
+      <townBoxGeometry args={[1.75, 0.4, 0.1]} />
       <meshStandardMaterial color="#5a3838" roughness={0.95} />
     </mesh>
     {/* End arm rest */}
     <mesh position={[-0.85, 0.5, 0]}>
-      <boxGeometry args={[0.1, 0.55, 0.65]} />
+      <townBoxGeometry args={[0.1, 0.55, 0.65]} />
       <meshStandardMaterial color={COLORS.shelfWood} roughness={0.85} />
     </mesh>
     <mesh position={[0.85, 0.5, 0]}>
-      <boxGeometry args={[0.1, 0.4, 0.65]} />
+      <townBoxGeometry args={[0.1, 0.4, 0.65]} />
       <meshStandardMaterial color={COLORS.shelfWood} roughness={0.85} />
     </mesh>
     {/* 2 pillows */}
     <mesh position={[-0.55, 0.42, 0.1]} rotation={[0.1, 0.1, -0.05]}>
-      <boxGeometry args={[0.4, 0.15, 0.35]} />
+      <townBoxGeometry args={[0.4, 0.15, 0.35]} />
       <meshStandardMaterial color="#c8a060" roughness={0.95} />
     </mesh>
     <mesh position={[0.55, 0.42, 0.05]} rotation={[0.05, -0.15, 0.06]}>
-      <boxGeometry args={[0.4, 0.15, 0.35]} />
+      <townBoxGeometry args={[0.4, 0.15, 0.35]} />
       <meshStandardMaterial color="#a07868" roughness={0.95} />
     </mesh>
     {/* Throw blanket folded across one end */}
     <mesh position={[0.5, 0.36, -0.05]} rotation={[0, 0.2, 0.04]}>
-      <boxGeometry args={[0.6, 0.05, 0.45]} />
+      <townBoxGeometry args={[0.6, 0.05, 0.45]} />
       <meshStandardMaterial color="#5a4030" roughness={0.95} />
     </mesh>
     {/* Wooden legs */}
     {[[0.8, 0.3], [-0.8, 0.3], [0.8, -0.3], [-0.8, -0.3]].map(([x, z], i) => (
       <mesh key={`dbleg-${i}`} position={[x, 0.05, z]}>
-        <boxGeometry args={[0.08, 0.1, 0.08]} />
+        <townBoxGeometry args={[0.08, 0.1, 0.08]} />
         <meshStandardMaterial color={COLORS.chairWood} roughness={0.85} />
       </mesh>
     ))}
@@ -2392,17 +2396,17 @@ const LibraryStepsStool = () => (
   <group position={[3, 0, 6.5]} rotation={[0, 0.3, 0]}>
     {/* Bottom step */}
     <mesh position={[0, 0.06, 0]}>
-      <boxGeometry args={[0.5, 0.12, 0.4]} />
+      <townBoxGeometry args={[0.5, 0.12, 0.4]} />
       <meshStandardMaterial color={COLORS.shelfWood} roughness={0.85} />
     </mesh>
     {/* Middle step */}
     <mesh position={[0, 0.18, -0.08]}>
-      <boxGeometry args={[0.5, 0.12, 0.24]} />
+      <townBoxGeometry args={[0.5, 0.12, 0.24]} />
       <meshStandardMaterial color={COLORS.shelfWood} roughness={0.85} />
     </mesh>
     {/* Top step */}
     <mesh position={[0, 0.3, -0.16]}>
-      <boxGeometry args={[0.5, 0.12, 0.08]} />
+      <townBoxGeometry args={[0.5, 0.12, 0.08]} />
       <meshStandardMaterial color={COLORS.shelfWood} roughness={0.85} />
     </mesh>
   </group>
@@ -2419,15 +2423,15 @@ const ExtraFloorLamp = ({ pos }) => {
   return (
     <group position={pos}>
       <mesh position={[0, 0.03, 0]}>
-        <cylinderGeometry args={[0.16, 0.2, 0.06, 12]} />
+        <townCylinderGeometry args={[0.16, 0.2, 0.06, 12]} />
         <meshStandardMaterial color="#3a2418" roughness={0.85} />
       </mesh>
       <mesh position={[0, 0.85, 0]}>
-        <cylinderGeometry args={[0.022, 0.022, 1.7, 8]} />
+        <townCylinderGeometry args={[0.022, 0.022, 1.7, 8]} />
         <meshStandardMaterial color="#3a2418" roughness={0.7} metalness={0.2} />
       </mesh>
       <mesh position={[0, 1.78, 0]}>
-        <cylinderGeometry args={[0.16, 0.22, 0.18, 14, 1, true]} />
+        <townCylinderGeometry args={[0.16, 0.22, 0.18, 14, 1, true]} />
         <meshStandardMaterial
           color="#d4b890"
           roughness={0.85}
@@ -2457,12 +2461,12 @@ const AntiqueTypewriter = () => (
   <group position={[-5.5, 1.23, -6]} rotation={[0, 0.5, 0]}>
     {/* Main body */}
     <mesh position={[0, 0.1, 0]}>
-      <boxGeometry args={[0.45, 0.2, 0.4]} />
+      <townBoxGeometry args={[0.45, 0.2, 0.4]} />
       <meshStandardMaterial color="#1a0e08" metalness={0.4} roughness={0.5} />
     </mesh>
     {/* Carriage roller */}
     <mesh position={[0, 0.24, -0.08]} rotation={[0, 0, Math.PI / 2]}>
-      <cylinderGeometry args={[0.04, 0.04, 0.4, 10]} />
+      <townCylinderGeometry args={[0.04, 0.04, 0.4, 10]} />
       <meshStandardMaterial color="#3a2418" roughness={0.6} />
     </mesh>
     {/* Paper sticking up from roller */}
@@ -2485,7 +2489,7 @@ const AntiqueTypewriter = () => (
             0.04 + row * 0.045,
           ]}
         >
-          <cylinderGeometry args={[0.018, 0.018, 0.015, 8]} />
+          <townCylinderGeometry args={[0.018, 0.018, 0.015, 8]} />
           <meshStandardMaterial color="#d4c4a0" roughness={0.5} />
         </mesh>
       )),
@@ -2509,33 +2513,33 @@ const TeaCart = () => (
           position={[x, 0.05, z]}
           rotation={[Math.PI / 2, 0, 0]}
         >
-          <cylinderGeometry args={[0.05, 0.05, 0.025, 10]} />
+          <townCylinderGeometry args={[0.05, 0.05, 0.025, 10]} />
           <meshStandardMaterial color="#1a0e08" roughness={0.6} metalness={0.2} />
         </mesh>
       ),
     )}
     {/* Lower shelf */}
     <mesh position={[0, 0.2, 0]}>
-      <boxGeometry args={[0.7, 0.04, 0.55]} />
+      <townBoxGeometry args={[0.7, 0.04, 0.55]} />
       <meshStandardMaterial color={COLORS.shelfWood} roughness={0.85} />
     </mesh>
     {/* Vertical posts */}
     {[[0.3, 0.22], [-0.3, 0.22], [0.3, -0.22], [-0.3, -0.22]].map(
       ([x, z], i) => (
         <mesh key={`tcp-${i}`} position={[x, 0.5, z]}>
-          <cylinderGeometry args={[0.018, 0.018, 0.6, 8]} />
+          <townCylinderGeometry args={[0.018, 0.018, 0.6, 8]} />
           <meshStandardMaterial color={COLORS.shelfWood} roughness={0.85} />
         </mesh>
       ),
     )}
     {/* Top shelf */}
     <mesh position={[0, 0.8, 0]}>
-      <boxGeometry args={[0.7, 0.04, 0.55]} />
+      <townBoxGeometry args={[0.7, 0.04, 0.55]} />
       <meshStandardMaterial color={COLORS.shelfWood} roughness={0.85} />
     </mesh>
     {/* Handle */}
     <mesh position={[0, 0.95, 0.27]} rotation={[0, 0, Math.PI / 2]}>
-      <cylinderGeometry args={[0.015, 0.015, 0.6, 8]} />
+      <townCylinderGeometry args={[0.015, 0.015, 0.6, 8]} />
       <meshStandardMaterial color={COLORS.shelfWood} roughness={0.85} />
     </mesh>
     {/* Books on top shelf — warna warni vibrant */}
@@ -2546,13 +2550,13 @@ const TeaCart = () => (
       { c: '#3a4878', dx: 0.2 }, // navy
     ].map((b, i) => (
       <mesh key={`tcb-${i}`} position={[b.dx, 0.86, 0]}>
-        <boxGeometry args={[0.08, 0.16, 0.2]} />
+        <townBoxGeometry args={[0.08, 0.16, 0.2]} />
         <meshStandardMaterial color={b.c} roughness={0.9} />
       </mesh>
     ))}
     {/* Tea cup on top shelf */}
     <mesh position={[0.2, 0.83, 0.15]}>
-      <cylinderGeometry args={[0.04, 0.035, 0.05, 12]} />
+      <townCylinderGeometry args={[0.04, 0.035, 0.05, 12]} />
       <meshStandardMaterial color={COLORS.lenternaCeramic} roughness={0.6} />
     </mesh>
     {/* Books on lower shelf — warna warni */}
@@ -2561,7 +2565,7 @@ const TeaCart = () => (
       { c: '#2a5a4a', dx: 0.1, dz: 0.05 }, // emerald
     ].map((b, i) => (
       <mesh key={`tcbl-${i}`} position={[b.dx, 0.26, b.dz]} rotation={[0, 0.2, 0]}>
-        <boxGeometry args={[0.18, 0.05, 0.14]} />
+        <townBoxGeometry args={[0.18, 0.05, 0.14]} />
         <meshStandardMaterial color={b.c} roughness={0.9} />
       </mesh>
     ))}
@@ -2585,7 +2589,7 @@ const StainedGlassWindow = () => {
     <group position={[-ROOM_W / 2 + 0.08, 2.5, 4.5]} rotation={[0, Math.PI / 2, 0]}>
       {/* Frame */}
       <mesh>
-        <boxGeometry args={[0.65, 1.0, 0.04]} />
+        <townBoxGeometry args={[0.65, 1.0, 0.04]} />
         <meshStandardMaterial color="#3a2418" roughness={0.85} />
       </mesh>
       {/* Glass panes — emissive supaya kerasa cahaya tembus */}
@@ -2608,13 +2612,13 @@ const StainedGlassWindow = () => {
       {/* Lead frame divisions */}
       {[0.13, -0.13].map((dx, i) => (
         <mesh key={`sgld-${i}`} position={[dx, 0, 0.03]}>
-          <boxGeometry args={[0.015, 0.9, 0.01]} />
+          <townBoxGeometry args={[0.015, 0.9, 0.01]} />
           <meshStandardMaterial color="#1a0e08" roughness={0.95} />
         </mesh>
       ))}
       {[0.2, -0.2].map((dy, i) => (
         <mesh key={`sglh-${i}`} position={[0, dy, 0.03]}>
-          <boxGeometry args={[0.55, 0.015, 0.01]} />
+          <townBoxGeometry args={[0.55, 0.015, 0.01]} />
           <meshStandardMaterial color="#1a0e08" roughness={0.95} />
         </mesh>
       ))}
@@ -2629,30 +2633,30 @@ const StainedGlassWindow = () => {
 const WingChair = ({ restored }) => (
   <group position={[6, 0, -6.5]} rotation={[0, -0.7, 0]} scale={0.78}>
     <mesh position={[0, 0.45, 0]}>
-      <boxGeometry args={[0.7, 0.15, 0.6]} />
+      <townBoxGeometry args={[0.7, 0.15, 0.6]} />
       <meshStandardMaterial color="#9a6868" roughness={0.95} />
     </mesh>
     <mesh position={[0, 0.95, -0.28]}>
-      <boxGeometry args={[0.7, 1.05, 0.1]} />
+      <townBoxGeometry args={[0.7, 1.05, 0.1]} />
       <meshStandardMaterial color="#9a6868" roughness={0.95} />
     </mesh>
     <mesh position={[-0.36, 0.95, 0]}>
-      <boxGeometry args={[0.1, 0.95, 0.5]} />
+      <townBoxGeometry args={[0.1, 0.95, 0.5]} />
       <meshStandardMaterial color="#9a6868" roughness={0.95} />
     </mesh>
     <mesh position={[0.36, 0.95, 0]}>
-      <boxGeometry args={[0.1, 0.95, 0.5]} />
+      <townBoxGeometry args={[0.1, 0.95, 0.5]} />
       <meshStandardMaterial color="#9a6868" roughness={0.95} />
     </mesh>
     {[[0.28, 0.25], [-0.28, 0.25], [0.28, -0.25], [-0.28, -0.25]].map(([x, z], i) => (
       <mesh key={`wcleg-${i}`} position={[x, 0.18, z]}>
-        <boxGeometry args={[0.06, 0.36, 0.06]} />
+        <townBoxGeometry args={[0.06, 0.36, 0.06]} />
         <meshStandardMaterial color={COLORS.chairWood} roughness={0.85} />
       </mesh>
     ))}
     {/* Throw blanket draped across seat & arm */}
     <mesh position={[0.18, 0.55, 0.08]} rotation={[0, 0.4, 0.25]}>
-      <boxGeometry args={[0.5, 0.06, 0.4]} />
+      <townBoxGeometry args={[0.5, 0.06, 0.4]} />
       <meshStandardMaterial color={restored ? '#e4b890' : '#7a5840'} roughness={0.95} />
     </mesh>
   </group>
@@ -2670,11 +2674,11 @@ const Hourglass = ({ restored }) => (
       <meshStandardMaterial color={restored ? '#f4e4c8' : '#3a2418'} transparent opacity={0.4} roughness={0.3} />
     </mesh>
     <mesh position={[0, 0.18, 0]}>
-      <cylinderGeometry args={[0.08, 0.08, 0.02, 12]} />
+      <townCylinderGeometry args={[0.08, 0.08, 0.02, 12]} />
       <meshStandardMaterial color={COLORS.tableWood} roughness={0.85} />
     </mesh>
     <mesh position={[0, -0.18, 0]}>
-      <cylinderGeometry args={[0.08, 0.08, 0.02, 12]} />
+      <townCylinderGeometry args={[0.08, 0.08, 0.02, 12]} />
       <meshStandardMaterial color={COLORS.tableWood} roughness={0.85} />
     </mesh>
     <mesh position={[0, -0.13, 0]}>
@@ -2700,7 +2704,7 @@ const HourglassSandStream = () => {
   });
   return (
     <mesh ref={streamRef} position={[0, -0.02, 0]}>
-      <cylinderGeometry args={[0.004, 0.006, 0.12, 6]} />
+      <townCylinderGeometry args={[0.004, 0.006, 0.12, 6]} />
       <meshStandardMaterial color="#d4a060" emissive="#a87850" emissiveIntensity={0.1} roughness={0.95} />
     </mesh>
   );
@@ -2710,11 +2714,11 @@ const HourglassSandStream = () => {
 const QuillInkwell = ({ restored }) => (
   <group position={[0.6, 0.78, 0.32]}>
     <mesh position={[0, 0.04, 0]}>
-      <cylinderGeometry args={[0.04, 0.045, 0.06, 12]} />
+      <townCylinderGeometry args={[0.04, 0.045, 0.06, 12]} />
       <meshStandardMaterial color="#3a2418" roughness={0.6} />
     </mesh>
     <mesh position={[0, 0.075, 0]}>
-      <cylinderGeometry args={[0.038, 0.038, 0.005, 12]} />
+      <townCylinderGeometry args={[0.038, 0.038, 0.005, 12]} />
       <meshStandardMaterial
         color={restored ? '#1a0808' : '#2a1808'}
         roughness={restored ? 0.3 : 0.95}
@@ -2722,7 +2726,7 @@ const QuillInkwell = ({ restored }) => (
       />
     </mesh>
     <mesh position={[0.04, 0.18, 0]} rotation={[0, 0, -0.4]}>
-      <cylinderGeometry args={[0.005, 0.003, 0.3, 6]} />
+      <townCylinderGeometry args={[0.005, 0.003, 0.3, 6]} />
       <meshStandardMaterial color="#d4b890" roughness={0.95} />
     </mesh>
     <mesh position={[0.1, 0.27, 0]} rotation={[0, 0, -0.4]}>
@@ -2744,7 +2748,7 @@ const MagnifyingGlass = () => (
       <meshBasicMaterial color="#a8c0d4" transparent opacity={0.25} side={THREE.DoubleSide} />
     </mesh>
     <mesh position={[0, -0.11, 0]}>
-      <cylinderGeometry args={[0.008, 0.008, 0.14, 8]} />
+      <townCylinderGeometry args={[0.008, 0.008, 0.14, 8]} />
       <meshStandardMaterial color={COLORS.tableWood} roughness={0.7} />
     </mesh>
   </group>
@@ -2754,7 +2758,7 @@ const MagnifyingGlass = () => (
 const WallMap = ({ restored }) => (
   <group position={[ROOM_W / 2 - 0.12, 3.2, -4]} rotation={[0, -Math.PI / 2, 0]}>
     <mesh>
-      <boxGeometry args={[1.6, 1.2, 0.04]} />
+      <townBoxGeometry args={[1.6, 1.2, 0.04]} />
       <meshStandardMaterial color={COLORS.shelfWood} roughness={0.85} />
     </mesh>
     <mesh position={[0, 0, 0.025]}>
@@ -2782,7 +2786,7 @@ const ReadingGlasses = () => (
       <meshStandardMaterial color="#3a2418" roughness={0.5} />
     </mesh>
     <mesh position={[0, 0, 0]}>
-      <boxGeometry args={[0.04, 0.005, 0.005]} />
+      <townBoxGeometry args={[0.04, 0.005, 0.005]} />
       <meshStandardMaterial color="#3a2418" roughness={0.5} />
     </mesh>
   </group>
@@ -2800,7 +2804,7 @@ const OpenNotebook = () => (
       <meshStandardMaterial color="#f6e8c8" side={THREE.DoubleSide} roughness={0.95} />
     </mesh>
     <mesh position={[0, 0.008, 0]}>
-      <boxGeometry args={[0.015, 0.01, 0.2]} />
+      <townBoxGeometry args={[0.015, 0.01, 0.2]} />
       <meshStandardMaterial color="#7a3030" roughness={0.7} />
     </mesh>
     {/* Handwritten lines hint */}
@@ -2823,19 +2827,19 @@ const OpenNotebook = () => (
 const WaxCandle = ({ restored }) => (
   <group position={[0.65, 0.78, -0.15]}>
     <mesh position={[0, 0.01, 0]}>
-      <cylinderGeometry args={[0.07, 0.07, 0.02, 12]} />
+      <townCylinderGeometry args={[0.07, 0.07, 0.02, 12]} />
       <meshStandardMaterial color="#a87850" metalness={0.4} roughness={0.5} />
     </mesh>
     <mesh position={[0, 0.025, 0]}>
-      <cylinderGeometry args={[0.05, 0.06, 0.015, 12]} />
+      <townCylinderGeometry args={[0.05, 0.06, 0.015, 12]} />
       <meshStandardMaterial color="#d4b890" roughness={0.7} />
     </mesh>
     <mesh position={[0, 0.08, 0]}>
-      <cylinderGeometry args={[0.022, 0.024, 0.12, 12]} />
+      <townCylinderGeometry args={[0.022, 0.024, 0.12, 12]} />
       <meshStandardMaterial color="#e8d4a8" roughness={0.6} />
     </mesh>
     <mesh position={[0, 0.143, 0]}>
-      <cylinderGeometry args={[0.002, 0.002, 0.015, 6]} />
+      <townCylinderGeometry args={[0.002, 0.002, 0.015, 6]} />
       <meshStandardMaterial color="#3a2418" roughness={0.95} />
     </mesh>
     {restored && <CandleFlame />}
@@ -2921,17 +2925,17 @@ const DoorFrame = ({ restored }) => (
   <group>
     {/* Frame trim atas (di bawah transom) */}
     <mesh position={[0, 4.5, -ROOM_D / 2 + 0.15]}>
-      <boxGeometry args={[3.4, 0.18, 0.18]} />
+      <townBoxGeometry args={[3.4, 0.18, 0.18]} />
       <meshStandardMaterial color="#3a2418" roughness={0.85} />
     </mesh>
     {/* Frame trim kiri */}
     <mesh position={[-1.6, 2.3, -ROOM_D / 2 + 0.15]}>
-      <boxGeometry args={[0.18, 4.6, 0.18]} />
+      <townBoxGeometry args={[0.18, 4.6, 0.18]} />
       <meshStandardMaterial color="#3a2418" roughness={0.85} />
     </mesh>
     {/* Frame trim kanan */}
     <mesh position={[1.6, 2.3, -ROOM_D / 2 + 0.15]}>
-      <boxGeometry args={[0.18, 4.6, 0.18]} />
+      <townBoxGeometry args={[0.18, 4.6, 0.18]} />
       <meshStandardMaterial color="#3a2418" roughness={0.85} />
     </mesh>
     {/* Door panel kayu — half-open swing inward kiri.
@@ -2941,7 +2945,7 @@ const DoorFrame = ({ restored }) => (
       rotation={[0, restored ? Math.PI / 6 : Math.PI / 4, 0]}
     >
       <mesh position={[1.4, 0, 0]}>
-        <boxGeometry args={[2.8, 4.3, 0.08]} />
+        <townBoxGeometry args={[2.8, 4.3, 0.08]} />
         <meshStandardMaterial color={COLORS.shelfWood} roughness={0.9} />
       </mesh>
       {/* Door panel vertical seams (3 panels) */}
@@ -2950,7 +2954,7 @@ const DoorFrame = ({ restored }) => (
           key={`dp-${i}`}
           position={[0.55 + i * 0.85, 0, 0.045]}
         >
-          <boxGeometry args={[0.04, 4.0, 0.02]} />
+          <townBoxGeometry args={[0.04, 4.0, 0.02]} />
           <meshStandardMaterial color="#3a2418" roughness={0.95} />
         </mesh>
       ))}
@@ -3089,7 +3093,7 @@ const BookPedestalsNearMeja = ({
               position={[x + jx, 0.04, z + jz]}
               rotation={[0, seedRot * Math.PI * 2, tilt]}
             >
-              <boxGeometry args={[0.26, 0.06, 0.2]} />
+              <townBoxGeometry args={[0.26, 0.06, 0.2]} />
               <meshStandardMaterial color={book.spineColor} roughness={0.9} />
             </mesh>
           ) : (
@@ -3098,7 +3102,7 @@ const BookPedestalsNearMeja = ({
               position={[x + jx, 0.12, z + jz]}
               rotation={[tilt * 0.5, seedRot * Math.PI * 2, tilt * 1.5]}
             >
-              <boxGeometry args={[0.1, 0.24, 0.16]} />
+              <townBoxGeometry args={[0.1, 0.24, 0.16]} />
               <meshStandardMaterial color={book.spineColor} roughness={0.9} />
             </mesh>
           );
@@ -3163,7 +3167,7 @@ const BookPedestalsNearMeja = ({
                 click area generous. opacity 0 + transparent biar
                 invisible tapi tetep nge-catch pointer events. */}
             <mesh position={[0, restored ? 0.5 : 0.18, 0]}>
-              <cylinderGeometry
+              <townCylinderGeometry
                 args={[0.3, 0.3, restored ? 1.0 : 0.4, 8]}
               />
               <meshBasicMaterial transparent opacity={0} />
@@ -3175,12 +3179,12 @@ const BookPedestalsNearMeja = ({
               <>
                 {/* Pedestal post — wooden stand */}
                 <mesh position={[0, 0.3, 0]}>
-                  <cylinderGeometry args={[0.13, 0.16, 0.6, 10]} />
+                  <townCylinderGeometry args={[0.13, 0.16, 0.6, 10]} />
                   <meshStandardMaterial color={COLORS.tableWood} roughness={0.85} />
                 </mesh>
                 {/* Pedestal top platform */}
                 <mesh position={[0, 0.62, 0]}>
-                  <cylinderGeometry args={[0.18, 0.18, 0.04, 10]} />
+                  <townCylinderGeometry args={[0.18, 0.18, 0.04, 10]} />
                   <meshStandardMaterial color={COLORS.tableWood} roughness={0.8} />
                 </mesh>
               </>
@@ -3191,7 +3195,7 @@ const BookPedestalsNearMeja = ({
                 position={[0.15, 0.04, -0.1]}
                 rotation={[0, seedRotY * 0.5, seedTilt * 2]}
               >
-                <boxGeometry args={[0.16, 0.05, 0.16]} />
+                <townBoxGeometry args={[0.16, 0.05, 0.16]} />
                 <meshStandardMaterial color={COLORS.tableWood} roughness={0.95} />
               </mesh>
             )}
@@ -3205,7 +3209,7 @@ const BookPedestalsNearMeja = ({
                   : [seedTilt * 0.5, 0, seedTilt * 1.2]
               }
             >
-              <boxGeometry args={[0.26, 0.06, 0.2]} />
+              <townBoxGeometry args={[0.26, 0.06, 0.2]} />
               <meshStandardMaterial
                 color={book.spineColor}
                 emissive={hovered ? COLORS.spineHover : book.spineColor}
@@ -3223,7 +3227,7 @@ const BookPedestalsNearMeja = ({
                   : [seedTilt * 0.5, 0, seedTilt * 1.2]
               }
             >
-              <boxGeometry args={[0.26, 0.066, 0.018]} />
+              <townBoxGeometry args={[0.26, 0.066, 0.018]} />
               <meshStandardMaterial color="#3a2418" roughness={0.85} />
             </mesh>
             {/* Read marker — small dot saat udah dibaca */}
@@ -3357,7 +3361,7 @@ const MejaInteractiveBooks = ({
           >
             {/* Click hitbox */}
             <mesh position={[0, 0.08, 0]}>
-              <boxGeometry args={[0.22, 0.16, 0.18]} />
+              <townBoxGeometry args={[0.22, 0.16, 0.18]} />
               <meshBasicMaterial transparent opacity={0} />
             </mesh>
             {/* Book closed standing slight angle */}
@@ -3365,7 +3369,7 @@ const MejaInteractiveBooks = ({
               position={[0, 0.05 + (hovered ? 0.025 : 0), 0]}
               rotation={[0, i === 0 ? 0.15 : -0.15, 0]}
             >
-              <boxGeometry args={[0.16, 0.05, 0.22]} />
+              <townBoxGeometry args={[0.16, 0.05, 0.22]} />
               <meshStandardMaterial
                 color={book.spineColor}
                 emissive={hovered ? COLORS.spineHover : book.spineColor}
@@ -3378,7 +3382,7 @@ const MejaInteractiveBooks = ({
               position={[i === 0 ? -0.075 : 0.075, 0.05, 0]}
               rotation={[0, i === 0 ? 0.15 : -0.15, 0]}
             >
-              <boxGeometry args={[0.012, 0.055, 0.22]} />
+              <townBoxGeometry args={[0.012, 0.055, 0.22]} />
               <meshStandardMaterial color="#3a2418" roughness={0.85} />
             </mesh>
             {/* Indicator orb */}
@@ -3483,7 +3487,7 @@ const StackedBooksNearMeja = ({
           >
             {/* Click hitbox */}
             <mesh position={[0, 0.15, 0]}>
-              <cylinderGeometry args={[0.28, 0.28, 0.35, 8]} />
+              <townCylinderGeometry args={[0.28, 0.28, 0.35, 8]} />
               <meshBasicMaterial transparent opacity={0} />
             </mesh>
             {/* 2 deco books di base */}
@@ -3493,7 +3497,7 @@ const StackedBooksNearMeja = ({
                 position={[0, 0.04 + di * 0.06, 0]}
                 rotation={[0, (di - 0.5) * 0.1, (di - 0.5) * 0.04]}
               >
-                <boxGeometry args={[0.3, 0.055, 0.2]} />
+                <townBoxGeometry args={[0.3, 0.055, 0.2]} />
                 <meshStandardMaterial color={c} roughness={0.9} />
               </mesh>
             ))}
@@ -3502,7 +3506,7 @@ const StackedBooksNearMeja = ({
               position={[0, 0.18 + (hovered ? 0.025 : 0), 0]}
               rotation={[0, 0.05, 0.02]}
             >
-              <boxGeometry args={[0.28, 0.06, 0.2]} />
+              <townBoxGeometry args={[0.28, 0.06, 0.2]} />
               <meshStandardMaterial
                 color={book.spineColor}
                 emissive={hovered ? COLORS.spineHover : book.spineColor}
@@ -3609,7 +3613,7 @@ const SideTableBooks = ({
     <group position={SIDE_TABLE_POS} rotation={[0, Math.PI / 2, 0]}>
       {/* Side table top */}
       <mesh position={[0, SIDE_TABLE_TOP_Y, 0]}>
-        <boxGeometry args={[SIDE_TABLE_W, 0.04, SIDE_TABLE_D]} />
+        <townBoxGeometry args={[SIDE_TABLE_W, 0.04, SIDE_TABLE_D]} />
         <meshStandardMaterial color={COLORS.tableWood} roughness={0.75} />
       </mesh>
       {/* 4 legs — di-position relative to table dimensions */}
@@ -3620,24 +3624,24 @@ const SideTableBooks = ({
         [-(SIDE_TABLE_W / 2) + 0.08, -(SIDE_TABLE_D / 2) + 0.08],
       ].map(([x, z], i) => (
         <mesh key={`stleg-${i}`} position={[x, 0.375, z]}>
-          <boxGeometry args={[0.08, 0.75, 0.08]} />
+          <townBoxGeometry args={[0.08, 0.75, 0.08]} />
           <meshStandardMaterial color={COLORS.tableWood} roughness={0.8} />
         </mesh>
       ))}
       {/* Lower shelf — sedikit di bawah top, kasih structure */}
       <mesh position={[0, 0.18, 0]}>
-        <boxGeometry args={[SIDE_TABLE_W - 0.1, 0.02, SIDE_TABLE_D - 0.1]} />
+        <townBoxGeometry args={[SIDE_TABLE_W - 0.1, 0.02, SIDE_TABLE_D - 0.1]} />
         <meshStandardMaterial color={COLORS.tableWood} roughness={0.85} />
       </mesh>
       {/* Small apricot flower vase — tie-in Armeniaca motif. Vas keramik
           mini + 3 bunga pink mekar di edge barat side table. */}
       <group position={[-0.85, 0.78, -0.35]}>
         <mesh position={[0, 0.05, 0]}>
-          <cylinderGeometry args={[0.04, 0.05, 0.1, 12]} />
+          <townCylinderGeometry args={[0.04, 0.05, 0.1, 12]} />
           <meshStandardMaterial color={COLORS.lenternaCeramic} roughness={0.6} />
         </mesh>
         <mesh position={[0, 0.105, 0]}>
-          <cylinderGeometry args={[0.035, 0.04, 0.02, 12]} />
+          <townCylinderGeometry args={[0.035, 0.04, 0.02, 12]} />
           <meshStandardMaterial color={COLORS.lenternaCeramic} roughness={0.6} />
         </mesh>
         {/* 3 stalks + flowers */}
@@ -3648,7 +3652,7 @@ const SideTableBooks = ({
         ].map((stem, i) => (
           <group key={`apf-${i}`} position={[0, 0.115, 0]} rotation={stem.rot}>
             <mesh position={[0, stem.h / 2, 0]}>
-              <cylinderGeometry args={[0.005, 0.007, stem.h, 6]} />
+              <townCylinderGeometry args={[0.005, 0.007, stem.h, 6]} />
               <meshStandardMaterial color="#4a7a3a" roughness={0.85} />
             </mesh>
             <mesh position={[0, stem.h, 0]}>
@@ -3667,15 +3671,15 @@ const SideTableBooks = ({
           ke books, kerasa "ada yang baca di sini." */}
       <group position={[0.9, 0.79, 0.4]}>
         <mesh>
-          <cylinderGeometry args={[0.06, 0.08, 0.08, 10]} />
+          <townCylinderGeometry args={[0.06, 0.08, 0.08, 10]} />
           <meshStandardMaterial color={COLORS.lenternaCeramic} roughness={0.7} />
         </mesh>
         <mesh position={[0, 0.085, 0]}>
-          <cylinderGeometry args={[0.035, 0.035, 0.04, 10]} />
+          <townCylinderGeometry args={[0.035, 0.035, 0.04, 10]} />
           <meshStandardMaterial color="#3a2418" roughness={0.5} />
         </mesh>
         <mesh position={[0, 0.14, 0]}>
-          <cylinderGeometry args={[0.07, 0.05, 0.1, 10, 1, true]} />
+          <townCylinderGeometry args={[0.07, 0.05, 0.1, 10, 1, true]} />
           <meshBasicMaterial
             color="#f4d090"
             transparent
@@ -3726,12 +3730,12 @@ const SideTableBooks = ({
           >
             {/* Hitbox generous */}
             <mesh position={[0, 0.07, 0]}>
-              <boxGeometry args={[0.28, 0.18, 0.24]} />
+              <townBoxGeometry args={[0.28, 0.18, 0.24]} />
               <meshBasicMaterial transparent opacity={0} />
             </mesh>
             {/* Book lying flat */}
             <mesh position={[0, 0.03 + (hovered ? 0.025 : 0), 0]}>
-              <boxGeometry args={[0.22, 0.05, 0.18]} />
+              <townBoxGeometry args={[0.22, 0.05, 0.18]} />
               <meshStandardMaterial
                 color={book.spineColor}
                 emissive={hovered ? COLORS.spineHover : book.spineColor}
@@ -3741,7 +3745,7 @@ const SideTableBooks = ({
             </mesh>
             {/* Spine ridge — di sisi facing south (toward main meja) */}
             <mesh position={[0, 0.033, -0.085]}>
-              <boxGeometry args={[0.22, 0.055, 0.015]} />
+              <townBoxGeometry args={[0.22, 0.055, 0.015]} />
               <meshStandardMaterial color="#3a2418" roughness={0.85} />
             </mesh>
             {/* Indicator orb */}
@@ -3860,7 +3864,7 @@ const DistantBird = () => {
     <group ref={groupRef} visible={false}>
       {/* Body */}
       <mesh>
-        <boxGeometry args={[0.08, 0.025, 0.04]} />
+        <townBoxGeometry args={[0.08, 0.025, 0.04]} />
         <meshStandardMaterial color="#1a0e08" roughness={0.95} />
       </mesh>
       {/* Left wing */}
@@ -4051,7 +4055,7 @@ const Tapestry = ({ restored }) => {
   <group position={[-2, 4.2, ROOM_D / 2 - 0.12]}>
     {/* Top rod */}
     <mesh position={[0, 0.72, 0]} rotation={[0, 0, Math.PI / 2]}>
-      <cylinderGeometry args={[0.025, 0.025, 1.3, 8]} />
+      <townCylinderGeometry args={[0.025, 0.025, 1.3, 8]} />
       <meshStandardMaterial color={COLORS.shelfWood} roughness={0.85} />
     </mesh>
     {/* Fabric — ref untuk sway animation */}
@@ -4092,12 +4096,12 @@ const Tapestry = ({ restored }) => {
 const PlantPot = ({ restored }) => (
   <group position={[3.5, 0, 4]}>
     <mesh position={[0, 0.15, 0]}>
-      <cylinderGeometry args={[0.16, 0.12, 0.3, 12]} />
+      <townCylinderGeometry args={[0.16, 0.12, 0.3, 12]} />
       <meshStandardMaterial color="#7a4030" roughness={0.85} />
     </mesh>
     {restored ? <PlantLeaves /> : (
       <mesh position={[0.04, 0.42, 0]} rotation={[0, 0, 0.7]}>
-        <cylinderGeometry args={[0.012, 0.018, 0.25, 6]} />
+        <townCylinderGeometry args={[0.012, 0.018, 0.25, 6]} />
         <meshStandardMaterial color="#3a2418" roughness={0.95} />
       </mesh>
     )}
@@ -4126,7 +4130,7 @@ const PlantLeaves = () => {
     <group position={[0, 0.32, 0]}>
       {/* Main stem */}
       <mesh position={[0, 0.1, 0]}>
-        <cylinderGeometry args={[0.018, 0.022, 0.22, 6]} />
+        <townCylinderGeometry args={[0.018, 0.022, 0.22, 6]} />
         <meshStandardMaterial color="#4a7a3a" roughness={0.85} />
       </mesh>
       {leaves.map((leaf, i) => (
@@ -4154,7 +4158,7 @@ const BreachCurtain = ({ restored }) => (
   <group position={[-ROOM_W / 2 + 0.1, 4.5, 4.5]}>
     {/* Rod above breach */}
     <mesh position={[0, 1, 0]} rotation={[Math.PI / 2, 0, 0]}>
-      <cylinderGeometry args={[0.025, 0.025, 2.5, 8]} />
+      <townCylinderGeometry args={[0.025, 0.025, 2.5, 8]} />
       <meshStandardMaterial color={COLORS.shelfWood} roughness={0.85} />
     </mesh>
     {/* Curtain fabric */}
@@ -4182,7 +4186,7 @@ const BreachCurtain = ({ restored }) => (
 const WallArtFrame = () => (
   <group position={[ROOM_W / 2 - 0.12, 2.5, 2]} rotation={[0, -Math.PI / 2, 0]}>
     <mesh>
-      <boxGeometry args={[0.7, 0.9, 0.04]} />
+      <townBoxGeometry args={[0.7, 0.9, 0.04]} />
       <meshStandardMaterial color={COLORS.shelfWood} roughness={0.85} />
     </mesh>
     <mesh position={[0, 0, 0.025]}>
@@ -4202,7 +4206,7 @@ const HangingTelescope = () => (
   <group position={[-5.5, 1.0, 3]} rotation={[0, 0.5, -0.3]}>
     {/* Telescope tube */}
     <mesh rotation={[0, 0, Math.PI / 2]}>
-      <cylinderGeometry args={[0.04, 0.05, 0.5, 12]} />
+      <townCylinderGeometry args={[0.04, 0.05, 0.5, 12]} />
       <meshStandardMaterial color={COLORS.shelfWood} roughness={0.6} metalness={0.2} />
     </mesh>
     {/* Tripod 3 legs */}
@@ -4214,14 +4218,14 @@ const HangingTelescope = () => (
           position={[Math.cos(angle) * 0.18, -0.55, Math.sin(angle) * 0.18]}
           rotation={[Math.cos(angle) * 0.3, 0, Math.sin(angle) * 0.3]}
         >
-          <cylinderGeometry args={[0.012, 0.014, 1.1, 6]} />
+          <townCylinderGeometry args={[0.012, 0.014, 1.1, 6]} />
           <meshStandardMaterial color={COLORS.tableWood} roughness={0.85} />
         </mesh>
       );
     })}
     {/* Eyepiece */}
     <mesh position={[0.27, 0, 0]} rotation={[0, 0, Math.PI / 2]}>
-      <cylinderGeometry args={[0.025, 0.03, 0.08, 8]} />
+      <townCylinderGeometry args={[0.025, 0.03, 0.08, 8]} />
       <meshStandardMaterial color="#3a2418" roughness={0.7} />
     </mesh>
   </group>
@@ -4231,11 +4235,11 @@ const HangingTelescope = () => (
 const WallPlate = () => (
   <group position={[3, 3.5, -ROOM_D / 2 + 0.12]} rotation={[Math.PI / 2, 0, 0]}>
     <mesh>
-      <cylinderGeometry args={[0.25, 0.25, 0.03, 16]} />
+      <townCylinderGeometry args={[0.25, 0.25, 0.03, 16]} />
       <meshStandardMaterial color={COLORS.lenternaCeramic} roughness={0.6} />
     </mesh>
     <mesh position={[0, 0.02, 0]}>
-      <cylinderGeometry args={[0.12, 0.12, 0.005, 12]} />
+      <townCylinderGeometry args={[0.12, 0.12, 0.005, 12]} />
       <meshStandardMaterial color="#8B4040" roughness={0.7} />
     </mesh>
     {/* Outer ring decoration */}
@@ -4259,7 +4263,7 @@ const WallSconces = () => {
       {sconces.map((s, i) => (
         <group key={`sc-${i}`} position={s.pos}>
           <mesh>
-            <boxGeometry args={[0.12, 0.2, 0.12]} />
+            <townBoxGeometry args={[0.12, 0.2, 0.12]} />
             <meshStandardMaterial color={COLORS.lenternaCeramic} roughness={0.7} />
           </mesh>
           <mesh>
@@ -4920,11 +4924,13 @@ const TamanArsipIngatanPage = ({ restored = true }) => {
             camera={{ fov: 50, position: [0, 1.2, -9] }}
             dpr={isMobile ? [1, 1] : [1, 2]}
             gl={{
-              antialias: !isMobile,
+              antialias: true,
               powerPreference: 'high-performance',
             }}
-            shadows={false}
+            shadows={isMobile ? false : 'percentage'}
           >
+            {/* Revamp: bayangan lembut otomatis (desktop). */}
+            {!isMobile && <RoomShadows intensity={0.55} maxCasterSize={3.5} />}
             <ArsipScene
               restored={restored}
               books={interactiveBooks}
@@ -4945,6 +4951,8 @@ const TamanArsipIngatanPage = ({ restored = true }) => {
             />
             {!isMobile && (
               <EffectComposer>
+                {/* Revamp: AO kontak supaya benda menapak. */}
+                <N8AO halfRes aoRadius={0.6} distanceFalloff={0.8} intensity={1.8} color="#1c120a" />
                 <Bloom
                   intensity={0.4}
                   luminanceThreshold={0.78}

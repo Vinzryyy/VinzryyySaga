@@ -33,6 +33,7 @@ import { Html, OrbitControls, PointerLockControls, Stats } from '@react-three/dr
 import {
   Bloom,
   EffectComposer,
+  N8AO,
   ToneMapping,
   Vignette,
 } from '@react-three/postprocessing';
@@ -123,6 +124,8 @@ import {
   PerfSampler,
   PerfHUD,
 } from '../components/taman/r1/perf';
+import '../components/taman/look/townShaders';
+import RoomShadows from '../components/taman/kit/RoomShadows';
 
 const LorongScene = ({
   trees,
@@ -526,15 +529,17 @@ const TamanLorongPohonPage = () => {
             camera={{ fov: 55, position: [4, 4, -2] }}
             dpr={isMobile ? [1, 1] : [1, 2]}
             gl={{
-              antialias: !isMobile,
+              antialias: true,
               powerPreference: 'high-performance',
             }}
-            shadows={false}
+            shadows={isMobile ? false : 'percentage'}
             onCreated={({ camera }) => {
               camera.lookAt(0, 5, -10);
             }}
           >
             <ClockSync clockRef={clockRef} />
+            {/* Revamp: bayangan bulan lembut dari key light (desktop). */}
+            {!isMobile && <RoomShadows intensity={0.5} />}
             {perfEnabled && <PerfSampler statsRef={perfFpsRef} />}
             <LorongScene
               trees={trees}
@@ -563,7 +568,9 @@ const TamanLorongPohonPage = () => {
               onReturnTrigger={handleReturnTrigger}
             />
             {!isMobile && (
-              <EffectComposer>
+              <EffectComposer multisampling={4}>
+                {/* Revamp: AO kontak supaya pohon & bangku menapak tanah. */}
+                <N8AO halfRes aoRadius={1.2} distanceFalloff={1} intensity={1.6} color="#05060c" />
                 {/* Bloom subtle — threshold tinggi 0.85 supaya cuma
                     highlight ekstrem (lentera, mata owl, moon, star
                     highlights) yang glow. Intensity 0.4 biar nggak

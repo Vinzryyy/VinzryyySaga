@@ -28,6 +28,7 @@
 import React, { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
+import '../kit/register';
 
 // ── Tier A — Dirt Paths ─────────────────────────────────────────────
 // 6 curved paths radial dari trampled-circle Pohon edge (R=2.2) ke
@@ -106,12 +107,12 @@ const SteppingStone = ({ x, z, r, rot, tilt, colorIdx, isSlab, mossTier, idx }) 
       </mesh>
       {isSlab ? (
         <mesh position={[0, 0.025, 0]}>
-          <boxGeometry args={[r * 1.7, 0.05, r * 1.3]} />
+          <townBoxGeometry args={[r * 1.7, 0.05, r * 1.3]} />
           <meshStandardMaterial color={STONE_COLORS[colorIdx]} roughness={1} />
         </mesh>
       ) : (
         <mesh position={[0, 0.025, 0]}>
-          <cylinderGeometry args={[r, r * 1.05, 0.05, 7]} />
+          <townCylinderGeometry args={[r, r * 1.05, 0.05, 7]} />
           <meshStandardMaterial color={STONE_COLORS[colorIdx]} roughness={1} />
         </mesh>
       )}

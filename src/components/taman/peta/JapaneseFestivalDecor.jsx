@@ -24,6 +24,7 @@
 import React, { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
+import '../kit/register';
 
 const FESTIVAL_PREP = 8000;
 const FESTIVAL_PEAK = 9000;
@@ -100,31 +101,31 @@ const Yatai = ({ pos, rot, lanternColor, showMask, maskType, idx }) => {
     <group position={pos} rotation={[0, rot, 0]}>
       {/* Counter base — wooden box, dark stained */}
       <mesh position={[0, 0.35, 0]}>
-        <boxGeometry args={[1.2, 0.7, 0.55]} />
+        <townBoxGeometry args={[1.2, 0.7, 0.55]} />
         <meshStandardMaterial color="#6a4828" roughness={0.95} />
       </mesh>
       {/* Counter top — slightly lighter wood */}
       <mesh position={[0, 0.72, 0]}>
-        <boxGeometry args={[1.25, 0.04, 0.6]} />
+        <townBoxGeometry args={[1.25, 0.04, 0.6]} />
         <meshStandardMaterial color="#8a6840" roughness={0.9} />
       </mesh>
       {/* 2 back vertical posts */}
       <mesh position={[-0.55, 0.95, -0.25]}>
-        <cylinderGeometry args={[0.04, 0.04, 0.7, 6]} />
+        <townCylinderGeometry args={[0.04, 0.04, 0.7, 6]} />
         <meshStandardMaterial color="#3a2818" roughness={0.95} />
       </mesh>
       <mesh position={[0.55, 0.95, -0.25]}>
-        <cylinderGeometry args={[0.04, 0.04, 0.7, 6]} />
+        <townCylinderGeometry args={[0.04, 0.04, 0.7, 6]} />
         <meshStandardMaterial color="#3a2818" roughness={0.95} />
       </mesh>
       {/* Sloped red roof — slightly tilted forward */}
       <mesh position={[0, 1.4, 0]} rotation={[-0.15, 0, 0]}>
-        <boxGeometry args={[1.4, 0.06, 0.8]} />
+        <townBoxGeometry args={[1.4, 0.06, 0.8]} />
         <meshStandardMaterial color="#a83828" roughness={0.85} />
       </mesh>
       {/* Roof underside — paler red */}
       <mesh position={[0, 1.36, 0]} rotation={[-0.15, 0, 0]}>
-        <boxGeometry args={[1.35, 0.02, 0.75]} />
+        <townBoxGeometry args={[1.35, 0.02, 0.75]} />
         <meshStandardMaterial color="#c84838" roughness={0.85} />
       </mesh>
       {/* Hanging chochin lantern di front */}
@@ -140,12 +141,12 @@ const Yatai = ({ pos, rot, lanternColor, showMask, maskType, idx }) => {
       </mesh>
       {/* Lantern top cap */}
       <mesh position={[0, 1.13, 0.3]}>
-        <cylinderGeometry args={[0.04, 0.05, 0.04, 6]} />
+        <townCylinderGeometry args={[0.04, 0.05, 0.04, 6]} />
         <meshStandardMaterial color="#2a1810" roughness={0.95} />
       </mesh>
       {/* Lantern hanging cord */}
       <mesh position={[0, 1.22, 0.3]}>
-        <cylinderGeometry args={[0.005, 0.005, 0.15, 4]} />
+        <townCylinderGeometry args={[0.005, 0.005, 0.15, 4]} />
         <meshStandardMaterial color="#1a0e08" roughness={0.95} />
       </mesh>
       {/* Noren curtain (short fabric divider above counter back) */}
@@ -161,7 +162,7 @@ const Yatai = ({ pos, rot, lanternColor, showMask, maskType, idx }) => {
       {[-0.3, 0, 0.3].map((x, i) => (
         <React.Fragment key={`food-${i}`}>
           <mesh position={[x, 0.78, 0.1]}>
-            <boxGeometry args={[0.16, 0.08, 0.18]} />
+            <townBoxGeometry args={[0.16, 0.08, 0.18]} />
             <meshStandardMaterial
               color={i === 0 ? '#d8a878' : i === 1 ? '#a86838' : '#e8c898'}
               roughness={0.85}
@@ -204,7 +205,7 @@ const YataiMask = ({ type }) => {
     <group position={[0.65, 1.25, 0]} rotation={[0, 0, -0.3]}>
       {/* Hanging cord */}
       <mesh position={[0, 0.1, 0]}>
-        <cylinderGeometry args={[0.005, 0.005, 0.15, 4]} />
+        <townCylinderGeometry args={[0.005, 0.005, 0.15, 4]} />
         <meshStandardMaterial color="#1a0e08" roughness={0.95} />
       </mesh>
       {/* Mask face — flattened sphere */}
@@ -286,7 +287,7 @@ const KohakuPanel = ({ pos, rot, idx }) => {
           ignore rotation prop di geometry → rod jadi vertical floating
           bug. Fixed: pindah rotation ke <mesh>. */}
       <mesh position={[0, 0.6, 0]} rotation={[0, 0, Math.PI / 2]}>
-        <cylinderGeometry args={[0.025, 0.025, 1.1, 6]} />
+        <townCylinderGeometry args={[0.025, 0.025, 1.1, 6]} />
         <meshStandardMaterial color="#3a2418" roughness={0.95} />
       </mesh>
       {/* 5 vertical stripes side-by-side */}
@@ -353,7 +354,7 @@ const TanzakuStrip = ({ idx }) => {
     <group position={[x, y, z]}>
       {/* Cord (thin string attaching ke imaginary branch) */}
       <mesh position={[0, 0.08, 0]}>
-        <cylinderGeometry args={[0.003, 0.003, 0.12, 4]} />
+        <townCylinderGeometry args={[0.003, 0.003, 0.12, 4]} />
         <meshStandardMaterial color="#3a2818" roughness={0.95} />
       </mesh>
       {/* Paper strip — thin rectangle dangling */}
@@ -391,7 +392,7 @@ const TaikoDrum = ({ count }) => {
     <group position={[5, 0.5, 5]} rotation={[0, 0.2, 0]}>
       {/* Drum body — cylinder horizontal (axis along Z) */}
       <mesh rotation={[Math.PI / 2, 0, 0]}>
-        <cylinderGeometry args={[0.35, 0.35, 0.55, 16]} />
+        <townCylinderGeometry args={[0.35, 0.35, 0.55, 16]} />
         <meshStandardMaterial color="#8a3828" roughness={0.92} />
       </mesh>
       {/* Drum head cap (front face) — circle, slightly lighter */}
@@ -406,28 +407,28 @@ const TaikoDrum = ({ count }) => {
       </mesh>
       {/* 2 wooden X-supports */}
       <mesh position={[0, -0.3, 0.18]} rotation={[0, 0, 0.4]}>
-        <boxGeometry args={[0.06, 0.55, 0.04]} />
+        <townBoxGeometry args={[0.06, 0.55, 0.04]} />
         <meshStandardMaterial color="#3a2818" roughness={0.95} />
       </mesh>
       <mesh position={[0, -0.3, 0.18]} rotation={[0, 0, -0.4]}>
-        <boxGeometry args={[0.06, 0.55, 0.04]} />
+        <townBoxGeometry args={[0.06, 0.55, 0.04]} />
         <meshStandardMaterial color="#3a2818" roughness={0.95} />
       </mesh>
       <mesh position={[0, -0.3, -0.18]} rotation={[0, 0, 0.4]}>
-        <boxGeometry args={[0.06, 0.55, 0.04]} />
+        <townBoxGeometry args={[0.06, 0.55, 0.04]} />
         <meshStandardMaterial color="#3a2818" roughness={0.95} />
       </mesh>
       <mesh position={[0, -0.3, -0.18]} rotation={[0, 0, -0.4]}>
-        <boxGeometry args={[0.06, 0.55, 0.04]} />
+        <townBoxGeometry args={[0.06, 0.55, 0.04]} />
         <meshStandardMaterial color="#3a2818" roughness={0.95} />
       </mesh>
       {/* 2 drumsticks leaning on drum side */}
       <mesh position={[0.35, 0.15, 0.3]} rotation={[0, 0, 0.4]}>
-        <cylinderGeometry args={[0.015, 0.018, 0.4, 5]} />
+        <townCylinderGeometry args={[0.015, 0.018, 0.4, 5]} />
         <meshStandardMaterial color="#d4a878" roughness={0.9} />
       </mesh>
       <mesh position={[0.35, 0.15, 0.15]} rotation={[0, 0, 0.5]}>
-        <cylinderGeometry args={[0.015, 0.018, 0.4, 5]} />
+        <townCylinderGeometry args={[0.015, 0.018, 0.4, 5]} />
         <meshStandardMaterial color="#d4a878" roughness={0.9} />
       </mesh>
     </group>
@@ -491,7 +492,7 @@ const SkyLantern = ({ idx }) => {
       <group ref={groupRef}>
         {/* Box body lantern */}
         <mesh>
-          <boxGeometry args={[0.16, 0.18, 0.16]} />
+          <townBoxGeometry args={[0.16, 0.18, 0.16]} />
           <meshStandardMaterial
             ref={matRef}
             color="#f4d8a0"
@@ -505,12 +506,12 @@ const SkyLantern = ({ idx }) => {
         </mesh>
         {/* Top cap */}
         <mesh position={[0, 0.1, 0]}>
-          <boxGeometry args={[0.08, 0.02, 0.08]} />
+          <townBoxGeometry args={[0.08, 0.02, 0.08]} />
           <meshStandardMaterial color="#3a2418" roughness={0.95} />
         </mesh>
         {/* Bottom cap */}
         <mesh position={[0, -0.1, 0]}>
-          <boxGeometry args={[0.1, 0.02, 0.1]} />
+          <townBoxGeometry args={[0.1, 0.02, 0.1]} />
           <meshStandardMaterial color="#3a2418" roughness={0.95} />
         </mesh>
       </group>

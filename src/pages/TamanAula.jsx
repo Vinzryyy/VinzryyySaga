@@ -33,6 +33,7 @@ import { OrbitControls, Stats, Text } from '@react-three/drei';
 import {
   Bloom,
   EffectComposer,
+  N8AO,
   ToneMapping,
   Vignette,
 } from '@react-three/postprocessing';
@@ -43,6 +44,9 @@ import { PAGES } from '../lib/pageMeta';
 import RotateRecommendation from '../components/ui/RotateRecommendation';
 import { useIsMobile } from '../hooks/useMediaQuery';
 import { KEBAIKAN_ENTRIES } from '../data/galeriKebaikan';
+import '../components/taman/look/townShaders';
+import '../components/taman/kit/register';
+import RoomShadows from '../components/taman/kit/RoomShadows';
 
 // ============================================================
 // Constants — pavilion dimensions
@@ -124,7 +128,7 @@ const Floor = () => (
 
 const BackWall = () => (
   <mesh position={[0, PAVILION.height / 2, BACK_WALL_Z]}>
-    <boxGeometry
+    <townBoxGeometry
       args={[PAVILION.width, PAVILION.height, PAVILION.wallThickness]}
     />
     <meshStandardMaterial color={PALETTE.wallCream} roughness={0.85} />
@@ -135,7 +139,7 @@ const SideWall = ({ side }) => {
   const x = side === 'left' ? LEFT_WALL_X : RIGHT_WALL_X;
   return (
     <mesh position={[x, PAVILION.height / 2, 0]}>
-      <boxGeometry
+      <townBoxGeometry
         args={[PAVILION.wallThickness, PAVILION.height, PAVILION.depth]}
       />
       <meshStandardMaterial color={PALETTE.wallCream} roughness={0.85} />
@@ -342,7 +346,7 @@ const Table = () => (
   <group position={[0, 0, 1.0]}>
     {/* Tabletop */}
     <mesh position={[0, 1.05, 0]}>
-      <boxGeometry args={[2.4, 0.1, 1.4]} />
+      <townBoxGeometry args={[2.4, 0.1, 1.4]} />
       <meshStandardMaterial color={PALETTE.tableWood} roughness={0.7} />
     </mesh>
     {/* 4 legs */}
@@ -353,7 +357,7 @@ const Table = () => (
       [1.05, 0.5, 0.55],
     ].map((pos, i) => (
       <mesh key={`leg-${i}`} position={pos}>
-        <cylinderGeometry args={[0.06, 0.06, 1.0, 12]} />
+        <townCylinderGeometry args={[0.06, 0.06, 1.0, 12]} />
         <meshStandardMaterial color={PALETTE.tableLeg} roughness={0.7} />
       </mesh>
     ))}
@@ -395,26 +399,26 @@ const PlaceholderMascot = () => {
     <group position={[0.4, baseY, 1.0]}>
       {/* Pink feet (visible kaki) — small wedges di base body */}
       <mesh position={[-0.06, 0.02, 0.05]}>
-        <boxGeometry args={[0.08, 0.04, 0.12]} />
+        <townBoxGeometry args={[0.08, 0.04, 0.12]} />
         <meshStandardMaterial color={pinkFoot} roughness={0.5} />
       </mesh>
       <mesh position={[0.06, 0.02, 0.05]}>
-        <boxGeometry args={[0.08, 0.04, 0.12]} />
+        <townBoxGeometry args={[0.08, 0.04, 0.12]} />
         <meshStandardMaterial color={pinkFoot} roughness={0.5} />
       </mesh>
       {/* Body (vertical capsule approximation) */}
       <mesh position={[0, 0.35, 0]}>
-        <cylinderGeometry args={[0.15, 0.18, 0.65, 12]} />
+        <townCylinderGeometry args={[0.15, 0.18, 0.65, 12]} />
         <meshStandardMaterial color={PALETTE.mascotDark} roughness={0.6} />
       </mesh>
       {/* Bow tie — small horizontal red bow di base neck */}
       <mesh position={[0, 0.7, 0.15]}>
-        <boxGeometry args={[0.18, 0.06, 0.04]} />
+        <townBoxGeometry args={[0.18, 0.06, 0.04]} />
         <meshStandardMaterial color={pinkFoot} roughness={0.5} />
       </mesh>
       {/* Bow tie center knot */}
       <mesh position={[0, 0.7, 0.16]}>
-        <boxGeometry args={[0.04, 0.06, 0.02]} />
+        <townBoxGeometry args={[0.04, 0.06, 0.02]} />
         <meshStandardMaterial color="#a83040" roughness={0.5} />
       </mesh>
       {/* Head */}
@@ -424,17 +428,17 @@ const PlaceholderMascot = () => {
       </mesh>
       {/* Top hat brim */}
       <mesh position={[0, 1.0, 0]}>
-        <cylinderGeometry args={[0.18, 0.18, 0.02, 16]} />
+        <townCylinderGeometry args={[0.18, 0.18, 0.02, 16]} />
         <meshStandardMaterial color={PALETTE.mascotDark} roughness={0.5} />
       </mesh>
       {/* Top hat cylinder */}
       <mesh position={[0, 1.08, 0]}>
-        <cylinderGeometry args={[0.11, 0.11, 0.16, 16]} />
+        <townCylinderGeometry args={[0.11, 0.11, 0.16, 16]} />
         <meshStandardMaterial color={PALETTE.mascotDark} roughness={0.5} />
       </mesh>
       {/* Top hat band (subtle pink stripe) */}
       <mesh position={[0, 1.02, 0]}>
-        <cylinderGeometry args={[0.115, 0.115, 0.03, 16]} />
+        <townCylinderGeometry args={[0.115, 0.115, 0.03, 16]} />
         <meshStandardMaterial color={pinkFoot} roughness={0.5} />
       </mesh>
     </group>
@@ -450,7 +454,7 @@ const Tulip = ({ position, color, scale = 1 }) => (
   <group position={position} scale={scale}>
     {/* Stem */}
     <mesh position={[0, 0.18, 0]}>
-      <cylinderGeometry args={[0.018, 0.025, 0.36, 6]} />
+      <townCylinderGeometry args={[0.018, 0.025, 0.36, 6]} />
       <meshStandardMaterial color="#4a7838" roughness={0.7} />
     </mesh>
     {/* Cup — 3 petals as box-like wedges */}
@@ -460,7 +464,7 @@ const Tulip = ({ position, color, scale = 1 }) => (
     </mesh>
     {/* Leaf at base */}
     <mesh position={[0.08, 0.16, 0]} rotation={[0, 0, 0.4]}>
-      <boxGeometry args={[0.04, 0.18, 0.02]} />
+      <townBoxGeometry args={[0.04, 0.18, 0.02]} />
       <meshStandardMaterial color="#4a7838" roughness={0.7} />
     </mesh>
   </group>
@@ -471,7 +475,7 @@ const Daffodil = ({ position, color = '#f4d870', centerColor = '#e89020', scale 
   <group position={position} scale={scale}>
     {/* Stem */}
     <mesh position={[0, 0.15, 0]}>
-      <cylinderGeometry args={[0.015, 0.022, 0.3, 6]} />
+      <townCylinderGeometry args={[0.015, 0.022, 0.3, 6]} />
       <meshStandardMaterial color="#4a7838" roughness={0.7} />
     </mesh>
     {/* Petals — 5 flat ovals around center */}
@@ -492,7 +496,7 @@ const Daffodil = ({ position, color = '#f4d870', centerColor = '#e89020', scale 
     })}
     {/* Darker center */}
     <mesh position={[0, 0.35, 0]}>
-      <cylinderGeometry args={[0.05, 0.05, 0.04, 12]} />
+      <townCylinderGeometry args={[0.05, 0.05, 0.04, 12]} />
       <meshStandardMaterial color={centerColor} roughness={0.5} />
     </mesh>
   </group>
@@ -503,7 +507,7 @@ const Daffodil = ({ position, color = '#f4d870', centerColor = '#e89020', scale 
 const RoundFlower = ({ position, color, scale = 1 }) => (
   <group position={position} scale={scale}>
     <mesh position={[0, 0.12, 0]}>
-      <cylinderGeometry args={[0.015, 0.02, 0.24, 6]} />
+      <townCylinderGeometry args={[0.015, 0.02, 0.24, 6]} />
       <meshStandardMaterial color="#4a7838" roughness={0.7} />
     </mesh>
     <mesh position={[0, 0.27, 0]}>
@@ -545,7 +549,7 @@ const Dragonfly = ({ position, scale = 1 }) => (
   <group position={position} scale={scale}>
     {/* Body */}
     <mesh position={[0, 0.25, 0]}>
-      <cylinderGeometry args={[0.012, 0.012, 0.18, 6]} />
+      <townCylinderGeometry args={[0.012, 0.012, 0.18, 6]} />
       <meshStandardMaterial color="#2a5050" roughness={0.5} />
     </mesh>
     {/* Wings — 4 flat planes */}
@@ -685,31 +689,40 @@ const FloralBorder = ({ isMobile }) => {
 // Spotlights — 5 warm spots dari top back wall pointing down
 // ============================================================
 
-const Spotlights = () => {
-  const positions = [-4, -2, 0, 2, 4].map((x) => [
-    x,
-    PAVILION.height - 0.5,
-    BACK_WALL_Z + 0.5,
-  ]);
+// Target spotlight harus ada di scene supaya matrixWorld-nya ikut
+// diperbarui; dulu target-position tidak pernah dipasang ke scene, jadi
+// kelima lampu menyorot titik asal di tengah lantai.
+const AulaSpot = ({ x, y, z }) => {
+  const target = useMemo(() => {
+    const o = new THREE.Object3D();
+    o.position.set(x, 0, z + 2);
+    return o;
+  }, [x, z]);
   return (
     <>
-      {positions.map((pos, i) => (
-        <spotLight
-          key={`spot-${i}`}
-          position={pos}
-          target-position={[pos[0], 0, pos[2] + 2]}
-          intensity={1.4}
-          color={PALETTE.spotlightWarm}
-          angle={0.5}
-          penumbra={0.5}
-          distance={10}
-          decay={1.5}
-          castShadow={false}
-        />
-      ))}
+      <primitive object={target} />
+      <spotLight
+        position={[x, y, z]}
+        target={target}
+        intensity={1.4}
+        color={PALETTE.spotlightWarm}
+        angle={0.5}
+        penumbra={0.5}
+        distance={10}
+        decay={1.5}
+        castShadow={false}
+      />
     </>
   );
 };
+
+const Spotlights = () => (
+  <>
+    {[-4, -2, 0, 2, 4].map((x) => (
+      <AulaSpot key={`spot-${x}`} x={x} y={PAVILION.height - 0.5} z={BACK_WALL_Z + 0.5} />
+    ))}
+  </>
+);
 
 // ============================================================
 // Scene composition
@@ -837,17 +850,21 @@ const TamanAulaPage = () => {
             camera={{ fov: 42, position: [0, 4.5, 12] }}
             dpr={isMobile ? [1, 1] : [1, 2]}
             gl={{
-              antialias: !isMobile,
+              antialias: true,
               powerPreference: 'high-performance',
             }}
-            shadows={false}
+            shadows={isMobile ? false : 'percentage'}
             onCreated={({ gl }) => {
               gl.toneMappingExposure = 1.25;
             }}
           >
+            {/* Revamp: bayangan lembut otomatis (desktop). */}
+            {!isMobile && <RoomShadows intensity={0.5} maxCasterSize={3} />}
             <Scene isMobile={isMobile} />
             {!isMobile && (
-              <EffectComposer multisampling={0}>
+              <EffectComposer multisampling={4}>
+                {/* Revamp: AO kontak supaya benda menapak. */}
+                <N8AO halfRes aoRadius={0.8} distanceFalloff={0.9} intensity={1.5} color="#2a2018" />
                 <Bloom
                   intensity={0.35}
                   luminanceThreshold={0.82}

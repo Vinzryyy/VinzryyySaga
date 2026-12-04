@@ -26,6 +26,7 @@ import { Html, OrbitControls, Stats } from '@react-three/drei';
 import {
   Bloom,
   EffectComposer,
+  N8AO,
   ToneMapping,
   Vignette,
 } from '@react-three/postprocessing';
@@ -43,6 +44,9 @@ import {
   KEBAIKAN_ENTRIES,
   formatRupiah,
 } from '../data/galeriKebaikan';
+import '../components/taman/look/townShaders';
+import '../components/taman/kit/register';
+import RoomShadows from '../components/taman/kit/RoomShadows';
 
 // ============================================================
 // Constants & helpers
@@ -194,7 +198,7 @@ const GalleryWalls = ({ restored }) => {
     <>
       {/* Back wall */}
       <mesh position={[0, WALL_H / 2, BACK_WALL_Z]}>
-        <boxGeometry args={[GALLERY_W, WALL_H, 0.25]} />
+        <townBoxGeometry args={[GALLERY_W, WALL_H, 0.25]} />
         <meshStandardMaterial
           color={wallColor}
           emissive={wallEmissive}
@@ -204,7 +208,7 @@ const GalleryWalls = ({ restored }) => {
       </mesh>
       {/* Left wall */}
       <mesh position={[-SIDE_WALL_X, WALL_H / 2, -0.5]} rotation={[0, Math.PI / 2, 0]}>
-        <boxGeometry args={[GALLERY_D - 1, WALL_H, 0.25]} />
+        <townBoxGeometry args={[GALLERY_D - 1, WALL_H, 0.25]} />
         <meshStandardMaterial
           color={wallColor}
           emissive={wallEmissive}
@@ -214,7 +218,7 @@ const GalleryWalls = ({ restored }) => {
       </mesh>
       {/* Right wall */}
       <mesh position={[SIDE_WALL_X, WALL_H / 2, -0.5]} rotation={[0, -Math.PI / 2, 0]}>
-        <boxGeometry args={[GALLERY_D - 1, WALL_H, 0.25]} />
+        <townBoxGeometry args={[GALLERY_D - 1, WALL_H, 0.25]} />
         <meshStandardMaterial
           color={wallColor}
           emissive={wallEmissive}
@@ -227,7 +231,7 @@ const GalleryWalls = ({ restored }) => {
       {restored && accentStripColor && (
         <>
           <mesh position={[0, 0.7, BACK_WALL_Z + 0.13]}>
-            <boxGeometry args={[GALLERY_W, 0.08, 0.04]} />
+            <townBoxGeometry args={[GALLERY_W, 0.08, 0.04]} />
             <meshStandardMaterial
               color={accentStripColor}
               emissive="#3a0c0c"
@@ -239,7 +243,7 @@ const GalleryWalls = ({ restored }) => {
             position={[-SIDE_WALL_X + 0.13, 0.7, -0.5]}
             rotation={[0, Math.PI / 2, 0]}
           >
-            <boxGeometry args={[GALLERY_D - 1, 0.08, 0.04]} />
+            <townBoxGeometry args={[GALLERY_D - 1, 0.08, 0.04]} />
             <meshStandardMaterial
               color={accentStripColor}
               emissive="#3a0c0c"
@@ -251,7 +255,7 @@ const GalleryWalls = ({ restored }) => {
             position={[SIDE_WALL_X - 0.13, 0.7, -0.5]}
             rotation={[0, -Math.PI / 2, 0]}
           >
-            <boxGeometry args={[GALLERY_D - 1, 0.08, 0.04]} />
+            <townBoxGeometry args={[GALLERY_D - 1, 0.08, 0.04]} />
             <meshStandardMaterial
               color={accentStripColor}
               emissive="#3a0c0c"
@@ -265,21 +269,21 @@ const GalleryWalls = ({ restored }) => {
       {restored && (
         <>
           <mesh position={[0, 0.12, BACK_WALL_Z + 0.13]}>
-            <boxGeometry args={[GALLERY_W, 0.22, 0.04]} />
+            <townBoxGeometry args={[GALLERY_W, 0.22, 0.04]} />
             <meshStandardMaterial color={trimColor} roughness={0.9} />
           </mesh>
           <mesh
             position={[-SIDE_WALL_X + 0.13, 0.12, -0.5]}
             rotation={[0, Math.PI / 2, 0]}
           >
-            <boxGeometry args={[GALLERY_D - 1, 0.22, 0.04]} />
+            <townBoxGeometry args={[GALLERY_D - 1, 0.22, 0.04]} />
             <meshStandardMaterial color={trimColor} roughness={0.9} />
           </mesh>
           <mesh
             position={[SIDE_WALL_X - 0.13, 0.12, -0.5]}
             rotation={[0, -Math.PI / 2, 0]}
           >
-            <boxGeometry args={[GALLERY_D - 1, 0.22, 0.04]} />
+            <townBoxGeometry args={[GALLERY_D - 1, 0.22, 0.04]} />
             <meshStandardMaterial color={trimColor} roughness={0.9} />
           </mesh>
         </>
@@ -288,7 +292,7 @@ const GalleryWalls = ({ restored }) => {
       {restored && (
         <>
           <mesh position={[0, WALL_H - 0.15, BACK_WALL_Z + 0.13]}>
-            <boxGeometry args={[GALLERY_W, 0.18, 0.05]} />
+            <townBoxGeometry args={[GALLERY_W, 0.18, 0.05]} />
             <meshStandardMaterial
               color={crownColor}
               emissive="#7a5818"
@@ -302,7 +306,7 @@ const GalleryWalls = ({ restored }) => {
             position={[-SIDE_WALL_X + 0.13, WALL_H - 0.15, -0.5]}
             rotation={[0, Math.PI / 2, 0]}
           >
-            <boxGeometry args={[GALLERY_D - 1, 0.18, 0.05]} />
+            <townBoxGeometry args={[GALLERY_D - 1, 0.18, 0.05]} />
             <meshStandardMaterial
               color={crownColor}
               emissive="#7a5818"
@@ -316,7 +320,7 @@ const GalleryWalls = ({ restored }) => {
             position={[SIDE_WALL_X - 0.13, WALL_H - 0.15, -0.5]}
             rotation={[0, -Math.PI / 2, 0]}
           >
-            <boxGeometry args={[GALLERY_D - 1, 0.18, 0.05]} />
+            <townBoxGeometry args={[GALLERY_D - 1, 0.18, 0.05]} />
             <meshStandardMaterial
               color={crownColor}
               emissive="#7a5818"
@@ -382,7 +386,7 @@ const AudienceKursi = ({ restored }) => {
             >
               {/* Seat slab */}
               <mesh>
-                <boxGeometry args={[0.48, 0.16, 0.46]} />
+                <townBoxGeometry args={[0.48, 0.16, 0.46]} />
                 <meshStandardMaterial
                   color={restored ? '#6a5040' : '#4a3a2c'}
                   roughness={1}
@@ -391,7 +395,7 @@ const AudienceKursi = ({ restored }) => {
               {/* Back rest — di +z (sisi viewer) supaya kursi menghadap
                   panggung di -z. Sebelumnya kebalik. */}
               <mesh position={[0, 0.38, 0.2]}>
-                <boxGeometry args={[0.48, 0.55, 0.06]} />
+                <townBoxGeometry args={[0.48, 0.55, 0.06]} />
                 <meshStandardMaterial
                   color={restored ? '#5a4030' : '#3a2c20'}
                   roughness={1}
@@ -400,7 +404,7 @@ const AudienceKursi = ({ restored }) => {
               {/* Cushion restored only — small fabric pad */}
               {restored && (
                 <mesh position={[0, 0.11, 0]}>
-                  <boxGeometry args={[0.42, 0.06, 0.38]} />
+                  <townBoxGeometry args={[0.42, 0.06, 0.38]} />
                   <meshStandardMaterial
                     color="#9a3838"
                     emissive="#3a1818"
@@ -424,7 +428,7 @@ const ViewingBench = ({ restored, z = 2.8, showBooks = true }) => (
   <group position={[0, 0, z]}>
     {/* Seat slab — lebih panjang biar fit bigger env */}
     <mesh position={[0, 0.4, 0]}>
-      <boxGeometry args={[3, 0.12, 0.55]} />
+      <townBoxGeometry args={[3, 0.12, 0.55]} />
       <meshStandardMaterial
         color={restored ? '#6a4830' : '#3a2818'}
         roughness={0.9}
@@ -433,7 +437,7 @@ const ViewingBench = ({ restored, z = 2.8, showBooks = true }) => (
     {/* Legs */}
     {[-1.3, 0, 1.3].map((x, i) => (
       <mesh key={`leg-${i}`} position={[x, 0.2, 0]}>
-        <boxGeometry args={[0.18, 0.4, 0.45]} />
+        <townBoxGeometry args={[0.18, 0.4, 0.45]} />
         <meshStandardMaterial
           color={restored ? '#5a3a20' : '#2a1810'}
           roughness={0.95}
@@ -452,17 +456,17 @@ const ViewingBench = ({ restored, z = 2.8, showBooks = true }) => (
       <group position={[-1.1, 0.46, 0]}>
         {/* Book 1 — bottom */}
         <mesh position={[0, 0.025, 0]} rotation={[0, 0.15, 0]}>
-          <boxGeometry args={[0.22, 0.05, 0.18]} />
+          <townBoxGeometry args={[0.22, 0.05, 0.18]} />
           <meshStandardMaterial color="#a83838" roughness={0.85} />
         </mesh>
         {/* Book 2 — middle */}
         <mesh position={[0.02, 0.075, 0.01]} rotation={[0, -0.1, 0]}>
-          <boxGeometry args={[0.22, 0.05, 0.18]} />
+          <townBoxGeometry args={[0.22, 0.05, 0.18]} />
           <meshStandardMaterial color="#3a2818" roughness={0.85} />
         </mesh>
         {/* Book 3 — top, slightly askew */}
         <mesh position={[-0.03, 0.125, -0.02]} rotation={[0, 0.3, 0]}>
-          <boxGeometry args={[0.22, 0.04, 0.18]} />
+          <townBoxGeometry args={[0.22, 0.04, 0.18]} />
           <meshStandardMaterial
             color="#d4a848"
             emissive="#7a5818"
@@ -496,7 +500,7 @@ const CeilingTrackLights = ({ restored }) => {
     <>
       {/* Track beam — horizontal di atas panggung dais area */}
       <mesh position={[0, TRACK_BEAM_Y, trackZ]}>
-        <boxGeometry args={[GALLERY_W - 2, 0.1, 0.12]} />
+        <townBoxGeometry args={[GALLERY_W - 2, 0.1, 0.12]} />
         <meshStandardMaterial color="#2a1810" roughness={0.9} />
       </mesh>
       {/* Track mounts (2 brackets ke ceiling) */}
@@ -505,7 +509,7 @@ const CeilingTrackLights = ({ restored }) => {
           key={`bracket-${i}`}
           position={[x, TRACK_BEAM_Y + 0.18, trackZ]}
         >
-          <boxGeometry args={[0.08, 0.36, 0.08]} />
+          <townBoxGeometry args={[0.08, 0.36, 0.08]} />
           <meshStandardMaterial color="#2a1810" roughness={0.95} />
         </mesh>
       ))}
@@ -517,13 +521,13 @@ const CeilingTrackLights = ({ restored }) => {
         >
           {/* Stem ke track */}
           <mesh position={[0, 0.04, 0]}>
-            <cylinderGeometry args={[0.02, 0.02, 0.1, 6]} />
+            <townCylinderGeometry args={[0.02, 0.02, 0.1, 6]} />
             <meshStandardMaterial color="#2a1810" roughness={0.95} />
           </mesh>
           {/* Lamp barrel — angled toward poster di back wall */}
           <group rotation={[-0.85, 0, 0]} position={[0, -0.12, 0]}>
             <mesh>
-              <cylinderGeometry args={[0.1, 0.13, 0.22, 8]} />
+              <townCylinderGeometry args={[0.1, 0.13, 0.22, 8]} />
               <meshStandardMaterial color="#2a1810" roughness={0.85} />
             </mesh>
             <mesh position={[0, -0.13, 0]} rotation={[-Math.PI / 2, 0, 0]}>
@@ -590,7 +594,7 @@ const SakeBarrels = ({ restored }) => {
         >
           {/* Barrel body — cylinder dgn straw-wrap top */}
           <mesh>
-            <cylinderGeometry args={[0.32, 0.32, 0.65, 14]} />
+            <townCylinderGeometry args={[0.32, 0.32, 0.65, 14]} />
             <meshStandardMaterial
               color={restored ? '#e8d4a8' : '#7a6440'}
               roughness={0.9}
@@ -598,7 +602,7 @@ const SakeBarrels = ({ restored }) => {
           </mesh>
           {/* Top straw cap (komo wrap) */}
           <mesh position={[0, 0.32, 0]}>
-            <cylinderGeometry args={[0.34, 0.32, 0.06, 14]} />
+            <townCylinderGeometry args={[0.34, 0.32, 0.06, 14]} />
             <meshStandardMaterial
               color={restored ? '#c8a878' : '#5a4828'}
               roughness={1}
@@ -606,7 +610,7 @@ const SakeBarrels = ({ restored }) => {
           </mesh>
           {/* Bottom straw cap */}
           <mesh position={[0, -0.32, 0]}>
-            <cylinderGeometry args={[0.32, 0.34, 0.06, 14]} />
+            <townCylinderGeometry args={[0.32, 0.34, 0.06, 14]} />
             <meshStandardMaterial
               color={restored ? '#c8a878' : '#5a4828'}
               roughness={1}
@@ -648,7 +652,7 @@ const TaikoDrum = ({ restored }) => {
     <group position={[drumPos.x, drumPos.y, drumPos.z]} rotation={[drumPos.rotX, 0, drumPos.rotZ]}>
       {/* Drum body — large cylinder */}
       <mesh>
-        <cylinderGeometry args={[0.42, 0.42, 0.55, 16]} />
+        <townCylinderGeometry args={[0.42, 0.42, 0.55, 16]} />
         <meshStandardMaterial
           color={restored ? '#7a3818' : '#3a1810'}
           roughness={0.85}
@@ -656,14 +660,14 @@ const TaikoDrum = ({ restored }) => {
       </mesh>
       {/* Drum heads — 2 leather faces (emissive cream restored) */}
       <mesh position={[0, 0.29, 0]}>
-        <cylinderGeometry args={[0.42, 0.42, 0.02, 16]} />
+        <townCylinderGeometry args={[0.42, 0.42, 0.02, 16]} />
         <meshStandardMaterial
           color={restored ? '#e8d4a8' : '#5a4838'}
           roughness={0.85}
         />
       </mesh>
       <mesh position={[0, -0.29, 0]}>
-        <cylinderGeometry args={[0.42, 0.42, 0.02, 16]} />
+        <townCylinderGeometry args={[0.42, 0.42, 0.02, 16]} />
         <meshStandardMaterial
           color={restored ? '#e8d4a8' : '#5a4838'}
           roughness={0.85}
@@ -672,7 +676,7 @@ const TaikoDrum = ({ restored }) => {
       {/* Center hub each face — small dark dot */}
       {[0.3, -0.3].map((y, j) => (
         <mesh key={`hub-${j}`} position={[0, y, 0]}>
-          <cylinderGeometry args={[0.08, 0.08, 0.005, 8]} />
+          <townCylinderGeometry args={[0.08, 0.08, 0.005, 8]} />
           <meshStandardMaterial color="#3a2418" roughness={1} />
         </mesh>
       ))}
@@ -697,11 +701,11 @@ const TaikoDrum = ({ restored }) => {
       {restored && (
         <>
           <mesh position={[0, -0.6, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-            <boxGeometry args={[0.08, 0.7, 0.08]} />
+            <townBoxGeometry args={[0.08, 0.7, 0.08]} />
             <meshStandardMaterial color="#3a2418" roughness={0.95} />
           </mesh>
           <mesh position={[0, -0.6, 0]} rotation={[-Math.PI / 2, 0, Math.PI / 2]}>
-            <boxGeometry args={[0.08, 0.7, 0.08]} />
+            <townBoxGeometry args={[0.08, 0.7, 0.08]} />
             <meshStandardMaterial color="#3a2418" roughness={0.95} />
           </mesh>
         </>
@@ -723,7 +727,7 @@ const MonBanners = ({ restored }) => {
         <group key={`mon-${i}`} position={[b.x, 0, 4.4]}>
           {/* Top mounting rod (horizontal small bar at top) */}
           <mesh position={[0, 3.5, 0]} rotation={[0, 0, Math.PI / 2]}>
-            <cylinderGeometry args={[0.018, 0.018, 0.4, 6]} />
+            <townCylinderGeometry args={[0.018, 0.018, 0.4, 6]} />
             <meshStandardMaterial color="#3a2418" roughness={0.9} />
           </mesh>
           {/* Banner fabric — tall narrow plane */}
@@ -769,7 +773,7 @@ const MonBanners = ({ restored }) => {
           )}
           {/* Bottom weight bar — kasih banner lurus jatuh */}
           <mesh position={[0, 0.4, 0]} rotation={[0, 0, Math.PI / 2]}>
-            <cylinderGeometry args={[0.022, 0.022, 0.36, 6]} />
+            <townCylinderGeometry args={[0.022, 0.022, 0.36, 6]} />
             <meshStandardMaterial color="#3a2418" roughness={0.9} />
           </mesh>
           {/* Drought tatter — 2 fabric strips lepas */}
@@ -811,12 +815,12 @@ const Hanamichi = ({ restored }) => {
     <>
       {/* Walkway top surface */}
       <mesh position={[0, walkwayY, walkwayZ]}>
-        <boxGeometry args={[walkwayW, 0.06, walkwayLen]} />
+        <townBoxGeometry args={[walkwayW, 0.06, walkwayLen]} />
         <meshStandardMaterial color={woodColor} roughness={0.85} />
       </mesh>
       {/* Walkway side facade — kasih grounded look (front + 2 sides) */}
       <mesh position={[0, walkwayY / 2, walkwayZ]}>
-        <boxGeometry args={[walkwayW, walkwayY, walkwayLen]} />
+        <townBoxGeometry args={[walkwayW, walkwayY, walkwayLen]} />
         <meshStandardMaterial color={trimColor} roughness={0.95} />
       </mesh>
       {/* Plank lines along walkway — 3 thin dark strips lengthwise */}
@@ -847,7 +851,7 @@ const Hanamichi = ({ restored }) => {
           key={`rail-${i}`}
           position={[x, walkwayY + 0.05, walkwayZ]}
         >
-          <boxGeometry args={[0.03, 0.04, walkwayLen]} />
+          <townBoxGeometry args={[0.03, 0.04, walkwayLen]} />
           <meshStandardMaterial
             color={restored ? '#5a3818' : '#2a1810'}
             roughness={0.9}
@@ -887,14 +891,14 @@ const AndonLanterns = ({ restored }) => {
         >
           {/* Mount arm bracket */}
           <mesh position={[0, 0, 0.06]}>
-            <boxGeometry args={[0.05, 0.18, 0.12]} />
+            <townBoxGeometry args={[0.05, 0.18, 0.12]} />
             <meshStandardMaterial color="#3a2418" roughness={0.95} />
           </mesh>
           {/* Andon frame — wood vertical posts (4) + bottom + top plate */}
           <group position={[0, 0, 0.22]}>
             {/* Paper body — cube w/ emissive paper material */}
             <mesh>
-              <boxGeometry args={[0.28, 0.4, 0.24]} />
+              <townBoxGeometry args={[0.28, 0.4, 0.24]} />
               <meshStandardMaterial
                 ref={(m) => {
                   matRefs.current[i] = m;
@@ -910,12 +914,12 @@ const AndonLanterns = ({ restored }) => {
             </mesh>
             {/* Top wooden cap */}
             <mesh position={[0, 0.22, 0]}>
-              <boxGeometry args={[0.32, 0.04, 0.28]} />
+              <townBoxGeometry args={[0.32, 0.04, 0.28]} />
               <meshStandardMaterial color="#3a2418" roughness={0.9} />
             </mesh>
             {/* Bottom wooden cap */}
             <mesh position={[0, -0.22, 0]}>
-              <boxGeometry args={[0.32, 0.04, 0.28]} />
+              <townBoxGeometry args={[0.32, 0.04, 0.28]} />
               <meshStandardMaterial color="#3a2418" roughness={0.9} />
             </mesh>
             {/* Vertical wooden frame posts × 4 corners */}
@@ -926,7 +930,7 @@ const AndonLanterns = ({ restored }) => {
               { x: 0.14, z: 0.12 },
             ].map((p, j) => (
               <mesh key={`post-${i}-${j}`} position={[p.x, 0, p.z]}>
-                <boxGeometry args={[0.03, 0.4, 0.03]} />
+                <townBoxGeometry args={[0.03, 0.4, 0.03]} />
                 <meshStandardMaterial color="#3a2418" roughness={0.9} />
               </mesh>
             ))}
@@ -968,12 +972,12 @@ const Torii = ({ restored }) => {
         <group key={`pillar-${i}`} position={[x, 0, 0]}>
           {/* Base stone */}
           <mesh position={[0, 0.15, 0]}>
-            <boxGeometry args={[0.5, 0.3, 0.5]} />
+            <townBoxGeometry args={[0.5, 0.3, 0.5]} />
             <meshStandardMaterial color={baseColor} roughness={0.95} />
           </mesh>
           {/* Pillar — cylinder slight taper */}
           <mesh position={[0, pillarH / 2 + 0.3, 0]}>
-            <cylinderGeometry args={[0.18, 0.22, pillarH, 12]} />
+            <townCylinderGeometry args={[0.18, 0.22, pillarH, 12]} />
             <meshStandardMaterial
               color={vermillion}
               emissive={vermillionEm}
@@ -985,7 +989,7 @@ const Torii = ({ restored }) => {
       ))}
       {/* Shimaki — lower horizontal beam (straight), di bawah kasagi */}
       <mesh position={[0, pillarH - 0.3, 0]}>
-        <boxGeometry args={[pillarSpacing + 0.5, 0.32, 0.34]} />
+        <townBoxGeometry args={[pillarSpacing + 0.5, 0.32, 0.34]} />
         <meshStandardMaterial
           color={vermillion}
           emissive={vermillionEm}
@@ -995,7 +999,7 @@ const Torii = ({ restored }) => {
       </mesh>
       {/* Gakuzuka — center plaque between beams (small block) */}
       <mesh position={[0, pillarH + 0.05, 0]}>
-        <boxGeometry args={[0.4, 0.45, 0.12]} />
+        <townBoxGeometry args={[0.4, 0.45, 0.12]} />
         <meshStandardMaterial
           color={vermillion}
           emissive={vermillionEm}
@@ -1006,7 +1010,7 @@ const Torii = ({ restored }) => {
       {/* Kasagi — top curved horizontal lintel, slight curve up at ends.
           Approx via wider mid + smaller offsets at sides */}
       <mesh position={[0, pillarH + 0.5, 0]}>
-        <boxGeometry args={[pillarSpacing + 1.2, 0.32, 0.5]} />
+        <townBoxGeometry args={[pillarSpacing + 1.2, 0.32, 0.5]} />
         <meshStandardMaterial
           color={vermillion}
           emissive={vermillionEm}
@@ -1024,7 +1028,7 @@ const Torii = ({ restored }) => {
           position={[c.x, pillarH + 0.6, 0]}
           rotation={[0, 0, c.rotZ]}
         >
-          <boxGeometry args={[0.5, 0.3, 0.5]} />
+          <townBoxGeometry args={[0.5, 0.3, 0.5]} />
           <meshStandardMaterial
             color={vermillion}
             emissive={vermillionEm}
@@ -1095,12 +1099,12 @@ const BonboriLanterns = ({ restored }) => {
         <group key={`bonbori-${i}`} position={[p.x, lanternY, 0]} rotation={[0, 0, p.tiltZ]}>
           {/* Chain ke ceiling */}
           <mesh position={[0, 0.9, 0]}>
-            <cylinderGeometry args={[0.01, 0.01, 1.3, 5]} />
+            <townCylinderGeometry args={[0.01, 0.01, 1.3, 5]} />
             <meshStandardMaterial color="#3a2418" roughness={0.95} />
           </mesh>
           {/* Top cap — small wooden disc */}
           <mesh position={[0, 0.3, 0]}>
-            <cylinderGeometry args={[0.18, 0.12, 0.08, 12]} />
+            <townCylinderGeometry args={[0.18, 0.12, 0.08, 12]} />
             <meshStandardMaterial color="#3a2418" roughness={0.9} />
           </mesh>
           {/* Lantern body — oblate sphere (paper round lamp) */}
@@ -1135,7 +1139,7 @@ const BonboriLanterns = ({ restored }) => {
           })}
           {/* Bottom cap */}
           <mesh position={[0, -0.3, 0]}>
-            <cylinderGeometry args={[0.12, 0.18, 0.08, 12]} />
+            <townCylinderGeometry args={[0.12, 0.18, 0.08, 12]} />
             <meshStandardMaterial color="#3a2418" roughness={0.9} />
           </mesh>
           {restored && (
@@ -1178,22 +1182,22 @@ const IshiDoroLanterns = ({ restored }) => {
         <group key={`ishi-${i}`} position={[l.x, 0, l.z]} rotation={[0, 0, l.tiltZ]}>
           {/* Base (kiso) — flat square stone */}
           <mesh position={[0, 0.1, 0]}>
-            <boxGeometry args={[0.7, 0.2, 0.7]} />
+            <townBoxGeometry args={[0.7, 0.2, 0.7]} />
             <meshStandardMaterial color={stoneColor} roughness={1} />
           </mesh>
           {/* Pillar (sao) — vertical cylinder slim */}
           <mesh position={[0, 0.9, 0]}>
-            <cylinderGeometry args={[0.13, 0.14, 1.4, 8]} />
+            <townCylinderGeometry args={[0.13, 0.14, 1.4, 8]} />
             <meshStandardMaterial color={stoneColor} roughness={0.95} />
           </mesh>
           {/* Middle disc (chuu-dai) */}
           <mesh position={[0, 1.65, 0]}>
-            <cylinderGeometry args={[0.28, 0.25, 0.1, 12]} />
+            <townCylinderGeometry args={[0.28, 0.25, 0.1, 12]} />
             <meshStandardMaterial color={stoneColor} roughness={0.95} />
           </mesh>
           {/* Fire chamber (hi-bukuro) — boxy hexagonal w/ window */}
           <mesh position={[0, 1.95, 0]}>
-            <cylinderGeometry args={[0.32, 0.32, 0.4, 6]} />
+            <townCylinderGeometry args={[0.32, 0.32, 0.4, 6]} />
             <meshStandardMaterial color={stoneColor} roughness={0.95} />
           </mesh>
           {/* Fire window — emissive panel facing forward */}
@@ -1212,7 +1216,7 @@ const IshiDoroLanterns = ({ restored }) => {
           </mesh>
           {/* Roof (kasa) — wider hexagonal disc, curved-ish */}
           <mesh position={[0, 2.25, 0]}>
-            <cylinderGeometry args={[0.55, 0.4, 0.18, 6]} />
+            <townCylinderGeometry args={[0.55, 0.4, 0.18, 6]} />
             <meshStandardMaterial color={stoneColor} roughness={1} />
           </mesh>
           {/* Houju finial — jewel sphere on top */}
@@ -1358,7 +1362,7 @@ const PerformanceEquipment = ({ restored }) => {
         >
           {/* Crate body */}
           <mesh>
-            <boxGeometry args={[c.w, c.h, c.d]} />
+            <townBoxGeometry args={[c.w, c.h, c.d]} />
             <meshStandardMaterial
               color={restored ? '#7a5028' : '#5a3820'}
               roughness={0.95}
@@ -1396,7 +1400,7 @@ const PerformanceEquipment = ({ restored }) => {
           <group position={[t.x, t.y, t.z]} rotation={[0, t.rotY, 0]}>
             {/* Trunk body */}
             <mesh>
-              <boxGeometry args={[1.2, 0.6, 0.7]} />
+              <townBoxGeometry args={[1.2, 0.6, 0.7]} />
               <meshStandardMaterial
                 color={restored ? '#5a3a20' : '#3a2418'}
                 roughness={0.9}
@@ -1407,7 +1411,7 @@ const PerformanceEquipment = ({ restored }) => {
               position={[0, t.lidOpen ? 0.55 : 0.32, t.lidOpen ? -0.3 : 0]}
               rotation={[t.lidOpen ? -Math.PI / 3 : 0, 0, 0]}
             >
-              <boxGeometry args={[1.2, 0.08, 0.7]} />
+              <townBoxGeometry args={[1.2, 0.08, 0.7]} />
               <meshStandardMaterial
                 color={restored ? '#6a4830' : '#4a3020'}
                 roughness={0.9}
@@ -1421,7 +1425,7 @@ const PerformanceEquipment = ({ restored }) => {
               { x: 0.55, y: 0.25 },
             ].map((c, j) => (
               <mesh key={`corner-${j}`} position={[c.x, c.y, 0.36]}>
-                <boxGeometry args={[0.1, 0.1, 0.04]} />
+                <townBoxGeometry args={[0.1, 0.1, 0.04]} />
                 <meshStandardMaterial
                   color={restored ? '#a87830' : '#3a2418'}
                   emissive={restored ? '#5a3818' : '#000000'}
@@ -1433,7 +1437,7 @@ const PerformanceEquipment = ({ restored }) => {
             ))}
             {/* Lock plate front center */}
             <mesh position={[0, 0, 0.36]}>
-              <boxGeometry args={[0.16, 0.18, 0.04]} />
+              <townBoxGeometry args={[0.16, 0.18, 0.04]} />
               <meshStandardMaterial
                 color={restored ? '#a87830' : '#3a2418'}
                 roughness={0.5}
@@ -1462,18 +1466,18 @@ const PerformanceEquipment = ({ restored }) => {
                 ]}
                 rotation={[0, rot, Math.PI / 8]}
               >
-                <cylinderGeometry args={[0.03, 0.04, 1.4, 5]} />
+                <townCylinderGeometry args={[0.03, 0.04, 1.4, 5]} />
                 <meshStandardMaterial color="#2a1810" roughness={0.9} />
               </mesh>
             ))}
             {/* Vertical pole */}
             <mesh position={[0, 1.6, 0]}>
-              <cylinderGeometry args={[0.04, 0.04, 1.6, 6]} />
+              <townCylinderGeometry args={[0.04, 0.04, 1.6, 6]} />
               <meshStandardMaterial color="#2a1810" roughness={0.85} />
             </mesh>
             {/* Spotlight head */}
             <mesh position={[0, 2.4, 0.05]} rotation={[-0.3, 0, 0]}>
-              <cylinderGeometry args={[0.14, 0.18, 0.32, 8]} />
+              <townCylinderGeometry args={[0.14, 0.18, 0.32, 8]} />
               <meshStandardMaterial color="#2a1810" roughness={0.85} />
             </mesh>
             {/* Bulb disk */}
@@ -1528,7 +1532,7 @@ const PerformanceEquipment = ({ restored }) => {
           <group position={[mic.x, mic.y, mic.z]} rotation={[0, mic.rotY, mic.rotZ]}>
             {/* Case body */}
             <mesh>
-              <boxGeometry args={[0.5, 0.12, 0.3]} />
+              <townBoxGeometry args={[0.5, 0.12, 0.3]} />
               <meshStandardMaterial color="#1a1008" roughness={0.7} />
             </mesh>
             {/* Lid — opened tilted up for drought */}
@@ -1536,7 +1540,7 @@ const PerformanceEquipment = ({ restored }) => {
               position={[0, mic.lidOpen ? 0.18 : 0.07, mic.lidOpen ? -0.13 : 0]}
               rotation={[mic.lidOpen ? -Math.PI / 2.5 : 0, 0, 0]}
             >
-              <boxGeometry args={[0.5, 0.04, 0.3]} />
+              <townBoxGeometry args={[0.5, 0.04, 0.3]} />
               <meshStandardMaterial color="#1a1008" roughness={0.7} />
             </mesh>
             {/* Handle */}
@@ -1558,25 +1562,25 @@ const PerformanceEquipment = ({ restored }) => {
           </mesh>
           {/* Broken plank pieces */}
           <mesh position={[-3.5, 0.06, 2.8]} rotation={[0, 0.6, 0.3]}>
-            <boxGeometry args={[0.6, 0.05, 0.12]} />
+            <townBoxGeometry args={[0.6, 0.05, 0.12]} />
             <meshStandardMaterial color="#3a2010" roughness={1} />
           </mesh>
           <mesh position={[-2.5, 0.04, 3.4]} rotation={[0, 1.2, -0.2]}>
-            <boxGeometry args={[0.5, 0.04, 0.1]} />
+            <townBoxGeometry args={[0.5, 0.04, 0.1]} />
             <meshStandardMaterial color="#2a1810" roughness={1} />
           </mesh>
           {/* Tipped folding chair / prop stool */}
           <group position={[4, 0.15, 3.5]} rotation={[Math.PI / 2 - 0.2, 0.5, 0]}>
             <mesh position={[0, 0.3, 0]}>
-              <boxGeometry args={[0.45, 0.08, 0.4]} />
+              <townBoxGeometry args={[0.45, 0.08, 0.4]} />
               <meshStandardMaterial color="#3a2418" roughness={0.95} />
             </mesh>
             <mesh position={[-0.2, 0.05, -0.18]}>
-              <boxGeometry args={[0.05, 0.4, 0.05]} />
+              <townBoxGeometry args={[0.05, 0.4, 0.05]} />
               <meshStandardMaterial color="#2a1810" roughness={0.95} />
             </mesh>
             <mesh position={[0.2, 0.05, -0.18]}>
-              <boxGeometry args={[0.05, 0.4, 0.05]} />
+              <townBoxGeometry args={[0.05, 0.4, 0.05]} />
               <meshStandardMaterial color="#2a1810" roughness={0.95} />
             </mesh>
           </group>
@@ -1594,21 +1598,21 @@ const PlazaStatue = ({ restored }) => {
     <group position={[-9, 0, 6]}>
       {/* Pedestal — 3 tier */}
       <mesh position={[0, 0.2, 0]}>
-        <boxGeometry args={[1.2, 0.4, 1.2]} />
+        <townBoxGeometry args={[1.2, 0.4, 1.2]} />
         <meshStandardMaterial
           color={restored ? '#7a5840' : '#3a2818'}
           roughness={0.95}
         />
       </mesh>
       <mesh position={[0, 0.5, 0]}>
-        <boxGeometry args={[1, 0.25, 1]} />
+        <townBoxGeometry args={[1, 0.25, 1]} />
         <meshStandardMaterial
           color={restored ? '#8a6850' : '#4a3828'}
           roughness={0.9}
         />
       </mesh>
       <mesh position={[0, 0.72, 0]}>
-        <boxGeometry args={[0.8, 0.15, 0.8]} />
+        <townBoxGeometry args={[0.8, 0.15, 0.8]} />
         <meshStandardMaterial
           color={restored ? '#9a7860' : '#5a4838'}
           roughness={0.85}
@@ -1683,17 +1687,17 @@ const EntranceColumns = ({ restored }) => {
         <group key={`col-${i}`} position={[x, 0, 4]}>
           {/* Column base */}
           <mesh position={[0, 0.2, 0]}>
-            <boxGeometry args={[0.55, 0.4, 0.55]} />
+            <townBoxGeometry args={[0.55, 0.4, 0.55]} />
             <meshStandardMaterial color={columnColor} roughness={0.9} />
           </mesh>
           {/* Column shaft */}
           <mesh position={[0, 2.6, 0]}>
-            <cylinderGeometry args={[0.22, 0.24, 4.4, 12]} />
+            <townCylinderGeometry args={[0.22, 0.24, 4.4, 12]} />
             <meshStandardMaterial color={columnColor} roughness={0.85} />
           </mesh>
           {/* Capital — top decorative */}
           <mesh position={[0, 4.95, 0]}>
-            <boxGeometry args={[0.5, 0.3, 0.5]} />
+            <townBoxGeometry args={[0.5, 0.3, 0.5]} />
             <meshStandardMaterial
               color={capitalColor}
               emissive={restored ? '#7a5818' : '#000000'}
@@ -1705,7 +1709,7 @@ const EntranceColumns = ({ restored }) => {
           </mesh>
           {/* Capital top plate */}
           <mesh position={[0, 5.15, 0]}>
-            <boxGeometry args={[0.6, 0.08, 0.6]} />
+            <townBoxGeometry args={[0.6, 0.08, 0.6]} />
             <meshStandardMaterial
               color={capitalColor}
               roughness={0.55}
@@ -1745,7 +1749,7 @@ const DistantCitySilhouette = ({ restored }) => {
     <>
       {buildings.map((b, i) => (
         <mesh key={`city-${i}`} position={[b.x, b.h / 2, b.z]}>
-          <boxGeometry args={[b.w, b.h, 0.4]} />
+          <townBoxGeometry args={[b.w, b.h, 0.4]} />
           <meshStandardMaterial
             color={restored ? '#1a0e08' : '#0a0604'}
             roughness={1}
@@ -1778,7 +1782,7 @@ const DroughtDebris = ({ restored }) => {
     <>
       {debris.map((d, i) => (
         <mesh key={`debris-${i}`} position={[d.x, d.y, d.z]} rotation={[0.1, d.rot, 0.15]}>
-          <boxGeometry args={[d.sx, d.sy, d.sz]} />
+          <townBoxGeometry args={[d.sx, d.sy, d.sz]} />
           <meshStandardMaterial color={d.color} roughness={1} />
         </mesh>
       ))}
@@ -1886,14 +1890,14 @@ const CofferedCeilingBeams = ({ restored }) => {
       {/* Cross beams X direction — span full GALLERY_W di z positions */}
       {[-2.5, 0, 2.5].map((z, i) => (
         <mesh key={`beam-x-${i}`} position={[0, beamY, z]}>
-          <boxGeometry args={[GALLERY_W - 1, 0.18, 0.16]} />
+          <townBoxGeometry args={[GALLERY_W - 1, 0.18, 0.16]} />
           <meshStandardMaterial color={beamColor} roughness={0.95} />
         </mesh>
       ))}
       {/* Perpendicular Z direction — short spans di x positions */}
       {[-5, -1.5, 1.5, 5].map((x, i) => (
         <mesh key={`beam-z-${i}`} position={[x, beamY, 0]}>
-          <boxGeometry args={[0.16, 0.18, 5.5]} />
+          <townBoxGeometry args={[0.16, 0.18, 5.5]} />
           <meshStandardMaterial color={beamColor} roughness={0.95} />
         </mesh>
       ))}
@@ -2015,7 +2019,7 @@ const PanggungDais = ({ restored }) => (
     {/* Dais base — darker color biar contrast dari floor (lantai
         warm brown, dais base coklat tua kebumian — gak blend) */}
     <mesh position={[0, DAIS_H / 2, DAIS_Z]}>
-      <boxGeometry args={[DAIS_W, DAIS_H, DAIS_D]} />
+      <townBoxGeometry args={[DAIS_W, DAIS_H, DAIS_D]} />
       <meshStandardMaterial
         color={restored ? '#6a3818' : '#3a2010'}
         roughness={0.85}
@@ -2031,7 +2035,7 @@ const PanggungDais = ({ restored }) => (
     </mesh>
     {/* Front lip edge — dark trim */}
     <mesh position={[0, DAIS_H / 2, DAIS_Z + DAIS_D / 2 + 0.025]}>
-      <boxGeometry args={[DAIS_W + 0.04, DAIS_H + 0.04, 0.05]} />
+      <townBoxGeometry args={[DAIS_W + 0.04, DAIS_H + 0.04, 0.05]} />
       <meshStandardMaterial color="#3a2010" roughness={0.95} />
     </mesh>
     {/* Plank lines on dais — 3 thin strips for wood texture */}
@@ -2051,7 +2055,7 @@ const PanggungDais = ({ restored }) => (
         key={`step-${i}`}
         position={[x, DAIS_H / 4, DAIS_Z]}
       >
-        <boxGeometry args={[0.5, DAIS_H / 2, DAIS_D - 0.1]} />
+        <townBoxGeometry args={[0.5, DAIS_H / 2, DAIS_D - 0.1]} />
         <meshStandardMaterial
           color={restored ? '#7a5028' : '#3a2818'}
           roughness={0.95}
@@ -2085,7 +2089,7 @@ const PanggungDais = ({ restored }) => (
             DAIS_Z + DAIS_D / 2 - 0.18,
           ]}
         >
-          <boxGeometry args={[0.4, DAIS_H + 0.02, 0.4]} />
+          <townBoxGeometry args={[0.4, DAIS_H + 0.02, 0.4]} />
           <meshStandardMaterial color="#1a0a04" roughness={1} />
         </mesh>
         {/* Fallen chunk debris di lantai depan dais — pieces yang lepas */}
@@ -2093,14 +2097,14 @@ const PanggungDais = ({ restored }) => (
           position={[-DAIS_W / 2 + 0.4, 0.05, DAIS_Z + DAIS_D / 2 + 0.4]}
           rotation={[0.3, 0.6, 0.2]}
         >
-          <boxGeometry args={[0.3, 0.1, 0.25]} />
+          <townBoxGeometry args={[0.3, 0.1, 0.25]} />
           <meshStandardMaterial color="#3a2818" roughness={1} />
         </mesh>
         <mesh
           position={[-DAIS_W / 2 + 0.1, 0.03, DAIS_Z + DAIS_D / 2 + 0.7]}
           rotation={[0.1, 1.1, 0.4]}
         >
-          <boxGeometry args={[0.18, 0.06, 0.2]} />
+          <townBoxGeometry args={[0.18, 0.06, 0.2]} />
           <meshStandardMaterial color="#2a1810" roughness={1} />
         </mesh>
       </>
@@ -2146,7 +2150,7 @@ const StageCurtainSwag = ({ restored }) => {
         position={[0, swagY + 0.55, swagZ - 0.02]}
         rotation={[0, 0, Math.PI / 2]}
       >
-        <cylinderGeometry args={[0.06, 0.06, GALLERY_W - 0.5, 8]} />
+        <townCylinderGeometry args={[0.06, 0.06, GALLERY_W - 0.5, 8]} />
         <meshStandardMaterial
           color={railColor}
           emissive={railEm}
@@ -2162,7 +2166,7 @@ const StageCurtainSwag = ({ restored }) => {
           key={`rail-mount-${i}`}
           position={[x, swagY + 0.55, swagZ + 0.04]}
         >
-          <boxGeometry args={[0.1, 0.18, 0.12]} />
+          <townBoxGeometry args={[0.1, 0.18, 0.12]} />
           <meshStandardMaterial color="#3a2418" roughness={0.9} />
         </mesh>
       ))}
@@ -2297,7 +2301,7 @@ const StageLectern = ({ restored }) => {
     <group position={lecternPosition} rotation={lecternRotation}>
       {/* Lectern base — wider bottom */}
       <mesh position={[0, 0.4, 0]}>
-        <boxGeometry args={[0.55, 0.8, 0.5]} />
+        <townBoxGeometry args={[0.55, 0.8, 0.5]} />
         <meshStandardMaterial
           color={restored ? '#7a5028' : '#3a2818'}
           roughness={0.85}
@@ -2305,7 +2309,7 @@ const StageLectern = ({ restored }) => {
       </mesh>
       {/* Lectern top — angled writing surface */}
       <mesh position={[0, 0.86, 0]} rotation={[-Math.PI / 8, 0, 0]}>
-        <boxGeometry args={[0.55, 0.05, 0.4]} />
+        <townBoxGeometry args={[0.55, 0.05, 0.4]} />
         <meshStandardMaterial
           color={restored ? '#9a6838' : '#4a3820'}
           roughness={0.75}
@@ -2314,7 +2318,7 @@ const StageLectern = ({ restored }) => {
       {/* Gold band trim — restored */}
       {restored && (
         <mesh position={[0, 0.05, 0.26]}>
-          <boxGeometry args={[0.56, 0.04, 0.02]} />
+          <townBoxGeometry args={[0.56, 0.04, 0.02]} />
           <meshStandardMaterial
             color="#d4a848"
             emissive="#a87830"
@@ -2329,7 +2333,7 @@ const StageLectern = ({ restored }) => {
       {restored && (
         <>
           <mesh position={[0.18, 0.95, 0.05]}>
-            <cylinderGeometry args={[0.02, 0.02, 0.15, 6]} />
+            <townCylinderGeometry args={[0.02, 0.02, 0.15, 6]} />
             <meshStandardMaterial color="#3a2418" roughness={0.95} />
           </mesh>
           <mesh position={[0.18, 1.05, 0.08]} rotation={[Math.PI / 4, 0, 0]}>
@@ -2450,7 +2454,7 @@ const DaisStepLight = ({ restored }) => {
   if (!restored) return null;
   return (
     <mesh position={[0, 0.04, DAIS_Z + DAIS_D / 2 + 0.04]}>
-      <boxGeometry args={[DAIS_W - 0.2, 0.02, 0.02]} />
+      <townBoxGeometry args={[DAIS_W - 0.2, 0.02, 0.02]} />
       <meshStandardMaterial
         ref={matRef}
         color="#f4d8a0"
@@ -2607,7 +2611,7 @@ const PosterFrame = ({ entry, index, restored, hovered, onClick, onHover, onUnho
       >
         {/* Frame backing — wood plate slightly larger than poster */}
         <mesh position={[0, 0, 0]}>
-          <boxGeometry args={[POSTER_W + 0.18, POSTER_H + 0.18, 0.05]} />
+          <townBoxGeometry args={[POSTER_W + 0.18, POSTER_H + 0.18, 0.05]} />
           <meshStandardMaterial
             ref={frameMatRef}
             color="#5a3a20"
@@ -2698,7 +2702,7 @@ const PlaceholderFrame = ({ slotIdx, restored }) => {
     <group position={[pos.x, pos.y, pos.z]} rotation={[0, pos.ry, 0]}>
       {/* Frame backing — muted wood, transparent */}
       <mesh position={[0, 0, 0]}>
-        <boxGeometry args={[POSTER_W + 0.18, POSTER_H + 0.18, 0.04]} />
+        <townBoxGeometry args={[POSTER_W + 0.18, POSTER_H + 0.18, 0.04]} />
         <meshStandardMaterial
           color={restored ? '#5a3a20' : '#3a2818'}
           roughness={0.9}
@@ -2787,7 +2791,7 @@ const SceneLights = ({ restored }) => (
     {/* Hemispheric ambient — kasih warm sky tint dari atas + dark floor
         bouncenya ke bawah */}
     <hemisphereLight
-      skyColor={restored ? '#f4d8a0' : '#c89070'}
+      color={restored ? '#f4d8a0' : '#c89070'}
       groundColor={restored ? '#a87848' : '#4a3020'}
       intensity={restored ? 0.4 : 0.45}
     />
@@ -3339,15 +3343,17 @@ const TamanPanggungSorotan = ({ restored = false }) => {
             camera={{ fov: 42, position: CAMERA_START, near: 0.1, far: 200 }}
             dpr={isMobile ? [1, 1] : [1, 2]}
             gl={{
-              antialias: !isMobile,
+              antialias: true,
               powerPreference: 'high-performance',
             }}
-            shadows={false}
+            shadows={isMobile ? false : 'percentage'}
             onCreated={({ camera, gl }) => {
               camera.lookAt(ORBIT_TARGET[0], ORBIT_TARGET[1], ORBIT_TARGET[2]);
               gl.toneMappingExposure = 1.4;
             }}
           >
+            {/* Revamp: bayangan lembut otomatis (desktop). */}
+            {!isMobile && <RoomShadows intensity={0.55} maxCasterSize={4} />}
             <Scene
               restored={restored}
               isMobile={isMobile}
@@ -3358,7 +3364,9 @@ const TamanPanggungSorotan = ({ restored = false }) => {
               onFlyInComplete={handleFlyInComplete}
             />
             {!isMobile && (
-              <EffectComposer multisampling={0}>
+              <EffectComposer multisampling={4}>
+                {/* Revamp: AO kontak supaya benda menapak. */}
+                <N8AO halfRes aoRadius={0.8} distanceFalloff={0.9} intensity={1.7} color="#1c0f08" />
                 <Bloom
                   intensity={0.55}
                   luminanceThreshold={0.74}

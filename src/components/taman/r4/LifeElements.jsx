@@ -22,6 +22,7 @@
 import React, { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
+import '../kit/register';
 
 // ============================================================================
 // TORII GATE — iconic Japanese shrine entrance. 2 columns + horizontal
@@ -41,7 +42,7 @@ const ToriiGate = ({ restored }) => {
     <group position={[0, 0, 5.5]}>
       {/* Left pillar */}
       <mesh position={[-w / 2, h / 2, 0]}>
-        <cylinderGeometry args={[pR, pR * 1.15, h, 10]} />
+        <townCylinderGeometry args={[pR, pR * 1.15, h, 10]} />
         <meshStandardMaterial
           color={pillarColor}
           emissive={pillarEmissive}
@@ -51,7 +52,7 @@ const ToriiGate = ({ restored }) => {
       </mesh>
       {/* Right pillar */}
       <mesh position={[w / 2, h / 2, 0]}>
-        <cylinderGeometry args={[pR, pR * 1.15, h, 10]} />
+        <townCylinderGeometry args={[pR, pR * 1.15, h, 10]} />
         <meshStandardMaterial
           color={pillarColor}
           emissive={pillarEmissive}
@@ -61,7 +62,7 @@ const ToriiGate = ({ restored }) => {
       </mesh>
       {/* Lintel (nuki) — horizontal beam below kasagi */}
       <mesh position={[0, h * 0.84, 0]}>
-        <boxGeometry args={[w * 1.05, 0.12, 0.18]} />
+        <townBoxGeometry args={[w * 1.05, 0.12, 0.18]} />
         <meshStandardMaterial color={pillarColor} roughness={0.85} />
       </mesh>
       {/* Kasagi (top crossbeam) — curves up at ends, simulate w/ tapered box */}
@@ -69,7 +70,7 @@ const ToriiGate = ({ restored }) => {
         position={[0, h, 0]}
         rotation={!restored ? [0, 0, -0.05] : [0, 0, 0]}
       >
-        <boxGeometry args={[w * 1.25, 0.16, 0.22]} />
+        <townBoxGeometry args={[w * 1.25, 0.16, 0.22]} />
         <meshStandardMaterial color={beamColor} roughness={0.85} />
       </mesh>
       {/* Kasagi end caps — flare up */}
@@ -77,20 +78,20 @@ const ToriiGate = ({ restored }) => {
         position={[-w * 1.25 / 2 - 0.04, h + 0.06, 0]}
         rotation={[0, 0, 0.25]}
       >
-        <boxGeometry args={[0.18, 0.1, 0.22]} />
+        <townBoxGeometry args={[0.18, 0.1, 0.22]} />
         <meshStandardMaterial color={beamColor} roughness={0.85} />
       </mesh>
       <mesh
         position={[w * 1.25 / 2 + 0.04, h + 0.06, 0]}
         rotation={[0, 0, -0.25]}
       >
-        <boxGeometry args={[0.18, 0.1, 0.22]} />
+        <townBoxGeometry args={[0.18, 0.1, 0.22]} />
         <meshStandardMaterial color={beamColor} roughness={0.85} />
       </mesh>
       {/* Drought — vertical crack on left pillar */}
       {!restored && (
         <mesh position={[-w / 2 + pR + 0.005, h * 0.5, 0]}>
-          <boxGeometry args={[0.012, h * 0.7, 0.005]} />
+          <townBoxGeometry args={[0.012, h * 0.7, 0.005]} />
           <meshStandardMaterial color="#1a0808" roughness={0.95} />
         </mesh>
       )}
@@ -142,19 +143,19 @@ const IshiDoro = ({ restored, x, z, broken = false }) => {
     <group position={[x, 0, z]}>
       {/* Base pedestal — square stone block */}
       <mesh position={[0, 0.08, 0]}>
-        <boxGeometry args={[0.3, 0.16, 0.3]} />
+        <townBoxGeometry args={[0.3, 0.16, 0.3]} />
         <meshStandardMaterial color={stoneColor} roughness={0.95} />
       </mesh>
       {/* Shaft — narrower cylinder */}
       <mesh position={[0, 0.36, 0]}>
-        <cylinderGeometry args={[0.06, 0.07, 0.4, 8]} />
+        <townCylinderGeometry args={[0.06, 0.07, 0.4, 8]} />
         <meshStandardMaterial color={stoneColor} roughness={0.95} />
       </mesh>
       {/* Hi-bukuro (light chamber) — box with cutout suggesting window */}
       {!broken && (
         <>
           <mesh position={[0, 0.66, 0]}>
-            <boxGeometry args={[0.22, 0.2, 0.22]} />
+            <townBoxGeometry args={[0.22, 0.2, 0.22]} />
             <meshStandardMaterial color={stoneColor} roughness={0.95} />
           </mesh>
           {/* Window glow (restored) */}
@@ -203,7 +204,7 @@ const IshiDoro = ({ restored, x, z, broken = false }) => {
       {broken && (
         <>
           <mesh position={[0, 0.6, 0]}>
-            <boxGeometry args={[0.22, 0.12, 0.22]} />
+            <townBoxGeometry args={[0.22, 0.12, 0.22]} />
             <meshStandardMaterial color={stoneColor} roughness={0.98} />
           </mesh>
           {/* Fallen kasa di samping */}
@@ -258,7 +259,7 @@ const BambooCluster = ({ restored, x, z, count = 6 }) => {
         <group key={`bamboo-${i}`} position={[s.x, 0, s.z]} rotation={[0, s.rot, (i % 2 ? 0.04 : -0.04)]}>
           {/* Main stalk */}
           <mesh position={[0, s.h / 2, 0]}>
-            <cylinderGeometry args={[0.035, 0.045, s.h, 8]} />
+            <townCylinderGeometry args={[0.035, 0.045, s.h, 8]} />
             <meshStandardMaterial color={stalkColor} roughness={0.85} />
           </mesh>
           {/* Bamboo nodes — 3-4 horizontal rings */}
@@ -328,7 +329,7 @@ const Tsukubai = ({ restored, x, z }) => {
     <group position={[x, 0, z]}>
       {/* Main basin body */}
       <mesh position={[0, 0.18, 0]}>
-        <cylinderGeometry args={[0.3, 0.34, 0.36, 12]} />
+        <townCylinderGeometry args={[0.3, 0.34, 0.36, 12]} />
         <meshStandardMaterial color={stoneColor} roughness={0.95} />
       </mesh>
       {/* Water surface — dark blue restored, dried/dirty drought */}
@@ -347,7 +348,7 @@ const Tsukubai = ({ restored, x, z }) => {
         position={[-0.35, 0.45, 0]}
         rotation={[0, 0, Math.PI / 2 - 0.35]}
       >
-        <cylinderGeometry args={[0.025, 0.025, 0.4, 8]} />
+        <townCylinderGeometry args={[0.025, 0.025, 0.4, 8]} />
         <meshStandardMaterial
           color={restored ? '#8a6038' : '#4a3018'}
           roughness={0.85}
@@ -355,7 +356,7 @@ const Tsukubai = ({ restored, x, z }) => {
       </mesh>
       {/* Vertical support pole for kakei */}
       <mesh position={[-0.45, 0.32, 0]}>
-        <cylinderGeometry args={[0.025, 0.025, 0.64, 8]} />
+        <townCylinderGeometry args={[0.025, 0.025, 0.64, 8]} />
         <meshStandardMaterial
           color={restored ? '#8a6038' : '#4a3018'}
           roughness={0.85}
@@ -390,12 +391,12 @@ const JizoStatue = ({ restored, x, z }) => {
     <group position={[x, 0, z]}>
       {/* Base */}
       <mesh position={[0, 0.06, 0]}>
-        <cylinderGeometry args={[0.18, 0.22, 0.12, 10]} />
+        <townCylinderGeometry args={[0.18, 0.22, 0.12, 10]} />
         <meshStandardMaterial color={stoneColor} roughness={0.95} />
       </mesh>
       {/* Body — cylindrical robe */}
       <mesh position={[0, 0.36, 0]}>
-        <cylinderGeometry args={[0.14, 0.16, 0.36, 10]} />
+        <townCylinderGeometry args={[0.14, 0.16, 0.36, 10]} />
         <meshStandardMaterial color={stoneColor} roughness={0.95} />
       </mesh>
       {/* Head — rounded sphere */}
@@ -414,11 +415,11 @@ const JizoStatue = ({ restored, x, z }) => {
       </mesh>
       {/* Closed eyes — 2 dark lines on head */}
       <mesh position={[-0.04, 0.65, 0.118]}>
-        <boxGeometry args={[0.03, 0.005, 0.005]} />
+        <townBoxGeometry args={[0.03, 0.005, 0.005]} />
         <meshStandardMaterial color="#1a0808" roughness={0.95} />
       </mesh>
       <mesh position={[0.04, 0.65, 0.118]}>
-        <boxGeometry args={[0.03, 0.005, 0.005]} />
+        <townBoxGeometry args={[0.03, 0.005, 0.005]} />
         <meshStandardMaterial color="#1a0808" roughness={0.95} />
       </mesh>
       {/* Moss base drought */}
@@ -463,17 +464,17 @@ const PaperLantern = ({ restored, x, y, z, scale = 1 }) => {
     <group ref={groupRef} position={[x, y, z]} scale={scale}>
       {/* Hanging cord */}
       <mesh position={[0, 0.18, 0]}>
-        <cylinderGeometry args={[0.005, 0.005, 0.36, 4]} />
+        <townCylinderGeometry args={[0.005, 0.005, 0.36, 4]} />
         <meshStandardMaterial color="#3a1808" roughness={0.95} />
       </mesh>
       {/* Top cap */}
       <mesh position={[0, 0, 0]}>
-        <cylinderGeometry args={[0.075, 0.085, 0.04, 10]} />
+        <townCylinderGeometry args={[0.075, 0.085, 0.04, 10]} />
         <meshStandardMaterial color="#3a1808" roughness={0.85} />
       </mesh>
       {/* Lantern body — flared cylinder (paper) */}
       <mesh position={[0, -0.14, 0]}>
-        <cylinderGeometry args={[0.085, 0.085, 0.24, 12]} />
+        <townCylinderGeometry args={[0.085, 0.085, 0.24, 12]} />
         <meshStandardMaterial
           ref={lightRef}
           color="#f4d488"
@@ -498,7 +499,7 @@ const PaperLantern = ({ restored, x, y, z, scale = 1 }) => {
       ))}
       {/* Bottom cap */}
       <mesh position={[0, -0.27, 0]}>
-        <cylinderGeometry args={[0.075, 0.065, 0.03, 10]} />
+        <townCylinderGeometry args={[0.075, 0.065, 0.03, 10]} />
         <meshStandardMaterial color="#3a1808" roughness={0.85} />
       </mesh>
     </group>
@@ -524,7 +525,7 @@ const WindChime = ({ restored, x, y, z }) => {
     <group ref={groupRef} position={[x, y, z]}>
       {/* Hang cord */}
       <mesh position={[0, 0.15, 0]}>
-        <cylinderGeometry args={[0.004, 0.004, 0.3, 4]} />
+        <townCylinderGeometry args={[0.004, 0.004, 0.3, 4]} />
         <meshStandardMaterial color="#3a1808" roughness={0.95} />
       </mesh>
       {/* Glass bell — hemispherical */}
@@ -544,7 +545,7 @@ const WindChime = ({ restored, x, y, z }) => {
       </mesh>
       {/* Clapper hanging inside */}
       <mesh position={[0, -0.05, 0]}>
-        <cylinderGeometry args={[0.003, 0.003, 0.08, 4]} />
+        <townCylinderGeometry args={[0.003, 0.003, 0.08, 4]} />
         <meshStandardMaterial color="#3a1808" roughness={0.95} />
       </mesh>
       <mesh position={[0, -0.1, 0]}>
@@ -689,16 +690,16 @@ const SakuraTree = ({ restored, x, z }) => {
     <group position={[x, 0, z]}>
       {/* Trunk */}
       <mesh position={[0, 1.2, 0]} rotation={[0, 0, 0.08]}>
-        <cylinderGeometry args={[0.12, 0.18, 2.4, 8]} />
+        <townCylinderGeometry args={[0.12, 0.18, 2.4, 8]} />
         <meshStandardMaterial color={trunkColor} roughness={0.92} />
       </mesh>
       {/* Branches — 2 angled cylinders */}
       <mesh position={[-0.35, 2.0, 0.2]} rotation={[0.2, 0.4, 0.5]}>
-        <cylinderGeometry args={[0.05, 0.08, 0.9, 6]} />
+        <townCylinderGeometry args={[0.05, 0.08, 0.9, 6]} />
         <meshStandardMaterial color={trunkColor} roughness={0.92} />
       </mesh>
       <mesh position={[0.4, 2.1, -0.15]} rotation={[-0.15, -0.3, -0.5]}>
-        <cylinderGeometry args={[0.05, 0.07, 0.85, 6]} />
+        <townCylinderGeometry args={[0.05, 0.07, 0.85, 6]} />
         <meshStandardMaterial color={trunkColor} roughness={0.92} />
       </mesh>
       {/* Canopy — pink cloud cluster (3 overlapping spheres) restored */}

@@ -31,6 +31,7 @@ import {
   useTodayMMDDFraction,
   dayOfYearFromMMDD,
 } from './utils';
+import '../kit/register';
 
 // ============================================================================
 // IrimoyaRoof — hip-and-gable Japanese roof. Drought variant: partial
@@ -61,7 +62,7 @@ const IrimoyaRoof = ({
           position={[-(width / 2) + chunkW / 2 + 0.04, height * 0.4, 0]}
           rotation={[0, 0, -0.06]}
         >
-          <boxGeometry args={[chunkW, height * 0.6, chunkD]} />
+          <townBoxGeometry args={[chunkW, height * 0.6, chunkD]} />
           <meshStandardMaterial color={roofColor} roughness={0.95} />
         </mesh>
         {/* Right chunk — slightly lower (sagging) */}
@@ -69,12 +70,12 @@ const IrimoyaRoof = ({
           position={[width / 2 - chunkW / 2 - 0.04, height * 0.35, 0]}
           rotation={[0, 0, 0.05]}
         >
-          <boxGeometry args={[chunkW, height * 0.55, chunkD]} />
+          <townBoxGeometry args={[chunkW, height * 0.55, chunkD]} />
           <meshStandardMaterial color={roofColor} roughness={0.95} />
         </mesh>
         {/* Exposed beam through gap (revealed when central collapse) */}
         <mesh position={[0, height * 0.18, 0]}>
-          <boxGeometry args={[width * 0.85, 0.04, 0.06]} />
+          <townBoxGeometry args={[width * 0.85, 0.04, 0.06]} />
           <meshStandardMaterial color={roofTrim} roughness={0.95} />
         </mesh>
         {/* Moss patch overlay di left chunk top — green tint, low opacity */}
@@ -111,15 +112,15 @@ const IrimoyaRoof = ({
   return (
     <group position={[0, y, 0]}>
       <mesh position={[0, height / 2, 0]}>
-        <boxGeometry args={[width, height * 0.7, D]} />
+        <townBoxGeometry args={[width, height * 0.7, D]} />
         <meshStandardMaterial color={roofColor} roughness={0.85} />
       </mesh>
       <mesh position={[0, height * 0.85, 0]}>
-        <boxGeometry args={[width * 0.85, height * 0.3, D * 0.85]} />
+        <townBoxGeometry args={[width * 0.85, height * 0.3, D * 0.85]} />
         <meshStandardMaterial color={roofColor} roughness={0.85} />
       </mesh>
       <mesh position={[0, 0.02, 0]}>
-        <boxGeometry args={[width + 0.04, 0.05, D + 0.04]} />
+        <townBoxGeometry args={[width + 0.04, 0.05, D + 0.04]} />
         <meshStandardMaterial color={roofTrim} roughness={0.85} />
       </mesh>
       {[
@@ -178,7 +179,7 @@ const CountdownDial = ({ restored }) => {
       {/* Shoji paper backplate — warm ivory glow saat restored, dim
           drought. Cylinder rotated to face +Z. */}
       <mesh position={[0, 0, -0.02]} rotation={[Math.PI / 2, 0, 0]}>
-        <cylinderGeometry args={[R * 1.05, R * 1.05, 0.04, 28]} />
+        <townCylinderGeometry args={[R * 1.05, R * 1.05, 0.04, 28]} />
         <meshStandardMaterial
           ref={shojiRef}
           color={restored ? '#f4d8a8' : '#5a4838'}
@@ -218,7 +219,7 @@ const CountdownDial = ({ restored }) => {
             ]}
             rotation={[0, 0, -angle]}
           >
-            <boxGeometry
+            <townBoxGeometry
               args={[isCardinal ? 0.024 : 0.014, len, 0.012]}
             />
             <meshStandardMaterial color={woodColor} roughness={0.8} />
@@ -239,7 +240,7 @@ const CountdownDial = ({ restored }) => {
             ]}
             rotation={[0, 0, -angle]}
           >
-            <boxGeometry args={[0.05, 0.05, 0.012]} />
+            <townBoxGeometry args={[0.05, 0.05, 0.012]} />
             <meshStandardMaterial
               color={restored ? '#a87838' : '#4a3828'}
               emissive={restored ? '#e8a868' : '#000000'}
@@ -256,11 +257,11 @@ const CountdownDial = ({ restored }) => {
         rotation={[0, 0, handAngle]}
       >
         <mesh position={[0, R * 0.55, 0]}>
-          <boxGeometry args={[0.038, R * 1.05, 0.018]} />
+          <townBoxGeometry args={[0.038, R * 1.05, 0.018]} />
           <meshStandardMaterial color={handColor} roughness={0.65} />
         </mesh>
         <mesh position={[0, -0.1, 0]}>
-          <boxGeometry args={[0.045, 0.2, 0.018]} />
+          <townBoxGeometry args={[0.045, 0.2, 0.018]} />
           <meshStandardMaterial color={handColor} roughness={0.65} />
         </mesh>
         <mesh position={[0, R * 1.05 + 0.04, 0]}>
@@ -323,7 +324,7 @@ const OrlojCalendarDial = ({ restored }) => {
     <group>
       {/* Shoji paper backplate */}
       <mesh position={[0, 0, -0.02]} rotation={[Math.PI / 2, 0, 0]}>
-        <cylinderGeometry args={[R * 1.06, R * 1.06, 0.04, 24]} />
+        <townCylinderGeometry args={[R * 1.06, R * 1.06, 0.04, 24]} />
         <meshStandardMaterial
           ref={shojiRef}
           color={restored ? '#f4d8a8' : '#5a4838'}
@@ -362,7 +363,7 @@ const OrlojCalendarDial = ({ restored }) => {
             ]}
             rotation={[0, 0, -angle]}
           >
-            <boxGeometry args={[0.014, len, 0.006]} />
+            <townBoxGeometry args={[0.014, len, 0.006]} />
             <meshStandardMaterial color={woodColor} roughness={0.75} />
           </mesh>
         );
@@ -421,7 +422,7 @@ const OrlojCalendarDial = ({ restored }) => {
         rotation={[0, 0, handAngle]}
       >
         <mesh position={[0, R * 0.48, 0]}>
-          <boxGeometry args={[0.03, R * 0.92, 0.014]} />
+          <townBoxGeometry args={[0.03, R * 0.92, 0.014]} />
           <meshStandardMaterial
             color={restored ? '#2a1808' : '#1a0f08'}
             roughness={0.6}
@@ -438,7 +439,7 @@ const OrlojCalendarDial = ({ restored }) => {
           />
         </mesh>
         <mesh position={[0, -0.08, 0]}>
-          <boxGeometry args={[0.035, 0.16, 0.014]} />
+          <townBoxGeometry args={[0.035, 0.16, 0.014]} />
           <meshStandardMaterial
             color={restored ? '#2a1808' : '#1a0f08'}
             roughness={0.6}
@@ -486,19 +487,19 @@ const KoshiMado = ({ restored }) => {
     <group>
       {/* Outer frame border (thicker wood) */}
       <mesh position={[0, halfSize + 0.025, 0]}>
-        <boxGeometry args={[size + 0.06, 0.05, 0.04]} />
+        <townBoxGeometry args={[size + 0.06, 0.05, 0.04]} />
         <meshStandardMaterial color={woodColor} roughness={0.85} />
       </mesh>
       <mesh position={[0, -halfSize - 0.025, 0]}>
-        <boxGeometry args={[size + 0.06, 0.05, 0.04]} />
+        <townBoxGeometry args={[size + 0.06, 0.05, 0.04]} />
         <meshStandardMaterial color={woodColor} roughness={0.85} />
       </mesh>
       <mesh position={[halfSize + 0.025, 0, 0]}>
-        <boxGeometry args={[0.05, size, 0.04]} />
+        <townBoxGeometry args={[0.05, size, 0.04]} />
         <meshStandardMaterial color={woodColor} roughness={0.85} />
       </mesh>
       <mesh position={[-halfSize - 0.025, 0, 0]}>
-        <boxGeometry args={[0.05, size, 0.04]} />
+        <townBoxGeometry args={[0.05, size, 0.04]} />
         <meshStandardMaterial color={woodColor} roughness={0.85} />
       </mesh>
       {/* Paper backplate */}
@@ -522,7 +523,7 @@ const KoshiMado = ({ restored }) => {
         const x = -halfSize + i * step;
         return (
           <mesh key={`vbar-${i}`} position={[x, 0, 0.012]}>
-            <boxGeometry args={[barThickness, size, 0.014]} />
+            <townBoxGeometry args={[barThickness, size, 0.014]} />
             <meshStandardMaterial color={woodLight} roughness={0.78} />
           </mesh>
         );
@@ -533,7 +534,7 @@ const KoshiMado = ({ restored }) => {
         const y = -halfSize + i * step;
         return (
           <mesh key={`hbar-${i}`} position={[0, y, 0.012]}>
-            <boxGeometry args={[size, barThickness, 0.014]} />
+            <townBoxGeometry args={[size, barThickness, 0.014]} />
             <meshStandardMaterial color={woodLight} roughness={0.78} />
           </mesh>
         );
@@ -578,12 +579,12 @@ const Shumoku = ({ restored }) => {
     <group ref={groupRef} position={[0, pivotY, TOWER.clockHalf + 0.02]}>
       {/* Rope/cord ujung atas (suspension) */}
       <mesh position={[0, 0, -0.03]}>
-        <cylinderGeometry args={[0.02, 0.02, 0.08, 6]} />
+        <townCylinderGeometry args={[0.02, 0.02, 0.08, 6]} />
         <meshStandardMaterial color="#5a3818" roughness={0.95} />
       </mesh>
       {/* Wooden striker rod */}
       <mesh position={[0, -rodLen / 2, 0]}>
-        <cylinderGeometry args={[0.04, 0.05, rodLen, 8]} />
+        <townCylinderGeometry args={[0.04, 0.05, rodLen, 8]} />
         <meshStandardMaterial
           color={restored ? '#7a4818' : '#4a2810'}
           roughness={0.8}
@@ -619,13 +620,13 @@ const Sorin = ({ restored }) => {
       <group position={[0, TOWER.topRoofTopY, 0]}>
         {/* Roban (base) — partly broken, cracked */}
         <mesh position={[0, 0.04, 0]}>
-          <cylinderGeometry args={[TOWER.sorinRingRadius * 1.2, TOWER.sorinRingRadius * 1.2, 0.08, 8]} />
+          <townCylinderGeometry args={[TOWER.sorinRingRadius * 1.2, TOWER.sorinRingRadius * 1.2, 0.08, 8]} />
           <meshStandardMaterial color={metalColor} roughness={0.95} />
         </mesh>
         {/* Tilted shaft stub — only ~40% original height, leaning */}
         <group position={[0, 0.08, 0]} rotation={[0.18, 0, 0.12]}>
           <mesh position={[0, TOWER.sorinShaftHeight * 0.4 / 2, 0]}>
-            <cylinderGeometry
+            <townCylinderGeometry
               args={[TOWER.sorinShaftRadius, TOWER.sorinShaftRadius, TOWER.sorinShaftHeight * 0.4, 8]}
             />
             <meshStandardMaterial color={metalColor} roughness={0.95} />
@@ -663,11 +664,11 @@ const Sorin = ({ restored }) => {
   return (
     <group position={[0, TOWER.topRoofTopY, 0]}>
       <mesh position={[0, 0.04, 0]}>
-        <cylinderGeometry args={[TOWER.sorinRingRadius * 1.2, TOWER.sorinRingRadius * 1.2, 0.08, 8]} />
+        <townCylinderGeometry args={[TOWER.sorinRingRadius * 1.2, TOWER.sorinRingRadius * 1.2, 0.08, 8]} />
         <meshStandardMaterial color={metalColor} roughness={0.55} metalness={0.5} />
       </mesh>
       <mesh position={[0, 0.08 + TOWER.sorinShaftHeight / 2, 0]}>
-        <cylinderGeometry
+        <townCylinderGeometry
           args={[TOWER.sorinShaftRadius, TOWER.sorinShaftRadius, TOWER.sorinShaftHeight, 8]}
         />
         <meshStandardMaterial color={metalColor} roughness={0.55} metalness={0.5} />
@@ -717,17 +718,17 @@ const Bonsho = ({ matRef }) => (
     {/* Rotation belongs on the mesh — geometry tags don't accept it,
         so cylinder rotates from default vertical to horizontal here. */}
     <mesh position={[0, 0.32, 0]} rotation={[0, 0, Math.PI / 2]}>
-      <cylinderGeometry args={[0.025, 0.025, 0.5, 6]} />
+      <townCylinderGeometry args={[0.025, 0.025, 0.5, 6]} />
       <meshStandardMaterial color="#3a2010" roughness={0.85} />
     </mesh>
     {/* Suspension cord (short) */}
     <mesh position={[0, 0.23, 0]}>
-      <cylinderGeometry args={[0.01, 0.01, 0.1, 6]} />
+      <townCylinderGeometry args={[0.01, 0.01, 0.1, 6]} />
       <meshStandardMaterial color="#3a2010" roughness={0.95} />
     </mesh>
     {/* Bonshō body — cylindrical w/ slight flare at bottom */}
     <mesh>
-      <cylinderGeometry args={[0.16, 0.2, 0.34, 16]} />
+      <townCylinderGeometry args={[0.16, 0.2, 0.34, 16]} />
       <meshStandardMaterial
         ref={matRef}
         color="#a87838"
@@ -841,7 +842,7 @@ const YaguraRuin = () => {
           position={[c.x, c.y, TOWER.shaftWidth / 2 + 0.006]}
           rotation={[0, 0, c.rot]}
         >
-          <boxGeometry args={[0.018, c.len, 0.005]} />
+          <townBoxGeometry args={[0.018, c.len, 0.005]} />
           <meshStandardMaterial color={crackColor} roughness={0.95} />
         </mesh>
       ))}
@@ -855,7 +856,7 @@ const YaguraRuin = () => {
           position={[c.x, c.y, TOWER.clockHalf + 0.006]}
           rotation={[0, 0, c.rot]}
         >
-          <boxGeometry args={[0.015, c.len, 0.005]} />
+          <townBoxGeometry args={[0.015, c.len, 0.005]} />
           <meshStandardMaterial color={crackColor} roughness={0.95} />
         </mesh>
       ))}
@@ -874,7 +875,7 @@ const YaguraRuin = () => {
           position={[r.x, r.scale / 2, r.z]}
           rotation={[r.rot * 0.3, r.rot, r.rot * 0.2]}
         >
-          <boxGeometry args={[r.scale, r.scale, r.scale * 0.85]} />
+          <townBoxGeometry args={[r.scale, r.scale, r.scale * 0.85]} />
           <meshStandardMaterial
             color={i % 2 ? stoneRubble : stoneRubbleDark}
             roughness={0.98}
@@ -885,7 +886,7 @@ const YaguraRuin = () => {
       {/* === FALLEN BONSHŌ === bell jatuh di samping tower, tipped sideways */}
       <group position={[1.6, 0.18, 1.2]} rotation={[Math.PI / 2.2, 0.3, 0.1]}>
         <mesh>
-          <cylinderGeometry args={[0.16, 0.2, 0.34, 14, 1, true]} />
+          <townCylinderGeometry args={[0.16, 0.2, 0.34, 14, 1, true]} />
           <meshStandardMaterial
             color="#5a4828"
             roughness={0.95}
@@ -917,7 +918,7 @@ const YaguraRuin = () => {
           position={[t.x, 0.04, t.z]}
           rotation={[-Math.PI / 2 + 0.1, 0, t.rot]}
         >
-          <boxGeometry args={[0.25, 0.03, 0.18]} />
+          <townBoxGeometry args={[0.25, 0.03, 0.18]} />
           <meshStandardMaterial
             color="#1a2018"
             roughness={0.98}
@@ -960,11 +961,11 @@ export const ClockTower = ({ restored }) => {
       {/* === ISHIGAKI BASE === sloped stone masonry (wider bottom).
           Simulate slope: stack 2 boxes — bottom wide + top narrower. */}
       <mesh position={[0, TOWER.baseHeight * 0.3, 0]}>
-        <boxGeometry args={[TOWER.baseWidth, TOWER.baseHeight * 0.6, TOWER.baseWidth]} />
+        <townBoxGeometry args={[TOWER.baseWidth, TOWER.baseHeight * 0.6, TOWER.baseWidth]} />
         <meshStandardMaterial color={stoneIshigaki} roughness={0.95} />
       </mesh>
       <mesh position={[0, TOWER.baseHeight * 0.8, 0]}>
-        <boxGeometry
+        <townBoxGeometry
           args={[
             (TOWER.baseWidth + TOWER.baseTopWidth) / 2,
             TOWER.baseHeight * 0.4,
@@ -975,13 +976,13 @@ export const ClockTower = ({ restored }) => {
       </mesh>
       {/* Stone trim cap di top of base */}
       <mesh position={[0, TOWER.baseHeight + 0.025, 0]}>
-        <boxGeometry args={[TOWER.baseTopWidth + 0.05, 0.05, TOWER.baseTopWidth + 0.05]} />
+        <townBoxGeometry args={[TOWER.baseTopWidth + 0.05, 0.05, TOWER.baseTopWidth + 0.05]} />
         <meshStandardMaterial color={stoneDark} roughness={0.92} />
       </mesh>
 
       {/* === TIER-1 SHAFT === white plaster shikkui dgn wood beam framing */}
       <mesh position={[0, TOWER.baseHeight + TOWER.shaftHeight / 2, 0]}>
-        <boxGeometry args={[TOWER.shaftWidth, TOWER.shaftHeight, TOWER.shaftWidth]} />
+        <townBoxGeometry args={[TOWER.shaftWidth, TOWER.shaftHeight, TOWER.shaftWidth]} />
         <meshStandardMaterial color={plasterColor} roughness={0.92} />
       </mesh>
       {/* Corner vertical beams — 4 corners, full height */}
@@ -995,7 +996,7 @@ export const ClockTower = ({ restored }) => {
           key={`corner-beam-${i}`}
           position={[x, TOWER.baseHeight + TOWER.shaftHeight / 2, z]}
         >
-          <boxGeometry args={[TOWER.beamThickness, TOWER.shaftHeight, TOWER.beamThickness]} />
+          <townBoxGeometry args={[TOWER.beamThickness, TOWER.shaftHeight, TOWER.beamThickness]} />
           <meshStandardMaterial color={woodColor} roughness={0.85} />
         </mesh>
       ))}
@@ -1005,7 +1006,7 @@ export const ClockTower = ({ restored }) => {
           key={`nuki-${i}`}
           position={[0, TOWER.baseHeight + TOWER.shaftHeight * frac, 0]}
         >
-          <boxGeometry
+          <townBoxGeometry
             args={[
               TOWER.shaftWidth + 0.02,
               TOWER.nukiThickness,
@@ -1048,7 +1049,7 @@ export const ClockTower = ({ restored }) => {
 
       {/* === CLOCK CHAMBER === wood + plaster, smaller than shaft */}
       <mesh position={[0, TOWER.chamberCenterY, 0]}>
-        <boxGeometry
+        <townBoxGeometry
           args={[TOWER.clockChamberWidth, TOWER.clockChamberHeight, TOWER.clockChamberWidth]}
         />
         <meshStandardMaterial color={plasterColor} roughness={0.9} />
@@ -1061,7 +1062,7 @@ export const ClockTower = ({ restored }) => {
         [-TOWER.clockChamberWidth / 2, -TOWER.clockChamberWidth / 2],
       ].map(([x, z], i) => (
         <mesh key={`chamber-beam-${i}`} position={[x, TOWER.chamberCenterY, z]}>
-          <boxGeometry
+          <townBoxGeometry
             args={[TOWER.beamThickness, TOWER.clockChamberHeight, TOWER.beamThickness]}
           />
           <meshStandardMaterial color={woodColor} roughness={0.85} />
@@ -1069,7 +1070,7 @@ export const ClockTower = ({ restored }) => {
       ))}
       {/* Mid horizontal trim band on chamber (separates dial visually) */}
       <mesh position={[0, TOWER.chamberCenterY, 0]}>
-        <boxGeometry
+        <townBoxGeometry
           args={[
             TOWER.clockChamberWidth + 0.04,
             TOWER.nukiThickness,

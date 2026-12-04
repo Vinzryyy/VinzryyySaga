@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Revamp ArmeniacaTown</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE   a concept proposal one person decides on: calm, warm, exact
+   IDEA    a set designer's concept board for a miniature town, the model lit under a lamp
+   PICTURE the Gerbang diorama, live: today's build on the left, the concept on the right, a seam to drag
+   COLOUR  dusk plum up top, white below; apricot accent, moss only for growing things
+   TYPE    Fraunces + Plus Jakarta Sans, the faces armeniaca.online already uses
+   LAYOUT  title across the top, diorama full width under it; phone: title, diorama, decisions */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#16121c);--ink:light-dark(#1f1a26,#efe8f3);--mut:light-dark(#5b5364,#b6acbf);--line:light-dark(#e7e1ea,#30293a);--panel:light-dark(#f7f3f8,#1f1a27);--dusk:#211a2d;--apri:#f0a45d;--apri-ink:light-dark(#a3561c,#f4b97e);--apri-bg:light-dark(#fdf1e5,#2b2019);--moss:light-dark(#566a2f,#a9bf7a)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Plus Jakarta Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Fraunces,Georgia,serif;font-weight:600;letter-spacing:-.02em;line-height:1.08;text-wrap:balance;margin:0}
+h1{font-size:clamp(32px,4.6vw,52px);max-width:20ch}
+h2{font-size:clamp(26px,3vw,36px);margin-bottom:14px;max-width:30ch}
+h3{font-size:20px;margin-bottom:6px}
+p{margin:0 0 12px}
+img{max-width:100%}
+.wrap{max-width:1240px;margin:0 auto}
+.band{padding-block:clamp(28px,4vw,64px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.band+.band{border-top:1px solid var(--line)}
+.top{background:var(--dusk);color:#f3ecf6;border:0}
+.lead{max-width:64ch;color:#d9cfe0;font-size:17px;margin-top:14px}
+.lead b{color:#fff}
+.study{position:relative;height:clamp(320px,58vh,580px);margin-top:26px;border-radius:14px;overflow:hidden;background:#2b2236;touch-action:pan-y;cursor:ew-resize;user-select:none}
+.study canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.tag{position:absolute;top:12px;padding:4px 12px;border-radius:999px;background:rgba(20,14,28,.66);color:#fff;font-size:13px;font-weight:600;pointer-events:none}
+.tag.l{left:12px}
+.tag.r{right:12px;background:rgba(150,74,24,.82)}
+.seam{position:absolute;top:0;bottom:0;left:var(--s,50%);width:2px;margin-left:-1px;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.2);pointer-events:none}
+.knob{position:absolute;top:50%;left:50%;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;background:#fff;color:var(--dusk);display:grid;place-items:center;font-weight:700;box-shadow:0 2px 10px rgba(0,0,0,.35)}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.vh:focus-visible~.seam .knob{outline:3px solid var(--apri);outline-offset:3px}
+.note{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);margin:0;color:#e8def0;font-size:14px;text-align:center;width:min(80%,420px)}
+.cap{color:#cfc4d8;font-size:14px;margin:12px 0 0;max-width:86ch}
+.grid4{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px 18px 8px}
+.rec{color:var(--apri-ink);font-weight:600}
+.alt{color:var(--mut);font-size:15px}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));border-block:1px solid var(--line);margin:8px 0 24px}
+.figs div{padding:16px 16px 14px 0}
+.num{display:block;font-family:Fraunces,Georgia,serif;font-size:clamp(34px,4vw,48px);line-height:1;color:var(--apri-ink);white-space:nowrap}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:4px 44px}
+.two p b{color:var(--ink)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:10px 12px;border-bottom:1px solid var(--line)}
+th{font-weight:600}
+.pick{background:var(--apri-bg)}
+.small{font-size:13px;color:var(--mut)}
+.swatches{display:flex;flex-wrap:wrap;gap:12px;margin:18px 0 6px;padding:0;list-style:none}
+.swatches li{display:flex;align-items:center;gap:8px;font-size:14px}
+.swatches i{width:28px;height:28px;border-radius:7px;border:1px solid var(--line)}
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:18px 36px;margin-top:8px}
+.rule{display:grid;grid-template-columns:76px minmax(0,1fr);gap:14px;align-items:start}
+.rule svg{width:76px;height:46px}
+.rule p{margin:0}
+.o{fill:none;stroke:var(--mut);stroke-width:2}
+.n{fill:var(--apri);stroke:none}
+.ns{fill:none;stroke:var(--apri);stroke-width:2.5;stroke-linecap:round}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0;padding:0;list-style:none}
+.chips li{border:1px solid var(--line);border-radius:999px;padding:3px 12px;font-size:14px;background:var(--panel)}
+.route{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:8px}
+.route .card{position:relative}
+.route .dest{background:var(--apri-bg);border-color:color-mix(in srgb,var(--apri) 45%,var(--line))}
+.keep{margin-top:16px;color:var(--mut)}
+.room{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:26px;align-items:start;padding-block:22px;border-top:1px solid var(--line)}
+.room img{display:block;width:100%;height:auto;aspect-ratio:907/472;object-fit:cover;border-radius:10px;background:#2b2236}
+.room .where{color:var(--mut);font-size:14px;margin-bottom:10px}
+.room p b{font-weight:600}
+.phases{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:0}
+.phases li{display:grid;grid-template-columns:150px minmax(0,1fr);gap:20px;padding:16px 0;border-top:1px solid var(--line)}
+.phases li:first-child .ph{color:var(--apri-ink)}
+.ph{font-family:Fraunces,Georgia,serif;font-size:20px;font-weight:600;line-height:1.2}
+.phases p{margin:0 0 6px}
+.done{font-size:14px;color:var(--mut)}
+.next{font-size:18px;max-width:70ch}
+@media(max-width:900px){.route{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.room{grid-template-columns:minmax(0,1fr);gap:14px}.route{grid-template-columns:minmax(0,1fr)}.phases li{grid-template-columns:minmax(0,1fr);gap:4px}table{font-size:13px}th,td{padding:8px 6px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:grid;grid-template-columns:8.5em minmax(0,1fr);gap:10px;border:0;padding:3px 0}.stack td::before{content:attr(data-l);color:var(--mut)}}
+</style>
+</head>
+<body>
+
+<header class="band top">
+  <div class="wrap">
+    <h1>ArmeniacaTown dibangun ulang: bentuk buatan tangan, cahaya sungguhan</h1>
+    <p class="lead">Konsep revamp untuk 8 ruangan Town. Semua bentuk primitif polos diganti kit bentuk yang dibuat tangan, lalu disinari satu matahari dan langit sungguhan, dengan bayangan lembut dan bahan bertekstur. Siraman sudah <b>27.824</b>, jauh di atas ambang pulih 7.000, jadi semua ruangan sudah terbuka untuk pengunjung. Kita mulai dari Gerbang, karena semua pengunjung lewat situ.</p>
+    <div class="study" id="study" role="img" aria-label="Diorama Gerbang: kiri gaya yang dipakai sekarang, kanan konsep baru">
+      <canvas aria-hidden="true"></canvas>
+      <span class="tag l">Sekarang</span>
+      <span class="tag r">Konsep</span>
+      <input class="vh" id="split" type="range" min="4" max="96" value="50" aria-label="Geser batas pembanding: kiri sekarang, kanan konsep">
+      <div class="seam" aria-hidden="true"><span class="knob">‹ ›</span></div>
+      <p class="note">Memuat diorama…</p>
+    </div>
+    <p class="cap">Diorama Gerbang ini dirender langsung di browser-mu. Kiri dibangun persis seperti Town sekarang: primitif polos, tanpa bayangan, debu kotak. Kanan memakai konsep: gerbang dengan tiang lancip di atas umpak batu, pohon aprikot dari gumpalan, jalan batu, matahari sore, langit, bayangan, dan bahan berbintik. Kamera setinggi mata 1,6 m dengan lensa 22 mm. Geser untuk membandingkan.</p>
+  </div>
+</header>
+
+<section class="band">
+  <div class="wrap">
+    <h2>Empat keputusan untukmu sebelum mulai</h2>
+    <div class="grid4">
+      <article class="card"><h3>Arah visual</h3><p class="rec">Rekomendasi: diorama hangat</p><p>Bentuk tetap sederhana dan ringan, tapi dibuat tangan dan disinari seperti miniatur sungguhan.</p><p class="alt">Atau: low-poly bersih, atau realistis penuh.</p></article>
+      <article class="card"><h3>Cara membangun</h3><p class="rec">Rekomendasi: kode + Blender</p><p>Alam dan benda berulang dari kode. Bangunan utama dari Blender dengan cahaya dipanggang.</p><p class="alt">Atau: semua dari kode, lebih cepat tapi cahayanya lebih datar.</p></article>
+      <article class="card"><h3>Kamera jalan</h3><p class="rec">Rekomendasi: 1,6 m, lensa 22 mm</p><p>Untuk Gerbang dan Lorong Pohon, seperti berdiri di jalan. Peta dan interior tetap framing sekarang.</p><p class="alt">Atau: semua kamera tetap seperti sekarang.</p></article>
+      <article class="card"><h3>Urutan</h3><p class="rec">Rekomendasi: Gerbang dulu</p><p>Gerbang jadi pilot dan contoh gaya. Ruangan lain menyusul setelah kamu setuju dengan hasilnya.</p><p class="alt">Atau: semua ruangan dikerjakan sekaligus.</p></article>
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <h2>Sekarang terasa jelek karena bentuknya mentah dan cahayanya rata</h2>
+    <div class="figs">
+      <div><span class="num">2.402</span>bahan standar berwarna polos di kode, tanpa tekstur atau variasi</div>
+      <div><span class="num">8 dari 10</span>kanvas mematikan bayangan sepenuhnya</div>
+      <div><span class="num">4</span>ruangan tanpa anti-aliasing, jadi tepinya bergerigi</div>
+      <div><span class="num">3</span>ruangan dengan debu dan kabut yang tampil sebagai kotak</div>
+    </div>
+    <div class="two">
+      <p><b>Bentuk.</b> Hampir semua benda adalah kotak, silinder, dan bola bawaan dengan sudut tajam. Pohon berupa bola di atas tiang, dan setiap salinan identik.</p>
+      <p><b>Bahan.</b> Warna rata tanpa noise, kotoran, atau variasi kekasaran, jadi semua permukaan terlihat seperti plastik.</p>
+      <p><b>Cahaya.</b> Tanpa bayangan, benda terlihat melayang. Hanya Telaga yang punya cahaya lingkungan. Ambient tinggi membuat semua sisi sama terang.</p>
+      <p><b>Partikel dan cahaya bulan.</b> Debu dan kabut digambar tanpa sprite bulat, jadi tampil sebagai kotak abu-abu. Bulan dan rasi di Lorong Pohon berupa cakram datar besar.</p>
+      <p><b>Tidak terasa satu kota.</b> Tiap ruangan punya gaya sendiri: sepia, pastel siang, interior gelap, kotak abu-abu. Kodenya juga terpisah, sekitar 51.000 baris.</p>
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <h2>Arah visual: diorama hangat, bukan low-poly polos dan bukan foto</h2>
+    <p style="max-width:70ch">Bayangkan miniatur kayu dan tanah liat yang difoto saat matahari sore. Bentuknya disederhanakan supaya ringan di HP dan tetap punya karakter, tapi cahaya dan bahannya mengikuti checklist realisme yang kamu tetapkan 2 Desember.</p>
+    <div class="scroll">
+      <table class="stack">
+        <thead><tr><th></th><th>Low-poly bersih</th><th class="pick">Diorama hangat (rekomendasi)</th><th>Realistis penuh</th></tr></thead>
+        <tbody>
+          <tr><td data-l="">Bentuk</td><td data-l="Low-poly">Primitif yang dirapikan</td><td class="pick" data-l="Diorama">Kit buatan tangan + bangunan dari Blender</td><td data-l="Realistis">Model dan tekstur foto</td></tr>
+          <tr><td data-l="">Cahaya</td><td data-l="Low-poly">Realtime sederhana</td><td class="pick" data-l="Diorama">Matahari, langit, bayangan, AO; cahaya pantul dipanggang</td><td data-l="Realistis">Path tracing atau bake penuh</td></tr>
+          <tr><td data-l="">Unduhan per ruangan</td><td data-l="Low-poly">&lt; 1 MB</td><td class="pick" data-l="Diorama">1–3 MB</td><td data-l="Realistis">10–30 MB</td></tr>
+          <tr><td data-l="">Di HP</td><td data-l="Low-poly">Ringan</td><td class="pick" data-l="Diorama">Sedang, kualitas turun otomatis di HP lemah</td><td data-l="Realistis">Berat, rawan crash di iPhone</td></tr>
+          <tr><td data-l="">Kesan</td><td data-l="Low-poly">Rapi, tapi tetap terasa CG</td><td class="pick" data-l="Diorama">Hangat, seperti miniatur sungguhan</td><td data-l="Realistis">Mirip foto, karakter kota hilang</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="small">Angka unduhan adalah perkiraan untuk satu ruangan seukuran Gerbang.</p>
+    <ul class="swatches" aria-label="Palet">
+      <li><i style="background:#f0a45d"></i>Aprikot #f0a45d</li>
+      <li><i style="background:#8a3a28"></i>Kayu merah tua #8a3a28</li>
+      <li><i style="background:#6f7f45"></i>Lumut #6f7f45</li>
+      <li><i style="background:#8f877c"></i>Batu #8f877c</li>
+      <li><i style="background:#f1ece2"></i>Kertas #f1ece2</li>
+      <li><i style="background:#3a3253"></i>Langit senja #3a3253</li>
+    </ul>
+    <p class="small">Rujukan: Tiny Glade untuk bentuk dan cahaya, latar film Studio Ghibli untuk warna senja, Journey dan Monument Valley dari case study awal untuk komposisi yang tenang.</p>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <h2>Bahasa bentuk: tujuh aturan untuk semua yang dibangun</h2>
+    <div class="rules">
+      <div class="rule"><svg viewBox="0 0 76 46" aria-hidden="true"><rect class="o" x="4" y="11" width="24" height="24"/><path class="ns" d="M33 23h8m-3-3 3 3-3 3"/><rect class="n" x="46" y="11" width="24" height="24" rx="7"/></svg><p><b>Tidak ada primitif mentah.</b> Setiap balok dibulatkan 2–4 cm dan setiap tiang dilancipkan.</p></div>
+      <div class="rule"><svg viewBox="0 0 76 46" aria-hidden="true"><circle class="o" cx="8" cy="23" r="5"/><circle class="o" cx="20" cy="23" r="5"/><circle class="o" cx="32" cy="23" r="5"/><circle class="n" cx="47" cy="25" r="4"/><circle class="n" cx="58" cy="21" r="7"/><circle class="n" cx="70" cy="24" r="5"/></svg><p><b>Tidak ada dua yang sama.</b> Setiap salinan diacak dari seed: skala ±15%, miring ±4°, warna ±6%.</p></div>
+      <div class="rule"><svg viewBox="0 0 76 46" aria-hidden="true"><path class="n" d="M14 9h48l-2 5H16zM21 14h4v26h-4zM51 14h4v26h-4zM18 21h40v3H18z"/></svg><p><b>Siluet dulu.</b> Satu bentuk utama per ruangan yang terbaca dari jauh: gerbang, menara, panggung, pohon besar.</p></div>
+      <div class="rule"><svg viewBox="0 0 76 46" aria-hidden="true"><rect class="o" x="38" y="6" width="16" height="36"/><circle class="n" cx="24" cy="12" r="4"/><path class="ns" d="M24 17v14m0 0-5 10m5-10 5 10m-10-19h10"/><path class="ns" d="M66 42V8m0 0h-5"/></svg><p><b>Skala manusia.</b> Pintu 2 m, lampu jalan 3,2 m, bangku 45 cm, supaya kamera 1,6 m terasa benar.</p></div>
+      <div class="rule"><svg viewBox="0 0 76 46" aria-hidden="true"><path class="o" d="M4 18h68"/><path class="ns" d="M4 34c10-6 18 4 30-1s20-5 38 1"/><ellipse class="n" cx="28" cy="35" rx="5" ry="2.5"/><ellipse class="n" cx="52" cy="31" rx="4" ry="2"/></svg><p><b>Tanah tidak pernah datar.</b> Relief lembut, jalan setapak berbatu, rumput di tepi.</p></div>
+      <div class="rule"><svg viewBox="0 0 76 46" aria-hidden="true"><path class="o" d="M30 4 14 44M46 4l16 40"/><circle class="n" cx="20" cy="40" r="2.5"/><circle class="n" cx="27" cy="36" r="2.5"/><circle class="n" cx="50" cy="38" r="2.5"/><circle class="n" cx="56" cy="41" r="2.5"/><circle class="n" cx="44" cy="30" r="2"/><circle class="n" cx="31" cy="22" r="1.5"/><circle class="n" cx="45" cy="12" r="1.2"/></svg><p><b>Detail mengikuti jalan.</b> Padat di dekat jalan dan kamera, jarang di kejauhan.</p></div>
+      <div class="rule"><svg viewBox="0 0 76 46" aria-hidden="true"><path class="n" d="M35 44h6l-1-18h-4z"/><circle class="n" cx="30" cy="20" r="9"/><circle class="n" cx="44" cy="16" r="10"/><circle class="n" cx="38" cy="9" r="7"/><circle class="n" cx="52" cy="24" r="6"/><circle class="n" cx="24" cy="27" r="5"/></svg><p><b>Tumbuhan dari gumpalan.</b> Tajuk dari 5–9 gumpalan yang diacak, batang bercabang dan lancip.</p></div>
+    </div>
+    <h3 style="margin-top:28px">Kit bentuk yang dipakai semua ruangan</h3>
+    <ul class="chips">
+      <li>Pohon aprikot</li><li>Cemara</li><li>Semak</li><li>Gerbang kayu</li><li>Lampu jalan</li><li>Lentera batu</li><li>Lentera kertas</li><li>Atap genteng melengkung</li><li>Papan dan pagar kayu</li><li>Bangku</li><li>Batu dan jalan setapak</li><li>Rumput</li><li>Bunga</li><li>Air telaga</li><li>Rak dan buku</li><li>Kursi teater dan tirai</li>
+    </ul>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <h2>Cara membangun: alam dari kode, bangunan dari Blender, satu lapisan cahaya untuk semua</h2>
+    <div class="route">
+      <article class="card"><h3>Kit kode</h3><p>Alam dan benda berulang: pohon, rumput, batu, bunga, lampu, partikel. Dibuat di React Three Fiber, instanced, dan setiap salinan beda lewat seed.</p></article>
+      <article class="card"><h3>Blender</h3><p>Bangunan utama: gerbang, menara jam, perpustakaan, panggung, aula. Dimodelkan, cahayanya dipanggang dengan path tracing Cycles, lalu diekspor ke GLB dengan tekstur KTX2.</p></article>
+      <article class="card"><h3>Lapisan look</h3><p>Satu komponen untuk semua kanvas: shader noise dan kotoran, partikel bulat, matahari, langit dan cahaya lingkungan, bayangan lembut, AO, anti-aliasing, grain film.</p></article>
+      <article class="card dest"><h3>Setiap ruangan</h3><p>Paling banyak 3 MB unduhan pertama dan 150 draw call. Target 60 fps di laptop dan 30+ fps di HP. HP lemah otomatis berjalan tanpa AO dan bayangan.</p></article>
+    </div>
+    <p class="keep">Yang tidak berubah: alur cerita, tahap gerbang, hitungan siraman, overlay dan tombol, musik, dan Arme tetap ilustrasi 2D.</p>
+    <h3 style="margin-top:26px">Checklist realisme dari 2 Desember</h3>
+    <div class="scroll">
+      <table class="stack">
+        <thead><tr><th>Poin</th><th>Di konsep ini</th><th>Catatan</th></tr></thead>
+        <tbody>
+          <tr><td data-l="Poin">Bahan: noise, kotoran, variasi kekasaran</td><td data-l="Di konsep">Semua bahan, lewat shader bersama dan tekstur hasil bake</td><td data-l="Catatan">Foto dan poster dikecualikan supaya tidak belang</td></tr>
+          <tr><td data-l="Poin">Cahaya: path tracing, satu matahari, langit nyata, cahaya memantul</td><td data-l="Di konsep">Matahari, langit, dan cahaya lingkungan realtime di semua ruangan; path tracing lewat bake Cycles untuk bangunan utama</td><td data-l="Catatan">Path tracing realtime terlalu berat untuk HP. Bake memberi pantulan cahaya yang sama, tapi statis.</td></tr>
+          <tr><td data-l="Poin">Kamera: 1,6 m, 22 mm, memandang jalan</td><td data-l="Di konsep">Gerbang dan Lorong Pohon</td><td data-l="Catatan">Peta tetap pandangan atas; interior tetap framing sekarang kecuali kamu mau</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <h2>Konsep per ruangan: dari yang dilihat sekarang ke yang akan dibangun</h2>
+    <div class="room"><img src="img/gerbang.jpg" alt="Gerbang saat ini" loading="lazy" width="907" height="472"><div><h3>Gerbang</h3><p class="where">/armeniacaTown · pintu masuk semua pengunjung</p><p><b>Sekarang:</b> gerbang dari kotak, pohon mati dari silinder, matahari berupa cakram datar, semuanya satu nada coklat.</p><p><b>Konsep:</b> jalan berbatu menuju gerbang kayu tua, dengan balok atas yang ujungnya melengkung, tiang lancip di atas umpak batu, tali jerami, dan kertas putih. Padang tandus tetap jadi pembuka. Saat gerbang dibuka, rumput dan bunga aprikot tumbuh dari kaki gerbang dan matahari sore muncul dari balik kabut. Kamera 1,6 m, 22 mm.</p><ul class="chips"><li>Gerbang kayu</li><li>Pohon aprikot</li><li>Lampu jalan</li><li>Lentera batu</li><li>Batu pijakan</li></ul></div></div>
+    <div class="room"><img src="img/peta.jpg" alt="Peta Kota saat ini" loading="lazy" width="907" height="472"><div><h3>Peta Kota</h3><p class="where">/armeniacaTown/peta · pintu ke semua ruangan</p><p><b>Sekarang:</b> gelap dan keruh, partikel kotak di mana-mana, distrik sulit dibedakan dari atas.</p><p><b>Konsep:</b> pulau diorama di jam emas dengan efek miniatur (tilt-shift). Tiap distrik dikenali dari landmark-nya: menara jam, perpustakaan, telaga, panggung, aula, lorong pohon. Jalan setapak menghubungkan semuanya ke pohon aprikot besar di tengah. Arme tetap ilustrasi 2D.</p><ul class="chips"><li>Pulau bertingkat</li><li>Landmark mini</li><li>Jalan setapak</li><li>Pohon aprikot besar</li></ul></div></div>
+    <div class="room"><img src="img/lorong.jpg" alt="Lorong Pohon saat ini" loading="lazy" width="907" height="472"><div><h3>Lorong Pohon, Konstelasi Perjalanan</h3><p class="where">/armeniacaTown/r1</p><p><b>Sekarang:</b> pohon bola di atas tiang, kabut tampil sebagai kotak abu-abu, bulan dan rasi berupa cakram datar besar.</p><p><b>Konsep:</b> terowongan pohon yang dahannya bertemu di atas jalan, lentera kertas tergantung, kunang-kunang bulat, bulan sungguhan dengan halo lembut. Rasi era Eli berpendar seperti bintang, bukan cakram. Kamera 1,6 m, 22 mm.</p><ul class="chips"><li>Dahan melengkung</li><li>Lentera kertas</li><li>Rasi bintang</li><li>Kunang-kunang</li></ul></div></div>
+    <div class="room"><img src="img/perpustakaan.jpg" alt="Perpustakaan saat ini" loading="lazy" width="907" height="472"><div><h3>Perpustakaan, Arsip Ingatan</h3><p class="where">/armeniacaTown/r2</p><p><b>Sekarang:</b> gelap rata, meja dan rak berupa kotak, cahaya lampu tampil sebagai bola transparan.</p><p><b>Konsep:</b> perpustakaan tinggi dengan rak sampai langit-langit, tangga geser, berkas cahaya dari jendela, debu melayang, punggung buku yang beragam warna dan tingginya. Bangunannya dari Blender dengan cahaya dipanggang.</p><ul class="chips"><li>Rak tinggi</li><li>Buku beragam</li><li>Jendela lengkung</li><li>Lampu meja</li></ul></div></div>
+    <div class="room"><img src="img/telaga.jpg" alt="Telaga Harapan saat ini" loading="lazy" width="907" height="472"><div><h3>Telaga Harapan, Kolam Kata</h3><p class="where">/armeniacaTown/r3</p><p><b>Sekarang:</b> ruangan paling cerah, tapi pohonnya kaku, air rata, dan ada partikel kotak.</p><p><b>Konsep:</b> air yang memantulkan langit dan beriak halus, teratai, jembatan papan kayu, perahu, rumput rapat di tepi. Kamera atas tetap, dengan opsi turun ke jembatan.</p><ul class="chips"><li>Air pantul</li><li>Teratai</li><li>Jembatan kayu</li><li>Perahu</li></ul></div></div>
+    <div class="room"><img src="img/menara.jpg" alt="Menara Jam saat ini" loading="lazy" width="907" height="472"><div><h3>Menara Jam</h3><p class="where">/armeniacaTown/r4</p><p><b>Sekarang:</b> ruangan yang paling rapi, tapi atap dan dinding datar dan tanahnya berupa piring.</p><p><b>Konsep:</b> menara kembar dengan atap genteng melengkung, ornamen kayu, muka jam yang berpendar di senja, alun-alun berbatu dengan lampu jalan dan bangku. Bangunannya dari Blender.</p><ul class="chips"><li>Atap genteng</li><li>Muka jam</li><li>Alun-alun batu</li></ul></div></div>
+    <div class="room"><img src="img/panggung.jpg" alt="Panggung Sorotan saat ini" loading="lazy" width="907" height="472"><div><h3>Panggung Sorotan</h3><p class="where">/armeniacaTown/r5</p><p><b>Sekarang:</b> sudah hangat, tapi cahayanya rata dan kursinya kotak.</p><p><b>Konsep:</b> teater kecil dengan tirai beludru berlipat, lampu sorot dengan kerucut cahaya, kursi berbantal, lantai kayu mengkilap, dan pohon kebaikan di tengah panggung.</p><ul class="chips"><li>Tirai berlipat</li><li>Kerucut cahaya</li><li>Kursi teater</li></ul></div></div>
+    <div class="room"><img src="img/aula.jpg" alt="Aula saat ini" loading="lazy" width="907" height="472"><div><h3>Aula, Virtual Companion FX Sudirman</h3><p class="where">/armeniacaTown/r6</p><p><b>Sekarang:</b> kotak abu-abu tanpa lampu, bunga berdiri di lantai rata.</p><p><b>Konsep:</b> aula kayu yang hangat: lantai papan, dinding berpanel, balok di langit-langit, jendela tinggi dengan cahaya sore, pesan penggemar di bingkai, bunga dalam pot.</p><ul class="chips"><li>Lantai papan</li><li>Panel dinding</li><li>Jendela tinggi</li><li>Pot bunga</li></ul></div></div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <h2>Urutan kerja: pilot di Gerbang, lalu ruangan yang paling sering dilewati</h2>
+    <ol class="phases">
+      <li><span class="ph">Fase 1<br>Fondasi dan Gerbang</span><div><p>Lapisan look dipasang di semua kanvas, jadi partikel kotak dan tepi bergerigi langsung beres di semua ruangan. Kit v1: pohon aprikot, balok bulat, tanah berelief, lampu. Gerbang dibangun ulang dengan kit itu.</p><p class="done">Selesai kalau kamu setuju dengan preview Gerbang, sebelum push.</p></div></li>
+      <li><span class="ph">Fase 2<br>Peta Kota</span><div><p>Pulau diorama dan landmark mini tiap distrik, karena dari sinilah pengunjung masuk ke semua ruangan.</p></div></li>
+      <li><span class="ph">Fase 3<br>Ruangan luar</span><div><p>Lorong Pohon, Telaga, dan Menara Jam memakai kit yang sama. Menara Jam mendapat bangunan dari Blender.</p></div></li>
+      <li><span class="ph">Fase 4<br>Interior</span><div><p>Perpustakaan, Panggung, dan Aula, dengan bangunan dari Blender dan cahaya dipanggang.</p></div></li>
+      <li><span class="ph">Fase 5<br>Versi gersang</span><div><p>Tidak perlu direvamp. Sejak siraman lewat 7.000 tidak ada pengunjung yang melihatnya. Bisa dikeluarkan dari bundle supaya lebih ringan, dan tetap tersimpan di git.</p></div></li>
+    </ol>
+  </div>
+</section>
+
+<footer class="band">
+  <div class="wrap">
+    <p class="next"><b>Langkah berikutnya:</b> jawab empat keputusan di atas, atau balas "lanjut" untuk memakai semua rekomendasi. Aku mulai Fase 1 di Gerbang dan mengirim preview sebelum push.</p>
+    <p class="small">Screenshot diambil 4 Desember 2026 dari server lokal dengan semua ruangan dibuka. Angka siraman 27.824 dibaca dari armeniaca.online di hari yang sama. Diorama dirender dengan three.js r159.</p>
+  </div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.159.0/build/three.min.js"></script>
+<script src="study.js"></script>
+</body>
+</html>

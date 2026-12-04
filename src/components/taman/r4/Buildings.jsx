@@ -15,6 +15,7 @@ import React from 'react';
 import * as THREE from 'three';
 import { TOWER, HALL } from './constants';
 import { ClockTower, AnniversaryGlow } from './ClockTower';
+import '../kit/register';
 
 // ============================================================================
 // KaraHafuDoorway — cusped/ogee curved gable above doorway. Iconic
@@ -41,15 +42,15 @@ const KaraHafuDoorway = ({ restored }) => {
       </mesh>
       {/* Door frame — wood lintel + jambs */}
       <mesh position={[-W / 2 - 0.04, H / 2, 0.015]}>
-        <boxGeometry args={[0.08, H + 0.05, 0.05]} />
+        <townBoxGeometry args={[0.08, H + 0.05, 0.05]} />
         <meshStandardMaterial color={woodColor} roughness={0.82} />
       </mesh>
       <mesh position={[W / 2 + 0.04, H / 2, 0.015]}>
-        <boxGeometry args={[0.08, H + 0.05, 0.05]} />
+        <townBoxGeometry args={[0.08, H + 0.05, 0.05]} />
         <meshStandardMaterial color={woodColor} roughness={0.82} />
       </mesh>
       <mesh position={[0, H + 0.04, 0.015]}>
-        <boxGeometry args={[W + 0.16, 0.08, 0.05]} />
+        <townBoxGeometry args={[W + 0.16, 0.08, 0.05]} />
         <meshStandardMaterial color={woodColor} roughness={0.82} />
       </mesh>
       {/* Kara-hafu cusped gable — 2 curved segments meeting at peak.
@@ -59,7 +60,7 @@ const KaraHafuDoorway = ({ restored }) => {
         position={[-W * 0.25, H + 0.08 + archH * 0.3, 0.02]}
         rotation={[0, 0, 0.35]}
       >
-        <boxGeometry args={[W * 0.6, 0.08, 0.05]} />
+        <townBoxGeometry args={[W * 0.6, 0.08, 0.05]} />
         <meshStandardMaterial color={woodColor} roughness={0.82} />
       </mesh>
       {/* Right curve segment */}
@@ -67,12 +68,12 @@ const KaraHafuDoorway = ({ restored }) => {
         position={[W * 0.25, H + 0.08 + archH * 0.3, 0.02]}
         rotation={[0, 0, -0.35]}
       >
-        <boxGeometry args={[W * 0.6, 0.08, 0.05]} />
+        <townBoxGeometry args={[W * 0.6, 0.08, 0.05]} />
         <meshStandardMaterial color={woodColor} roughness={0.82} />
       </mesh>
       {/* Top peak (small horizontal cap) */}
       <mesh position={[0, H + archH * 0.85, 0.02]}>
-        <boxGeometry args={[W * 0.25, 0.06, 0.05]} />
+        <townBoxGeometry args={[W * 0.25, 0.06, 0.05]} />
         <meshStandardMaterial color={woodColor} roughness={0.82} />
       </mesh>
       {/* Triangular gable fill above doorway (under cusped curves) —
@@ -87,7 +88,7 @@ const KaraHafuDoorway = ({ restored }) => {
       </mesh>
       {/* Threshold step (stone) */}
       <mesh position={[0, 0.04, 0.08]}>
-        <boxGeometry args={[W + 0.2, 0.08, 0.16]} />
+        <townBoxGeometry args={[W + 0.2, 0.08, 0.16]} />
         <meshStandardMaterial
           color={restored ? '#8a8278' : '#5a5048'}
           roughness={0.92}
@@ -115,19 +116,19 @@ const KoshiPanel = ({ restored, width, height }) => {
     <group>
       {/* Outer frame */}
       <mesh position={[0, halfH + 0.02, 0]}>
-        <boxGeometry args={[width + 0.05, 0.04, 0.04]} />
+        <townBoxGeometry args={[width + 0.05, 0.04, 0.04]} />
         <meshStandardMaterial color={woodColor} roughness={0.85} />
       </mesh>
       <mesh position={[0, -halfH - 0.02, 0]}>
-        <boxGeometry args={[width + 0.05, 0.04, 0.04]} />
+        <townBoxGeometry args={[width + 0.05, 0.04, 0.04]} />
         <meshStandardMaterial color={woodColor} roughness={0.85} />
       </mesh>
       <mesh position={[halfW + 0.02, 0, 0]}>
-        <boxGeometry args={[0.04, height, 0.04]} />
+        <townBoxGeometry args={[0.04, height, 0.04]} />
         <meshStandardMaterial color={woodColor} roughness={0.85} />
       </mesh>
       <mesh position={[-halfW - 0.02, 0, 0]}>
-        <boxGeometry args={[0.04, height, 0.04]} />
+        <townBoxGeometry args={[0.04, height, 0.04]} />
         <meshStandardMaterial color={woodColor} roughness={0.85} />
       </mesh>
       {/* Paper backplate */}
@@ -149,7 +150,7 @@ const KoshiPanel = ({ restored, width, height }) => {
         const x = -halfW + i * stepX;
         return (
           <mesh key={`vp-${i}`} position={[x, 0, 0.01]}>
-            <boxGeometry args={[barT, height, 0.014]} />
+            <townBoxGeometry args={[barT, height, 0.014]} />
             <meshStandardMaterial color={woodLight} roughness={0.78} />
           </mesh>
         );
@@ -160,7 +161,7 @@ const KoshiPanel = ({ restored, width, height }) => {
         const y = -halfH + i * stepY;
         return (
           <mesh key={`hp-${i}`} position={[0, y, 0.01]}>
-            <boxGeometry args={[width, barT, 0.014]} />
+            <townBoxGeometry args={[width, barT, 0.014]} />
             <meshStandardMaterial color={woodLight} roughness={0.78} />
           </mesh>
         );
@@ -191,7 +192,7 @@ const IrimoyaCurvedRoof = ({ restored }) => {
           position={[-W / 2 + chunkW / 2 + 0.05, H * 0.4, 0]}
           rotation={[0, 0, -0.04]}
         >
-          <boxGeometry args={[chunkW, H * 0.65, D]} />
+          <townBoxGeometry args={[chunkW, H * 0.65, D]} />
           <meshStandardMaterial color={roofColor} roughness={0.95} />
         </mesh>
         {/* Right main chunk — sagging */}
@@ -199,17 +200,17 @@ const IrimoyaCurvedRoof = ({ restored }) => {
           position={[W / 2 - chunkW / 2 - 0.05, H * 0.35, 0]}
           rotation={[0, 0, 0.05]}
         >
-          <boxGeometry args={[chunkW, H * 0.58, D]} />
+          <townBoxGeometry args={[chunkW, H * 0.58, D]} />
           <meshStandardMaterial color={roofColor} roughness={0.95} />
         </mesh>
         {/* Exposed central beam through gap */}
         <mesh position={[0, H * 0.18, 0]}>
-          <boxGeometry args={[W * 0.6, 0.06, 0.08]} />
+          <townBoxGeometry args={[W * 0.6, 0.06, 0.08]} />
           <meshStandardMaterial color={roofTrim} roughness={0.95} />
         </mesh>
         {/* Eaves trim — only on edges (full band still visible) */}
         <mesh position={[0, 0.02, 0]}>
-          <boxGeometry args={[W + 0.05, 0.06, D + 0.05]} />
+          <townBoxGeometry args={[W + 0.05, 0.06, D + 0.05]} />
           <meshStandardMaterial color={roofTrim} roughness={0.95} />
         </mesh>
         {/* Moss patches scattered on roof chunks */}
@@ -253,15 +254,15 @@ const IrimoyaCurvedRoof = ({ restored }) => {
   return (
     <group position={[0, HALL.roofBaseY, 0]}>
       <mesh position={[0, H * 0.4, 0]}>
-        <boxGeometry args={[W, H * 0.65, D]} />
+        <townBoxGeometry args={[W, H * 0.65, D]} />
         <meshStandardMaterial color={roofColor} roughness={0.85} />
       </mesh>
       <mesh position={[0, H * 0.85, 0]}>
-        <boxGeometry args={[W * 0.85, H * 0.35, D * 0.7]} />
+        <townBoxGeometry args={[W * 0.85, H * 0.35, D * 0.7]} />
         <meshStandardMaterial color={roofColor} roughness={0.85} />
       </mesh>
       <mesh position={[0, 0.02, 0]}>
-        <boxGeometry args={[W + 0.05, 0.06, D + 0.05]} />
+        <townBoxGeometry args={[W + 0.05, 0.06, D + 0.05]} />
         <meshStandardMaterial color={roofTrim} roughness={0.85} />
       </mesh>
       {[
@@ -310,7 +311,7 @@ const ChigiKatsuogi = ({ restored }) => {
               position={[-chigiSpread, tiltLeftFork ? -0.05 : 0, 0]}
               rotation={[0, 0, tiltLeftFork ? 0.55 : 0.25]}
             >
-              <boxGeometry
+              <townBoxGeometry
                 args={[HALL.chigiThickness, HALL.chigiHeight, HALL.chigiThickness]}
               />
               <meshStandardMaterial color={woodColor} roughness={0.95} />
@@ -318,7 +319,7 @@ const ChigiKatsuogi = ({ restored }) => {
             {/* Right fork — hilang kalau drought + isBackChigi */}
             {!breakRightFork && (
               <mesh position={[chigiSpread, 0, 0]} rotation={[0, 0, -0.25]}>
-                <boxGeometry
+                <townBoxGeometry
                   args={[HALL.chigiThickness, HALL.chigiHeight, HALL.chigiThickness]}
                 />
                 <meshStandardMaterial color={woodColor} roughness={restored ? 0.85 : 0.95} />
@@ -330,7 +331,7 @@ const ChigiKatsuogi = ({ restored }) => {
                 position={[chigiSpread, -HALL.chigiHeight * 0.3, 0]}
                 rotation={[0, 0, -0.25]}
               >
-                <boxGeometry
+                <townBoxGeometry
                   args={[HALL.chigiThickness, HALL.chigiHeight * 0.35, HALL.chigiThickness]}
                 />
                 <meshStandardMaterial color={woodColor} roughness={0.95} />
@@ -338,7 +339,7 @@ const ChigiKatsuogi = ({ restored }) => {
             )}
             {/* Cross brace */}
             <mesh position={[0, -HALL.chigiHeight * 0.15, 0]}>
-              <boxGeometry args={[chigiSpread * 2.5, 0.02, HALL.chigiThickness]} />
+              <townBoxGeometry args={[chigiSpread * 2.5, 0.02, HALL.chigiThickness]} />
               <meshStandardMaterial color={trimColor} roughness={0.82} />
             </mesh>
             {/* Finial caps — only render if not broken */}
@@ -398,7 +399,7 @@ const ChigiKatsuogi = ({ restored }) => {
             rotation={[Math.PI / 2, 0, 0]}
           >
             <mesh rotation={[0, 0, Math.PI / 2 + tiltZ]}>
-              <cylinderGeometry
+              <townCylinderGeometry
                 args={[HALL.katsuogiRadius, HALL.katsuogiRadius, HALL.katsuogiLength, 10]}
               />
               <meshStandardMaterial
@@ -507,7 +508,7 @@ const HondenRuin = () => {
           position={[c.x, c.y, HALL.depth / 2 + 0.009]}
           rotation={[0, 0, c.rot]}
         >
-          <boxGeometry args={[0.014, c.len, 0.005]} />
+          <townBoxGeometry args={[0.014, c.len, 0.005]} />
           <meshStandardMaterial color={crackColor} roughness={0.95} />
         </mesh>
       ))}
@@ -516,7 +517,7 @@ const HondenRuin = () => {
           tergeletak diagonal ke ground */}
       <group position={[-HALL.width / 2 + (HALL.width / (HALL.pillarCount - 1)) * 1, 0.4, HALL.depth / 2 + 0.5]}>
         <mesh rotation={[Math.PI / 2.4, 0, 0.3]}>
-          <cylinderGeometry
+          <townCylinderGeometry
             args={[HALL.pillarRadius, HALL.pillarRadius * 1.1, HALL.bodyHeight * 0.7, 8]}
           />
           <meshStandardMaterial color="#3a2818" roughness={0.95} />
@@ -535,7 +536,7 @@ const HondenRuin = () => {
           position={[r.x, r.scale / 2, r.z]}
           rotation={[r.rot * 0.3, r.rot, r.rot * 0.2]}
         >
-          <boxGeometry args={[r.scale, r.scale, r.scale * 0.85]} />
+          <townBoxGeometry args={[r.scale, r.scale, r.scale * 0.85]} />
           <meshStandardMaterial color={stoneRubble} roughness={0.98} />
         </mesh>
       ))}
@@ -551,7 +552,7 @@ const HondenRuin = () => {
           position={[t.x, 0.04, t.z]}
           rotation={[-Math.PI / 2 + 0.15, 0, t.rot]}
         >
-          <boxGeometry args={[0.3, 0.04, 0.22]} />
+          <townBoxGeometry args={[0.3, 0.04, 0.22]} />
           <meshStandardMaterial color="#1a2018" roughness={0.98} />
         </mesh>
       ))}
@@ -586,7 +587,7 @@ export const Honden = ({ restored }) => {
     <group>
       {/* === STONE BASE (raised podium) === */}
       <mesh position={[0, baseY / 2, 0]}>
-        <boxGeometry
+        <townBoxGeometry
           args={[
             HALL.width + HALL.baseOverhang * 2,
             baseY,
@@ -597,7 +598,7 @@ export const Honden = ({ restored }) => {
       </mesh>
       {/* Stone base top trim */}
       <mesh position={[0, baseY + 0.02, 0]}>
-        <boxGeometry
+        <townBoxGeometry
           args={[
             HALL.width + HALL.baseOverhang * 2 + 0.04,
             0.04,
@@ -612,14 +613,14 @@ export const Honden = ({ restored }) => {
           tanpa Z-fighting. Keep simple: single body box for backing,
           ornament di-overlay. */}
       <mesh position={[0, baseY + HALL.bodyHeight / 2, 0]}>
-        <boxGeometry args={[HALL.width, HALL.bodyHeight, HALL.depth]} />
+        <townBoxGeometry args={[HALL.width, HALL.bodyHeight, HALL.depth]} />
         <meshStandardMaterial color={plasterColor} roughness={0.9} />
       </mesh>
 
       {/* === ENGAWA (front veranda) === narrow wood platform protruding
           beyond front face, all along width */}
       <mesh position={[0, baseY + HALL.engawaHeight / 2, halfD + HALL.engawaDepth / 2]}>
-        <boxGeometry
+        <townBoxGeometry
           args={[HALL.width + HALL.baseOverhang, HALL.engawaHeight, HALL.engawaDepth]}
         />
         <meshStandardMaterial color={woodColor} roughness={0.82} />
@@ -632,7 +633,7 @@ export const Honden = ({ restored }) => {
           key={`hashira-${i}`}
           position={[x, baseY + HALL.bodyHeight / 2, halfD + 0.04]}
         >
-          <cylinderGeometry
+          <townCylinderGeometry
             args={[HALL.pillarRadius, HALL.pillarRadius, HALL.bodyHeight, 8]}
           />
           <meshStandardMaterial color={woodColor} roughness={0.85} />
@@ -671,7 +672,7 @@ export const Honden = ({ restored }) => {
           key={`hashira-back-${i}`}
           position={[x, baseY + HALL.bodyHeight / 2, -halfD - 0.04]}
         >
-          <cylinderGeometry
+          <townCylinderGeometry
             args={[HALL.pillarRadius, HALL.pillarRadius, HALL.bodyHeight, 8]}
           />
           <meshStandardMaterial color={woodColor} roughness={0.85} />

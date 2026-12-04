@@ -19,6 +19,7 @@
 import React, { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
+import '../kit/register';
 
 const FESTIVAL_PREP = 8000;
 const FESTIVAL_PEAK = 9000;
@@ -527,7 +528,7 @@ const AudienceFigure = ({ pos, idx }) => {
           around body. Festival vibe — audience pakai kimono dengan obi
           colorful. Color rotate per-individu via idx. */}
       <mesh position={[0, 0.32, 0]}>
-        <cylinderGeometry args={[0.16, 0.18, 0.06, 8]} />
+        <townCylinderGeometry args={[0.16, 0.18, 0.06, 8]} />
         <meshStandardMaterial
           color={['#c84838', '#a85838', '#88486a', '#c89838'][idx % 4]}
           roughness={0.85}

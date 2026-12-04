@@ -22,6 +22,7 @@
 
 import React, { useMemo } from 'react';
 import * as THREE from 'three';
+import '../kit/register';
 
 const LAMP_POSITIONS = [
   // [x, z, threshold] — Y ground level di 0. Positioned di luar
@@ -53,17 +54,17 @@ const Lamp = ({ position, opacity }) => {
     <group position={position}>
       {/* Base — small disc */}
       <mesh position={[0, 0.04, 0]}>
-        <cylinderGeometry args={[0.12, 0.16, 0.08, 10]} />
+        <townCylinderGeometry args={[0.12, 0.16, 0.08, 10]} />
         <meshStandardMaterial color="#2a2018" roughness={0.95} />
       </mesh>
       {/* Pole — tall thin */}
       <mesh position={[0, 0.85, 0]}>
-        <cylinderGeometry args={[0.035, 0.04, 1.62, 8]} />
+        <townCylinderGeometry args={[0.035, 0.04, 1.62, 8]} />
         <meshStandardMaterial color="#3a3028" roughness={0.9} metalness={0.2} />
       </mesh>
       {/* Cross-arm hook (cosmetic) */}
       <mesh position={[0, 1.62, 0]}>
-        <boxGeometry args={[0.18, 0.04, 0.04]} />
+        <townBoxGeometry args={[0.18, 0.04, 0.04]} />
         <meshStandardMaterial color="#3a3028" roughness={0.9} metalness={0.2} />
       </mesh>
       {/* Globe — frosted glass */}

@@ -10,6 +10,7 @@
 
 import React from 'react';
 import * as THREE from 'three';
+import '../kit/register';
 
 export const SkyBackdrop = ({ restored }) => (
   <>
@@ -58,7 +59,7 @@ export const Plaza = ({ restored }) => (
     {/* Center pad — slightly raised stone tile mirroring building footprint.
         Rectangular shape matching twin + honden composition (~8 wide, ~3 deep). */}
     <mesh position={[0, 0.01, 0]}>
-      <boxGeometry args={[8.4, 0.04, 3.6]} />
+      <townBoxGeometry args={[8.4, 0.04, 3.6]} />
       <meshStandardMaterial
         color={restored ? '#7a6850' : '#3a2d22'}
         roughness={0.92}
@@ -98,7 +99,7 @@ export const Plaza = ({ restored }) => (
           (i * 0.4) % Math.PI,
         ]}
       >
-        <cylinderGeometry args={[0.32 - i * 0.02, 0.36 - i * 0.02, 0.06, 8]} />
+        <townCylinderGeometry args={[0.32 - i * 0.02, 0.36 - i * 0.02, 0.06, 8]} />
         <meshStandardMaterial
           color={restored ? '#7a6850' : '#3a2818'}
           roughness={0.95}
@@ -125,7 +126,7 @@ export const Plaza = ({ restored }) => (
             position={[r.x, r.scale / 2, r.z]}
             rotation={[r.rot * 0.3, r.rot, r.rot * 0.2]}
           >
-            <boxGeometry args={[r.scale, r.scale, r.scale * 0.85]} />
+            <townBoxGeometry args={[r.scale, r.scale, r.scale * 0.85]} />
             <meshStandardMaterial color="#4a3828" roughness={0.98} />
           </mesh>
         ))}

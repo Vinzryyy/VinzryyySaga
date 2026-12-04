@@ -21,6 +21,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Html } from '@react-three/drei';
 import { playSfx } from '../../../lib/townSfx';
+import '../kit/register';
 
 // Spawn home + safe wander targets — semua di NE quadrant peta, radius
 // >=3 dari petak utama. cat-bowl pos: [10.5, 0.05, 4].
@@ -295,7 +296,7 @@ const WanderingCat = () => {
     >
       {/* Hitbox utk easier tap esp mobile */}
       <mesh position={[0, 0.18, 0]} visible={false}>
-        <boxGeometry args={[0.85, 0.6, 0.85]} />
+        <townBoxGeometry args={[0.85, 0.6, 0.85]} />
         <meshBasicMaterial transparent opacity={0} />
       </mesh>
 
@@ -371,7 +372,7 @@ const WanderingCat = () => {
       {/* Tail group — rotates Y via tailRef sway */}
       <group position={[0, 0.13, -0.22]} ref={tailRef}>
         <mesh position={[0, 0.06, -0.13]} rotation={[Math.PI / 3.2, 0, 0]}>
-          <cylinderGeometry args={[0.025, 0.04, 0.32, 6]} />
+          <townCylinderGeometry args={[0.025, 0.04, 0.32, 6]} />
           <meshStandardMaterial color="#3a2e26" roughness={0.92} />
         </mesh>
       </group>
@@ -380,19 +381,19 @@ const WanderingCat = () => {
           (FL+BR pair vs FR+BL pair, diagonal). X/Z stay fixed; cuma Y
           yang di-mutate per frame. */}
       <mesh ref={legFLRef} position={[-0.13, 0.04, 0.13]}>
-        <cylinderGeometry args={[0.025, 0.025, 0.08, 6]} />
+        <townCylinderGeometry args={[0.025, 0.025, 0.08, 6]} />
         <meshStandardMaterial color="#2a201a" roughness={0.95} />
       </mesh>
       <mesh ref={legFRRef} position={[0.13, 0.04, 0.13]}>
-        <cylinderGeometry args={[0.025, 0.025, 0.08, 6]} />
+        <townCylinderGeometry args={[0.025, 0.025, 0.08, 6]} />
         <meshStandardMaterial color="#2a201a" roughness={0.95} />
       </mesh>
       <mesh ref={legBLRef} position={[-0.13, 0.04, -0.12]}>
-        <cylinderGeometry args={[0.025, 0.025, 0.08, 6]} />
+        <townCylinderGeometry args={[0.025, 0.025, 0.08, 6]} />
         <meshStandardMaterial color="#2a201a" roughness={0.95} />
       </mesh>
       <mesh ref={legBRRef} position={[0.13, 0.04, -0.12]}>
-        <cylinderGeometry args={[0.025, 0.025, 0.08, 6]} />
+        <townCylinderGeometry args={[0.025, 0.025, 0.08, 6]} />
         <meshStandardMaterial color="#2a201a" roughness={0.95} />
       </mesh>
 

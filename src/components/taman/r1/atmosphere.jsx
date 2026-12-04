@@ -155,7 +155,7 @@ export const GroundMist = ({ count = 70 }) => {
         size={1.4}
         color="#9aa5b8"
         transparent
-        opacity={0.24}
+        opacity={0.17}
         sizeAttenuation
         depthWrite={false}
       />
@@ -227,7 +227,7 @@ const MistPool = ({ pos, radius, count }) => {
         size={2.6}
         color="#adb6cc"
         transparent
-        opacity={0.22}
+        opacity={0.15}
         sizeAttenuation
         depthWrite={false}
       />
