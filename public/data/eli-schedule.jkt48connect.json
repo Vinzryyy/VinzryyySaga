@@ -1,85 +1,8 @@
 {
   "source": "https://jkt48connect.com",
   "sourceNote": "Eli (Helisma Putri): theater shows and M&G / 2-Shot / Video Call sessions from the last 30 days and upcoming. closedProducts: sales over, not read again.",
-  "eventCount": 12,
+  "eventCount": 14,
   "events": [
-    {
-      "kind": "SHOW",
-      "code": "SHF37D",
-      "title": "Sambil Menggandeng Erat Tanganku",
-      "set_list": "Sambil Menggandeng Erat Tanganku",
-      "date": "2026-11-04T19:00:00+07:00",
-      "start_time": "19:00",
-      "end_time": "21:00",
-      "team": "DREAM",
-      "venue": "JKT48 Theater",
-      "members": [
-        {
-          "name": "Delynn",
-          "member_id": "2",
-          "url_key": "adeline-wijaya"
-        },
-        {
-          "name": "Olla",
-          "member_id": "88",
-          "url_key": "febriola-sinambela"
-        },
-        {
-          "name": "Ella",
-          "member_id": "97",
-          "url_key": "gabriela-abigail"
-        },
-        {
-          "name": "Gita",
-          "member_id": "104",
-          "url_key": "gita-sekar-andarini"
-        },
-        {
-          "name": "Greesel",
-          "member_id": "107",
-          "url_key": "greesella-adhalia"
-        },
-        {
-          "name": "Eli",
-          "member_id": "112",
-          "url_key": "helisma-putri"
-        },
-        {
-          "name": "Ekin",
-          "member_id": "120",
-          "url_key": "jacqueline-immanuela"
-        },
-        {
-          "name": "Lyn",
-          "member_id": "131",
-          "url_key": "jesslyn-elly"
-        },
-        {
-          "name": "Marsha",
-          "member_id": "152",
-          "url_key": "marsha-lenathea"
-        },
-        {
-          "name": "Mikaela",
-          "member_id": "162",
-          "url_key": "mikaela-kusjanto"
-        },
-        {
-          "name": "Nachia",
-          "member_id": "178",
-          "url_key": "nina-tutachia"
-        },
-        {
-          "name": "Nala",
-          "member_id": "221",
-          "url_key": "shabilqis-naila"
-        }
-      ],
-      "is_birthday_show": false,
-      "is_video_call": false,
-      "url": "https://jkt48.com/theater/schedule",
-      "source": "jkt48connect"
-    },
     {
       "kind": "SHOW",
       "code": "SHB149",
@@ -520,6 +443,84 @@
     },
     {
       "kind": "EXCLUSIVE",
+      "code": "EX6FB0-2026-12-11-16:30",
+      "title": "Smile Carnival (Sesi 1)",
+      "date": "2026-12-11T16:30:00+07:00",
+      "start_time": "16:30",
+      "end_time": "17:30",
+      "category": "DIGITAL_PHOTOBOOK",
+      "team": null,
+      "venue": "Video Call (online)",
+      "members": [
+        {
+          "name": "Helisma Putri",
+          "member_id": "112",
+          "url_key": "helisma-putri"
+        }
+      ],
+      "eli_jalur": [
+        "Jalur 5"
+      ],
+      "sold_out": true,
+      "is_birthday_show": false,
+      "is_video_call": false,
+      "url": "https://jkt48.com/purchase/exclusive?code=EX6FB0",
+      "source": "jkt48connect"
+    },
+    {
+      "kind": "EXCLUSIVE",
+      "code": "EX6FB0-2026-12-11-18:00",
+      "title": "Smile Carnival (Sesi 2)",
+      "date": "2026-12-11T18:00:00+07:00",
+      "start_time": "18:00",
+      "end_time": "19:00",
+      "category": "DIGITAL_PHOTOBOOK",
+      "team": null,
+      "venue": "Video Call (online)",
+      "members": [
+        {
+          "name": "Helisma Putri",
+          "member_id": "112",
+          "url_key": "helisma-putri"
+        }
+      ],
+      "eli_jalur": [
+        "Jalur 5"
+      ],
+      "sold_out": true,
+      "is_birthday_show": false,
+      "is_video_call": false,
+      "url": "https://jkt48.com/purchase/exclusive?code=EX6FB0",
+      "source": "jkt48connect"
+    },
+    {
+      "kind": "EXCLUSIVE",
+      "code": "EX6FB0-2026-12-11-19:30",
+      "title": "Smile Carnival (Sesi 3)",
+      "date": "2026-12-11T19:30:00+07:00",
+      "start_time": "19:30",
+      "end_time": "20:30",
+      "category": "DIGITAL_PHOTOBOOK",
+      "team": null,
+      "venue": "Video Call (online)",
+      "members": [
+        {
+          "name": "Helisma Putri",
+          "member_id": "112",
+          "url_key": "helisma-putri"
+        }
+      ],
+      "eli_jalur": [
+        "Jalur 5"
+      ],
+      "sold_out": true,
+      "is_birthday_show": false,
+      "is_video_call": false,
+      "url": "https://jkt48.com/purchase/exclusive?code=EX6FB0",
+      "source": "jkt48connect"
+    },
+    {
+      "kind": "EXCLUSIVE",
       "code": "EX3B84-2026-12-20-13:30",
       "title": "2-Shot - AYO SENYUMLAH | JKT48 15th Anniversary Personal Meet and Greet Event (Sesi 2)",
       "date": "2026-12-20T13:30:00+07:00",
@@ -574,7 +575,6 @@
   "closedProducts": [
     "EX120F",
     "EX24AE",
-    "EX273E",
     "EX2F12",
     "EX5A08",
     "EX5B99",
@@ -585,5 +585,5 @@
     "EXDB2E",
     "EXEA33"
   ],
-  "fetchedAt": "2026-12-04T08:00:47.379Z"
+  "fetchedAt": "2026-12-04T20:58:05.467Z"
 }

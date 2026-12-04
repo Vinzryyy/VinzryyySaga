@@ -1,8 +1,66 @@
 {
   "source": "https://jkt48connect.com",
   "sourceNote": "Exclusive products on sale where Eli still has a session; sold-out status per session.",
-  "salesCount": 2,
+  "salesCount": 3,
   "sales": [
+    {
+      "code": "EX6FB0",
+      "category": "DIGITAL_PHOTOBOOK",
+      "title": "Smile Carnival",
+      "url": "https://jkt48.com/purchase/exclusive?code=EX6FB0",
+      "defaultPrice": 120000,
+      "salesPeriod": [
+        {
+          "label": "OFC",
+          "start_date": "2026-12-04T22:00:00+07:00",
+          "end_date": "2026-12-26T07:00:00+07:00",
+          "status": "open"
+        },
+        {
+          "label": "General",
+          "start_date": "2026-12-05T22:00:00+07:00",
+          "end_date": "2026-12-26T07:00:00+07:00",
+          "status": "upcoming"
+        }
+      ],
+      "soonestSessionDate": "2026-12-11",
+      "eliSessions": [
+        {
+          "sessionLabel": "Sesi 1",
+          "sessionDate": "2026-12-11",
+          "startTime": "16:30",
+          "endTime": "17:30",
+          "zone": "WIB",
+          "jalur": "Jalur 5",
+          "soldOut": true,
+          "status": "sold_out",
+          "remainingQuota": null
+        },
+        {
+          "sessionLabel": "Sesi 2",
+          "sessionDate": "2026-12-11",
+          "startTime": "18:00",
+          "endTime": "19:00",
+          "zone": "WIB",
+          "jalur": "Jalur 5",
+          "soldOut": true,
+          "status": "sold_out",
+          "remainingQuota": null
+        },
+        {
+          "sessionLabel": "Sesi 3",
+          "sessionDate": "2026-12-11",
+          "startTime": "19:30",
+          "endTime": "20:30",
+          "zone": "WIB",
+          "jalur": "Jalur 5",
+          "soldOut": true,
+          "status": "sold_out",
+          "remainingQuota": null
+        }
+      ],
+      "lastChangedAt": "2026-12-04T17:31:54.705Z"
+    },
     {
       "code": "EX3B84",
       "category": "TWO_SHOT",
@@ -76,5 +134,5 @@
       "lastChangedAt": "2026-12-04T06:31:21.329Z"
     }
   ],
-  "fetchedAt": "2026-12-04T08:00:47.379Z"
+  "fetchedAt": "2026-12-04T20:58:05.467Z"
 }
