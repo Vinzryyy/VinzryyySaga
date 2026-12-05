@@ -1,6 +1,249 @@
 {
   "recaps": [
     {
+      "id": "2026-12-05-idn-2",
+      "date": "2026-12-05",
+      "platform": "idn",
+      "title": "Annyeong",
+      "startedAt": "2026-12-05T16:43:42.842Z",
+      "durationSec": 4447,
+      "comments": 376,
+      "commenters": 92,
+      "peak": {
+        "minute": 21,
+        "count": 13
+      },
+      "perMinute": [
+        8,
+        6,
+        7,
+        12,
+        1,
+        7,
+        4,
+        4,
+        4,
+        7,
+        3,
+        1,
+        2,
+        2,
+        4,
+        5,
+        6,
+        4,
+        2,
+        3,
+        2,
+        13,
+        6,
+        6,
+        7,
+        5,
+        6,
+        7,
+        6,
+        2,
+        7,
+        7,
+        5,
+        6,
+        4,
+        4,
+        3,
+        5,
+        6,
+        7,
+        5,
+        13,
+        12,
+        5,
+        5,
+        8,
+        5,
+        5,
+        6,
+        2,
+        4,
+        10,
+        5,
+        7,
+        8,
+        6,
+        4,
+        6,
+        3,
+        4,
+        5,
+        2,
+        1,
+        1,
+        6,
+        3,
+        6,
+        4,
+        5,
+        3,
+        1,
+        2,
+        0,
+        5,
+        3
+      ],
+      "moments": [
+        {
+          "t": 3102.5,
+          "reasons": [
+            "chat 10.0× lebih ramai",
+            "banyak reaksi"
+          ],
+          "commentCount": 6
+        },
+        {
+          "t": 2247.5,
+          "reasons": [
+            "chat 8.0× lebih ramai",
+            "banyak reaksi"
+          ],
+          "commentCount": 4
+        },
+        {
+          "t": 1287.5,
+          "reasons": [
+            "chat 6.0× lebih ramai"
+          ],
+          "commentCount": 13
+        }
+      ],
+      "chatWords": [
+        [
+          "budhe",
+          64
+        ],
+        [
+          "bude",
+          35
+        ],
+        [
+          "tidur",
+          28
+        ],
+        [
+          "ceu",
+          18
+        ],
+        [
+          "jaehyun",
+          17
+        ],
+        [
+          "nangis",
+          15
+        ],
+        [
+          "live",
+          12
+        ],
+        [
+          "wkwk",
+          11
+        ],
+        [
+          "cocok",
+          9
+        ],
+        [
+          "dulu",
+          7
+        ],
+        [
+          "budee",
+          6
+        ],
+        [
+          "ceuu",
+          6
+        ]
+      ],
+      "chatEmoji": [
+        [
+          "😭",
+          19
+        ],
+        [
+          "🤣",
+          9
+        ],
+        [
+          "😅",
+          5
+        ],
+        [
+          "💗",
+          4
+        ],
+        [
+          "😍",
+          4
+        ],
+        [
+          "😀",
+          4
+        ]
+      ],
+      "talkWords": [
+        [
+          "buda",
+          13
+        ],
+        [
+          "budek",
+          9
+        ],
+        [
+          "harus",
+          8
+        ],
+        [
+          "suka",
+          8
+        ],
+        [
+          "lagu",
+          7
+        ],
+        [
+          "perasaan",
+          7
+        ],
+        [
+          "sebenernya",
+          7
+        ],
+        [
+          "dulu",
+          6
+        ],
+        [
+          "tau",
+          6
+        ],
+        [
+          "usah",
+          6
+        ],
+        [
+          "bikin",
+          5
+        ],
+        [
+          "cuman",
+          5
+        ]
+      ],
+      "publishedAt": "2026-12-05T18:01:32.972Z"
+    },
+    {
       "id": "2026-12-05-idn",
       "date": "2026-12-05",
       "platform": "idn",
