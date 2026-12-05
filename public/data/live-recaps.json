@@ -1,6 +1,202 @@
 {
   "recaps": [
     {
+      "id": "2026-12-05-idn",
+      "date": "2026-12-05",
+      "platform": "idn",
+      "title": "Annyeong",
+      "startedAt": "2026-12-05T16:10:01.917Z",
+      "durationSec": 1641,
+      "comments": 407,
+      "commenters": 115,
+      "peak": {
+        "minute": 20,
+        "count": 28
+      },
+      "perMinute": [
+        5,
+        9,
+        5,
+        9,
+        8,
+        10,
+        9,
+        10,
+        20,
+        22,
+        25,
+        14,
+        22,
+        24,
+        15,
+        19,
+        15,
+        18,
+        12,
+        11,
+        28,
+        15,
+        21,
+        9,
+        9,
+        12,
+        15,
+        13
+      ],
+      "moments": [
+        {
+          "t": 1217.5,
+          "reasons": [
+            "chat 6.0× lebih ramai",
+            "banyak reaksi"
+          ],
+          "commentCount": 18
+        },
+        {
+          "t": 742.5,
+          "reasons": [
+            "chat 5.0× lebih ramai",
+            "banyak reaksi"
+          ],
+          "commentCount": 18
+        },
+        {
+          "t": 562.5,
+          "reasons": [
+            "chat 4.0× lebih ramai"
+          ],
+          "commentCount": 18
+        }
+      ],
+      "chatWords": [
+        [
+          "budhe",
+          58
+        ],
+        [
+          "budhee",
+          30
+        ],
+        [
+          "bude",
+          28
+        ],
+        [
+          "ceu",
+          28
+        ],
+        [
+          "gen",
+          24
+        ],
+        [
+          "𝑩𝒖𝒅𝒉𝒆",
+          22
+        ],
+        [
+          "budee",
+          16
+        ],
+        [
+          "pakde",
+          14
+        ],
+        [
+          "𝒂𝒌𝒖",
+          13
+        ],
+        [
+          "𝒃𝒖𝒅𝒉𝒆",
+          13
+        ],
+        [
+          "semangat",
+          12
+        ],
+        [
+          "grad",
+          11
+        ]
+      ],
+      "chatEmoji": [
+        [
+          "😭",
+          14
+        ],
+        [
+          "🥹",
+          6
+        ],
+        [
+          "🤗",
+          6
+        ],
+        [
+          "🫶",
+          4
+        ],
+        [
+          "🥲",
+          3
+        ],
+        [
+          "😃",
+          3
+        ]
+      ],
+      "talkWords": [
+        [
+          "budhe",
+          68
+        ],
+        [
+          "budek",
+          9
+        ],
+        [
+          "kayaknya",
+          9
+        ],
+        [
+          "waktu",
+          9
+        ],
+        [
+          "buda",
+          8
+        ],
+        [
+          "misalnya",
+          7
+        ],
+        [
+          "nama",
+          7
+        ],
+        [
+          "pengen",
+          7
+        ],
+        [
+          "alhamdulillah",
+          6
+        ],
+        [
+          "buddha",
+          6
+        ],
+        [
+          "jepang",
+          6
+        ],
+        [
+          "lihat",
+          6
+        ]
+      ],
+      "publishedAt": "2026-12-05T16:40:37.148Z"
+    },
+    {
       "id": "2026-12-04-idn",
       "date": "2026-12-04",
       "platform": "idn",
