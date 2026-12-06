@@ -27,7 +27,7 @@
  * dipelihara.
  */
 
-import React, { Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Html, OrbitControls, Stats } from '@react-three/drei';
@@ -58,9 +58,24 @@ import {
 } from '../data/arsipBooks';
 import BookOverlay from '../components/taman/r2/BookOverlay';
 import PerpustakaanMusic from '../components/taman/r2/PerpustakaanMusic';
+import { BakedShell, ModelBoundary } from '../components/taman/peta/BakedModel';
 import '../components/taman/look/townShaders';
 import '../components/taman/kit/register';
 import RoomShadows from '../components/taman/kit/RoomShadows';
+import { BakedPropsProvider } from '../components/taman/kit/BakedProps';
+import { BakedBook, BakedStackBase } from '../components/taman/r2/BakedBook';
+import {
+  BOOK_BASE,
+  EXTRA_SHELVES,
+  MAIN_SHELVES,
+  MEJA_INTERACTIVE_IDS,
+  RAK_LAYOUT,
+  SHELF,
+  SIDE_TABLE_INTERACTIVE_IDS,
+  STACK_INTERACTIVE_IDS,
+  buildShelfLayout,
+  hashSeed,
+} from '../components/taman/r2/shelfLayout';
 
 // =====================================================================
 // Layout konstanta
@@ -70,18 +85,6 @@ import RoomShadows from '../components/taman/kit/RoomShadows';
 const ROOM_W = 16;
 const ROOM_D = 20;
 const ROOM_H = 6;
-
-// Rak slot positions — match data layer rakSlot field.
-const RAK_LAYOUT = {
-  meja: { pos: [0, 0.78, 0], type: 'meja' },
-  nw: { pos: [-4.5, 1.5, 8.5], rot: [0, 0, 0], type: 'shelf-upright' },
-  ne: { pos: [4.5, 1.5, 8.5], rot: [0, 0, 0], type: 'shelf-upright' },
-  // W tumbang — bersandar ke dinding -X. Drought: rotated, restored: tegak.
-  w: { pos: [-6.5, 1.5, 2], rotDrought: [0, 0, 0.6], rotRestored: [0, 0, 0], type: 'shelf-tilt-w' },
-  // E miring sedikit — drought: miring, restored: tegak.
-  e: { pos: [6.5, 1.5, -2], rotDrought: [0, 0, -0.18], rotRestored: [0, 0, 0], type: 'shelf-tilt-e' },
-  s: { pos: [5, 1.2, -8.5], rot: [0, 0, 0], type: 'shelf-small' },
-};
 
 // Palette — match siteConfig.about.swatches (cream/sepia/gold/burgundy/brown-dark)
 const COLORS = {
@@ -103,17 +106,6 @@ const COLORS = {
 // =====================================================================
 // Helpers
 // =====================================================================
-
-// Deterministic pseudo-random 0..1 dari string seed — buat distribusi
-// posisi paper drift / dust mote yang konsisten antar render.
-const hashSeed = (s) => {
-  let h = 2166136261;
-  for (let i = 0; i < s.length; i++) {
-    h ^= s.charCodeAt(i);
-    h = (h * 16777619) >>> 0;
-  }
-  return (h % 10000) / 10000;
-};
 
 const lerp = (a, b, t) => a + (b - a) * t;
 
@@ -394,7 +386,7 @@ const Ceiling = ({ restored = false }) => {
 
 // Reading table + chair (slight tilt) + lantern + open book focal.
 // Centered position (0, 0, 0).
-const ReadingTable = ({ onClickOpenBook, hoveredOpenBook, onHoverOpenBook, onOutOpenBook }) => {
+const ReadingTableJsx = ({ baked, onClickOpenBook, hoveredOpenBook, onHoverOpenBook, onOutOpenBook }) => {
   const openBookRef = useRef();
   useFrame(() => {
     if (!openBookRef.current) return;
@@ -409,6 +401,8 @@ const ReadingTable = ({ onClickOpenBook, hoveredOpenBook, onHoverOpenBook, onOut
 
   return (
     <group>
+      {!baked && (
+        <>
       {/* Table top */}
       <mesh position={[0, 0.75, 0]} castShadow>
         <townBoxGeometry args={[2.4, 0.05, 1.2]} />
@@ -445,6 +439,8 @@ const ReadingTable = ({ onClickOpenBook, hoveredOpenBook, onHoverOpenBook, onOut
         ))}
       </group>
 
+        </>
+      )}
       {/* Lentern at table edge — keramik + glass shade + visible flame
           dengan flicker animation + halo glow billboard. Selalu nyala
           (drought atau restored) karena ini source cahaya utama meja
@@ -580,6 +576,69 @@ const ReadingTable = ({ onClickOpenBook, hoveredOpenBook, onHoverOpenBook, onOut
 
 // Bookshelf — parametric (upright or tilted). Books arranged in 2 rows.
 // Books rendered as thin box (spine) clickable.
+// ============================================================
+// Rak terbuka (revamp) — tata letak + buku dekoratif instanced
+// ============================================================
+
+// Buku dekoratif satu rak = satu InstancedMesh (+ satu untuk pita judul).
+// Dulu tiap buku satu mesh (±14 per rak), dan semuanya tak terlihat.
+const ShelfDecoBooks = ({ deco, bands }) => {
+  const booksRef = useRef();
+  const bandsRef = useRef();
+  useLayoutEffect(() => {
+    const m = new THREE.Matrix4();
+    const q = new THREE.Quaternion();
+    const e = new THREE.Euler();
+    const p = new THREE.Vector3();
+    const sc = new THREE.Vector3();
+    const c = new THREE.Color();
+    const bookMesh = booksRef.current;
+    if (bookMesh) {
+      deco.forEach((b, i) => {
+        q.setFromEuler(e.set(0, b.ry, b.rz));
+        m.compose(
+          p.set(b.x, b.y, b.z),
+          q,
+          sc.set(b.sx / BOOK_BASE[0], b.sy / BOOK_BASE[1], b.sz / BOOK_BASE[2]),
+        );
+        bookMesh.setMatrixAt(i, m);
+        bookMesh.setColorAt(i, c.set(b.color));
+      });
+      bookMesh.instanceMatrix.needsUpdate = true;
+      if (bookMesh.instanceColor) bookMesh.instanceColor.needsUpdate = true;
+      bookMesh.computeBoundingSphere();
+    }
+    const bandMesh = bandsRef.current;
+    if (bandMesh) {
+      q.identity();
+      bands.forEach((b, i) => {
+        m.compose(p.set(b.x, b.y, b.z), q, sc.set(b.sx, 0.045, 0.004));
+        bandMesh.setMatrixAt(i, m);
+        bandMesh.setColorAt(i, c.set(b.color));
+      });
+      bandMesh.instanceMatrix.needsUpdate = true;
+      if (bandMesh.instanceColor) bandMesh.instanceColor.needsUpdate = true;
+      bandMesh.computeBoundingSphere();
+    }
+  }, [deco, bands]);
+  return (
+    <>
+      {deco.length > 0 && (
+        <instancedMesh ref={booksRef} args={[undefined, undefined, deco.length]}>
+          <townBoxGeometry args={BOOK_BASE} />
+          <meshStandardMaterial roughness={0.85} />
+        </instancedMesh>
+      )}
+      {bands.length > 0 && (
+        <instancedMesh ref={bandsRef} args={[undefined, undefined, bands.length]}>
+          <boxGeometry args={[1, 1, 1]} />
+          <meshStandardMaterial roughness={0.45} metalness={0.35} />
+        </instancedMesh>
+      )}
+    </>
+  );
+};
+
 const Bookshelf = ({
   position,
   rotation = [0, 0, 0],
@@ -591,6 +650,8 @@ const Bookshelf = ({
   onClick,
   scaleH = 1, // S small kept ~0.8
   restored = false,
+  // Rangka + buku hiasan sudah dari model Blender: gambar buku interaktif saja.
+  baked = false,
 }) => {
   const w = 3 * scaleH;
   const h = 3 * scaleH;
@@ -610,40 +671,64 @@ const Bookshelf = ({
     });
   });
 
-  // Up to 5 books per row × 2 rows. Position spine along x within shelf.
-  const slots = useMemo(() => {
-    const arr = [];
-    const maxBooks = Math.min(books.length, 10);
-    const cols = Math.min(5, maxBooks);
-    for (let i = 0; i < maxBooks; i++) {
-      const row = Math.floor(i / cols);
-      const col = i % cols;
-      const x = -w / 2 + (col + 0.5) * (w / cols);
-      const y = -h / 2 + 0.3 + row * (h / 2);
-      const z = -d / 2 + 0.2;
-      arr.push({ x, y, z });
-    }
-    return arr;
-  }, [books.length, w, h, d]);
+  // Rak terbuka (revamp): tata letak buku interaktif + dekoratif per
+  // tingkat, deterministik per posisi rak. Lihat buildShelfLayout.
+  // Kunci memo = id buku, bukan identitas array: sebagian besar rak
+  // menerima books={[]} baru di tiap render (mis. saat hover).
+  const booksKey = books.map((b) => b.id).join('|');
+  const layout = useMemo(
+    () =>
+      buildShelfLayout({
+        w,
+        h,
+        d,
+        books,
+        restored,
+        seedKey: `${position[0]}-${position[2]}`,
+      }),
+    // position dibaca sebagai seed (rak tidak pernah berpindah); books
+    // diwakili booksKey.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [w, h, d, booksKey, restored],
+  );
+  const slots = layout.slots;
+  const innerW = w - SHELF.side * 2;
 
   return (
     <group position={position} rotation={rotation}>
-      {/* Shelf frame */}
-      <mesh position={[0, 0, 0]}>
-        <townBoxGeometry args={[w, h, d]} />
-        <meshStandardMaterial color={COLORS.shelfWood} roughness={0.85} />
-      </mesh>
-      {/* Shelf inset (slightly recessed front face) — kasih kesan ada
-          books di dalamnya */}
-      <mesh position={[0, 0, d / 2 - 0.05]}>
-        <townBoxGeometry args={[w - 0.1, h - 0.1, 0.02]} />
+      {!baked && (
+        <>
+      {/* Rangka rak terbuka. Dulu rak berupa kotak padat dengan panel
+          gelap di depan, dan semua buku (termasuk yang bisa diklik)
+          tersembunyi di dalam kotak itu. Depan rak = lokal +z. */}
+      <mesh position={[0, 0, -d / 2 + SHELF.back / 2]}>
+        <townBoxGeometry args={[w, h, SHELF.back]} />
         <meshStandardMaterial color="#3a2418" roughness={0.95} />
       </mesh>
-      {/* Mid divider shelf */}
-      <mesh position={[0, 0, d / 2 - 0.1]}>
-        <townBoxGeometry args={[w - 0.05, 0.04, 0.4]} />
+      {[-1, 1].map((sgn) => (
+        <mesh key={`side-${sgn}`} position={[sgn * (w / 2 - SHELF.side / 2), 0, 0]}>
+          <townBoxGeometry args={[SHELF.side, h, d]} />
+          <meshStandardMaterial color={COLORS.shelfWood} roughness={0.85} />
+        </mesh>
+      ))}
+      {layout.boards.map((y, k) => (
+        <mesh key={`board-${k}`} position={[0, y, SHELF.back / 2]}>
+          <townBoxGeometry args={[innerW, SHELF.board, d - SHELF.back]} />
+          <meshStandardMaterial color={COLORS.shelfWood} roughness={0.85} />
+        </mesh>
+      ))}
+      {/* Mahkota atas yang sedikit menjorok + alas kaki di depan */}
+      <mesh position={[0, h / 2 + 0.03, 0.015]}>
+        <townBoxGeometry args={[w + 0.06, 0.06, d + 0.03]} />
+        <meshStandardMaterial color={COLORS.shelfWood} roughness={0.8} />
+      </mesh>
+      <mesh position={[0, -h / 2 + SHELF.plinth / 2, d / 2 - 0.015]}>
+        <townBoxGeometry args={[innerW, SHELF.plinth, 0.03]} />
         <meshStandardMaterial color={COLORS.shelfWood} roughness={0.85} />
       </mesh>
+      <ShelfDecoBooks deco={layout.deco} bands={layout.bands} />
+        </>
+      )}
 
       {/* Books on shelves — spine height & width sedikit di-variate per
           book (deterministic per id) supaya rak gak kerasa robotic uniform.
@@ -656,16 +741,13 @@ const Bookshelf = ({
         if (!book) return null;
         const hovered = hoveredId === book.id;
         const read = readIds.has(book.id);
-        const variant = hashSeed(book.id);
-        const spineH = 0.42 + variant * 0.1;
-        const spineW = 0.12 + hashSeed(`${book.id}-w`) * 0.04;
-        // Anchor base ke posisi shelf, biar buku pendek/tinggi dasarnya
-        // sama-rata di rak (gak ngambang).
-        const yAdjust = (spineH - 0.5) / 2;
+        // Ukuran per buku dihitung di buildShelfLayout; dasar buku tepat
+        // di atas papan tingkatnya (gak ngambang).
+        const { spineH, spineW } = slot;
         return (
           <group
             key={book.id}
-            position={[slot.x, slot.y + yAdjust + (hovered ? 0.03 : 0), slot.z]}
+            position={[slot.x, slot.base + spineH / 2 + (hovered ? 0.03 : 0), slot.z]}
             onPointerOver={(e) => {
               e.stopPropagation();
               onHover?.(book.id);
@@ -694,7 +776,7 @@ const Bookshelf = ({
                 blue-grey lebih kecil, "udah dibuka tapi tetep ada di
                 rak." Material ref di-track buat pulse animation di
                 parent useFrame. */}
-            <mesh position={[0, spineH / 2 + 0.16, 0.1]}>
+            <mesh position={[0, spineH / 2 + 0.12, 0.1]}>
               <sphereGeometry
                 args={[read ? 0.022 : 0.035, 10, 8]}
               />
@@ -750,144 +832,6 @@ const Bookshelf = ({
         );
       })}
 
-      {/* Decorative non-interactive books — fill empty slots dengan
-          spine warna acak buat estetika rak yang "penuh". Restored:
-          tightly-packed dgn cols=7 supaya rak kerasa fully stocked
-          (~14 per shelf) + vibrant warna-warni palette (burgundy,
-          emerald, ochre, navy, rose, cream — kerasa perpustakaan
-          hidup). Drought: cols=5 (sparser) + muted palette (faded,
-          dust-covered, kerasa "ada buku yang udah lama gak diurus"). */}
-      {(() => {
-        const fillCols = restored ? 7 : 5;
-        const fillCap = fillCols * 2;
-        if (slots.length >= fillCap) return null;
-        // Vibrant warna-warni palette untuk restored — aged leather
-        // bindings di berbagai warna klasik library.
-        const restoredColors = [
-          '#8a2030', // deep cranberry
-          '#a83040', // burgundy
-          '#3a6048', // forest green
-          '#2a5a4a', // emerald dark
-          '#3a4878', // navy
-          '#2a3a68', // indigo deep
-          '#c8a060', // mustard ochre
-          '#a87030', // saffron
-          '#7a3858', // vintage rose
-          '#5a3858', // dark mauve
-          '#4a7858', // sage
-          '#a85040', // terracotta
-          '#d4b890', // cream/ivory
-          '#3a6878', // teal slate
-          '#6a4830', // brown leather
-          '#7a5840', // light brown
-        ];
-        // Muted/faded palette untuk drought — same hues tapi heavily
-        // desaturated, kerasa dust-covered.
-        const droughtColors = ['#7a5840', '#5a4030', '#a08068', '#6a4830', '#3a4858'];
-        const palette = restored ? restoredColors : droughtColors;
-        return Array.from({ length: fillCap - slots.length }, (_, i) => {
-          const idx = slots.length + i;
-          const row = Math.floor(idx / fillCols);
-          const col = idx % fillCols;
-          const x = -w / 2 + (col + 0.5) * (w / fillCols);
-          const y = -h / 2 + 0.3 + row * (h / 2);
-          const z = -d / 2 + 0.2;
-          const seed = hashSeed(`deco-${position[0]}-${idx}`);
-          const seed2 = hashSeed(`deco-${position[0]}-${idx}-band`);
-          const bookW = restored ? 0.1 + seed * 0.03 : 0.13;
-          const bookH = 0.48 - seed * 0.1;
-          const spineColor = palette[Math.floor(seed * palette.length)];
-          // ~30% buku restored punya gold/silver title band di tengah
-          // spine — kerasa "leather-bound classics."
-          const hasTitleBand = restored && seed2 > 0.7;
-          const bandColor = seed2 > 0.85 ? '#d4b060' : '#b8a890';
-          return (
-            <group
-              key={`deco-${i}`}
-              position={[x, y + seed * 0.04, z]}
-              rotation={[0, 0, (seed - 0.5) * 0.06]}
-            >
-              <mesh>
-                <townBoxGeometry args={[bookW, bookH, 0.32]} />
-                <meshStandardMaterial
-                  color={spineColor}
-                  roughness={0.85}
-                />
-              </mesh>
-              {hasTitleBand && (
-                <mesh position={[0, bookH * 0.15, 0.161]}>
-                  <townBoxGeometry args={[bookW * 0.85, 0.05, 0.002]} />
-                  <meshStandardMaterial
-                    color={bandColor}
-                    metalness={0.3}
-                    roughness={0.5}
-                    emissive={bandColor}
-                    emissiveIntensity={0.08}
-                  />
-                </mesh>
-              )}
-            </group>
-          );
-        });
-      })()}
-
-      {/* Restored only: extra leaning books + stacks horizontal di
-          edges supaya rak gak cuma rigid grid — kerasa lived-in.
-          1 horizontal stack di pojok bawah, 2 leaning books di top
-          shelf. Deterministic via hashSeed(position). Pakai palette
-          warna-warni vibrant juga. */}
-      {restored && (() => {
-        const baseSeed = hashSeed(`extra-${position[0]}-${position[2]}`);
-        // Vibrant palette buat horizontal stack & leaning books
-        const horizColors = ['#8a2030', '#3a6048', '#c8a060', '#3a4878', '#a85040', '#2a5a4a'];
-        const leanColor1 = ['#8a2030', '#a83040', '#7a3858'][Math.floor(baseSeed * 3)];
-        const leanColor2 = ['#3a4878', '#3a6048', '#c8a060'][Math.floor(hashSeed(`lean2-${position[0]}`) * 3)];
-        return (
-          <>
-            {/* Horizontal book stack di bottom shelf */}
-            {Array.from({ length: 3 }).map((_, i) => (
-              <mesh
-                key={`hstack-${i}`}
-                position={[
-                  w / 2 - 0.35 - i * 0.005,
-                  -h / 2 + 0.06 + i * 0.07,
-                  -d / 2 + 0.18,
-                ]}
-                rotation={[0, 0, (baseSeed - 0.5) * 0.04]}
-              >
-                <townBoxGeometry args={[0.3, 0.06, 0.34]} />
-                <meshStandardMaterial
-                  color={horizColors[(i + Math.floor(baseSeed * horizColors.length)) % horizColors.length]}
-                  roughness={0.88}
-                />
-              </mesh>
-            ))}
-            {/* Leaning book di top shelf edge */}
-            <mesh
-              position={[
-                -w / 2 + 0.18,
-                h / 2 - 0.25,
-                -d / 2 + 0.2,
-              ]}
-              rotation={[0, 0, 0.25]}
-            >
-              <townBoxGeometry args={[0.12, 0.44, 0.32]} />
-              <meshStandardMaterial color={leanColor1} roughness={0.85} />
-            </mesh>
-            <mesh
-              position={[
-                -w / 2 + 0.32,
-                h / 2 - 0.27,
-                -d / 2 + 0.2,
-              ]}
-              rotation={[0, 0, 0.18]}
-            >
-              <townBoxGeometry args={[0.11, 0.42, 0.32]} />
-              <meshStandardMaterial color={leanColor2} roughness={0.85} />
-            </mesh>
-          </>
-        );
-      })()}
     </group>
   );
 };
@@ -1669,7 +1613,7 @@ const TippedChair = () => (
 // ReadingLectern — podium kayu vertikal di pojok timur-utara antara
 // rak NE dan dinding timur. Drought: buku tertutup berdebu. Restored:
 // buku terbuka, kerasa "scholar moment frozen mid-reading."
-const ReadingLectern = ({ restored }) => (
+const ReadingLecternJsx = ({ restored }) => (
   <group position={[5.5, 0, 5]} rotation={[0, -0.4, 0]}>
     {/* Base wide untuk stability */}
     <mesh position={[0, 0.04, 0]}>
@@ -1715,7 +1659,7 @@ const ReadingLectern = ({ restored }) => (
 // LibraryLadder — tangga kayu klasik. Drought: tergeletak roboh di
 // lantai dekat rak W tumbang. Restored: berdiri bersandar ke rak NW
 // (kerasa "scholar pakai untuk capai shelf atas").
-const LibraryLadder = ({ restored }) => {
+const LibraryLadderJsx = ({ restored }) => {
   const rungs = [0.3, 0.7, 1.1, 1.5, 1.85];
   if (restored) {
     return (
@@ -1762,7 +1706,7 @@ const LibraryLadder = ({ restored }) => {
 // ScrollHolder — wooden bucket berisi gulungan kertas/papyrus, dekat
 // reading table sisi timur. Drought: 2 scroll fallen di luar bucket
 // (kerasa "ada yang nge-rummage"). Restored: semua rapi di dalam.
-const ScrollHolder = ({ restored }) => (
+const ScrollHolderJsx = ({ restored }) => (
   <group position={[1.7, 0, -0.7]}>
     {/* Wooden bucket */}
     <mesh position={[0, 0.2, 0]}>
@@ -1809,7 +1753,7 @@ const ScrollHolder = ({ restored }) => (
 // VaseDecoration — vas keramik antik dengan ranting kering (drought)
 // atau bunga aprikot mekar (restored). Tie-in ke Armeniaca etymology:
 // "setelah musim dingin, yang mekar." Posisi antara meja & rak W.
-const VaseDecoration = ({ restored }) => (
+const VaseDecorationJsx = ({ restored }) => (
   <group position={[-2, 0, -2.5]}>
     {/* Vase body — wider middle, narrower top */}
     <mesh position={[0, 0.15, 0]}>
@@ -1956,8 +1900,10 @@ const Butterfly = () => {
 // sisi berlawanan dari lentera. Hint "ada yang ngebaca di sini, lalu
 // pergi." Drought: residu tinta-coklat tea kering. Restored: tea hangat
 // + steam rising.
-const ForgottenTeacup = ({ restored }) => (
+const ForgottenTeacupJsx = ({ baked, restored }) => (
   <group position={[0.85, 0.78, -0.4]}>
+    {!baked && (
+      <>
     {/* Saucer */}
     <mesh position={[0, 0.005, 0]}>
       <townCylinderGeometry args={[0.08, 0.075, 0.01, 16]} />
@@ -1986,6 +1932,8 @@ const ForgottenTeacup = ({ restored }) => (
         roughness={restored ? 0.4 : 0.95}
       />
     </mesh>
+      </>
+    )}
     {/* Steam rising — restored only, hint tea masih hangat */}
     {restored && <TeaSteam />}
   </group>
@@ -1997,7 +1945,7 @@ const ForgottenTeacup = ({ restored }) => (
 // rak/meja/lectern existing.
 
 // 3. Globe — bola dunia di stand kayu, posisi southwest area
-const Globe = ({ restored }) => (
+const GlobeJsx = ({ restored }) => (
   <group position={[-5.5, 0, -3]}>
     <mesh position={[0, 0.05, 0]}>
       <townCylinderGeometry args={[0.18, 0.22, 0.1, 12]} />
@@ -2019,7 +1967,7 @@ const Globe = ({ restored }) => (
 );
 
 // 4. CardCatalog — cabinet 12 drawer untuk index buku, southwest
-const CardCatalog = ({ restored = false }) => {
+const CardCatalogJsx = ({ restored = false }) => {
   // Drawers to pull out in restored state — 2 drawers slightly open,
   // 1 more pulled further. Cards visible inside via stack of thin
   // beige planes.
@@ -2135,7 +2083,7 @@ const CardCatalog = ({ restored = false }) => {
 
 // FloorCushion — bantal lantai dekat wing chair, kerasa reading nook
 // lengkap. Restored only.
-const FloorCushion = () => (
+const FloorCushionJsx = () => (
   <group position={[5.6, 0, -3.7]} rotation={[0, 0.6, 0]}>
     {/* Main cushion */}
     <mesh position={[0, 0.08, 0]} rotation={[0, 0, 0.03]}>
@@ -2152,7 +2100,7 @@ const FloorCushion = () => (
 
 // LetterStack — tumpukan 4 surat tipis di edge timur meja utama,
 // kerasa "kiriman yang belum dibuka." Restored only.
-const LetterStack = () => (
+const LetterStackJsx = () => (
   <group position={[1.0, 0.78, -0.35]} rotation={[0, 0.4, 0]}>
     {[
       { c: '#f0e4cc', tilt: 0 },
@@ -2185,8 +2133,10 @@ const LetterStack = () => (
 // FloorLamp — standing lamp di samping wing chair. Restored: nyala
 // hangat. Drought: gelap (no light). Bikin pojok wing chair gak
 // terlalu gelap, kerasa "ada reading nook proper."
-const FloorLamp = ({ restored }) => (
+const FloorLampJsx = ({ baked, restored }) => (
   <group position={[5.7, 0, -4.3]}>
+    {!baked && (
+      <>
     {/* Base */}
     <mesh position={[0, 0.03, 0]}>
       <townCylinderGeometry args={[0.18, 0.22, 0.06, 12]} />
@@ -2209,6 +2159,8 @@ const FloorLamp = ({ restored }) => (
       />
     </mesh>
     {/* Bulb inside shade — restored only */}
+      </>
+    )}
     {restored && (
       <>
         <mesh position={[0, 1.78, 0]}>
@@ -2231,7 +2183,7 @@ const FloorLamp = ({ restored }) => (
 
 // 1. GreenBankerLamp — iconic library detail di main meja. Brass base
 // + emerald glass shade + flame inside. Pasangan untuk lentera meja.
-const GreenBankerLamp = () => {
+const GreenBankerLampJsx = ({ baked }) => {
   const flameRef = useRef();
   useFrame((state) => {
     if (!flameRef.current) return;
@@ -2241,6 +2193,8 @@ const GreenBankerLamp = () => {
   });
   return (
     <group position={[0.85, 0.78, 0.3]}>
+      {!baked && (
+        <>
       {/* Brass base disc */}
       <mesh position={[0, 0.015, 0]}>
         <townCylinderGeometry args={[0.08, 0.09, 0.025, 12]} />
@@ -2267,6 +2221,8 @@ const GreenBankerLamp = () => {
           metalness={0.1}
         />
       </mesh>
+        </>
+      )}
       {/* Flame/bulb sphere inside shade */}
       <mesh ref={flameRef} position={[0, 0.19, 0.12]}>
         <sphereGeometry args={[0.018, 10, 8]} />
@@ -2280,16 +2236,20 @@ const GreenBankerLamp = () => {
         decay={2}
       />
       {/* Pull chain */}
+      {!baked && (
+        <>
       <mesh position={[0.06, 0.16, 0.1]}>
         <townBoxGeometry args={[0.003, 0.05, 0.003]} />
         <meshStandardMaterial color="#a87850" metalness={0.6} roughness={0.4} />
       </mesh>
+        </>
+      )}
     </group>
   );
 };
 
 // 2. WheeledLadder — tangga geser klasik di sepanjang rel rak NE.
-const WheeledLadder = () => (
+const WheeledLadderJsx = () => (
   <group position={[3.5, 0, 7.5]} rotation={[0, 0, -0.05]}>
     {/* Rail di atas rak (horizontal) */}
     <mesh position={[0, 2.6, 0.6]} rotation={[0, 0, 0]}>
@@ -2341,7 +2301,7 @@ const WheeledLadder = () => (
 );
 
 // 3. ReadingDaybed — sofa rendah panjang di pojok NW dengan cushion + pillow.
-const ReadingDaybed = () => (
+const ReadingDaybedJsx = () => (
   <group position={[-5.5, 0, 6.5]} rotation={[0, 0.4, 0]}>
     {/* Frame base */}
     <mesh position={[0, 0.1, 0]}>
@@ -2392,7 +2352,7 @@ const ReadingDaybed = () => (
 );
 
 // 4. LibraryStepsStool — 3-step bangku kayu kecil di samping rak NE.
-const LibraryStepsStool = () => (
+const LibraryStepsStoolJsx = () => (
   <group position={[3, 0, 6.5]} rotation={[0, 0.3, 0]}>
     {/* Bottom step */}
     <mesh position={[0, 0.06, 0]}>
@@ -2413,7 +2373,7 @@ const LibraryStepsStool = () => (
 );
 
 // 5. TwoMoreFloorLamps — tambah 2 standing lamps di pojok lain.
-const ExtraFloorLamp = ({ pos }) => {
+const ExtraFloorLampJsx = ({ baked, pos }) => {
   const lightRef = useRef();
   useFrame((state) => {
     if (!lightRef.current) return;
@@ -2422,6 +2382,8 @@ const ExtraFloorLamp = ({ pos }) => {
   });
   return (
     <group position={pos}>
+      {!baked && (
+        <>
       <mesh position={[0, 0.03, 0]}>
         <townCylinderGeometry args={[0.16, 0.2, 0.06, 12]} />
         <meshStandardMaterial color="#3a2418" roughness={0.85} />
@@ -2440,6 +2402,8 @@ const ExtraFloorLamp = ({ pos }) => {
           emissiveIntensity={0.22}
         />
       </mesh>
+        </>
+      )}
       <mesh position={[0, 1.78, 0]}>
         <sphereGeometry args={[0.055, 10, 8]} />
         <meshBasicMaterial color="#f4d090" toneMapped={false} />
@@ -2457,7 +2421,7 @@ const ExtraFloorLamp = ({ pos }) => {
 };
 
 // 6. AntiqueTypewriter — di card catalog top (-5.5, 1.21, -6).
-const AntiqueTypewriter = () => (
+const AntiqueTypewriterJsx = () => (
   <group position={[-5.5, 1.23, -6]} rotation={[0, 0.5, 0]}>
     {/* Main body */}
     <mesh position={[0, 0.1, 0]}>
@@ -2503,7 +2467,7 @@ const AntiqueTypewriter = () => (
 );
 
 // 7. TeaCart — cart beroda dengan 2 levels di antara meja & rak W.
-const TeaCart = () => (
+const TeaCartJsx = () => (
   <group position={[-3.5, 0, -1]} rotation={[0, -0.3, 0]}>
     {/* 4 wheels */}
     {[[0.3, 0.25], [-0.3, 0.25], [0.3, -0.25], [-0.3, -0.25]].map(
@@ -2630,7 +2594,7 @@ const StainedGlassWindow = () => {
 // jauh ke pojok (x=6, z=-6.5) dan scale 0.78 supaya gak nge-blok view
 // utama dari camera entry. Tone lebih warm (cream-peach mauve) bukan
 // dark monolithic supaya kerasa cozy reading nook.
-const WingChair = ({ restored }) => (
+const WingChairJsx = ({ restored }) => (
   <group position={[6, 0, -6.5]} rotation={[0, -0.7, 0]} scale={0.78}>
     <mesh position={[0, 0.45, 0]}>
       <townBoxGeometry args={[0.7, 0.15, 0.6]} />
@@ -2663,8 +2627,12 @@ const WingChair = ({ restored }) => (
 );
 
 // 7. Hourglass — di top rak S. Restored: sand stream falling visualisasi.
-const Hourglass = ({ restored }) => (
-  <group position={[5, 2.6, -8.5]}>
+const Hourglass = ({ restored }) => {
+  // Pulih: sedikit naik, berdiri di atas mahkota rak S versi Blender.
+  // Dengan perabot Blender: tutup, tiang dan pasir dari model; kaca dan aliran pasir tetap di sini.
+  const baked = useContext(BakedPerabot);
+  return (
+  <group position={[5, restored ? 2.64 : 2.6, -8.5]}>
     <mesh position={[0, 0.1, 0]}>
       <sphereGeometry args={[0.07, 12, 8]} />
       <meshStandardMaterial color={restored ? '#f4e4c8' : '#3a2418'} transparent opacity={0.4} roughness={0.3} />
@@ -2673,22 +2641,27 @@ const Hourglass = ({ restored }) => (
       <sphereGeometry args={[0.07, 12, 8]} />
       <meshStandardMaterial color={restored ? '#f4e4c8' : '#3a2418'} transparent opacity={0.4} roughness={0.3} />
     </mesh>
-    <mesh position={[0, 0.18, 0]}>
-      <townCylinderGeometry args={[0.08, 0.08, 0.02, 12]} />
-      <meshStandardMaterial color={COLORS.tableWood} roughness={0.85} />
-    </mesh>
-    <mesh position={[0, -0.18, 0]}>
-      <townCylinderGeometry args={[0.08, 0.08, 0.02, 12]} />
-      <meshStandardMaterial color={COLORS.tableWood} roughness={0.85} />
-    </mesh>
-    <mesh position={[0, -0.13, 0]}>
-      <sphereGeometry args={[0.05, 8, 6]} />
-      <meshStandardMaterial color="#d4a060" roughness={0.95} />
-    </mesh>
+    {!baked && (
+      <>
+        <mesh position={[0, 0.18, 0]}>
+          <townCylinderGeometry args={[0.08, 0.08, 0.02, 12]} />
+          <meshStandardMaterial color={COLORS.tableWood} roughness={0.85} />
+        </mesh>
+        <mesh position={[0, -0.18, 0]}>
+          <townCylinderGeometry args={[0.08, 0.08, 0.02, 12]} />
+          <meshStandardMaterial color={COLORS.tableWood} roughness={0.85} />
+        </mesh>
+        <mesh position={[0, -0.13, 0]}>
+          <sphereGeometry args={[0.05, 8, 6]} />
+          <meshStandardMaterial color="#d4a060" roughness={0.95} />
+        </mesh>
+      </>
+    )}
     {/* Restored: subtle sand stream falling antara dua bulb */}
     {restored && <HourglassSandStream />}
   </group>
-);
+  );
+};
 
 // HourglassSandStream — thin column of sand falling antara top & bottom
 // bulb. Animation: subtle vertical drift (sand particles "ngalir"),
@@ -2711,7 +2684,7 @@ const HourglassSandStream = () => {
 };
 
 // 8. QuillInkwell — di meja baca, sisi back-right
-const QuillInkwell = ({ restored }) => (
+const QuillInkwellJsx = ({ restored }) => (
   <group position={[0.6, 0.78, 0.32]}>
     <mesh position={[0, 0.04, 0]}>
       <townCylinderGeometry args={[0.04, 0.045, 0.06, 12]} />
@@ -2737,25 +2710,33 @@ const QuillInkwell = ({ restored }) => (
 );
 
 // 9. MagnifyingGlass — di atas open book di meja
-const MagnifyingGlass = () => (
+const MagnifyingGlassJsx = ({ baked }) => (
   <group position={[0.18, 0.84, 0.18]} rotation={[Math.PI / 3, 0, 0.4]}>
+    {!baked && (
+      <>
     <mesh>
       <torusGeometry args={[0.06, 0.008, 8, 16]} />
       <meshStandardMaterial color="#a87850" metalness={0.4} roughness={0.5} />
     </mesh>
+      </>
+    )}
     <mesh>
       <circleGeometry args={[0.058, 16]} />
       <meshBasicMaterial color="#a8c0d4" transparent opacity={0.25} side={THREE.DoubleSide} />
     </mesh>
+    {!baked && (
+      <>
     <mesh position={[0, -0.11, 0]}>
       <townCylinderGeometry args={[0.008, 0.008, 0.14, 8]} />
       <meshStandardMaterial color={COLORS.tableWood} roughness={0.7} />
     </mesh>
+      </>
+    )}
   </group>
 );
 
 // 10. WallMap — peta kuno di dinding timur
-const WallMap = ({ restored }) => (
+const WallMapJsx = ({ restored }) => (
   <group position={[ROOM_W / 2 - 0.12, 3.2, -4]} rotation={[0, -Math.PI / 2, 0]}>
     <mesh>
       <townBoxGeometry args={[1.6, 1.2, 0.04]} />
@@ -2775,7 +2756,7 @@ const WallMap = ({ restored }) => (
 );
 
 // 12. ReadingGlasses — di meja baca, left-front
-const ReadingGlasses = () => (
+const ReadingGlassesJsx = () => (
   <group position={[-0.35, 0.785, -0.32]} rotation={[0, 0.3, 0]}>
     <mesh position={[-0.045, 0, 0]} rotation={[Math.PI / 2, 0, 0]}>
       <torusGeometry args={[0.025, 0.005, 6, 12]} />
@@ -2793,7 +2774,7 @@ const ReadingGlasses = () => (
 );
 
 // 13. OpenNotebook — buku jurnal di meja, left-back
-const OpenNotebook = () => (
+const OpenNotebookJsx = () => (
   <group position={[-0.5, 0.78, 0.28]} rotation={[0, 0.4, 0]}>
     <mesh position={[-0.08, 0.005, 0]} rotation={[-Math.PI / 2, 0, 0.02]}>
       <planeGeometry args={[0.14, 0.2]} />
@@ -2824,8 +2805,10 @@ const OpenNotebook = () => (
 );
 
 // 14. WaxCandle — di tepi meja baca, right-front
-const WaxCandle = ({ restored }) => (
+const WaxCandleJsx = ({ baked, restored }) => (
   <group position={[0.65, 0.78, -0.15]}>
+    {!baked && (
+      <>
     <mesh position={[0, 0.01, 0]}>
       <townCylinderGeometry args={[0.07, 0.07, 0.02, 12]} />
       <meshStandardMaterial color="#a87850" metalness={0.4} roughness={0.5} />
@@ -2842,6 +2825,8 @@ const WaxCandle = ({ restored }) => (
       <townCylinderGeometry args={[0.002, 0.002, 0.015, 6]} />
       <meshStandardMaterial color="#3a2418" roughness={0.95} />
     </mesh>
+      </>
+    )}
     {restored && <CandleFlame />}
   </group>
 );
@@ -2991,6 +2976,20 @@ const DoorFrame = ({ restored }) => (
 // catalog, lectern, globe, dst). Karena shadows={false} di Canvas
 // (perf budget), AO real gak ada. Disc subtle ini grounding visual:
 // objek kerasa "duduk di lantai," bukan mengambang.
+// Cangkang JSX lama: dipakai keadaan gersang, dan sebagai cadangan kalau
+// cangkang Blender (perpustakaan.glb) gagal dimuat di keadaan pulih.
+const LegacyShell = ({ restored }) => (
+  <>
+    <Floor />
+    <LightPoolFloor restored={restored} />
+    <Walls restored={restored} />
+    <DoorFrame restored={restored} />
+    <Ceiling restored={restored} />
+    <WallCracks />
+    {restored && <StainedGlassWindow />}
+  </>
+);
+
 const FloorShadows = ({ isMobile = false }) => {
   // [x, z, radius] — match posisi objek di scene
   const allShadows = [
@@ -3288,23 +3287,6 @@ const BookPedestalsNearMeja = ({
 // - Meja: kosong (Halaman Terakhir dihapus, open book = dekoratif)
 // - Stack: 2 buku (sebelum-panggung, suara-memanggil)
 // - Side table: 6 buku (sisanya)
-const MEJA_INTERACTIVE_IDS = [];
-const STACK_INTERACTIVE_IDS = ['sebelum-panggung', 'jaipong-akar'];
-// 11 buku interactive di side table (sisa setelah 2 buku di stack
-// dan halaman-terakhir dihapus).
-const SIDE_TABLE_INTERACTIVE_IDS = [
-  'anak-pohon',
-  'bukan-kolonial',
-  'culture-shock',
-  'panggung-kecil',
-  'asal-nama',
-  'tas-tiga-kilo',
-  'pengangguran-dananya',
-  'vocal-bertanya',
-  'fangirl-dewasa',
-  'stay-in-place',
-  'revenge-2023',
-];
 
 // MejaInteractiveBooks — 2 buku interactive di atas meja kiri & kanan
 // dari open book "Halaman Terakhir." Posisi mirror lentera & teacup.
@@ -3364,6 +3346,15 @@ const MejaInteractiveBooks = ({
               <townBoxGeometry args={[0.22, 0.16, 0.18]} />
               <meshBasicMaterial transparent opacity={0} />
             </mesh>
+            <BakedBook
+              variant="B"
+              color={book.spineColor}
+              hoverColor={COLORS.spineHover}
+              hovered={hovered}
+              read={read}
+              position={[0, 0.05 + (hovered ? 0.025 : 0), 0]}
+              rotation={[0, i === 0 ? 0.15 : Math.PI - 0.15, 0]}
+            >
             {/* Book closed standing slight angle */}
             <mesh
               position={[0, 0.05 + (hovered ? 0.025 : 0), 0]}
@@ -3385,6 +3376,7 @@ const MejaInteractiveBooks = ({
               <townBoxGeometry args={[0.012, 0.055, 0.22]} />
               <meshStandardMaterial color="#3a2418" roughness={0.85} />
             </mesh>
+            </BakedBook>
             {/* Indicator orb */}
             <mesh position={[0, 0.18, 0]}>
               <sphereGeometry args={[read ? 0.022 : 0.032, 10, 8]} />
@@ -3491,6 +3483,7 @@ const StackedBooksNearMeja = ({
               <meshBasicMaterial transparent opacity={0} />
             </mesh>
             {/* 2 deco books di base */}
+            <BakedStackBase index={si}>
             {stack.decoColors.map((c, di) => (
               <mesh
                 key={`deco-${di}`}
@@ -3501,7 +3494,17 @@ const StackedBooksNearMeja = ({
                 <meshStandardMaterial color={c} roughness={0.9} />
               </mesh>
             ))}
+            </BakedStackBase>
             {/* Top book — interactive, sedikit terangkat saat hover */}
+            <BakedBook
+              variant="C"
+              color={book.spineColor}
+              hoverColor={COLORS.spineHover}
+              hovered={hovered}
+              read={read}
+              position={[0, 0.18 + (hovered ? 0.025 : 0), 0]}
+              rotation={[0, 0.05, 0.02]}
+            >
             <mesh
               position={[0, 0.18 + (hovered ? 0.025 : 0), 0]}
               rotation={[0, 0.05, 0.02]}
@@ -3514,6 +3517,7 @@ const StackedBooksNearMeja = ({
                 roughness={0.75}
               />
             </mesh>
+            </BakedBook>
             {/* Indicator orb */}
             <mesh position={[0, 0.34, 0]}>
               <sphereGeometry args={[read ? 0.024 : 0.036, 10, 8]} />
@@ -3587,7 +3591,7 @@ const SIDE_TABLE_BOOK_SLOTS = [
   { dx: 0.75, dz: -0.4 },
 ];
 
-const SideTableBooks = ({
+const SideTableBooksJsx = ({ baked, 
   books,
   hoveredId,
   readIds,
@@ -3612,6 +3616,8 @@ const SideTableBooks = ({
   return (
     <group position={SIDE_TABLE_POS} rotation={[0, Math.PI / 2, 0]}>
       {/* Side table top */}
+      {!baked && (
+        <>
       <mesh position={[0, SIDE_TABLE_TOP_Y, 0]}>
         <townBoxGeometry args={[SIDE_TABLE_W, 0.04, SIDE_TABLE_D]} />
         <meshStandardMaterial color={COLORS.tableWood} roughness={0.75} />
@@ -3667,6 +3673,8 @@ const SideTableBooks = ({
           </group>
         ))}
       </group>
+        </>
+      )}
       {/* Small lentera di edge timur side table — kasih warm light
           ke books, kerasa "ada yang baca di sini." */}
       <group position={[0.9, 0.79, 0.4]}>
@@ -3733,6 +3741,14 @@ const SideTableBooks = ({
               <townBoxGeometry args={[0.28, 0.18, 0.24]} />
               <meshBasicMaterial transparent opacity={0} />
             </mesh>
+            <BakedBook
+              variant={`A${i % 3}`}
+              color={book.spineColor}
+              hoverColor={COLORS.spineHover}
+              hovered={hovered}
+              read={read}
+              position={[0, 0.03 + (hovered ? 0.025 : 0), 0]}
+            >
             {/* Book lying flat */}
             <mesh position={[0, 0.03 + (hovered ? 0.025 : 0), 0]}>
               <townBoxGeometry args={[0.22, 0.05, 0.18]} />
@@ -3748,6 +3764,7 @@ const SideTableBooks = ({
               <townBoxGeometry args={[0.22, 0.055, 0.015]} />
               <meshStandardMaterial color="#3a2418" roughness={0.85} />
             </mesh>
+            </BakedBook>
             {/* Indicator orb */}
             <mesh position={[0, 0.18, 0]}>
               <sphereGeometry args={[read ? 0.022 : 0.034, 10, 8]} />
@@ -4043,7 +4060,7 @@ const CandleFlame = () => {
 };
 
 // 16. Tapestry — wall hanging di dinding utara dengan subtle sway
-const Tapestry = ({ restored }) => {
+const TapestryJsx = ({ restored }) => {
   const fabricRef = useRef();
   useFrame((state) => {
     if (!fabricRef.current) return;
@@ -4093,7 +4110,7 @@ const Tapestry = ({ restored }) => {
 
 // 17. PlantPot — pot kecil di lantai, antara meja & rak NE.
 // Restored: tunas hijau dengan 3 daun yang sway pelan via useFrame.
-const PlantPot = ({ restored }) => (
+const PlantPotJsx = ({ restored }) => (
   <group position={[3.5, 0, 4]}>
     <mesh position={[0, 0.15, 0]}>
       <townCylinderGeometry args={[0.16, 0.12, 0.3, 12]} />
@@ -4154,7 +4171,7 @@ const PlantLeaves = () => {
 };
 
 // 18. BreachCurtain — kain tergantung dari edge atas wall breach
-const BreachCurtain = ({ restored }) => (
+const BreachCurtainJsx = ({ restored }) => (
   <group position={[-ROOM_W / 2 + 0.1, 4.5, 4.5]}>
     {/* Rod above breach */}
     <mesh position={[0, 1, 0]} rotation={[Math.PI / 2, 0, 0]}>
@@ -4183,7 +4200,7 @@ const BreachCurtain = ({ restored }) => (
 );
 
 // 19. WallArtFrame — frame portrait pudar di dinding timur (selain map)
-const WallArtFrame = () => (
+const WallArtFrameJsx = () => (
   <group position={[ROOM_W / 2 - 0.12, 2.5, 2]} rotation={[0, -Math.PI / 2, 0]}>
     <mesh>
       <townBoxGeometry args={[0.7, 0.9, 0.04]} />
@@ -4202,7 +4219,7 @@ const WallArtFrame = () => (
 );
 
 // 20. HangingTelescope — di pojok dekat breach (-X)
-const HangingTelescope = () => (
+const HangingTelescopeJsx = () => (
   <group position={[-5.5, 1.0, 3]} rotation={[0, 0.5, -0.3]}>
     {/* Telescope tube */}
     <mesh rotation={[0, 0, Math.PI / 2]}>
@@ -4232,7 +4249,7 @@ const HangingTelescope = () => (
 );
 
 // 21. WallPlate — keramik antik di dinding selatan (samping pintu)
-const WallPlate = () => (
+const WallPlateJsx = () => (
   <group position={[3, 3.5, -ROOM_D / 2 + 0.12]} rotation={[Math.PI / 2, 0, 0]}>
     <mesh>
       <townCylinderGeometry args={[0.25, 0.25, 0.03, 16]} />
@@ -4251,7 +4268,7 @@ const WallPlate = () => (
 );
 
 // Wall sconces — only restored. 4 lentera dinding nyala redup.
-const WallSconces = () => {
+const WallSconcesJsx = ({ baked }) => {
   const sconces = [
     { pos: [-7.85, 3.5, -5] },
     { pos: [-7.85, 3.5, 0] },
@@ -4262,10 +4279,14 @@ const WallSconces = () => {
     <group>
       {sconces.map((s, i) => (
         <group key={`sc-${i}`} position={s.pos}>
+          {!baked && (
+            <>
           <mesh>
             <townBoxGeometry args={[0.12, 0.2, 0.12]} />
             <meshStandardMaterial color={COLORS.lenternaCeramic} roughness={0.7} />
           </mesh>
+            </>
+          )}
           <mesh>
             <sphereGeometry args={[0.08, 8, 6]} />
             <meshBasicMaterial color="#f4a060" toneMapped={false} />
@@ -4289,6 +4310,26 @@ const WallSconces = () => {
 // pintu, harus rotate 180° buat liat buku-buku).
 const CameraFlyIn = ({ onComplete }) => {
   const { camera } = useThree();
+  const get = useThree((st) => st.get);
+  // Dev: window.__arsipCam([x, y, z], [tx, ty, tz]) membingkai kamera
+  // (autoRotate mati) untuk membandingkan model.
+  useEffect(() => {
+    if (!import.meta.env.DEV) return undefined;
+    window.__arsipCam = (pos, target = [0, 0.9, 0]) => {
+      completedRef.current = true;
+      const c = get().controls;
+      if (c) {
+        c.autoRotate = false;
+        c.target.set(...target);
+      }
+      camera.position.set(...pos);
+      camera.lookAt(...target);
+      c?.update();
+    };
+    return () => {
+      delete window.__arsipCam;
+    };
+  }, [camera, get]);
   const startedRef = useRef(false);
   const completedRef = useRef(false);
   const t0Ref = useRef(0);
@@ -4326,6 +4367,91 @@ const CameraFlyIn = ({ onComplete }) => {
 // =====================================================================
 // Scene wrapper
 // =====================================================================
+
+/**
+ * Perabot pulih dari Blender (scripts/blender/perpustakaan_perabot.py).
+ * Saat modelnya sudah tampil, komponen perabot JSX di bawah tidak
+ * menggambar badannya lagi; yang hidup tetap dari kode: nyala lilin,
+ * bola lampu + pointLight, lentera meja, jam pasir, uap teh, kupu-kupu,
+ * lensa kaca pembesar, dan semua buku interaktif. Kalau model gagal
+ * dimuat, versi JSX tampil seperti dulu. Keadaan kering selalu JSX.
+ */
+const BakedPerabot = createContext(false);
+
+const ReadingLectern = (props) => (useContext(BakedPerabot) ? null : <ReadingLecternJsx {...props} />);
+const LibraryLadder = (props) => (useContext(BakedPerabot) ? null : <LibraryLadderJsx {...props} />);
+const ScrollHolder = (props) => (useContext(BakedPerabot) ? null : <ScrollHolderJsx {...props} />);
+const VaseDecoration = (props) => (useContext(BakedPerabot) ? null : <VaseDecorationJsx {...props} />);
+const Globe = (props) => (useContext(BakedPerabot) ? null : <GlobeJsx {...props} />);
+const CardCatalog = (props) => (useContext(BakedPerabot) ? null : <CardCatalogJsx {...props} />);
+const WingChair = (props) => (useContext(BakedPerabot) ? null : <WingChairJsx {...props} />);
+const FloorCushion = (props) => (useContext(BakedPerabot) ? null : <FloorCushionJsx {...props} />);
+const LetterStack = (props) => (useContext(BakedPerabot) ? null : <LetterStackJsx {...props} />);
+const ReadingGlasses = (props) => (useContext(BakedPerabot) ? null : <ReadingGlassesJsx {...props} />);
+const OpenNotebook = (props) => (useContext(BakedPerabot) ? null : <OpenNotebookJsx {...props} />);
+const AntiqueTypewriter = (props) => (useContext(BakedPerabot) ? null : <AntiqueTypewriterJsx {...props} />);
+const TeaCart = (props) => (useContext(BakedPerabot) ? null : <TeaCartJsx {...props} />);
+const ReadingDaybed = (props) => (useContext(BakedPerabot) ? null : <ReadingDaybedJsx {...props} />);
+const LibraryStepsStool = (props) => (useContext(BakedPerabot) ? null : <LibraryStepsStoolJsx {...props} />);
+const PlantPot = (props) => (useContext(BakedPerabot) ? null : <PlantPotJsx {...props} />);
+const WallMap = (props) => (useContext(BakedPerabot) ? null : <WallMapJsx {...props} />);
+const Tapestry = (props) => (useContext(BakedPerabot) ? null : <TapestryJsx {...props} />);
+const WallArtFrame = (props) => (useContext(BakedPerabot) ? null : <WallArtFrameJsx {...props} />);
+const WallPlate = (props) => (useContext(BakedPerabot) ? null : <WallPlateJsx {...props} />);
+const BreachCurtain = (props) => (useContext(BakedPerabot) ? null : <BreachCurtainJsx {...props} />);
+const HangingTelescope = (props) => (useContext(BakedPerabot) ? null : <HangingTelescopeJsx {...props} />);
+const WheeledLadder = (props) => (useContext(BakedPerabot) ? null : <WheeledLadderJsx {...props} />);
+const QuillInkwell = (props) => (useContext(BakedPerabot) ? null : <QuillInkwellJsx {...props} />);
+const ReadingTable = (props) => <ReadingTableJsx {...props} baked={useContext(BakedPerabot)} />;
+const SideTableBooks = (props) => <SideTableBooksJsx {...props} baked={useContext(BakedPerabot)} />;
+const ForgottenTeacup = (props) => <ForgottenTeacupJsx {...props} baked={useContext(BakedPerabot)} />;
+const MagnifyingGlass = (props) => <MagnifyingGlassJsx {...props} baked={useContext(BakedPerabot)} />;
+const WaxCandle = (props) => <WaxCandleJsx {...props} baked={useContext(BakedPerabot)} />;
+const FloorLamp = (props) => <FloorLampJsx {...props} baked={useContext(BakedPerabot)} />;
+const ExtraFloorLamp = (props) => <ExtraFloorLampJsx {...props} baked={useContext(BakedPerabot)} />;
+const GreenBankerLamp = (props) => <GreenBankerLampJsx {...props} baked={useContext(BakedPerabot)} />;
+const WallSconces = (props) => <WallSconcesJsx {...props} baked={useContext(BakedPerabot)} />;
+
+const PerabotModel = ({ onReady }) => {
+  useEffect(() => {
+    onReady(true);
+    return () => onReady(false);
+  }, [onReady]);
+  return <BakedShell name="perpustakaan-perabot" mesh="Perabot" brightness={0.22} />;
+};
+
+/** Sepuluh rak keadaan pulih (lima utama + lima pengisi dinding). */
+const RestoredShelves = ({ booksByRak, hoveredId, readIds, onBookHover, onBookOut, onBookClick, baked = false }) => (
+  <>
+    {[...MAIN_SHELVES, ...EXTRA_SHELVES].map((sh) => (
+      <Bookshelf
+        key={sh.key}
+        position={sh.pos}
+        rotation={sh.rot}
+        books={sh.slot ? booksByRak[sh.slot] : []}
+        hoveredId={hoveredId}
+        readIds={readIds}
+        onHover={onBookHover}
+        onOut={onBookOut}
+        onClick={onBookClick}
+        scaleH={sh.scaleH}
+        restored
+        baked={baked}
+      />
+    ))}
+  </>
+);
+
+/** Lima rak keadaan kering: W tumbang, E miring, tanpa buku interaktif. */
+const DroughtShelves = ({ hoveredId, readIds }) => (
+  <>
+    <Bookshelf position={RAK_LAYOUT.nw.pos} rotation={RAK_LAYOUT.nw.rot} books={[]} hoveredId={hoveredId} readIds={readIds} />
+    <Bookshelf position={RAK_LAYOUT.ne.pos} rotation={RAK_LAYOUT.ne.rot} books={[]} hoveredId={hoveredId} readIds={readIds} />
+    <Bookshelf position={RAK_LAYOUT.w.pos} rotation={RAK_LAYOUT.w.rotDrought} books={[]} hoveredId={hoveredId} readIds={readIds} />
+    <Bookshelf position={RAK_LAYOUT.e.pos} rotation={RAK_LAYOUT.e.rotDrought} books={[]} hoveredId={hoveredId} readIds={readIds} />
+    <Bookshelf position={RAK_LAYOUT.s.pos} rotation={RAK_LAYOUT.s.rot} books={[]} hoveredId={hoveredId} readIds={readIds} scaleH={0.75} />
+  </>
+);
 
 const ArsipScene = ({
   restored,
@@ -4368,9 +4494,19 @@ const ArsipScene = ({
     return grouped;
   }, [books, restored]);
 
+  const shelfProps = { booksByRak, hoveredId, readIds, onBookHover, onBookOut, onBookClick };
+  const [perabotReady, setPerabotReady] = useState(false);
+
   return (
-    <>
+    <BakedPerabot.Provider value={restored && perabotReady}>
       <fog attach="fog" args={[fogColor, fogNear, fogFar]} />
+      {restored && (
+        <ModelBoundary name="Perabot" fallback={null}>
+          <Suspense fallback={null}>
+            <PerabotModel onReady={setPerabotReady} />
+          </Suspense>
+        </ModelBoundary>
+      )}
       <color attach="background" args={[fogColor]} />
 
       {/* Ambient — warm sepia, low */}
@@ -4392,13 +4528,21 @@ const ArsipScene = ({
 
       <CameraFlyIn onComplete={onFlyInComplete} />
 
-      <Floor />
+      {restored ? (
+        // Pulih: cangkang Blender (scripts/blender/perpustakaan.py) dengan
+        // cahaya terpanggang; cangkang JSX lama hanya cadangan kalau model
+        // gagal dimuat. Halaman ini memakai eksposur tinggi + kabut hangat;
+        // 0,22 menyamakan cangkang dengan rak/meja yang disinari lampu
+        // real-time (dicek di r2, desktop).
+        <ModelBoundary name="Perpustakaan" fallback={<LegacyShell restored />}>
+          <Suspense fallback={<LegacyShell restored />}>
+            <BakedShell name="perpustakaan" brightness={0.22} />
+          </Suspense>
+        </ModelBoundary>
+      ) : (
+        <LegacyShell restored={false} />
+      )}
       <FloorShadows isMobile={isMobile} />
-      <LightPoolFloor restored={restored} />
-      <Walls restored={restored} />
-      <DoorFrame restored={restored} />
-      <Ceiling restored={restored} />
-      <WallCracks />
       {/* GodRayCone di-disable — terlalu dominan di scene, lewat Bloom
           jadi gold pillar yang nutup view meja & rak. Directional light
           dari arah atap jebol tetep aktif untuk pencahayaan natural,
@@ -4452,7 +4596,7 @@ const ArsipScene = ({
         />
       )}
       {restored && (
-        <>
+        <BakedPropsProvider name="perpustakaan-buku-klik" roughness={0.75}>
           <MejaInteractiveBooks
             books={books}
             hoveredId={hoveredId}
@@ -4477,7 +4621,7 @@ const ArsipScene = ({
             onOut={onBookOut}
             onClick={onBookClick}
           />
-        </>
+        </BakedPropsProvider>
       )}
 
       {/* Library landmark objects — 5 detail pengisi ruangan supaya
@@ -4526,78 +4670,6 @@ const ArsipScene = ({
           <ExtraFloorLamp pos={[3.2, 0, -3.0]} />
           <AntiqueTypewriter />
           <TeaCart />
-          <StainedGlassWindow />
-        </>
-      )}
-
-      {/* Extra wall-filler bookshelves — restored only. Drought tetap 5
-          rak (sisanya runtuh / hilang). Restored: 4 rak baru ngisi
-          stretch dinding kosong supaya kerasa perpustakaan beneran
-          dengan rak menggelilingi ruangan. Plus 1 island rak ditengah
-          sebagai aisle divider. Semua pakai books={[]} (deco-only)
-          karena 13 buku interactive udah punya home di
-          meja/stack/sideTable/rak utama. */}
-      {restored && (
-        <>
-          {/* back-center: ngisi gap antara NW (-4.5) dan NE (+4.5) di
-              back wall */}
-          <Bookshelf
-            position={[0, 1.5, 8.7]}
-            rotation={[0, 0, 0]}
-            books={[]}
-            hoveredId={hoveredId}
-            readIds={readIds}
-            restored
-          />
-          {/* east-north: dinding +X di pertengahan-back, z=6.
-              Clear dari ReadingLectern [5.5, 0, 5] dgn gap ~0.5. */}
-          <Bookshelf
-            position={[6.5, 1.5, 6]}
-            rotation={[0, -Math.PI / 2, 0]}
-            books={[]}
-            hoveredId={hoveredId}
-            readIds={readIds}
-            restored
-          />
-          {/* east-south-small: dinding +X dekat pojok depan-kanan,
-              scaleH 0.75 supaya gak crowd wing chair (x=5,z=-5) area.
-              z=-7 clear dari WingChair & S rak (z=-8.5). */}
-          <Bookshelf
-            position={[6.5, 1.2, -7]}
-            rotation={[0, -Math.PI / 2, 0]}
-            books={[]}
-            hoveredId={hoveredId}
-            readIds={readIds}
-            scaleH={0.75}
-            restored
-          />
-          {/* west-south: dinding -X antara W rak (z=2) dan card catalog
-              (z=-6), positioned z=-3 dgn clear gap ke Globe (z=-3
-              tapi di x=-5.5, far enough). */}
-          <Bookshelf
-            position={[-6.5, 1.5, -3]}
-            rotation={[0, Math.PI / 2, 0]}
-            books={[]}
-            hoveredId={hoveredId}
-            readIds={readIds}
-            restored
-          />
-          {/* island-rak: free-standing perpendicular di tengah ruangan
-              bagian back. Books menghadap ke barat (-X, ke arah
-              center) bikin "aisle" feeling klasik perpustakaan.
-              Position [3, 1.2, 4.5] scaleH 0.85 supaya gak terlalu
-              dominan & masih ada path lewat meja ke rak back.
-              Back side ada plain wood panel (pasti gak weird karena
-              Bookshelf inset cover area sudah dark). */}
-          <Bookshelf
-            position={[3, 1.2, 4.5]}
-            rotation={[0, -Math.PI / 2, 0]}
-            books={[]}
-            hoveredId={hoveredId}
-            readIds={readIds}
-            scaleH={0.85}
-            restored
-          />
         </>
       )}
 
@@ -4611,69 +4683,23 @@ const ArsipScene = ({
       <BreachCurtain restored={restored} />
       <HangingTelescope />
 
-      {/* Far racks. Restored: books interactive di rak (versi shelf
-          beneran, sesuai rakSlot data). Drought: deco-only — books
-          udah scattered di lantai via BookPedestalsNearMeja. */}
-      <Bookshelf
-        position={RAK_LAYOUT.nw.pos}
-        rotation={RAK_LAYOUT.nw.rot}
-        books={restored ? booksByRak.nw : []}
-        hoveredId={hoveredId}
-        readIds={readIds}
-        onHover={onBookHover}
-        onOut={onBookOut}
-        onClick={onBookClick}
-        restored={restored}
-      />
-      <Bookshelf
-        position={RAK_LAYOUT.ne.pos}
-        rotation={RAK_LAYOUT.ne.rot}
-        books={restored ? booksByRak.ne : []}
-        hoveredId={hoveredId}
-        readIds={readIds}
-        onHover={onBookHover}
-        onOut={onBookOut}
-        onClick={onBookClick}
-        restored={restored}
-      />
-      <Bookshelf
-        position={RAK_LAYOUT.w.pos}
-        rotation={
-          restored ? RAK_LAYOUT.w.rotRestored : RAK_LAYOUT.w.rotDrought
-        }
-        books={restored ? booksByRak.w : []}
-        hoveredId={hoveredId}
-        readIds={readIds}
-        onHover={onBookHover}
-        onOut={onBookOut}
-        onClick={onBookClick}
-        restored={restored}
-      />
-      <Bookshelf
-        position={RAK_LAYOUT.e.pos}
-        rotation={
-          restored ? RAK_LAYOUT.e.rotRestored : RAK_LAYOUT.e.rotDrought
-        }
-        books={restored ? booksByRak.e : []}
-        hoveredId={hoveredId}
-        readIds={readIds}
-        onHover={onBookHover}
-        onOut={onBookOut}
-        onClick={onBookClick}
-        restored={restored}
-      />
-      <Bookshelf
-        position={RAK_LAYOUT.s.pos}
-        rotation={RAK_LAYOUT.s.rot}
-        books={restored ? booksByRak.s : []}
-        hoveredId={hoveredId}
-        readIds={readIds}
-        onHover={onBookHover}
-        onOut={onBookOut}
-        onClick={onBookClick}
-        scaleH={0.75}
-        restored={restored}
-      />
+      {/* Rak. Pulih: sepuluh rak + ±820 buku hiasan dari Blender
+          (scripts/blender/perpustakaan_rak.py, tata letak dari
+          r2/shelfLayout.js), cahaya dipanggang bersama cangkang dan
+          ditampilkan unlit dengan kecerahan yang sama (0,22); komponen Bookshelf tinggal menggambar buku
+          interaktif (kalau ada) di slotnya. Rak JSX lama jadi cadangan.
+          Kering: lima rak JSX (miring/tumbang), buku berserakan di lantai. */}
+      {restored ? (
+        <ModelBoundary name="Rak" fallback={<RestoredShelves {...shelfProps} />}>
+          <Suspense fallback={<RestoredShelves {...shelfProps} />}>
+            <BakedShell name="perpustakaan-rak" mesh="Rak" brightness={0.22} />
+            <BakedShell name="perpustakaan-buku" mesh="Buku" brightness={0.22} />
+            <RestoredShelves {...shelfProps} baked />
+          </Suspense>
+        </ModelBoundary>
+      ) : (
+        <DroughtShelves {...shelfProps} />
+      )}
 
       {/* OrbitControls — constraints calibrated supaya camera stay inside
           room (16w × 20d × 6h) di semua kombinasi distance+polar+azimuth.
@@ -4685,6 +4711,7 @@ const ArsipScene = ({
             kemanapun — termasuk lihat ke arah pintu masuk / side table /
             wing chair nook. */}
       <OrbitControls
+        makeDefault
         enabled={flyInComplete}
         target={[0, 0.9, 0]}
         minDistance={3}
@@ -4695,7 +4722,7 @@ const ArsipScene = ({
         autoRotate
         autoRotateSpeed={0.12}
       />
-    </>
+    </BakedPerabot.Provider>
   );
 };
 

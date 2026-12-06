@@ -1,39 +1,31 @@
 /**
- * Taman Kebaikan — Petak R1: Konstelasi Perjalanan.
+ * Taman Kebaikan — Petak R1: Konstelasi Perjalanan (Lorong Pohon).
  *
- * Petak pertama di /armeniacaTown/peta yang punya isi konkret. Konsep: user
- * berdiri di taman senja melihat ke atas — milestone karier Eli (dari
- * ELI_TIMELINE di src/data/eliProfile.js) di-render sebagai bintang
- * di langit, di-group ke 7 konstelasi per era (lihat ERA_DEFS):
+ * Milestone karier Eli (ELI_TIMELINE di src/data/eliProfile.js) menjadi
+ * bintang di langit malam, dikelompokkan ke 7 rasi per era (ERA_DEFS):
  * Trainee → Theater → Senbatsu → New Era → Mature → Variety → JKT48
- * Fight. Bintang dalam satu era terhubung garis tipis = konstelasi.
+ * Fight. Bintang satu era dihubungkan garis tipis.
  *
- * Ground level kept (bench, swing, wind chime, monument, lentera,
- * mist) sebagai dasar "berdiri di taman" — user gak floating di
- * space. Camera tilt up: orbit target di mid-air, polar diperluas ke
- * arah bawah supaya user bisa "menengadah".
+ * Revamp kit (Des 2026): pengunjung berdiri setinggi mata di jalan
+ * setapak, bukan lagi kamera orbit dari udara. Masuk lewat terowongan
+ * pohon berlentera, keluar ke padang terbuka di bawah langit (rasi,
+ * bulan, Bima Sakti ikut kamera jadi terasa jauh), lalu terowongan kedua
+ * menuju monumen dan pohon tua tempat pulang ke Peta. Scene ada di
+ * components/taman/lorong/; UI DOM (kartu milestone, panduan era,
+ * header/footer, joystick ponsel) tetap dari components/taman/r1/ui.
  *
- * Layer langit:
- * - Background starfield (240 points) — bintang random distant
- * - HighlightStars (6) — bright anchor stars existing
- * - StarMilestone (21) — milestone career, era-grouped, clickable
- * - ConstellationLines — segments connecting milestones in same era
- * - ConstellationLabels — fade-in era name saat camera looking toward
- *
- * Pre-konstelasi rewrite: dulu r1 = "Pohon-Pohon yang Mengingat",
- * 21 pohon di-arrange alternating kiri/kanan di sepanjang lorong z.
- * Mulai cramped saat ELI_TIMELINE tumbuh > 14 entries. Pivot ke
- * konstelasi handle scaling ke 21+ stars naturally (langit besar).
+ * Halaman Gersang (TamanLorongPohonGersang.jsx) masih memakai scene r1.
  */
 
 import React, { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Canvas } from '@react-three/fiber';
-import { Html, OrbitControls, PointerLockControls, Stats } from '@react-three/drei';
+import { Stats } from '@react-three/drei';
 import {
   Bloom,
   EffectComposer,
   N8AO,
+  Noise,
   ToneMapping,
   Vignette,
 } from '@react-three/postprocessing';
@@ -43,70 +35,13 @@ import { PAGES } from '../lib/pageMeta';
 import AmbientAudio from '../components/taman/AmbientAudio';
 import TownPageFade from '../components/taman/TownPageFade';
 import PetakQuickNav from '../components/taman/PetakQuickNav';
+import useRoomScrollLock from '../components/taman/useRoomScrollLock';
 import RotateRecommendation from '../components/ui/RotateRecommendation';
 import { useIsMobile } from '../components/taman/r3/utils';
 import { ELI_TIMELINE } from '../data/eliProfile';
 
-import { ORBIT_TARGET, playChimeTone } from '../components/taman/r1/utils';
-import {
-  ERA_LOOKUP,
-  milestoneSkyPosition,
-  starColorForMilestone,
-} from '../components/taman/r1/era';
-import {
-  SkyGroup,
-  Stars,
-  HighlightStars,
-  Moon,
-  Nebula,
-  ShootingStar,
-} from '../components/taman/r1/sky';
-import {
-  StarMilestone,
-  ConstellationLines,
-  ConstellationLabels,
-} from '../components/taman/r1/constellation';
-import {
-  Fireflies,
-  GroundMist,
-  MistPools,
-  FallingLeaves,
-  FlyingLeavesGust,
-  MemoryFragments,
-} from '../components/taman/r1/atmosphere';
-import {
-  Path,
-  GroundPatches,
-  Footprints,
-  PathEdgeStones,
-  SettledLeaves,
-  Puddle,
-  Bushes,
-  Mushrooms,
-  DistantForest,
-  SideTrees,
-  GardenAnchorTrees,
-} from '../components/taman/r1/ground';
-import {
-  Lanterns,
-  Owls,
-  DistantFigure,
-  Bats,
-  Rabbits,
-  StoneMonument,
-  OldBench,
-  TreeSwing,
-  WindChime,
-  MonumentProximity,
-  BigTreeReturnPortal,
-} from '../components/taman/r1/landmarks';
-import {
-  CAMERA_TARGETS,
-  CinematicIntro,
-  CameraSync,
-  FPVMovement,
-  MobileFPVMovement,
-} from '../components/taman/r1/camera';
+import { playChimeTone } from '../components/taman/r1/utils';
+import { ERA_LOOKUP, starColorForMilestone } from '../components/taman/r1/era';
 import {
   SceneFallback,
   LorongHeader,
@@ -126,201 +61,8 @@ import {
 } from '../components/taman/r1/perf';
 import '../components/taman/look/townShaders';
 import RoomShadows from '../components/taman/kit/RoomShadows';
-
-const LorongScene = ({
-  trees,
-  hoveredTreeId,
-  selectedTreeId,
-  spotlightEra,
-  hoveredEra,
-  isMobile,
-  signatureEvent,
-  viewMode,
-  transitioning,
-  introActive,
-  joystickRef,
-  lookRef,
-  swingActiveRef,
-  chimeActiveRef,
-  benchActive,
-  onTreeHover,
-  onTreeOut,
-  onTreeClick,
-  onBenchClick,
-  onSwingClick,
-  onChimeClick,
-  onMonumentTrigger,
-  onIntroComplete,
-  onReturnTrigger,
-}) => (
-  <>
-    {/* Twilight purple-blue, lebih senja vibe daripada solid blue-gray */}
-    <fog attach="fog" args={['#1f2335', 13, 42]} />
-    <color attach="background" args={['#1f2335']} />
-    <ambientLight intensity={0.5} />
-    {/* Sunset key light — warm dari upper-front */}
-    <directionalLight
-      position={[6, 12, 4]}
-      intensity={1.2}
-      color="#ffd9a8"
-    />
-    {/* Moon rim light — cool blue dari upper-back-left, kasih rim
-        lighting di edge objek + silhouette pop. Posisi z=-25 supaya
-        cahaya datang dari ujung lorong (backlight terhadap camera). */}
-    <directionalLight
-      position={[-8, 14, -25]}
-      intensity={0.75}
-      color="#8aa8d8"
-    />
-    {/* Horizon glow di ujung path — point light warm amber yang
-        scatter di fog, kasih kesan "ada sesuatu di ujung" yang nge-pull
-        user untuk lihat lebih jauh. DistantFigure jadi silhouetted
-        terhadap glow ini. */}
-    <pointLight
-      position={[0, 2.5, -33]}
-      intensity={2.0}
-      color="#ffaa50"
-      distance={12}
-      decay={2}
-    />
-    <Path />
-    <GroundPatches />
-    <Footprints />
-    <PathEdgeStones />
-    <SettledLeaves />
-    <Puddle isMobile={isMobile} />
-    <DistantForest isMobile={isMobile} />
-    {/* Pohon-pohon dikembalikan sebagai garden filler — gak lagi
-        per-milestone (milestones udah pindah ke langit), tapi sebagai
-        tatanan taman di mana user berdiri. SideTrees scattered di
-        perimeter, GardenAnchorTrees di posisi spesifik dekat bench/
-        swing/monument untuk komposisi. YearPlaques + Owls tetep
-        dropped (tied ke per-milestone tree). */}
-    <SideTrees isMobile={isMobile} viewMode={viewMode} />
-    <GardenAnchorTrees isMobile={isMobile} />
-    <Bushes />
-    <Mushrooms />
-    {/* SkyGroup — wrap semua celestial elements (background stars,
-        highlight stars, moon, milestone konstelasi). Di FPV, group
-        follow camera XZ → stars terasa "ikut user" (real sky parallax-
-        free). Di orbit, fixed di SKY_CENTER. */}
-    <SkyGroup viewMode={viewMode}>
-      <Stars isMobile={isMobile} />
-      {!isMobile && <Nebula />}
-      <HighlightStars signatureEvent={signatureEvent} isMobile={isMobile} />
-      <Moon />
-      {!isMobile && <ShootingStar />}
-      {/* Konstelasi milestone — bintang di langit, era-grouped */}
-      <ConstellationLines stars={trees} />
-      <ConstellationLabels />
-      {trees.map((star) => (
-        <StarMilestone
-          key={star.id}
-          star={star}
-          hovered={hoveredTreeId === star.id}
-          selected={selectedTreeId === star.id}
-          spotlit={spotlightEra === star.eraId}
-          previewLit={hoveredEra === star.eraId && spotlightEra !== star.eraId}
-          modalOpen={selectedTreeId !== null}
-          signatureEvent={signatureEvent}
-          onPointerOver={onTreeHover}
-          onPointerOut={onTreeOut}
-          onClick={onTreeClick}
-        />
-      ))}
-    </SkyGroup>
-    {/* FlyingLeavesGust di-bring-back — daun terbang di ground+mid air,
-        gak ngeganggu sky atas (gust drift y=0.5..6, langit mulai y=10+). */}
-    <FlyingLeavesGust isMobile={isMobile} />
-    <OldBench onClick={onBenchClick} />
-    <TreeSwing activeRef={swingActiveRef} onClick={onSwingClick} />
-    <WindChime activeRef={chimeActiveRef} onClick={onChimeClick} />
-    <MonumentProximity viewMode={viewMode} onTrigger={onMonumentTrigger} />
-    {/* Bench whisper — floating poetic line di atas bangku saat di-click.
-        distanceFactor=8 supaya readable di orbit jarak default. */}
-    {benchActive && (
-      <Html
-        position={[3.0, 1.45, -15]}
-        center
-        distanceFactor={8}
-        occlude={false}
-        style={{ pointerEvents: 'none' }}
-      >
-        <div
-          className="whitespace-nowrap text-center"
-          style={{
-            fontFamily: '"Fraunces Variable", serif',
-            fontStyle: 'italic',
-            color: 'rgba(255,228,178,0.9)',
-            fontSize: '14px',
-            letterSpacing: '0.01em',
-            textShadow: '0 0 10px rgba(0,0,0,0.7), 0 0 24px rgba(255,170,80,0.18)',
-            animation: 'lorongBenchFade 5500ms ease-out forwards',
-          }}
-        >
-          Bangku kosong, masih menunggu.
-        </div>
-        <style>{`
-          @keyframes lorongBenchFade {
-            0%   { opacity: 0; transform: translateY(6px); }
-            12%  { opacity: 1; transform: translateY(0); }
-            85%  { opacity: 1; transform: translateY(-2px); }
-            100% { opacity: 0; transform: translateY(-8px); }
-          }
-        `}</style>
-      </Html>
-    )}
-    <StoneMonument onClick={onMonumentTrigger} />
-    <Lanterns signatureEvent={signatureEvent} viewMode={viewMode} />
-    <Owls signatureEvent={signatureEvent} />
-    <Rabbits />
-    {!isMobile && <Bats />}
-    <DistantFigure signatureEvent={signatureEvent} />
-    <BigTreeReturnPortal viewMode={viewMode} onTrigger={onReturnTrigger} />
-    <Fireflies count={isMobile ? 9 : 16} />
-    <GroundMist count={isMobile ? 22 : 38} />
-    {!isMobile && <MistPools />}
-    <FallingLeaves count={isMobile ? 22 : 38} />
-    <MemoryFragments isMobile={isMobile} />
-    {/* Konstelasi + milestone stars dipindah ke <SkyGroup> di atas
-        supaya FPV walk = stars follow user (parallax-free). */}
-    <CameraSync viewMode={viewMode} transitioning={transitioning} />
-    <CinematicIntro active={introActive} onComplete={onIntroComplete} />
-    {/* Controls cuma render setelah transition selesai supaya nggak
-        fight dgn lerp. Saat transitioning=true, no control aktif. */}
-    {!transitioning && !introActive && viewMode === 'orbit' && (
-      <OrbitControls
-        target={ORBIT_TARGET}
-        enableZoom
-        minDistance={5}
-        maxDistance={14}
-        enablePan={false}
-        // Polar range — clamp ke maxPolar 1.75 (~100°) supaya camera
-        // gak tembus ke bawah ground saat orbit dipping. ORBIT_TARGET
-        // y=5, distance 5-14 → polar 1.75 keeps camera y >= ~2 di
-        // worst case (maxDistance + max tilt). User masih bisa look
-        // down ~10° dari horizontal untuk lihat ground sekitar.
-        minPolarAngle={Math.PI / 12}
-        maxPolarAngle={1.75}
-        enableDamping
-        dampingFactor={0.08}
-        rotateSpeed={0.4}
-        autoRotate
-        autoRotateSpeed={0.10}
-      />
-    )}
-    {!transitioning && viewMode === 'fpv' && !isMobile && (
-      <>
-        <PointerLockControls />
-        <FPVMovement enabled />
-      </>
-    )}
-    {!transitioning && viewMode === 'fpv' && isMobile && (
-      <MobileFPVMovement joystickRef={joystickRef} lookRef={lookRef} />
-    )}
-  </>
-);
-
+import LorongScene from '../components/taman/lorong/LorongScene';
+import { STAND } from '../components/taman/lorong/layout';
 
 const TamanLorongPohonPage = () => {
   const navigate = useNavigate();
@@ -330,6 +72,9 @@ const TamanLorongPohonPage = () => {
   // mount, gak react ke URL change.
   const perfEnabled = useMemo(() => isPerfEnabled(), []);
   const perfFpsRef = useRef(0);
+  // Roda dipakai untuk zoom: halaman tidak ikut tergulir ke footer situs.
+  const rootRef = useRef(null);
+  useRoomScrollLock(rootRef);
   const [hoveredTreeId, setHoveredTreeId] = useState(null);
   const [selectedTree, setSelectedTree] = useState(null);
   // Signature events:
@@ -446,15 +191,12 @@ const TamanLorongPohonPage = () => {
     setTimeout(() => setTransitioning(false), 1200);
   };
 
-  // Map ELI_TIMELINE → star positions di sky dome. Tiap milestone
-  // diposisi pakai era-grouped sky coordinates (lihat ERA_DEFS +
-  // milestoneSkyPosition). Variabel masih namanya `trees` supaya gak
-  // butuh rename luas — semantically "milestone display objects",
-  // implementation now stars.
+  // ELI_TIMELINE → bintang milestone. Arah tiap bintang di langit
+  // dihitung scene (lorong/layout.js milestoneDir, dari pengelompokan
+  // era ERA_DEFS). Variabel masih bernama `trees` (warisan versi pohon).
   const trees = useMemo(() => {
     const total = ELI_TIMELINE.length;
     return ELI_TIMELINE.map((entry, idx) => {
-      const [x, y, z] = milestoneSkyPosition(entry.id);
       const year = entry.date ? entry.date.slice(0, 4) : entry.period;
       const color = starColorForMilestone(entry.id);
       const eraInfo = ERA_LOOKUP.get(entry.id);
@@ -466,9 +208,6 @@ const TamanLorongPohonPage = () => {
       const isOldAnchor = idx === total - 1;
       return {
         ...entry,
-        x,
-        y,
-        z,
         year,
         color,
         eraId,
@@ -523,75 +262,68 @@ const TamanLorongPohonPage = () => {
   return (
     <>
       <Seo {...PAGES.townR1} />
-      <div className="relative w-full h-[100dvh] bg-[#1c1f2a] overflow-hidden select-none">
+      <div ref={rootRef} className="relative w-full h-[100dvh] bg-[#1c1f2a] overflow-hidden select-none">
         <Suspense fallback={<SceneFallback />}>
           <Canvas
-            camera={{ fov: 55, position: [4, 4, -2] }}
+            camera={{ fov: 57, near: 0.05, far: 420, position: [STAND.x, 1.6, STAND.z] }}
             dpr={isMobile ? [1, 1] : [1, 2]}
             gl={{
-              antialias: true,
+              antialias: false,
               powerPreference: 'high-performance',
             }}
             shadows={isMobile ? false : 'percentage'}
-            onCreated={({ camera }) => {
-              camera.lookAt(0, 5, -10);
-            }}
           >
             <ClockSync clockRef={clockRef} />
-            {/* Revamp: bayangan bulan lembut dari key light (desktop). */}
-            {!isMobile && <RoomShadows intensity={0.5} />}
+            {/* Bayangan bulan lembut (desktop), kamera bayangan dipaskan otomatis. */}
+            {!isMobile && <RoomShadows intensity={0.55} minCasterSize={0.12} />}
             {perfEnabled && <PerfSampler statsRef={perfFpsRef} />}
             <LorongScene
-              trees={trees}
-              hoveredTreeId={hoveredTreeId}
-              selectedTreeId={selectedTree?.id ?? null}
+              stars={trees}
+              hoveredId={hoveredTreeId}
+              selectedId={selectedTree?.id ?? null}
               spotlightEra={spotlightEra}
               hoveredEra={hoveredEra}
               isMobile={isMobile}
               signatureEvent={signatureEvent}
               viewMode={viewMode}
               transitioning={transitioning}
+              introActive={introActive}
               joystickRef={joystickRef}
               lookRef={lookRef}
               swingActiveRef={swingActiveRef}
               chimeActiveRef={chimeActiveRef}
               benchActive={benchActive}
-              onTreeHover={handleTreeHover}
-              onTreeOut={handleTreeOut}
-              onTreeClick={handleTreeClick}
+              onStarHover={handleTreeHover}
+              onStarOut={handleTreeOut}
+              onStarClick={handleTreeClick}
               onBenchClick={handleBenchClick}
               onSwingClick={handleSwingClick}
               onChimeClick={handleChimeClick}
               onMonumentTrigger={handleMonumentTrigger}
-              introActive={introActive}
               onIntroComplete={handleIntroComplete}
               onReturnTrigger={handleReturnTrigger}
             />
-            {!isMobile && (
-              <EffectComposer multisampling={4}>
-                {/* Revamp: AO kontak supaya pohon & bangku menapak tanah. */}
-                <N8AO halfRes aoRadius={1.2} distanceFalloff={1} intensity={1.6} color="#05060c" />
-                {/* Bloom subtle — threshold tinggi 0.85 supaya cuma
-                    highlight ekstrem (lentera, mata owl, moon, star
-                    highlights) yang glow. Intensity 0.4 biar nggak
-                    mendominasi. */}
-                <Bloom
-                  intensity={0.4}
-                  luminanceThreshold={0.85}
-                  luminanceSmoothing={0.35}
-                  mipmapBlur
-                />
-                {/* Vignette darken edges untuk cinematic feel */}
-                <Vignette eskil={false} offset={0.35} darkness={0.5} />
-                {/* ACES tonemapping — film-grade color response */}
-                <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
-              </EffectComposer>
-            )}
+            <EffectComposer multisampling={4}>
+              {/* AO kontak supaya batang, bangku dan batu menapak tanah. */}
+              {!isMobile && <N8AO halfRes aoRadius={1.1} distanceFalloff={1} intensity={1.5} color="#05060c" />}
+              {/* Bloom cuma untuk yang benar-benar terang: lentera, bintang, bulan, kunang-kunang. */}
+              <Bloom intensity={0.6} luminanceThreshold={0.8} luminanceSmoothing={0.3} mipmapBlur />
+              <ToneMapping mode={ToneMappingMode.AGX} />
+              <Vignette eskil={false} offset={0.3} darkness={0.55} />
+              <Noise premultiply opacity={0.16} />
+            </EffectComposer>
             {(import.meta.env.DEV || perfEnabled) && <Stats />}
           </Canvas>
         </Suspense>
 
-        <IntroTitle isMobile={isMobile} />
+        <IntroTitle
+          isMobile={isMobile}
+          tip={
+            isMobile
+              ? 'Ketuk bintang · Seret untuk melihat · Tatap langit untuk berjalan'
+              : 'Klik bintang · Seret untuk melihat · WASD untuk berjalan'
+          }
+        />
         {/* TutorialHint dropped — tip di-merge ke IntroTitle card bottom
             supaya onboarding cuma 1 surface di first visit, bukan 2 */}
         <EraGuide
@@ -603,30 +335,56 @@ const TamanLorongPohonPage = () => {
           hoveredEra={hoveredEra}
         />
         <LorongHeader />
-        <LorongFooter hoveredTreeId={hoveredTreeId} isMobile={isMobile} />
-        {/* FPV toggle — desktop AND mobile. Position bottom-right.
-            Safe-area inset bottom buat iPhone home indicator. */}
+        {/* Di ponsel saat Tatap langit, joystick membawa petunjuknya sendiri. */}
+        {!(isMobile && viewMode === 'fpv') && (
+          <LorongFooter
+            hoveredTreeId={hoveredTreeId}
+            isMobile={isMobile}
+            lifted
+            idleHint={
+              isMobile
+                ? `Ketuk salah satu bintang · ${trees.length} perjalanan di langit`
+                : `Pilih bintang dari ${trees.length} perjalanan · seret untuk melihat · WASD untuk berjalan`
+            }
+          />
+        )}
+        {/* Tombol Tatap langit. Desktop: di kiri tombol Arme (kanan bawah).
+            Ponsel: sebaris dengan chip Era, di atas tombol Arme dan
+            PetakQuickNav. Safe-area inset untuk home indicator iPhone. */}
         <button
           type="button"
           onClick={toggleViewMode}
           disabled={transitioning || introActive}
-          className="pointer-events-auto absolute right-4 sm:right-6 z-30 px-3 py-2 sm:px-4 rounded-full border border-white/25 bg-black/30 backdrop-blur-sm text-white/85 text-[10px] sm:text-[11px] uppercase tracking-[0.2em] hover:bg-white/10 hover:border-white/40 transition disabled:opacity-50 disabled:cursor-not-allowed"
-          style={{ bottom: 'max(1.5rem, env(safe-area-inset-bottom, 1.5rem))' }}
+          className={`pointer-events-auto absolute ${isMobile ? 'right-4' : 'right-20'} z-30 px-3 py-2 sm:px-4 rounded-full border border-white/25 bg-black/30 backdrop-blur-sm text-white/85 text-[10px] sm:text-[11px] uppercase tracking-[0.2em] hover:bg-white/10 hover:border-white/40 transition disabled:opacity-50 disabled:cursor-not-allowed`}
+          style={{
+            bottom: isMobile
+              ? 'max(5rem, calc(env(safe-area-inset-bottom, 0px) + 4.25rem))'
+              : 'max(1.5rem, env(safe-area-inset-bottom, 1.5rem))',
+          }}
         >
-          {viewMode === 'orbit' ? 'Tatap langit' : 'Keluar tatap langit'}
+          {viewMode === 'orbit' ? 'Tatap langit' : isMobile ? 'Lihat jalan' : 'Keluar tatap langit'}
         </button>
-        {/* Desktop FPV hint */}
+        {/* Petunjuk Tatap langit (desktop): muncul sebentar lalu memudar. */}
         {viewMode === 'fpv' && !isMobile && !transitioning && (
-          <div className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-white/60 text-[11px] uppercase tracking-[0.25em] text-center">
-            <div className="mb-1">Klik layar untuk mulai menengadah</div>
-            <div className="text-white/40">
-              WASD untuk jalan di taman · Esc untuk lepas kursor
-            </div>
+          <div
+            className="pointer-events-none absolute bottom-28 left-1/2 -translate-x-1/2 text-white/70 text-[11px] uppercase tracking-[0.25em] text-center"
+            style={{ animation: 'lorongHintFade 5200ms ease-out forwards' }}
+          >
+            <div className="mb-1">Seret untuk melihat sekeliling</div>
+            <div className="text-white/45">WASD untuk berjalan · Shift lebih cepat · roda untuk mendekat</div>
+            <style>{`
+              @keyframes lorongHintFade {
+                0% { opacity: 0; }
+                10% { opacity: 1; }
+                75% { opacity: 1; }
+                100% { opacity: 0; }
+              }
+            `}</style>
           </div>
         )}
         {/* Mobile FPV joystick overlay */}
         {viewMode === 'fpv' && isMobile && !transitioning && (
-          <MobileFPVControls joystickRef={joystickRef} lookRef={lookRef} />
+          <MobileFPVControls joystickRef={joystickRef} lookRef={lookRef} raised />
         )}
         <MilestoneOverlay
           tree={selectedTree}

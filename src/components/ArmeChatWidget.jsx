@@ -14,6 +14,7 @@
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { useTownLockActive } from '../lib/townLock';
 import { getQuoteOfTheDay, getRandomQuote } from '../lib/quoteOfTheDay';
 
 const STORAGE_KEY = 'armeniaca-arme-chat-v1';
@@ -229,6 +230,9 @@ const TypingDots = () => (
 const ArmeChatWidget = () => {
   const { pathname } = useLocation();
   const navigate = useNavigate();
+  // Mode kunci kota (lib/townLock): chat dikunci; rute dari Arme bisa
+  // membawa keluar kota, jadi keluar hanya lewat tombol jeda.
+  const townLock = useTownLockActive();
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState(() => loadHistory());
   // streamingContent is the partial assistant reply being streamed in
@@ -254,6 +258,11 @@ const ArmeChatWidget = () => {
   const textareaRef = useRef(null);
   const abortRef = useRef(null);
   const dragStartRef = useRef(null);
+
+  // Masuk mode kunci kota dengan panel terbuka: tutup dulu.
+  useEffect(() => {
+    if (townLock && open) setOpen(false);
+  }, [townLock, open]);
 
   const handleRouteClick = useCallback(
     (route) => {
@@ -281,9 +290,10 @@ const ArmeChatWidget = () => {
     [navigate],
   );
 
-  // Hide on /peta (ArmeMascot owns that route) and in mini games, where
+  // Hide while the town is locked, on /peta (ArmeMascot owns that route) and in mini games, where
   // the floating button would cover the bottom-right card.
   const hidden =
+    townLock ||
     pathname === '/armeniacaTown/peta' ||
     pathname.startsWith('/armeniacaTown/peta/') ||
     pathname.startsWith('/mini-games');

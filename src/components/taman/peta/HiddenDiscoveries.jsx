@@ -369,6 +369,9 @@ const VisualFor = ({ visual }) => {
 // =============================================================
 // HiddenInteractable — single object di scene.
 // =============================================================
+// Mode jalan kaki: label bidikan saat benda ini ada di tengah layar.
+const HIDDEN_WALK_DATA = { walkHint: 'Periksa' };
+
 const HiddenInteractable = ({ def, found, onDiscover, phase }) => {
   const groupRef = useRef();
   const glowRef = useRef();
@@ -391,6 +394,7 @@ const HiddenInteractable = ({ def, found, onDiscover, phase }) => {
     <group
       ref={groupRef}
       position={def.pos}
+      userData={HIDDEN_WALK_DATA}
       onPointerOver={(e) => {
         e.stopPropagation();
         document.body.style.cursor = 'pointer';

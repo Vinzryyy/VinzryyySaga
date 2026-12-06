@@ -20,6 +20,8 @@ import React, { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import '../kit/register';
+import { PetaWalkContext } from './walk/context';
+import { BakedPiece, useBakedPiece } from '../kit/BakedProps';
 
 const FESTIVAL_PREP = 8000;
 const FESTIVAL_PEAK = 9000;
@@ -31,7 +33,7 @@ const FESTIVAL_PEAK = 9000;
 // perimeter di Y=4.5) — banners punya geometri unik (radial converging
 // ke Pohon) sehingga ada variasi visual, gak duplicate location sama.
 //
-// KOORDINAT hex X/Z HARUS MATCH dgn FESTIVAL_HEX_POINTS di TamanPeta.jsx.
+// KOORDINAT hex X/Z HARUS MATCH dgn FESTIVAL_HEX_POINTS di town/festival.jsx.
 // Pohon anchor di tengah peta, sedikit ABOVE foliage canopy supaya
 // banner gak clipping ke leaves.
 const BANNER_POHON_ANCHOR = [0, 4.0, 0]; // di atas Pohon canopy (foliage max ~3.2)
@@ -54,72 +56,108 @@ const BANNER_STRINGS = [
 
 const BANNER_COLORS = ['#c84838', '#e88848', '#f8d068'];
 
-const Pennant = ({ pos, color, phase }) => {
+// Bendera segitiga: sisi atas menempel di tali, ujung menunjuk ke bawah.
+// Dibuat sekali dan dipakai semua bendera (R3F tidak men-dispose
+// geometri yang diberikan lewat prop).
+const PENNANT_W = 0.1;
+const PENNANT_H = 0.14;
+const PENNANT_GEO = (() => {
+  const g = new THREE.BufferGeometry();
+  g.setAttribute(
+    'position',
+    new THREE.Float32BufferAttribute([-PENNANT_W / 2, 0, 0, PENNANT_W / 2, 0, 0, 0, -PENNANT_H, 0], 3),
+  );
+  g.setAttribute('normal', new THREE.Float32BufferAttribute([0, 0, 1, 0, 0, 1, 0, 0, 1], 3));
+  g.computeBoundingSphere();
+  return g;
+})();
+const ROPE_MAT_PROPS = { color: '#5a4030', roughness: 0.95 };
+
+// Satu bendera: grup menghadap arah tali (sumbu X lokal = tali), mesh
+// di dalamnya berkibar memutar di sepanjang tali.
+const Pennant = ({ pos, yaw, color, phase }) => {
   const meshRef = useRef();
   useFrame((state) => {
     if (!meshRef.current) return;
     const t = state.clock.elapsedTime;
     // Wind gust sync — sama formula sebagai lanterns/tanzaku/kohaku
     const gustMul = 1 + Math.max(0, Math.sin((t / 9) * Math.PI * 2)) * 1.2;
-    meshRef.current.rotation.z = 0.18 * gustMul * Math.sin(t * 1.4 + phase);
-    meshRef.current.rotation.y = 0.12 * gustMul * Math.sin(t * 0.9 + phase * 1.3);
+    meshRef.current.rotation.x = 0.22 * gustMul * Math.sin(t * 1.4 + phase);
+    meshRef.current.rotation.z = 0.05 * gustMul * Math.sin(t * 0.9 + phase * 1.3);
   });
   return (
-    <mesh ref={meshRef} position={pos}>
-      <planeGeometry args={[0.08, 0.14]} />
-      <meshStandardMaterial
-        color={color}
-        side={THREE.DoubleSide}
-        roughness={0.85}
-        emissive={color}
-        emissiveIntensity={0.12}
-      />
-    </mesh>
+    <group position={pos} rotation={[0, yaw, 0]}>
+      <mesh ref={meshRef} geometry={PENNANT_GEO}>
+        <meshStandardMaterial
+          color={color}
+          side={THREE.DoubleSide}
+          roughness={0.85}
+          emissive={color}
+          // Kain tipis tembus cahaya: dilihat dari bawah melawan langit,
+          // bendera tetap berwarna (dulu 0,12, jadi segitiga gelap).
+          emissiveIntensity={0.3}
+        />
+      </mesh>
+    </group>
   );
 };
 
-const BannerString = ({ from, to, colorIdx, stringIdx }) => {
-  const segments = 7;
-  const items = [];
-  // Rope di-remove: single straight box tilted dari Pohon ke hex pole
-  // bikin "stick stuck into post" visual artifact (user keluhin "ngebug").
-  // Real banner rope harusnya curve dengan sag (catenary), bukan straight
-  // line. Simpler solution: hapus rope, biarin pennants speak for themselves
-  // — mereka udah di-stage sepanjang banner path dengan proper Y
-  // interpolation + sag. Visually kerasa kayak pennants connected via
-  // implied rope (Gestalt principle), tanpa rendering artifact.
-  const dx = to[0] - from[0];
-  const dy = to[1] - from[1];
-  const dz = to[2] - from[2];
+// Tali umbul-umbul melengkung (catenary) dari pohon ke tiang. Dulu tali
+// berupa kotak lurus ("kayak tongkat nancep di tiang") lalu dihapus,
+// sehingga di tinggi mata bendera terlihat melayang di langit. Tabung
+// tipis yang melengkung mengikuti titik-titik bendera menyelesaikan
+// keduanya.
+const ropeY = (from, to, t) => from[1] + (to[1] - from[1]) * t - Math.sin(t * Math.PI) * 0.15;
 
-  // Pennants — distributed sepanjang banner path. Interpolate X, Y, Z
-  // proper supaya pennants follow proper banner slope dari Pohon (Y=4)
-  // ke hex pole (Y=2.8). Sag tambahan supaya pennants di tengah droops
-  // naturally seperti gravity.
+const BannerString = ({ from, to, colorIdx, stringIdx, noRope = false }) => {
+  const segments = 7;
+  const dx = to[0] - from[0];
+  const dz = to[2] - from[2];
+  const yaw = Math.atan2(-dz, dx);
+  const rope = React.useMemo(() => {
+    const pts = [];
+    for (let i = 0; i <= 16; i++) {
+      const t = i / 16;
+      pts.push(new THREE.Vector3(from[0] + dx * t, ropeY(from, to, t), from[2] + dz * t));
+    }
+    return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 32, 0.006, 4, false);
+  }, [from, to, dx, dz]);
+  React.useEffect(() => () => rope.dispose(), [rope]);
+
+  const items = [];
   for (let i = 0; i < segments; i++) {
     const t = (i + 0.5) / segments;
-    const x = from[0] + dx * t;
-    const yInterp = from[1] + dy * t;
-    const ySag = yInterp - Math.sin(t * Math.PI) * 0.15; // catenary-ish sag
-    const z = from[2] + dz * t;
     items.push(
       <Pennant
         key={`pen-${stringIdx}-${i}`}
-        pos={[x, ySag - 0.08, z]}
+        pos={[from[0] + dx * t, ropeY(from, to, t) - 0.004, from[2] + dz * t]}
+        yaw={yaw}
         color={BANNER_COLORS[(colorIdx + i) % 3]}
         phase={stringIdx * 7 + i}
       />,
     );
   }
-  return <>{items}</>;
+  return (
+    <>
+      {!noRope && (
+        <mesh geometry={rope}>
+          <meshStandardMaterial {...ROPE_MAT_PROPS} />
+        </mesh>
+      )}
+      {items}
+    </>
+  );
 };
 
 const HangingBanners = ({ count }) => {
+  // Tali terpilin versi Blender (peta-jalan: TaliUmbul) menggantikan tabung tali.
+  const rope = useBakedPiece('TaliUmbul');
   if (count < FESTIVAL_PREP) return null;
   return (
     <>
+      {rope && <BakedPiece name="TaliUmbul" />}
       {BANNER_STRINGS.map((s, i) => (
-        <BannerString key={`bstr-${i}`} {...s} stringIdx={i} />
+        <BannerString key={`bstr-${i}`} {...s} stringIdx={i} noRope={!!rope} />
       ))}
     </>
   );
@@ -190,6 +228,7 @@ const GerbangWreath = ({ count }) => {
   const flowerCount = 12;
   return (
     <group ref={groupRef} position={[0, 2.4, 8.4]} rotation={[0, 0, 0]}>
+      <BakedPiece name="Karangan">
       {/* Ring base — thin torus-like (cylinder ring) */}
       <mesh rotation={[Math.PI / 2, 0, 0]}>
         <torusGeometry args={[ringRadius, 0.04, 6, 24]} />
@@ -247,6 +286,7 @@ const GerbangWreath = ({ count }) => {
           />
         </mesh>
       ))}
+      </BakedPiece>
       {/* Petal drop — 6 petals drifting down dari wreath rim. Lifecycle
           5-8s per petal, staggered phase. Petal animation di luar
           groupRef (gak ikut wreath rotation) supaya fall straight ke
@@ -449,133 +489,15 @@ const ConfettiPiece = ({ idx }) => {
 };
 
 const ConfettiDrift = ({ count, isMobile }) => {
-  if (count < FESTIVAL_PEAK) return null;
+  // Di tinggi mata konfeti yang terus turun terbaca sebagai hujan kotak
+  // warna di depan mata; umbul-umbul dan lampion sudah cukup meriah.
+  const walking = React.useContext(PetaWalkContext);
+  if (count < FESTIVAL_PEAK || walking) return null;
   const total = isMobile ? CONFETTI_COUNT_MOBILE : CONFETTI_COUNT_DESKTOP;
   return (
     <>
       {Array.from({ length: total }).map((_, i) => (
         <ConfettiPiece key={`conf-${i}`} idx={i} />
-      ))}
-    </>
-  );
-};
-
-// ── Audience Silhouettes ─────────────────────────────────────────────
-// 7 dark silhouette figures di front of Panggung [5, 0, 5] facing
-// stage center. Body+head dark color, NO detail (kontras vs warga
-// utama yg di-rendered colored). Subtle bounce (kepala anggukin
-// pelan kayak ngedengerin music). Festival peak (9000+).
-const AUDIENCE_DEFS = [
-  { pos: [3.2, 0, 7.2] },
-  { pos: [4.0, 0, 7.5] },
-  { pos: [4.8, 0, 7.4] },
-  { pos: [5.6, 0, 7.3] },
-  { pos: [3.6, 0, 8.1] },
-  { pos: [4.4, 0, 8.3] },
-  { pos: [5.2, 0, 8.2] },
-];
-const AUDIENCE_TARGET = [5, 0.8, 5];
-
-const AudienceFigure = ({ pos, idx }) => {
-  const groupRef = useRef();
-  const handLeftRef = useRef();
-  const handRightRef = useRef();
-  // Vary bounce frequency per-individu: 1.4-1.9Hz (sebelumnya uniform 1.6)
-  const bounceFreq = 1.4 + ((idx * 7) % 5) * 0.1;
-  // Clap frequency — slightly different dari bounce supaya gak sinkron
-  const clapFreq = 2.4 + ((idx * 11) % 4) * 0.15;
-  useFrame((state) => {
-    if (!groupRef.current) return;
-    const t = state.clock.elapsedTime;
-    // Bouncing dengan varied phase per-individu
-    groupRef.current.position.y = pos[1] + 0.04 * Math.abs(Math.sin(t * bounceFreq + idx * 0.7));
-    groupRef.current.rotation.z = 0.05 * Math.sin(t * 1.2 + idx * 0.5);
-    // Hand clap — 2 spheres pulse in/out kayak clap. Position oscillates
-    // dari shoulder out (0.18) → mid (0.12 — meeting in middle saat clap).
-    if (handLeftRef.current && handRightRef.current) {
-      const clapPhase = Math.sin(t * clapFreq + idx * 1.1);
-      const clapX = 0.18 - Math.abs(clapPhase) * 0.06; // 0.12-0.18
-      handLeftRef.current.position.x = -clapX;
-      handRightRef.current.position.x = clapX;
-      // Scale pulse — slight squish saat clap meet
-      const clapScale = 1 + Math.abs(clapPhase) * 0.15;
-      handLeftRef.current.scale.setScalar(clapScale);
-      handRightRef.current.scale.setScalar(clapScale);
-    }
-  });
-  // Face toward panggung — static rotation Y
-  const dx = AUDIENCE_TARGET[0] - pos[0];
-  const dz = AUDIENCE_TARGET[2] - pos[2];
-  const faceY = Math.atan2(dx, dz);
-  return (
-    <group ref={groupRef} position={pos} rotation={[0, faceY, 0]} scale={0.7}>
-      {/* Soft shadow disc */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.005, 0]}>
-        <circleGeometry args={[0.24, 16]} />
-        <meshBasicMaterial color="#1c1f2a" transparent opacity={0.36} />
-      </mesh>
-      {/* Body — dark cone */}
-      <mesh position={[0, 0.32, 0]}>
-        <coneGeometry args={[0.2, 0.6, 8]} />
-        <meshStandardMaterial
-          color="#1a1820"
-          roughness={0.95}
-          emissive="#2a2530"
-          emissiveIntensity={0.08}
-        />
-      </mesh>
-      {/* Kimono obi (waist band) — small color accent strip horizontal
-          around body. Festival vibe — audience pakai kimono dengan obi
-          colorful. Color rotate per-individu via idx. */}
-      <mesh position={[0, 0.32, 0]}>
-        <townCylinderGeometry args={[0.16, 0.18, 0.06, 8]} />
-        <meshStandardMaterial
-          color={['#c84838', '#a85838', '#88486a', '#c89838'][idx % 4]}
-          roughness={0.85}
-          emissive={['#c84838', '#a85838', '#88486a', '#c89838'][idx % 4]}
-          emissiveIntensity={0.15}
-        />
-      </mesh>
-      {/* Head */}
-      <mesh position={[0, 0.72, 0]}>
-        <sphereGeometry args={[0.11, 10, 8]} />
-        <meshStandardMaterial
-          color="#2a2530"
-          roughness={0.95}
-          emissive="#3a3540"
-          emissiveIntensity={0.05}
-        />
-      </mesh>
-      {/* Hands — 2 small spheres di shoulder area, pulse in/out kayak clap.
-          Position X di-update per-frame via useFrame. */}
-      <mesh ref={handLeftRef} position={[-0.18, 0.42, 0.05]}>
-        <sphereGeometry args={[0.05, 8, 6]} />
-        <meshStandardMaterial
-          color="#2a2530"
-          roughness={0.95}
-          emissive="#3a3540"
-          emissiveIntensity={0.06}
-        />
-      </mesh>
-      <mesh ref={handRightRef} position={[0.18, 0.42, 0.05]}>
-        <sphereGeometry args={[0.05, 8, 6]} />
-        <meshStandardMaterial
-          color="#2a2530"
-          roughness={0.95}
-          emissive="#3a3540"
-          emissiveIntensity={0.06}
-        />
-      </mesh>
-    </group>
-  );
-};
-
-const AudienceSilhouettes = ({ count }) => {
-  if (count < FESTIVAL_PEAK) return null;
-  return (
-    <>
-      {AUDIENCE_DEFS.map((a, i) => (
-        <AudienceFigure key={`aud-${i}`} {...a} idx={i} />
       ))}
     </>
   );
@@ -594,7 +516,6 @@ const FestivalDecorations = ({ count = 0, loaded = false, isMobile = false }) =>
           di file kalau-kalau mau re-enable. */}
       <FireworksBursts count={count} />
       <ConfettiDrift count={count} isMobile={isMobile} />
-      <AudienceSilhouettes count={count} />
     </>
   );
 };

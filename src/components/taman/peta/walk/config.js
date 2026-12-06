@@ -1,0 +1,121 @@
+/**
+ * Angka-angka mode jalan kaki Peta (fase 2, sudut pandang orang pertama).
+ *
+ * Skala: warga Peta tingginya ±0,63–0,78 unit, jadi mata pengunjung
+ * ditaruh di 0,6, setinggi mata warga. Gerbang 4,4 unit terasa megah
+ * dari bawah, sama seperti kota yang dilihat dari jalan.
+ */
+import { LINIMASA_LANDMARKS } from '../linimasa/layout';
+export const WALK = {
+  eye: 0.6,
+  radius: 0.17,
+  walkSpeed: 1.25,
+  runSpeed: 2.4,
+  accel: 10,
+  // Rintangan = bagian benda yang berada di pita [stepHeight, headroom]
+  // di atas tanah setempat. Di bawahnya bisa dilangkahi (batu jalan
+  // setapak ±0,2), di atasnya lewat di atas kepala.
+  stepHeight: 0.24,
+  headroom: 0.82,
+  // Jarak terjauh untuk mengetuk/mengklik benda.
+  reach: 3.2,
+  lookSpeed: 0.0022,
+  touchLookSpeed: 0.0075,
+  pitchLimit: 1.15,
+  stepLength: 0.36,
+  bob: 0.011,
+  fovLandscape: 62,
+  fovPortrait: 80,
+  enterDuration: 1.9,
+  exitDuration: 1.4,
+  // Kabut menentukan jarak pandang di tanah: ujung pulau berkabut lembut.
+  fogNear: 9,
+  fogFar: 66,
+  aimInterval: 0.1,
+};
+
+/**
+ * Titik turun: di jalan setapak, menghadap Pohon Terakhir. Dipilih yang
+ * paling searah dengan sisi kamera peta saat tombol ditekan, jadi kamu
+ * turun di sisi kota yang sedang dilihat.
+ */
+export const WALK_SPAWNS = [
+  { x: 0, z: 5.4 },
+  { x: 4.3, z: -0.75 },
+  { x: -0.35, z: -4.7 },
+  { x: -3.3, z: -0.6 },
+];
+
+/**
+ * Tempat yang bisa dibuka dengan E atau tombol saat didekati. Posisi
+ * mengikuti landmarks/ (Peta*.jsx); radius = jarak dari pusat (atau dari ruas,
+ * untuk lorong) tempat ajakan mulai muncul.
+ */
+export const WALK_LANDMARKS = [
+  // Momen Jalan Linimasa (aktif hanya saat tampil; lihat linimasa/layout.js).
+  ...LINIMASA_LANDMARKS,
+  { id: 'pohon', label: 'Hampiri Pohon Terakhir', x: 0, z: 0, radius: 3.3 },
+  { id: 'gerbang', label: 'Lewati Gerbang', x: 0, z: 8.2, radius: 2.3 },
+  { id: 'lorong', label: 'Masuki Konstelasi Perjalanan', seg: [0, 2.7, 0, 6.6], radius: 0.9 },
+  { id: 'telaga', label: 'Hampiri Telaga Harapan', x: -7, z: -1, radius: 3.6 },
+  { id: 'arsip', label: 'Masuki Perpustakaan', x: 7, z: -1, radius: 4.1 },
+  { id: 'menara', label: 'Masuki Menara Jam', x: 0, z: -8, radius: 3.4 },
+  { id: 'panggung', label: 'Naik ke Panggung Terbuka', x: 5, z: 5, radius: 3.1 },
+  { id: 'airmancur', label: 'Lihat Air Mancur', x: -3, z: 3.5, radius: 2.1 },
+  { id: 'omikuji', label: 'Tarik kertas omikuji', x: -4, z: 2.5, radius: 1.5 },
+];
+
+/** sessionStorage: posisi terakhir saat masuk ruangan dari mode jalan. */
+export const WALK_RESUME_KEY = 'armeniaca-peta-walk';
+export const WALK_RESUME_MAX_AGE = 30 * 60 * 1000;
+
+/** Objek bersama antara HUD (DOM) dan pengendali (di dalam Canvas). */
+export function createWalkBus() {
+  return {
+    joy: { x: 0, y: 0 },
+    look: { dx: 0, dy: 0 },
+    pose: null,
+    orbitPose: null,
+    interactAt: null,
+    // Kunci kursor pernah ditolak di halaman ini → mode seret.
+    lockFailed: false,
+    hud: { cross: null, crossLabel: null },
+  };
+}
+
+// Murni (tanpa menghapus): penginisialisasi useState dipanggil dua kali
+// di StrictMode. Hapus dengan clearWalkResume() setelah mount.
+export function readWalkResume() {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = window.sessionStorage.getItem(WALK_RESUME_KEY);
+    if (!raw) return null;
+    const v = JSON.parse(raw);
+    if (!v || Date.now() - v.t > WALK_RESUME_MAX_AGE) return null;
+    if (![v.x, v.z, v.yaw, v.pitch].every(Number.isFinite)) return null;
+    return { x: v.x, z: v.z, yaw: v.yaw, pitch: v.pitch };
+  } catch {
+    return null;
+  }
+}
+
+export function clearWalkResume() {
+  if (typeof window === 'undefined') return;
+  try {
+    window.sessionStorage.removeItem(WALK_RESUME_KEY);
+  } catch {
+    // Diabaikan.
+  }
+}
+
+export function writeWalkResume(pose) {
+  if (typeof window === 'undefined' || !pose) return;
+  try {
+    window.sessionStorage.setItem(
+      WALK_RESUME_KEY,
+      JSON.stringify({ x: pose.x, z: pose.z, yaw: pose.yaw, pitch: pose.pitch, t: Date.now() }),
+    );
+  } catch {
+    // Penyimpanan penuh atau diblokir: kembali ke peta seperti biasa.
+  }
+}

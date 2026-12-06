@@ -23,6 +23,7 @@ import React, { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import '../kit/register';
+import { kitCrown, kitTrunk } from '../kit/treeParts';
 
 // ============================================================================
 // TORII GATE — iconic Japanese shrine entrance. 2 columns + horizontal
@@ -688,58 +689,23 @@ const SakuraTree = ({ restored, x, z }) => {
 
   return (
     <group position={[x, 0, z]}>
-      {/* Trunk */}
-      <mesh position={[0, 1.2, 0]} rotation={[0, 0, 0.08]}>
-        <townCylinderGeometry args={[0.12, 0.18, 2.4, 8]} />
-        <meshStandardMaterial color={trunkColor} roughness={0.92} />
-      </mesh>
-      {/* Branches — 2 angled cylinders */}
-      <mesh position={[-0.35, 2.0, 0.2]} rotation={[0.2, 0.4, 0.5]}>
-        <townCylinderGeometry args={[0.05, 0.08, 0.9, 6]} />
-        <meshStandardMaterial color={trunkColor} roughness={0.92} />
-      </mesh>
-      <mesh position={[0.4, 2.1, -0.15]} rotation={[-0.15, -0.3, -0.5]}>
-        <townCylinderGeometry args={[0.05, 0.07, 0.85, 6]} />
+      {/* Batang kit: lancip, akar menjalar, pangkal dahan ke tajuk */}
+      <mesh geometry={kitTrunk({ height: 2.45, r0: 0.18, r1: 0.1, seed: x > 0 ? 601 : 602, branches: 4 })}>
         <meshStandardMaterial color={trunkColor} roughness={0.92} />
       </mesh>
       {/* Canopy — pink cloud cluster (3 overlapping spheres) restored */}
       {restored && (
         <>
-          <mesh position={[0, 2.7, 0]}>
-            <sphereGeometry args={[0.85, 12, 10]} />
-            <meshStandardMaterial
-              color="#f4b8c8"
-              emissive="#e88098"
-              emissiveIntensity={0.12}
-              roughness={0.85}
-              transparent
-              opacity={0.92}
-              toneMapped={false}
-            />
+          {/* Tajuk kit: gumpalan bunga yang rimbun, opak supaya tidak
+              ada artefak urutan transparan antar gumpalan. */}
+          <mesh position={[0, 2.7, 0]} geometry={kitCrown({ radius: 0.85, seed: x > 0 ? 611 : 612, lobes: 6 })}>
+            <meshStandardMaterial color="#f4b8c8" emissive="#e88098" emissiveIntensity={0.12} roughness={0.85} />
           </mesh>
-          <mesh position={[-0.55, 2.55, 0.3]}>
-            <sphereGeometry args={[0.6, 10, 8]} />
-            <meshStandardMaterial
-              color="#f8c4d0"
-              emissive="#e88098"
-              emissiveIntensity={0.1}
-              roughness={0.85}
-              transparent
-              opacity={0.9}
-              toneMapped={false}
-            />
+          <mesh position={[-0.55, 2.55, 0.3]} geometry={kitCrown({ radius: 0.6, seed: x > 0 ? 613 : 614, lobes: 4 })}>
+            <meshStandardMaterial color="#f8c4d0" emissive="#e88098" emissiveIntensity={0.1} roughness={0.85} />
           </mesh>
-          <mesh position={[0.5, 2.6, -0.2]}>
-            <sphereGeometry args={[0.55, 10, 8]} />
-            <meshStandardMaterial
-              color="#f4b8c8"
-              emissive="#e88098"
-              emissiveIntensity={0.1}
-              roughness={0.85}
-              transparent
-              opacity={0.9}
-              toneMapped={false}
-            />
+          <mesh position={[0.5, 2.6, -0.2]} geometry={kitCrown({ radius: 0.55, seed: x > 0 ? 615 : 616, lobes: 4 })}>
+            <meshStandardMaterial color="#f4b8c8" emissive="#e88098" emissiveIntensity={0.1} roughness={0.85} />
           </mesh>
         </>
       )}

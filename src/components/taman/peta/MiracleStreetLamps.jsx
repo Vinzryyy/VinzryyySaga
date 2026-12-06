@@ -20,9 +20,10 @@
  * 250 count window per lampu (ease-out).
  */
 
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo } from 'react';
 import * as THREE from 'three';
 import '../kit/register';
+import { BakedPiece } from '../kit/BakedProps';
 
 const LAMP_POSITIONS = [
   // [x, z, threshold] — Y ground level di 0. Positioned di luar
@@ -34,7 +35,7 @@ const LAMP_POSITIONS = [
   { pos: [6.0, 0, -6.5], threshold: 8900 }, // NE jalur Menara
 ];
 
-const Lamp = ({ position, opacity }) => {
+const Lamp = ({ position, opacity, glow = 1 }) => {
   // Globe + pole. Globe emissive warm + faint PointLight (range
   // pendek supaya tidak wash out scene)
   const globeMat = useMemo(
@@ -49,9 +50,15 @@ const Lamp = ({ position, opacity }) => {
       }),
     [opacity],
   );
+  // Revamp: lampu "menyala" mengikuti jam — redup di jam emas, penuh
+  // saat malam (glow dari TamanScene).
+  useEffect(() => {
+    globeMat.emissiveIntensity = 0.9 * opacity * glow;
+  }, [globeMat, opacity, glow]);
 
   return (
     <group position={position}>
+      <BakedPiece name="TiangLampu">
       {/* Base — small disc */}
       <mesh position={[0, 0.04, 0]}>
         <townCylinderGeometry args={[0.12, 0.16, 0.08, 10]} />
@@ -67,6 +74,7 @@ const Lamp = ({ position, opacity }) => {
         <townBoxGeometry args={[0.18, 0.04, 0.04]} />
         <meshStandardMaterial color="#3a3028" roughness={0.9} metalness={0.2} />
       </mesh>
+      </BakedPiece>
       {/* Globe — frosted glass */}
       <mesh position={[0.08, 1.55, 0]} material={globeMat}>
         <sphereGeometry args={[0.13, 14, 12]} />
@@ -77,7 +85,7 @@ const Lamp = ({ position, opacity }) => {
         <meshBasicMaterial
           color="#f8d090"
           transparent
-          opacity={0.18 * opacity}
+          opacity={0.18 * opacity * glow}
           depthWrite={false}
           toneMapped={false}
         />
@@ -86,7 +94,7 @@ const Lamp = ({ position, opacity }) => {
           ground sekitar lamp, gak wash out scene global lighting */}
       <pointLight
         position={[0.08, 1.55, 0]}
-        intensity={0.6 * opacity}
+        intensity={0.6 * opacity * glow}
         distance={3.5}
         decay={2}
         color="#f8d090"
@@ -95,7 +103,7 @@ const Lamp = ({ position, opacity }) => {
   );
 };
 
-const MiracleStreetLamps = ({ count = 0 }) => {
+const MiracleStreetLamps = ({ count = 0, glow = 1 }) => {
   // Cull dini kalau belum cross threshold pertama
   if (count < LAMP_POSITIONS[0].threshold) return null;
 
@@ -107,7 +115,7 @@ const MiracleStreetLamps = ({ count = 0 }) => {
         // Fade-in window: 250 count → opacity 0→1, ease-out
         const t = Math.min(1, delta / 250);
         const opacity = 1 - Math.pow(1 - t, 2);
-        return <Lamp key={`lamp-${i}`} position={l.pos} opacity={opacity} />;
+        return <Lamp key={`lamp-${i}`} position={l.pos} opacity={opacity} glow={glow} />;
       })}
     </group>
   );

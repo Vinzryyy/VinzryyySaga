@@ -44,6 +44,7 @@ export const ARME_CATEGORIES = {
   besar: { label: 'Momen Besar', order: 5 },
   balik: { label: 'Saat Kamu Balik', order: 6 },
   bonus: { label: 'Cerita Lain', order: 7 },
+  jalan: { label: 'Jalan-jalan', order: 8 },
 };
 
 export const ARME_DIALOGS = [
@@ -718,5 +719,171 @@ export const ARME_DIALOGS = [
       'Pelan-pelan aja.',
       'Kota ini gak ke mana-mana.',
     ],
+  },
+
+  // ── Jalan-jalan (mode jalan kaki, fase 2) ─────────────────────────
+  // Teks saja, belum ada rekaman suara. Sekali seumur kunjungan; muncul
+  // pertama kali turun ke jalan dan pertama kali mendekati tiap tempat.
+  {
+    id: 'jalan-pertama',
+    category: 'jalan',
+    label: 'Pertama kali jalan kaki',
+    trigger: { type: 'event', event: 'walk-first', once: true },
+    lines: [
+      'Oh, kamu mau turun ke jalan?',
+      'Dari bawah sini kota kelihatan lebih besar, ya.',
+      'Jalan pelan-pelan aja. Kalau ada yang menarik, dekati.',
+    ],
+  },
+  {
+    id: 'jalan-pohon',
+    category: 'jalan',
+    label: 'Mendekati Pohon Terakhir',
+    trigger: { type: 'event', event: 'walk-near-pohon', once: true },
+    lines: [
+      'Dari dekat, akarnya kelihatan, kan?',
+      'Akar itu yang nahan tanah kota ini. Dan tiap orang yang nyiram, ikut nahan juga.',
+    ],
+  },
+  {
+    id: 'jalan-gerbang',
+    category: 'jalan',
+    label: 'Mendekati Gerbang',
+    trigger: { type: 'event', event: 'walk-near-gerbang', once: true },
+    lines: [
+      'Lewat gerbang ini, dulu orang-orang bawa cerita masuk ke kota.',
+      'Kamu juga, waktu pertama kali datang.',
+    ],
+  },
+  {
+    id: 'jalan-lorong',
+    category: 'jalan',
+    label: 'Menyusuri Lorong Masuk',
+    trigger: { type: 'event', event: 'walk-near-lorong', once: true },
+    lines: [
+      'Batu-batu ini dulu rame diinjak.',
+      'Sekarang ada langkahmu lagi di atasnya.',
+    ],
+  },
+  {
+    id: 'jalan-telaga',
+    category: 'jalan',
+    label: 'Mendekati Telaga Harapan',
+    trigger: { type: 'event', event: 'walk-near-telaga', once: true },
+    lines: [
+      'Airnya tenang, ya.',
+      'Tiap teratai di sini nyimpen satu doa.',
+    ],
+  },
+  {
+    id: 'jalan-arsip',
+    category: 'jalan',
+    label: 'Mendekati Perpustakaan',
+    trigger: { type: 'event', event: 'walk-near-arsip', once: true },
+    lines: [
+      'Di dalam, kertas-kertas kota disimpan.',
+      'Ada yang ditulis pelan-pelan, biar gak hilang.',
+    ],
+  },
+  {
+    id: 'jalan-menara',
+    category: 'jalan',
+    label: 'Mendekati Menara Jam',
+    trigger: { type: 'event', event: 'walk-near-menara', once: true },
+    lines: [
+      'Menara ini yang menjaga waktu kota.',
+      'Selama jamnya berdetak, kota ini masih ingat.',
+    ],
+  },
+  {
+    id: 'jalan-panggung',
+    category: 'jalan',
+    label: 'Mendekati Panggung Terbuka',
+    trigger: { type: 'event', event: 'walk-near-panggung', once: true },
+    lines: [
+      'Panggung ini nunggu cerita-cerita dipentaskan lagi.',
+      'Duduk di mana aja. Semua kursi buat penonton.',
+    ],
+  },
+  {
+    id: 'jalan-airmancur',
+    category: 'jalan',
+    label: 'Mendekati Air Mancur',
+    trigger: { type: 'event', event: 'walk-near-airmancur', once: true },
+    lines: [
+      'Air mancur ini ikut bangun pelan-pelan, sama kayak kotanya.',
+    ],
+  },
+  {
+    id: 'jalan-omikuji',
+    category: 'jalan',
+    label: 'Mendekati Rak Omikuji',
+    trigger: { type: 'event', event: 'walk-near-omikuji', once: true },
+    lines: [
+      'Kertasnya ganti tiap hari.',
+      'Aku yang nulis. Ambil satu, ya.',
+    ],
+  },
+  // Kepulauan Kereta Kenangan (perjalanan Eli, tampil saat kota pulih).
+  {
+    id: 'jalan-stasiun',
+    category: 'jalan',
+    label: 'Mendekati Stasiun Kota',
+    trigger: { type: 'event', event: 'walk-near-stasiun', once: true },
+    lines: [
+      'Eh, itu stasiun… dari dulu aku belum pernah lihat yang itu.',
+      'Kata warga, dulu stasiun ini mati. Pintunya dipaku, relnya ketutup rumput kering.',
+      'Sejak kota pulih, gentengnya ditambal, loncengnya digantung lagi. Bekas tambalannya masih kelihatan, tuh.',
+      'Relnya nyeberang ke pulau-pulau baru. Ayo jelajahi!',
+    ],
+  },
+  {
+    id: 'jalan-pulau-tunas',
+    category: 'jalan',
+    label: 'Tiba di Pulau Tunas',
+    trigger: { type: 'event', event: 'walk-near-pulau-tunas', once: true },
+    lines: ['Pulau pertama. Di sini semuanya baru mulai, kecil dan penuh semangat.'],
+  },
+  {
+    id: 'jalan-pulau-sorot',
+    category: 'jalan',
+    label: 'Tiba di Pulau Sorot',
+    trigger: { type: 'event', event: 'walk-near-pulau-sorot', once: true },
+    lines: ['Lihat panggung di atas bukit itu. Di sinilah dia mulai bersinar.'],
+  },
+  {
+    id: 'jalan-pulau-langit',
+    category: 'jalan',
+    label: 'Tiba di Pulau Langit Biru',
+    trigger: { type: 'event', event: 'walk-near-pulau-langit', once: true },
+    lines: ['Langitnya lapang, ya. Bab yang makin dewasa, makin berwarna.'],
+  },
+  {
+    id: 'jalan-pulau-mimpi',
+    category: 'jalan',
+    label: 'Tiba di Pulau Mimpi',
+    trigger: { type: 'event', event: 'walk-near-pulau-mimpi', once: true },
+    lines: ['Stasiun paling ramai! Terima kasih sudah ikut sampai sejauh ini.', 'Terminal Senja ada di ujung rel. Aku tunggu di sini, ya.'],
+  },
+  {
+    id: 'jalan-kisah-doa',
+    category: 'jalan',
+    label: 'Papan doa di Pulau Tunas',
+    trigger: { type: 'event', event: 'walk-near-kisah-doa', once: true },
+    lines: ['Papan-papan doa… Katanya dia sudah berdoa jadi idol sejak SMP. Baca, deh.'],
+  },
+  {
+    id: 'jalan-kisah-bertahan',
+    category: 'jalan',
+    label: 'Ruang tunggu Langit Biru',
+    trigger: { type: 'event', event: 'walk-near-kisah-bertahan', once: true },
+    lines: ['Ada surat di meja ruang tunggu. Tentang kenapa dia tetap bertahan.'],
+  },
+  {
+    id: 'jalan-kisah-adik',
+    category: 'jalan',
+    label: 'Bangku tunas di peron Mimpi',
+    trigger: { type: 'event', event: 'walk-near-kisah-adik', once: true },
+    lines: ['Pot-pot tunas ini buat adik-adiknya. Dia selalu ingin mereka sukses juga.'],
   },
 ];

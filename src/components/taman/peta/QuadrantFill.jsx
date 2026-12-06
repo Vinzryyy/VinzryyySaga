@@ -18,10 +18,18 @@
  *
  * Match pattern existing DeadTreeRevival — semua prop terima `purified`
  * + `purifyProgress`, transform animate via progress, gak perlu state.
+ *
+ * Setelah kota pulih (`purified`) ketiganya diganti bentuk kit yang hidup
+ * (kit/gardenProps.js): semak rimbun berbunga, tumpukan batu berlumut dan
+ * tunggul kayu dengan tunas. Versi kering di bawah dulu tetap tampil di
+ * mode pulih, dan dari tinggi mata terbaca sebagai bola krem, batu
+ * bersudut dan pot hitam.
  */
 
 import React from 'react';
 import '../kit/register';
+import { shrubGeometry, stonePileGeometry, stumpGeometry } from '../kit/gardenProps';
+import { BakedPiece } from '../kit/BakedProps';
 
 // Drought tone palette
 const COLORS = {
@@ -185,10 +193,37 @@ const PROPS = [
   { type: 'stump', pos: [0.5, 0, -4], rot: 1.5, scale: 0.9 },
 ];
 
+// Versi pulih: satu mesh berwarna per verteks per benda.
+const LIVING_GEOMETRY = {
+  bush: (i) => shrubGeometry(i + 1),
+  rubble: (i) => stonePileGeometry(i + 1),
+  stump: (i) => stumpGeometry(i + 1),
+};
+
+// Versi Blender (scripts/blender/peta_tanaman.py), dari provider peta-tanaman.
+const BAKED_NAME = {
+  bush: (i) => `SemakRimbun${i % 2}`,
+  rubble: (i) => `TumpukanBatu${i % 2}`,
+  stump: () => 'TunggulTunas',
+};
+
+const LivingProp = ({ type, index, pos, rot = 0, scale = 1 }) => (
+  <group position={pos} rotation={[0, rot, 0]} scale={scale}>
+    <BakedPiece name={BAKED_NAME[type](index)}>
+      <mesh geometry={LIVING_GEOMETRY[type](index)}>
+        <meshStandardMaterial vertexColors roughness={0.85} />
+      </mesh>
+    </BakedPiece>
+  </group>
+);
+
 const QuadrantFill = ({ purified = false, purifyProgress = 0 }) => (
   <>
     {PROPS.map((d, i) => {
       const key = `qfill-${d.type}-${i}`;
+      if (purified) {
+        return <LivingProp key={key} type={d.type} index={i} pos={d.pos} rot={d.rot ?? i * 1.3} scale={d.scale} />;
+      }
       const shared = {
         pos: d.pos,
         scale: d.scale,

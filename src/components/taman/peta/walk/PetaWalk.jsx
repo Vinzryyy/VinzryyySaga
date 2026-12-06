@@ -1,0 +1,798 @@
+/**
+ * Mode jalan kaki Peta (fase 2): sudut pandang orang pertama, tanpa
+ * avatar. Dipasang di dalam <Canvas> selama mode aktif.
+ *
+ *   enter : kamera turun dari pose orbit ke tinggi mata di jalan setapak.
+ *   on    : jalan. Desktop WASD/panah + Shift lari, mouse (pointer lock)
+ *           atau seret untuk menoleh, E untuk membuka. HP: joystick kiri,
+ *           geser kanan untuk menoleh, ketuk benda (lihat PetaWalkHud).
+ *   exit  : kamera kembali ke pose orbit yang disimpan, lalu orbit aktif.
+ *
+ * Tanah mengikuti teras pulau (islandGroundY), garis air jadi batas,
+ * rintangan dari peta tabrakan otomatis (walkGrid.js). Klik/ketuk tetap
+ * memakai handler R3F yang sudah ada: compute event diganti supaya sinar
+ * keluar dari tengah layar saat kursor terkunci, dan dibatasi jangkauan.
+ */
+import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from 'react';
+import * as THREE from 'three';
+import { useFrame, useThree } from '@react-three/fiber';
+import { getBakedVersion, subscribeBaked } from '../../kit/BakedProps';
+import { islandGroundY, islandWalkLimit } from '../PetaIsland';
+import { linimasaActive, linimasaStand } from '../linimasa/layout';
+import { WALK, WALK_LANDMARKS, WALK_SPAWNS } from './config';
+import { avoidActors, buildWalkGrid, createWalkGrid, findFreeSpot, moveInGrid, sampleSdf } from './walkGrid';
+
+const ORBIT_DEFAULT_POS = new THREE.Vector3(9, 11, 9);
+const ORBIT_TARGET = new THREE.Vector3(0, 1, 0);
+const UP = new THREE.Vector3(0, 1, 0);
+const _ndc = new THREE.Vector2(0, 0);
+
+const smoother = (t) => t * t * t * (t * (t * 6 - 15) + 10);
+const damp = (a, b, rate, dt) => a + (b - a) * (1 - Math.exp(-rate * dt));
+const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+
+const _e = new THREE.Euler(0, 0, 0, 'YXZ');
+const _q = new THREE.Quaternion();
+const _m = new THREE.Matrix4();
+const _out = { x: 0, z: 0 };
+
+function poseQuat(yaw, pitch, out) {
+  _e.set(pitch, yaw, 0, 'YXZ');
+  return out.setFromEuler(_e);
+}
+
+const _fwd = new THREE.Vector3();
+/** Arah pandang kamera tanpa roll (orbit memakai lookAt) → yaw/pitch. */
+function yawPitchOf(q) {
+  _fwd.set(0, 0, -1).applyQuaternion(q);
+  return { yaw: Math.atan2(-_fwd.x, -_fwd.z), pitch: Math.asin(clamp(_fwd.y, -1, 1)) };
+}
+
+/**
+ * Pose terbang: yaw lewat sudut terpendek, pitch linear. Bukan slerp —
+ * slerp antara dua arah yang jauh menyelipkan roll, cakrawala jadi miring.
+ */
+function flightPose(p0, q0, p1, q1) {
+  const a = yawPitchOf(q0);
+  const b = yawPitchOf(q1);
+  let dy = b.yaw - a.yaw;
+  dy = Math.atan2(Math.sin(dy), Math.cos(dy));
+  return { p0, p1, q1, yaw0: a.yaw, dyaw: dy, pitch0: a.pitch, pitch1: b.pitch };
+}
+
+function walkFov(size) {
+  return size.height > size.width * 1.05 ? WALK.fovPortrait : WALK.fovLandscape;
+}
+
+function orbitFovDefault() {
+  if (typeof window === 'undefined') return 38;
+  const portrait =
+    window.matchMedia('(orientation: portrait)').matches && window.matchMedia('(max-width: 767px)').matches;
+  return portrait ? 55 : 38;
+}
+
+// --------------------------------------------------- saringan sinar klik
+// Hitbox tak terlihat dibesarkan untuk mode orbit (gerbang, panggung, air
+// mancur…). Dari tinggi mata kotak itu bisa menelan sinar yang dibidikkan
+// ke benda lain, jadi hitbox hanya dipakai kalau
+//   - kamera di luar bola batasnya (sudah sedekat itu, bendanya sendiri
+//     cukup besar untuk dibidik), dan
+//   - tidak ada benda terlihat milik objek lain di sepanjang sinar.
+// Membidik celah rak omikuji tetap kena raknya; membidik rak sambil
+// berdiri di tepi air mancur tetap kena rak.
+const _sph = new THREE.Sphere();
+function cameraInside(o, origin) {
+  const g = o.geometry;
+  if (!g) return true;
+  if (!g.boundingSphere) g.computeBoundingSphere();
+  return _sph.copy(g.boundingSphere).applyMatrix4(o.matrixWorld).containsPoint(origin);
+}
+function isHidden(o) {
+  for (let p = o; p; p = p.parent) if (p.visible === false) return true;
+  return false;
+}
+function clickOwner(o) {
+  for (let p = o; p; p = p.parent) {
+    const h = p.__r3f && p.__r3f.handlers;
+    if (h && h.onClick) return p;
+  }
+  return null;
+}
+
+/**
+ * Benda padat terdekat di sepanjang sinar (gabungan StaticBatch yang
+ * opak): sinar R3F hanya menguji benda interaktif, jadi tanpa ini warga
+ * di balik dinding bisa disapa.
+ */
+const _occHits = [];
+function occluderDistance(scene, raycaster) {
+  let best = Infinity;
+  const scan = (o) => {
+    if (!o.visible) return;
+    if (o.name === 'town-batch' || (o.name === 'town-pool' && !o.material.transparent)) {
+      _occHits.length = 0;
+      o.raycast(raycaster, _occHits);
+      for (const h of _occHits) if (h.distance < best) best = h.distance;
+      return;
+    }
+    for (const c of o.children) scan(c);
+  };
+  for (const c of scene.children) scan(c);
+  return best;
+}
+
+/** hits terurut jarak (R3F dan intersectObjects sama-sama mengurutkan). */
+function walkFilterHits(hits, scene, raycaster) {
+  const limit = occluderDistance(scene, raycaster) + 0.12;
+  let seen = false;
+  let owner = null;
+  for (const h of hits) {
+    if (h.distance > limit) break;
+    if (!isHidden(h.object)) {
+      seen = true;
+      owner = clickOwner(h.object);
+      break;
+    }
+  }
+  const origin = raycaster.ray.origin;
+  return hits.filter((h) => {
+    if (h.distance > limit) return false;
+    if (!isHidden(h.object)) return true;
+    return !cameraInside(h.object, origin) && (!seen || clickOwner(h.object) === owner);
+  });
+}
+
+function canStand(x, z) {
+  return Math.hypot(x, z) <= islandWalkLimit(x, z, 0) - 0.1 || linimasaStand(x, z);
+}
+
+/** Tempat terdekat yang cukup dekat dan (kecuali sangat dekat) ada di depan. */
+function nearestLandmark(x, z, fx, fz) {
+  let best = null;
+  let bestScore = Infinity;
+  for (const L of WALK_LANDMARKS) {
+    if (L.lini && !linimasaActive()) continue;
+    let px;
+    let pz;
+    if (L.seg) {
+      const [x0, z0, x1, z1] = L.seg;
+      const dx = x1 - x0;
+      const dz = z1 - z0;
+      const t = clamp(((x - x0) * dx + (z - z0) * dz) / (dx * dx + dz * dz), 0, 1);
+      px = x0 + dx * t;
+      pz = z0 + dz * t;
+    } else {
+      px = L.x;
+      pz = L.z;
+    }
+    const d = Math.hypot(px - x, pz - z);
+    if (d > L.radius) continue;
+    let facing = 1;
+    if (!L.seg && d > 0.001) facing = ((px - x) * fx + (pz - z) * fz) / d;
+    if (!L.seg && facing < 0.2 && d > L.radius * 0.5) continue;
+    const score = d / L.radius - facing * 0.25;
+    if (score < bestScore) {
+      bestScore = score;
+      best = L.id;
+    }
+  }
+  return best;
+}
+
+export default function PetaWalkController(props) {
+  const camera = useThree((s) => s.camera);
+  const gl = useThree((s) => s.gl);
+  const scene = useThree((s) => s.scene);
+  const get = useThree((s) => s.get);
+  const raycaster = useThree((s) => s.raycaster);
+
+  // Props terbaru untuk handler event dan useFrame tanpa pasang ulang.
+  const latest = useRef(props);
+  useLayoutEffect(() => {
+    latest.current = props;
+  });
+
+  const st = useRef(null);
+  if (st.current === null) {
+    st.current = {
+      x: 0,
+      z: 0,
+      y: WALK.eye,
+      yaw: 0,
+      pitch: 0,
+      vx: 0,
+      vz: 0,
+      bobPhase: 0,
+      bobAmp: 0,
+      t: 0,
+      flight: null,
+      keys: { f: false, b: false, l: false, r: false, run: false },
+      lookDX: 0,
+      lookDY: 0,
+      locked: false,
+      unlockAt: -1e9,
+      mouse: { x: 0, y: 0, inside: false },
+      aimActive: false,
+      aimX: 0,
+      aimY: 0,
+      aimHit: false,
+      aimT: 0,
+      grid: createWalkGrid(),
+      next: null,
+      gen: null,
+      builtKey: undefined,
+      readySent: false,
+      promptId: null,
+      drag: null,
+      suppressClick: false,
+      fogW: 0,
+    };
+  }
+
+  // ---------------------------------------------------------------- mount
+  useEffect(() => {
+    const s = st.current;
+    const P = latest.current;
+    const bus = P.bus;
+    camera.rotation.order = 'YXZ';
+
+    if (P.phase === 'enter') {
+      bus.orbitPose = { p: camera.position.clone(), q: camera.quaternion.clone(), fov: camera.fov };
+      // Turun di sisi kota yang sedang dilihat.
+      const az = Math.atan2(camera.position.x, camera.position.z);
+      let spawn = WALK_SPAWNS[0];
+      let bestCos = -2;
+      for (const c of WALK_SPAWNS) {
+        const cs = Math.cos(Math.atan2(c.x, c.z) - az);
+        if (cs > bestCos) {
+          bestCos = cs;
+          spawn = c;
+        }
+      }
+      s.x = spawn.x;
+      s.z = spawn.z;
+      s.yaw = Math.atan2(spawn.x, spawn.z);
+      s.pitch = 0.1;
+      s.y = islandGroundY(s.x, s.z) + WALK.eye;
+      s.t = 0;
+      s.flight = {
+        toWalk: true,
+        ...flightPose(
+          camera.position.clone(),
+          camera.quaternion,
+          new THREE.Vector3(s.x, s.y, s.z),
+          poseQuat(s.yaw, s.pitch, new THREE.Quaternion())
+        ),
+        fov0: camera.fov,
+        fov1: walkFov(get().size),
+        dur: WALK.enterDuration,
+        arc: 1.6,
+      };
+    } else {
+      // Kembali dari ruangan: langsung berdiri di tempat terakhir.
+      const r = P.resume || { ...WALK_SPAWNS[0], yaw: 0, pitch: 0.1 };
+      s.x = r.x;
+      s.z = r.z;
+      s.yaw = r.yaw;
+      s.pitch = r.pitch;
+      s.y = islandGroundY(s.x, s.z) + WALK.eye;
+      camera.position.set(s.x, s.y, s.z);
+      camera.quaternion.copy(poseQuat(s.yaw, s.pitch, _q));
+      camera.fov = walkFov(get().size);
+      camera.updateProjectionMatrix();
+      s.fogW = 1;
+    }
+
+    // Klik R3F: sinar dari tengah layar saat terkunci (atau dari titik
+    // ketuk), sejauh jangkauan tangan.
+    const state = get();
+    const prevCompute = state.events.compute;
+    const prevFilter = state.events.filter;
+    state.setEvents({
+      compute: (event, rs) => {
+        if (s.aimActive) rs.pointer.set(s.aimX, s.aimY);
+        else rs.pointer.set((event.offsetX / rs.size.width) * 2 - 1, -(event.offsetY / rs.size.height) * 2 + 1);
+        rs.raycaster.setFromCamera(rs.pointer, rs.camera);
+        rs.raycaster.far = WALK.reach;
+      },
+      // Sinar di sini sudah disetel compute di atas untuk event yang sama.
+      filter: (hits, rs) => (hits.length ? walkFilterHits(hits, rs.scene, rs.raycaster) : hits),
+    });
+
+    // Klik/ketuk sintetis ke sistem event R3F (dipakai E dan ketukan HP).
+    const dispatchAt = (ndcX, ndcY) => {
+      const rs = get();
+      const el = rs.events.connected || gl.domElement.parentNode;
+      if (!el) return;
+      const prev = [s.aimActive, s.aimX, s.aimY];
+      s.aimActive = true;
+      s.aimX = ndcX;
+      s.aimY = ndcY;
+      const rect = el.getBoundingClientRect();
+      const base = {
+        bubbles: true,
+        cancelable: true,
+        clientX: rect.left + ((ndcX + 1) / 2) * rect.width,
+        clientY: rect.top + ((1 - ndcY) / 2) * rect.height,
+        button: 0,
+      };
+      const ptr = { ...base, pointerId: 91, isPrimary: true, pointerType: 'mouse' };
+      try {
+        el.dispatchEvent(new PointerEvent('pointerdown', { ...ptr, buttons: 1 }));
+        el.dispatchEvent(new PointerEvent('pointerup', { ...ptr, buttons: 0 }));
+        el.dispatchEvent(new MouseEvent('click', { ...base, buttons: 0 }));
+      } finally {
+        [s.aimActive, s.aimX, s.aimY] = prev;
+      }
+    };
+    bus.interactAt = (ndcX, ndcY) => {
+      const L = latest.current;
+      if (L.phase !== 'on' || L.paused) return;
+      dispatchAt(ndcX, ndcY);
+    };
+
+    const interact = () => {
+      const L = latest.current;
+      if (s.aimHit) dispatchAt(0, 0);
+      else if (s.promptId) L.onActivate?.(s.promptId);
+    };
+
+    // ------------------------------------------------------------ input
+    const canvas = gl.domElement;
+    const setKey = (code, v) => {
+      const k = s.keys;
+      switch (code) {
+        case 'KeyW':
+        case 'ArrowUp':
+          k.f = v;
+          return true;
+        case 'KeyS':
+        case 'ArrowDown':
+          k.b = v;
+          return true;
+        case 'KeyA':
+        case 'ArrowLeft':
+          k.l = v;
+          return true;
+        case 'KeyD':
+        case 'ArrowRight':
+          k.r = v;
+          return true;
+        case 'ShiftLeft':
+        case 'ShiftRight':
+          k.run = v;
+          return true;
+        default:
+          return false;
+      }
+    };
+    const resetKeys = () => {
+      const k = s.keys;
+      k.f = k.b = k.l = k.r = k.run = false;
+    };
+    const onKeyDown = (e) => {
+      const t = e.target;
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+      const L = latest.current;
+      if (L.phase !== 'on') return;
+      if (setKey(e.code, true)) return;
+      if (e.code === 'KeyE' && !e.repeat && !L.paused) interact();
+      else if (e.key === 'Escape' && !L.paused && !e.defaultPrevented && !s.locked) L.onRequestExit?.();
+    };
+    const onKeyUp = (e) => setKey(e.code, false);
+
+    const onLockChange = () => {
+      const locked = document.pointerLockElement === canvas;
+      if (!locked && s.locked) s.unlockAt = performance.now();
+      s.locked = locked;
+      s.aimActive = locked;
+      s.aimX = 0;
+      s.aimY = 0;
+      if (locked) {
+        bus.lockFailed = false;
+        canvas.style.cursor = '';
+      } else {
+        s.aimHit = false;
+        const cross = latest.current.bus.hud.cross;
+        if (cross) cross.dataset.aim = '0';
+      }
+      latest.current.onLockChange?.(locked);
+    };
+    // Kunci kursor ditolak (iframe, kebijakan browser, jendela tak fokus):
+    // pindah ke mode seret — seret untuk menoleh, klik benda langsung.
+    // Penolakan sesaat setelah Esc melepas kunci bukan tanda gagal.
+    const onLockError = () => {
+      if (bus.lockFailed || performance.now() - s.unlockAt < 1500) return;
+      bus.lockFailed = true;
+      latest.current.onLockFail?.();
+    };
+    const onMouseMove = (e) => {
+      if (s.locked) {
+        s.lookDX += e.movementX || 0;
+        s.lookDY += e.movementY || 0;
+        return;
+      }
+      const r = canvas.getBoundingClientRect();
+      const m = s.mouse;
+      m.inside = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+      m.x = ((e.clientX - r.left) / r.width) * 2 - 1;
+      m.y = -((e.clientY - r.top) / r.height) * 2 + 1;
+    };
+    const onPointerDown = (e) => {
+      const L = latest.current;
+      if (!e.isTrusted || e.button !== 0 || e.pointerType === 'touch' || s.locked) return;
+      if (L.isMobile || L.phase !== 'on' || L.paused) return;
+      s.drag = { x: e.clientX, y: e.clientY, moved: 0 };
+    };
+    const onPointerMove = (e) => {
+      const d = s.drag;
+      if (!d) return;
+      const dx = e.clientX - d.x;
+      const dy = e.clientY - d.y;
+      d.x = e.clientX;
+      d.y = e.clientY;
+      d.moved += Math.abs(dx) + Math.abs(dy);
+      // Seret = "pegang dunia": geser ke kanan, pandangan ikut ke kiri.
+      // Kecepatan dari FOV: 1 px seret ≈ 1,6 px gerak dunia di layar.
+      if (d.moved > 4) {
+        const k = ((camera.fov * Math.PI) / 180 / Math.max(1, canvas.clientHeight)) * 1.6 / WALK.lookSpeed;
+        s.lookDX -= dx * k;
+        s.lookDY -= dy * k;
+      }
+    };
+    const onPointerUp = () => {
+      const d = s.drag;
+      s.drag = null;
+      if (!d) return;
+      const dragged = d.moved > 4;
+      // Mode seret: klik biasa jatuh ke benda di bawah kursor (R3F),
+      // hanya klik penutup seretan yang ditelan.
+      if (bus.lockFailed) {
+        s.suppressClick = dragged;
+        return;
+      }
+      // Klik sesudah pointerup ini milik mode jalan, bukan benda di scene.
+      s.suppressClick = true;
+      if (!dragged && canvas.requestPointerLock && !latest.current.paused) {
+        try {
+          const p = canvas.requestPointerLock();
+          if (p && typeof p.catch === 'function') p.catch(onLockError);
+        } catch {
+          onLockError();
+        }
+      }
+    };
+    const onClickCapture = (e) => {
+      if (!e.isTrusted || !s.suppressClick) return;
+      s.suppressClick = false;
+      const root = canvas.parentNode && canvas.parentNode.parentNode;
+      if (root && root.contains(e.target)) e.stopPropagation();
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('keyup', onKeyUp);
+    window.addEventListener('blur', resetKeys);
+    document.addEventListener('pointerlockchange', onLockChange);
+    document.addEventListener('pointerlockerror', onLockError);
+    document.addEventListener('mousemove', onMouseMove);
+    canvas.addEventListener('pointerdown', onPointerDown);
+    window.addEventListener('pointermove', onPointerMove);
+    window.addEventListener('pointerup', onPointerUp);
+    window.addEventListener('click', onClickCapture, true);
+
+    if (import.meta.env.DEV) {
+      window.__petaWalk = {
+        s,
+        scene,
+        get grid() {
+          return s.grid;
+        },
+      };
+      // Bakar ulang peta jalan warga: copy(await __bakeWargaNav()).
+      window.__bakeWargaNav = () => import('../wargaNavBake.js').then((m) => m.bakeWargaNav(scene));
+    }
+
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keyup', onKeyUp);
+      window.removeEventListener('blur', resetKeys);
+      document.removeEventListener('pointerlockchange', onLockChange);
+      document.removeEventListener('pointerlockerror', onLockError);
+      document.removeEventListener('mousemove', onMouseMove);
+      canvas.style.cursor = '';
+      canvas.removeEventListener('pointerdown', onPointerDown);
+      window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('pointerup', onPointerUp);
+      window.removeEventListener('click', onClickCapture, true);
+      if (document.pointerLockElement === canvas) document.exitPointerLock?.();
+      get().setEvents({ compute: prevCompute, filter: prevFilter });
+      raycaster.far = Infinity;
+      bus.interactAt = null;
+      const f = scene.fog;
+      const o = latest.current.orbitFog;
+      if (f && o) {
+        f.near = o.near;
+        f.far = o.far;
+      }
+      camera.rotation.order = 'XYZ';
+      if (import.meta.env.DEV) {
+        delete window.__petaWalk;
+        delete window.__bakeWargaNav;
+      }
+    };
+    // Sekali per mode jalan; nilai terbaru dibaca lewat `latest`.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // ------------------------------------------------- keluar: terbang balik
+  const { phase, paused, sceneKey } = props;
+  useEffect(() => {
+    if (phase !== 'exit') return;
+    const s = st.current;
+    const bus = latest.current.bus;
+    if (document.pointerLockElement === gl.domElement) document.exitPointerLock?.();
+    const o = bus.orbitPose;
+    const p1 = o ? o.p.clone() : ORBIT_DEFAULT_POS.clone();
+    const q1 = o ? o.q.clone() : new THREE.Quaternion().setFromRotationMatrix(_m.lookAt(p1, ORBIT_TARGET, UP));
+    s.t = 0;
+    s.flight = {
+      toWalk: false,
+      ...flightPose(camera.position.clone(), camera.quaternion, p1, q1),
+      fov0: camera.fov,
+      fov1: o ? o.fov : orbitFovDefault(),
+      dur: WALK.exitDuration,
+      arc: 1.2,
+    };
+  }, [phase, camera, gl]);
+
+  // Modal/kartu terbuka: lepas kursor, hentikan langkah.
+  useEffect(() => {
+    if (!paused) return;
+    const s = st.current;
+    if (document.pointerLockElement === gl.domElement) document.exitPointerLock?.();
+    const k = s.keys;
+    k.f = k.b = k.l = k.r = k.run = false;
+    s.vx = 0;
+    s.vz = 0;
+  }, [paused, gl]);
+
+  // Isi scene berubah (data siraman masuk, petak pulih): bangun ulang di
+  // latar; grid lama tetap dipakai sampai yang baru siap.
+  // Model Blender yang baru termuat juga mengubah isi scene.
+  const bakedV = useSyncExternalStore(subscribeBaked, getBakedVersion);
+  useEffect(() => {
+    const s = st.current;
+    const key = `${sceneKey}|${bakedV}`;
+    if (s.builtKey === key && (s.gen || s.grid.ready)) return;
+    s.builtKey = key;
+    s.next = s.grid.ready ? createWalkGrid() : s.grid;
+    s.gen = buildWalkGrid(s.next, scene, { stepHeight: WALK.stepHeight, headroom: WALK.headroom });
+  }, [sceneKey, bakedV, scene]);
+
+  // ---------------------------------------------------------------- frame
+  useFrame((state, rawDt) => {
+    const s = st.current;
+    const P = latest.current;
+    const bus = P.bus;
+    const dt = Math.min(rawDt, 0.05);
+
+    // 1. Peta tabrakan, dicicil.
+    if (s.gen) {
+      const until = performance.now() + (P.isMobile ? 4 : 5);
+      let r;
+      do {
+        r = s.gen.next();
+      } while (!r.done && performance.now() < until);
+      if (r.done) {
+        s.gen = null;
+        s.grid = s.next;
+        s.next = null;
+        // Titik berdiri ternyata di dalam benda: geser ke tempat bebas.
+        if (sampleSdf(s.grid, s.x, s.z) < WALK.radius) {
+          const f = findFreeSpot(s.grid, s.x, s.z, WALK.radius, 4, canStand);
+          s.x = f.x;
+          s.z = f.z;
+          if (s.flight && s.flight.toWalk) {
+            s.flight.p1.x = f.x;
+            s.flight.p1.z = f.z;
+            s.flight.p1.y = islandGroundY(f.x, f.z) + WALK.eye;
+          }
+        }
+        if (!s.readySent) {
+          s.readySent = true;
+          P.onReady?.();
+        }
+      }
+    }
+
+    // 2. Terbang masuk/keluar.
+    const fog = state.scene.fog;
+    const orbitFog = P.orbitFog;
+    if (s.flight) {
+      const F = s.flight;
+      s.t = Math.min(1, s.t + dt / F.dur);
+      const e = smoother(s.t);
+      camera.position.lerpVectors(F.p0, F.p1, e);
+      camera.position.y += Math.sin(Math.PI * e) * F.arc;
+      if (s.t >= 1) camera.quaternion.copy(F.q1);
+      else camera.quaternion.copy(poseQuat(F.yaw0 + F.dyaw * e, F.pitch0 + (F.pitch1 - F.pitch0) * e, _q));
+      const fov = F.fov0 + (F.fov1 - F.fov0) * e;
+      if (Math.abs(camera.fov - fov) > 0.001) {
+        camera.fov = fov;
+        camera.updateProjectionMatrix();
+      }
+      s.fogW = F.toWalk ? e : 1 - e;
+      if (fog && orbitFog) {
+        fog.near = orbitFog.near + (WALK.fogNear - orbitFog.near) * s.fogW;
+        fog.far = orbitFog.far + (WALK.fogFar - orbitFog.far) * s.fogW;
+      }
+      if (s.t >= 1) {
+        s.flight = null;
+        if (F.toWalk) {
+          s.y = F.p1.y;
+          P.onEntered?.();
+        } else {
+          P.onExited?.();
+        }
+      }
+      return;
+    }
+    if (P.phase !== 'on') return;
+    if (fog && orbitFog) {
+      fog.near = WALK.fogNear;
+      fog.far = WALK.fogFar;
+    }
+
+    const active = !P.paused;
+
+    // 3. Menoleh.
+    const look = bus.look;
+    if (active) {
+      s.yaw -= s.lookDX * WALK.lookSpeed + look.dx * WALK.touchLookSpeed;
+      s.pitch -= s.lookDY * WALK.lookSpeed + look.dy * WALK.touchLookSpeed;
+      s.pitch = clamp(s.pitch, -WALK.pitchLimit, WALK.pitchLimit);
+    }
+    s.lookDX = 0;
+    s.lookDY = 0;
+    look.dx = 0;
+    look.dy = 0;
+
+    // 4. Melangkah.
+    let ix = 0;
+    let iz = 0;
+    let speed = 0;
+    if (active && s.grid.ready) {
+      const k = s.keys;
+      iz = (k.f ? 1 : 0) - (k.b ? 1 : 0);
+      ix = (k.r ? 1 : 0) - (k.l ? 1 : 0);
+      const km = Math.hypot(ix, iz);
+      if (km > 0) {
+        ix /= km;
+        iz /= km;
+        speed = k.run ? WALK.runSpeed : WALK.walkSpeed;
+      } else {
+        const j = bus.joy;
+        const jm = Math.hypot(j.x, j.y);
+        if (jm > 0.12) {
+          ix = j.x / jm;
+          iz = j.y / jm;
+          speed = jm > 0.92 ? WALK.runSpeed : WALK.walkSpeed * Math.min(1, jm / 0.85);
+        }
+      }
+    }
+    const fx = -Math.sin(s.yaw);
+    const fz = -Math.cos(s.yaw);
+    const rx = Math.cos(s.yaw);
+    const rz = -Math.sin(s.yaw);
+    s.vx = damp(s.vx, (fx * iz + rx * ix) * speed, WALK.accel, dt);
+    s.vz = damp(s.vz, (fz * iz + rz * ix) * speed, WALK.accel, dt);
+    if (Math.abs(s.vx) + Math.abs(s.vz) > 1e-4) {
+      moveInGrid(s.grid, s.x, s.z, s.vx * dt, s.vz * dt, WALK.radius, _out);
+      let nx = _out.x;
+      let nz = _out.z;
+      const r = Math.hypot(nx, nz);
+      const lim = islandWalkLimit(nx, nz);
+      if (r > lim && !linimasaStand(nx, nz)) {
+        if (linimasaStand(s.x, s.z)) {
+          // Di Jalan Linimasa / jembatan: meluncur di sepanjang tepi.
+          if (linimasaStand(nx, s.z)) nz = s.z;
+          else if (linimasaStand(s.x, nz)) nx = s.x;
+          else {
+            nx = s.x;
+            nz = s.z;
+          }
+        } else {
+          nx *= lim / r;
+          nz *= lim / r;
+        }
+      }
+      s.bobPhase += (Math.hypot(nx - s.x, nz - s.z) / WALK.stepLength) * Math.PI;
+      s.x = nx;
+      s.z = nz;
+    }
+    // Warga dan kucing bisa berjalan ke arahmu walau kamu diam.
+    if (s.grid.ready && s.grid.actors.length) {
+      avoidActors(s.grid, s.x, s.z, WALK.radius, _out);
+      s.x = _out.x;
+      s.z = _out.z;
+    }
+
+    // 5. Tanah, ayunan langkah, kamera.
+    const targetY = islandGroundY(s.x, s.z) + WALK.eye;
+    s.y = damp(s.y, targetY, targetY < s.y ? 10 : 7, dt);
+    const spd = Math.hypot(s.vx, s.vz);
+    s.bobAmp = damp(s.bobAmp, Math.min(1, spd / WALK.walkSpeed) * WALK.bob, 8, dt);
+    const bobY = Math.abs(Math.sin(s.bobPhase)) * s.bobAmp;
+    const sway = Math.sin(s.bobPhase) * s.bobAmp * 0.5;
+    camera.position.set(s.x + rx * sway, s.y + bobY, s.z + rz * sway);
+    camera.quaternion.copy(poseQuat(s.yaw, s.pitch, _q));
+    const fovT = walkFov(state.size);
+    if (Math.abs(camera.fov - fovT) > 0.05) {
+      camera.fov = damp(camera.fov, fovT, 6, dt);
+      camera.updateProjectionMatrix();
+    }
+    if (!bus.pose) bus.pose = { x: 0, z: 0, yaw: 0, pitch: 0 };
+    bus.pose.x = s.x;
+    bus.pose.z = s.z;
+    bus.pose.yaw = s.yaw;
+    bus.pose.pitch = s.pitch;
+
+    // 6. Ajakan tempat terdekat (React hanya diberi tahu saat berubah).
+    const id = active && s.grid.ready ? nearestLandmark(s.x, s.z, fx, fz) : null;
+    if (id !== s.promptId) {
+      s.promptId = id;
+      P.onPrompt?.(id);
+    }
+
+    // 7. Bidikan: tengah layar saat kursor terkunci; di mode seret, benda
+    //    di bawah kursor (kursor tangan kalau bisa diklik).
+    s.aimT -= dt;
+    if (s.aimT <= 0) {
+      s.aimT = WALK.aimInterval;
+      const dragMode = bus.lockFailed && !s.locked && !P.isMobile;
+      let hint = null;
+      let probe = false;
+      if (active && s.locked) {
+        probe = true;
+        _ndc.set(0, 0);
+      } else if (active && dragMode && s.mouse.inside && !s.drag) {
+        probe = true;
+        _ndc.set(s.mouse.x, s.mouse.y);
+      }
+      if (probe) {
+        const inter = get().internal.interaction;
+        raycaster.setFromCamera(_ndc, camera);
+        raycaster.far = WALK.reach;
+        const raw = raycaster.intersectObjects(inter, true);
+        const hits = raw.length ? walkFilterHits(raw, scene, raycaster) : raw;
+        for (let i = 0; i < hits.length && !hint; i++) {
+          let o = hits[i].object;
+          let tag = null;
+          while (o) {
+            if (!tag && o.userData && o.userData.walkHint) tag = o.userData.walkHint;
+            const h = o.__r3f && o.__r3f.handlers;
+            if (h && h.onClick) {
+              hint = tag || 'Lihat';
+              break;
+            }
+            o = o.parent;
+          }
+        }
+      }
+      s.aimHit = s.locked && Boolean(hint);
+      if (dragMode) {
+        const cur = s.drag ? 'grabbing' : hint ? 'pointer' : 'grab';
+        if (gl.domElement.style.cursor !== cur) gl.domElement.style.cursor = cur;
+      }
+      const cross = bus.hud.cross;
+      if (cross) {
+        const want = hint ? '1' : '0';
+        if (cross.dataset.aim !== want) cross.dataset.aim = want;
+        const label = bus.hud.crossLabel;
+        if (label && hint && label.textContent !== hint) label.textContent = hint;
+      }
+    }
+  });
+
+  return null;
+}

@@ -19,7 +19,7 @@
  *                                     floor mist subtle, poster glow
  */
 
-import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Canvas, useFrame, useLoader, useThree } from '@react-three/fiber';
 import { Html, OrbitControls, Stats } from '@react-three/drei';
@@ -47,6 +47,8 @@ import {
 import '../components/taman/look/townShaders';
 import '../components/taman/kit/register';
 import RoomShadows from '../components/taman/kit/RoomShadows';
+import { BakedShell, ModelBoundary } from '../components/taman/peta/BakedModel';
+import { BakedPropsProvider, useBakedProps } from '../components/taman/kit/BakedProps';
 
 // ============================================================
 // Constants & helpers
@@ -159,6 +161,15 @@ const ExhibitionFloor = ({ restored }) => (
         roughness={1}
       />
     </mesh>
+    {/* Center aisle runner removed — Hanamichi (raised wooden
+        walkway, kabuki-style) replaces it. */}
+  </>
+);
+
+// Lantai kayu utama galeri (dipisah dari ExhibitionFloor supaya bisa
+// diganti cangkang Blender di keadaan pulih; lingkaran plaza tetap).
+const ExhibitionMainFloor = ({ restored }) => (
+  <>
     {/* Main gallery floor — wood */}
     <mesh position={[0, -0.05, 0]} rotation={[-Math.PI / 2, 0, 0]}>
       <planeGeometry args={[20, 16]} />
@@ -180,8 +191,6 @@ const ExhibitionFloor = ({ restored }) => (
         />
       </mesh>
     ))}
-    {/* Center aisle runner removed — Hanamichi (raised wooden
-        walkway, kabuki-style) replaces it. */}
   </>
 );
 
@@ -340,6 +349,8 @@ const GalleryWalls = ({ restored }) => {
 // kosong di tengah floor antara dais dan back of audience. Restored:
 // cushion velvet merah. Drought: tanpa cushion.
 const AudienceKursi = ({ restored }) => {
+  const baked = useContext(BakedIsi);
+  if (baked) return null;
   // Row positions di z (closer to stage di z lebih negatif). 6 kursi
   // per row split 3+3 dgn center aisle gap 0.6 (mirror real theater).
   const rows = [
@@ -421,10 +432,12 @@ const AudienceKursi = ({ restored }) => {
   );
 };
 
+const ViewingBench = (props) => (useContext(BakedIsi) ? null : <ViewingBenchJsx {...props} />);
+
 // ViewingBench — long bench di back of audience area, untuk viewer
 // yang mau duduk sambil overview panggung + posters. Position param
 // supaya bisa di-instance multiple kali di row beda.
-const ViewingBench = ({ restored, z = 2.8, showBooks = true }) => (
+const ViewingBenchJsx = ({ restored, z = 2.8, showBooks = true }) => (
   <group position={[0, 0, z]}>
     {/* Seat slab — lebih panjang biar fit bigger env */}
     <mesh position={[0, 0.4, 0]}>
@@ -484,6 +497,7 @@ const ViewingBench = ({ restored, z = 2.8, showBooks = true }) => (
 // ke posters di back wall. Restored: warm flicker + point lights.
 // Drought: dim center light only.
 const CeilingTrackLights = ({ restored }) => {
+  const baked = useContext(BakedIsi);
   const matRefs = useRef([]);
   useFrame((state) => {
     if (!restored) return;
@@ -496,6 +510,19 @@ const CeilingTrackLights = ({ restored }) => {
   });
   const positions = restored ? [-2.4, -0.8, 0.8, 2.4] : [0];
   const trackZ = BACK_WALL_Z + 2.2; // overhead di front of dais
+  if (baked) {
+    // Rel, kaleng dan lensa ada di model Blender; cahayanya tetap di sini.
+    return positions.map((x) => (
+      <pointLight
+        key={`track-light-${x}`}
+        position={[x, TRACK_BEAM_Y - 0.36, trackZ - 0.4]}
+        color="#f4d8a0"
+        intensity={0.6}
+        distance={5}
+        decay={2}
+      />
+    ));
+  }
   return (
     <>
       {/* Track beam — horizontal di atas panggung dais area */}
@@ -572,6 +599,8 @@ const CeilingTrackLights = ({ restored }) => {
 // Jepang: barrel sake didonasi ke kuil/festival. Cocok sama tema
 // donasi pameran. Restored: 3 stacked neat. Drought: scattered, 1 tipped.
 const SakeBarrels = ({ restored }) => {
+  const baked = useContext(BakedIsi);
+  if (baked) return null;
   // Position di plaza area, di samping path
   const barrelsRestored = [
     { x: -7.5, y: 0.35, z: 2, rotZ: 0, rotX: 0 },
@@ -645,6 +674,8 @@ const SakeBarrels = ({ restored }) => {
 // Cylinder horizontal dgn dual face + tension lugs. Restored: on
 // wooden stand neat. Drought: tipped over di lantai.
 const TaikoDrum = ({ restored }) => {
+  const baked = useContext(BakedIsi);
+  if (baked) return null;
   const drumPos = restored
     ? { x: 2.4, y: 0.75, z: DAIS_Z - 0.2, rotX: Math.PI / 2, rotZ: 0 }
     : { x: 1.5, y: 0.3, z: DAIS_Z + DAIS_D / 2 + 0.6, rotX: 0, rotZ: 0.3 };
@@ -717,6 +748,8 @@ const TaikoDrum = ({ restored }) => {
 // MonBanners — 2 vertical fabric banners hanging dari Torii flanking
 // pillars. Indigo blue dgn white center motif/crest.
 const MonBanners = ({ restored }) => {
+  const baked = useContext(BakedIsi);
+  if (baked) return null;
   const banners = [
     { x: -SIDE_WALL_X - 0.4 },
     { x: SIDE_WALL_X + 0.4 },
@@ -802,6 +835,8 @@ const MonBanners = ({ restored }) => {
 // theater feature. Performer berjalan melalui audience to stage.
 // Replace flat center aisle runner.
 const Hanamichi = ({ restored }) => {
+  const baked = useContext(BakedIsi);
+  if (baked) return null;
   // Walkway dari z=+4.5 (back of audience) ke z=-1.8 (dais front)
   const walkwayY = 0.15;
   const walkwayW = 0.85;
@@ -862,9 +897,36 @@ const Hanamichi = ({ restored }) => {
   );
 };
 
+// Kertas lentera versi Blender (scripts/blender/sorotan_lentera.py,
+// <BakedPropsProvider name="sorotan-lentera">): bentuk washi berusuk dan
+// lambang bunga aprikot; teksturnya juga peta pendar, jadi kisi dan lambang
+// jadi siluet di kertas yang menyala. Kedip tetap dari kode (matRef).
+// Selama belum dimuat: mesh kode (children).
+const LanternPaper = ({ name, use = true, position, matRef, paper, glow, intensity, children }) => {
+  const lantern = useBakedProps();
+  const geo = use ? lantern?.geo[name] : null;
+  if (!geo) return children;
+  const map = lantern.material.map;
+  return (
+    <mesh geometry={geo} position={position}>
+      <meshStandardMaterial
+        ref={matRef}
+        map={map}
+        color={paper}
+        emissiveMap={map}
+        emissive={glow}
+        emissiveIntensity={intensity}
+        roughness={0.7}
+        toneMapped={false}
+      />
+    </mesh>
+  );
+};
+
 // AndonLanterns — square paper wall lanterns (replace GallerySconces
 // Western style). 4 di side walls, 2 per wall (back + front).
 const AndonLanterns = ({ restored }) => {
+  const baked = useContext(BakedIsi);
   const matRefs = useRef([]);
   useFrame((state) => {
     if (!restored) return;
@@ -875,28 +937,43 @@ const AndonLanterns = ({ restored }) => {
       mat.emissiveIntensity = 0.7 + Math.sin(t * 0.4 + i * 0.6) * 0.1;
     }
   });
+  // Di celah antar-poster, di atas medali (dulu di depan tengah poster).
   const sconces = [
-    { x: -SIDE_WALL_X + 0.16, z: -2.5, ry: Math.PI / 2 },
-    { x: -SIDE_WALL_X + 0.16, z: 2, ry: Math.PI / 2 },
-    { x: SIDE_WALL_X - 0.16, z: -2.5, ry: -Math.PI / 2 },
-    { x: SIDE_WALL_X - 0.16, z: 2, ry: -Math.PI / 2 },
+    { x: -SIDE_WALL_X + 0.16, z: -1.25, ry: Math.PI / 2 },
+    { x: -SIDE_WALL_X + 0.16, z: 1.25, ry: Math.PI / 2 },
+    { x: SIDE_WALL_X - 0.16, z: -1.25, ry: -Math.PI / 2 },
+    { x: SIDE_WALL_X - 0.16, z: 1.25, ry: -Math.PI / 2 },
   ];
   return (
     <>
       {sconces.map((s, i) => (
         <group
           key={`andon-${i}`}
-          position={[s.x, 2.8, s.z]}
+          position={[s.x, 3.55, s.z]}
           rotation={[0, s.ry, 0]}
         >
+          {!baked && (
+            <>
           {/* Mount arm bracket */}
           <mesh position={[0, 0, 0.06]}>
             <townBoxGeometry args={[0.05, 0.18, 0.12]} />
             <meshStandardMaterial color="#3a2418" roughness={0.95} />
           </mesh>
+            </>
+          )}
           {/* Andon frame — wood vertical posts (4) + bottom + top plate */}
           <group position={[0, 0, 0.22]}>
             {/* Paper body — cube w/ emissive paper material */}
+            <LanternPaper
+              name="KertasAndon"
+              use={baked && restored}
+              matRef={(m) => {
+                matRefs.current[i] = m;
+              }}
+              paper="#f4e8c8"
+              glow="#f4c478"
+              intensity={0.7}
+            >
             <mesh>
               <townBoxGeometry args={[0.28, 0.4, 0.24]} />
               <meshStandardMaterial
@@ -912,6 +989,9 @@ const AndonLanterns = ({ restored }) => {
                 toneMapped={false}
               />
             </mesh>
+            </LanternPaper>
+            {!baked && (
+              <>
             {/* Top wooden cap */}
             <mesh position={[0, 0.22, 0]}>
               <townBoxGeometry args={[0.32, 0.04, 0.28]} />
@@ -939,6 +1019,8 @@ const AndonLanterns = ({ restored }) => {
               <planeGeometry args={[0.28, 0.03]} />
               <meshStandardMaterial color="#3a2418" roughness={0.9} />
             </mesh>
+              </>
+            )}
           </group>
           {restored && (
             <pointLight
@@ -959,6 +1041,7 @@ const AndonLanterns = ({ restored }) => {
 // 2 pillars + kasagi (top curved lintel) + shimaki (lower straight beam).
 // Replace WelcomeArch — match Japanese theme petak armeniacaTown.
 const Torii = ({ restored }) => {
+  const baked = useContext(BakedIsi);
   const vermillion = restored ? '#c83828' : '#5a2018';
   const vermillionEm = restored ? '#7a1808' : '#000000';
   const baseColor = '#2a1810';
@@ -967,6 +1050,8 @@ const Torii = ({ restored }) => {
   const pillarSpacing = SIDE_WALL_X * 2 + 0.6;
   return (
     <group position={[0, 0, toriiZ]}>
+      {!baked && (
+        <>
       {/* 2 vertical pillars — slight taper outward at base */}
       {[-pillarSpacing / 2, pillarSpacing / 2].map((x, i) => (
         <group key={`pillar-${i}`} position={[x, 0, 0]}>
@@ -1037,6 +1122,8 @@ const Torii = ({ restored }) => {
           />
         </mesh>
       ))}
+        </>
+      )}
       {/* HTML banner di gakuzuka — Japanese-inspired text, restored */}
       {restored && (
         <Html
@@ -1077,6 +1164,7 @@ const Torii = ({ restored }) => {
 // BonboriLanterns — round paper lanterns hanging from ceiling above
 // audience area (replace Western chandelier). 3 lanterns spread.
 const BonboriLanterns = ({ restored }) => {
+  const baked = useContext(BakedIsi);
   const matRefs = useRef([]);
   useFrame((state) => {
     if (!restored) return;
@@ -1097,6 +1185,8 @@ const BonboriLanterns = ({ restored }) => {
     <>
       {positions.map((p, i) => (
         <group key={`bonbori-${i}`} position={[p.x, lanternY, 0]} rotation={[0, 0, p.tiltZ]}>
+          {!baked && (
+            <>
           {/* Chain ke ceiling */}
           <mesh position={[0, 0.9, 0]}>
             <townCylinderGeometry args={[0.01, 0.01, 1.3, 5]} />
@@ -1107,7 +1197,19 @@ const BonboriLanterns = ({ restored }) => {
             <townCylinderGeometry args={[0.18, 0.12, 0.08, 12]} />
             <meshStandardMaterial color="#3a2418" roughness={0.9} />
           </mesh>
+            </>
+          )}
           {/* Lantern body — oblate sphere (paper round lamp) */}
+          <LanternPaper
+            name="KertasBonbori"
+            use={baked && restored}
+            matRef={(m) => {
+              matRefs.current[i] = m;
+            }}
+            paper="#f4e8c0"
+            glow="#f4c478"
+            intensity={0.7}
+          >
           <mesh position={[0, 0, 0]} scale={[1, 0.85, 1]}>
             <sphereGeometry args={[0.32, 16, 12]} />
             <meshStandardMaterial
@@ -1123,6 +1225,9 @@ const BonboriLanterns = ({ restored }) => {
               toneMapped={false}
             />
           </mesh>
+          </LanternPaper>
+          {!baked && (
+            <>
           {/* Vertical paper rib lines — 6 thin strips suggesting paper folds */}
           {Array.from({ length: 6 }).map((_, j) => {
             const angle = (j / 6) * Math.PI * 2;
@@ -1142,6 +1247,8 @@ const BonboriLanterns = ({ restored }) => {
             <townCylinderGeometry args={[0.12, 0.18, 0.08, 12]} />
             <meshStandardMaterial color="#3a2418" roughness={0.9} />
           </mesh>
+            </>
+          )}
           {restored && (
             <pointLight
               position={[0, 0, 0]}
@@ -1161,6 +1268,7 @@ const BonboriLanterns = ({ restored }) => {
 // (middle stone) + hi-bukuro (fire chamber dgn small window) + kasa
 // (curved roof) + houju (jewel finial). 2 di plaza apron flank path.
 const IshiDoroLanterns = ({ restored }) => {
+  const baked = useContext(BakedIsi);
   const matRefs = useRef([]);
   useFrame((state) => {
     if (!restored) return;
@@ -1180,6 +1288,8 @@ const IshiDoroLanterns = ({ restored }) => {
     <>
       {lanterns.map((l, i) => (
         <group key={`ishi-${i}`} position={[l.x, 0, l.z]} rotation={[0, 0, l.tiltZ]}>
+          {!baked && (
+            <>
           {/* Base (kiso) — flat square stone */}
           <mesh position={[0, 0.1, 0]}>
             <townBoxGeometry args={[0.7, 0.2, 0.7]} />
@@ -1200,8 +1310,21 @@ const IshiDoroLanterns = ({ restored }) => {
             <townCylinderGeometry args={[0.32, 0.32, 0.4, 6]} />
             <meshStandardMaterial color={stoneColor} roughness={0.95} />
           </mesh>
+            </>
+          )}
           {/* Fire window — emissive panel facing forward */}
-          <mesh position={[0, 1.95, 0.34]}>
+          <LanternPaper
+            name="JendelaToro"
+            use={baked && restored}
+            position={[0, 1.93, 0.2]}
+            matRef={(m) => {
+              matRefs.current[i] = m;
+            }}
+            paper="#f4d8a0"
+            glow="#f4c478"
+            intensity={0.55}
+          >
+          <mesh position={baked ? [0, 1.93, 0.2] : [0, 1.95, 0.34]}>
             <planeGeometry args={[0.22, 0.28]} />
             <meshStandardMaterial
               ref={(m) => {
@@ -1214,6 +1337,9 @@ const IshiDoroLanterns = ({ restored }) => {
               toneMapped={false}
             />
           </mesh>
+          </LanternPaper>
+          {!baked && (
+            <>
           {/* Roof (kasa) — wider hexagonal disc, curved-ish */}
           <mesh position={[0, 2.25, 0]}>
             <townCylinderGeometry args={[0.55, 0.4, 0.18, 6]} />
@@ -1224,6 +1350,8 @@ const IshiDoroLanterns = ({ restored }) => {
             <sphereGeometry args={[0.08, 8, 6]} />
             <meshStandardMaterial color={stoneColor} roughness={0.85} />
           </mesh>
+            </>
+          )}
           {restored && (
             <pointLight
               position={[0, 1.95, 0.4]}
@@ -1242,7 +1370,8 @@ const IshiDoroLanterns = ({ restored }) => {
 // MatsubameBackdrop — pine tree silhouette painted di back wall, ciri
 // khas Noh theater. Single big pine tree center, restored only.
 const MatsubameBackdrop = ({ restored }) => {
-  if (!restored) return null;
+  const baked = useContext(BakedIsi);
+  if (!restored || baked) return null;
   return (
     <group position={[0, 0, BACK_WALL_Z + 0.14]}>
       {/* Trunk — vertical dark brown plane */}
@@ -1339,6 +1468,15 @@ const Moon = ({ restored }) => {
 // cable coil, mic case di plaza area sekitar gallery. Restored:
 // tertata rapi backstage style. Drought: berserakan, tumbang, terbuka.
 const PerformanceEquipment = ({ restored }) => {
+  const baked = useContext(BakedIsi);
+  if (baked) {
+    // Peti, koper, lampu sorot berkaki tiga dll. ada di model Blender.
+    return (
+      <group position={[8, 0, 2]} rotation={[0, 0.4, 0]}>
+        <pointLight position={[0, 2.4, 0.3]} color="#f4d8a0" intensity={0.4} distance={3} decay={2} />
+      </group>
+    );
+  }
   // Crates — 3 wooden boxes. Restored stacked. Drought scattered.
   const crates = restored
     ? [
@@ -1593,6 +1731,8 @@ const PerformanceEquipment = ({ restored }) => {
 // PlazaStatue — small monument di plaza, behind entrance area di z
 // jauh. Sederhana: pedestal + abstract figure (sphere + cone).
 const PlazaStatue = ({ restored }) => {
+  const baked = useContext(BakedIsi);
+  if (baked) return null;
   const stoneColor = restored ? '#b8a888' : '#5a4838';
   return (
     <group position={[-9, 0, 6]}>
@@ -1648,6 +1788,8 @@ const PlazaStatue = ({ restored }) => {
 // kasih clear approach feel. Spread from z=+8 (jauh dari gallery)
 // sampai z=+5 (di front gallery opening).
 const CobblePath = ({ restored }) => {
+  const baked = useContext(BakedIsi);
+  if (baked) return null;
   const stoneColor = restored ? '#7a5a3a' : '#4a3424';
   const positions = [
     { x: -0.6, z: 5.8, w: 1.2, d: 0.6, rot: 0 },
@@ -1678,6 +1820,8 @@ const CobblePath = ({ restored }) => {
 // EntranceColumns — 2 decorative columns flanking gallery opening
 // (di front edge side walls), kasih architectural framing.
 const EntranceColumns = ({ restored }) => {
+  const baked = useContext(BakedIsi);
+  if (baked) return null;
   const columnColor = restored ? '#d4c0a0' : '#6a5040';
   const capitalColor = restored ? '#d4a848' : '#3a2418';
   const positions = [-SIDE_WALL_X, SIDE_WALL_X];
@@ -1905,6 +2049,42 @@ const CofferedCeilingBeams = ({ restored }) => {
   );
 };
 
+// Cangkang JSX lama: lantai utama, dinding U, balok langit-langit.
+const LegacyShell = ({ restored }) => (
+  <>
+    <ExhibitionMainFloor restored={restored} />
+    <GalleryWalls restored={restored} />
+    <CofferedCeilingBeams restored={restored} />
+  </>
+);
+// Dicek di r5 (desktop, ACES + eksposur 1,4): 0,35 menyamakan nada lama.
+const SOROTAN_SHELL_BRIGHTNESS = 0.35;
+
+/**
+ * Isi Panggung Sorotan dari Blender (scripts/blender/sorotan_isi.py): panggung,
+ * hanamichi, kursi, bangku, taiko, mimbar, tirai, lukisan pinus, rel lampu,
+ * lentera (badan), torii, nobori, tiang, medali, tong sake, peti dan patung.
+ * Saat modelnya tampil, komponen JSX di bawah tidak menggambar badannya lagi;
+ * yang hidup tetap dari kode: kertas andon/bonbori yang berkedip, lampu kaki,
+ * lampu lorong, bola lampu mimbar, kaca api ishidoro, teks Html, sinar, debu
+ * dan semua pointLight. Gagal dimuat = versi JSX seperti dulu. Gersang = JSX.
+ */
+const BakedIsi = createContext(false);
+
+const IsiModel = ({ onReady }) => {
+  useEffect(() => {
+    onReady(true);
+    return () => onReady(false);
+  }, [onReady]);
+  return (
+    <>
+      <BakedShell name="sorotan-isi" mesh="Isi" brightness={SOROTAN_SHELL_BRIGHTNESS} />
+      <BakedShell name="sorotan-isi" mesh="Luar" brightness={SOROTAN_SHELL_BRIGHTNESS} />
+    </>
+  );
+};
+
+
 // AisleFloorLights — embedded small emissive dots along center aisle,
 // kasih warm "stage runway" guide light. Restored only.
 const AisleFloorLights = ({ restored }) => {
@@ -1949,7 +2129,8 @@ const AisleFloorLights = ({ restored }) => {
 // WallMedallions — small decorative ornaments mounted di side walls
 // between poster slots. Restored only.
 const WallMedallions = ({ restored }) => {
-  if (!restored) return null;
+  const baked = useContext(BakedIsi);
+  if (!restored || baked) return null;
   // Position between poster slots on each wall — di z between WALL_POSITIONS
   // slot 0 dan slot 1 (z=-1.25), dan slot 1 dan slot 2 (z=+1.25).
   const positions = [
@@ -2014,7 +2195,9 @@ const DAIS_D = 2;
 const DAIS_H = 0.4;
 const DAIS_Z = BACK_WALL_Z + 0.13 + DAIS_D / 2;
 
-const PanggungDais = ({ restored }) => (
+const PanggungDais = (props) => (useContext(BakedIsi) ? null : <PanggungDaisJsx {...props} />);
+
+const PanggungDaisJsx = ({ restored }) => (
   <>
     {/* Dais base — darker color biar contrast dari floor (lantai
         warm brown, dais base coklat tua kebumian — gak blend) */}
@@ -2116,6 +2299,7 @@ const PanggungDais = ({ restored }) => (
 // molding) + 2 side curtain legs framing back wall. Restored: deep red
 // velvet w/ gold tassels. Drought: muted.
 const StageCurtainSwag = ({ restored }) => {
+  const baked = useContext(BakedIsi);
   const swagRefs = useRef([]);
   const legRefs = useRef([]);
   useFrame((state) => {
@@ -2144,6 +2328,8 @@ const StageCurtainSwag = ({ restored }) => {
     : ['#000000', '#000000', '#000000', '#000000', '#000000', '#000000'];
   return (
     <>
+      {!baked && (
+        <>
       {/* Curtain rail — horizontal bar mounted di back wall, swag
           panels gantung dari sini supaya gak keliatan melayang. */}
       <mesh
@@ -2242,6 +2428,8 @@ const StageCurtainSwag = ({ restored }) => {
             />
           </mesh>
         ))}
+        </>
+      )}
       {/* Backdrop banner — italic serif text di tengah back wall di
           atas curtain swag. HTML transform-positioned, restored only. */}
       {restored && (
@@ -2284,6 +2472,7 @@ const StageCurtainSwag = ({ restored }) => {
 // prop "panggung nungguin satu cerita yang berani dipentasin". Restored
 // dapet gold trim + lamp baca; drought wood polos.
 const StageLectern = ({ restored }) => {
+  const baked = useContext(BakedIsi);
   const lampMatRef = useRef();
   useFrame((state) => {
     if (lampMatRef.current && restored) {
@@ -2299,6 +2488,8 @@ const StageLectern = ({ restored }) => {
   const lecternRotation = restored ? [0, 0, 0] : [0, 0.3, Math.PI / 2 - 0.2];
   return (
     <group position={lecternPosition} rotation={lecternRotation}>
+      {!baked && (
+        <>
       {/* Lectern base — wider bottom */}
       <mesh position={[0, 0.4, 0]}>
         <townBoxGeometry args={[0.55, 0.8, 0.5]} />
@@ -2329,9 +2520,13 @@ const StageLectern = ({ restored }) => {
           />
         </mesh>
       )}
+        </>
+      )}
       {/* Reading lamp — small bulb di top, restored only */}
       {restored && (
         <>
+          {!baked && (
+            <>
           <mesh position={[0.18, 0.95, 0.05]}>
             <townCylinderGeometry args={[0.02, 0.02, 0.15, 6]} />
             <meshStandardMaterial color="#3a2418" roughness={0.95} />
@@ -2340,6 +2535,8 @@ const StageLectern = ({ restored }) => {
             <coneGeometry args={[0.06, 0.08, 8]} />
             <meshStandardMaterial color="#3a2418" roughness={0.95} />
           </mesh>
+            </>
+          )}
           <mesh position={[0.18, 1.04, 0.13]}>
             <sphereGeometry args={[0.04, 8, 6]} />
             <meshStandardMaterial
@@ -2469,6 +2666,7 @@ const DaisStepLight = ({ restored }) => {
 // DaisFootlights — 5 small emissive disks di front edge of dais,
 // pointing up + warm point lights. Restored only.
 const DaisFootlights = ({ restored }) => {
+  const baked = useContext(BakedIsi);
   const matRefs = useRef([]);
   useFrame((state) => {
     if (!restored) return;
@@ -2487,11 +2685,15 @@ const DaisFootlights = ({ restored }) => {
     <>
       {positions.map((x, i) => (
         <group key={`foot-${i}`} position={[x, y, z]}>
+          {!baked && (
+            <>
           {/* Housing — small dome */}
           <mesh>
             <sphereGeometry args={[0.05, 8, 6, 0, Math.PI * 2, 0, Math.PI / 2]} />
             <meshStandardMaterial color="#2a1810" roughness={0.95} />
           </mesh>
+            </>
+          )}
           {/* Bulb disk */}
           <mesh position={[0, 0.05, 0]} rotation={[-Math.PI / 2, 0, 0]}>
             <circleGeometry args={[0.04, 12]} />
@@ -2567,9 +2769,10 @@ const PosterPlaceholder = () => (
   />
 );
 
-const PosterFrame = ({ entry, index, restored, hovered, onClick, onHover, onUnhover }) => {
+const PosterFrame = ({ entry, index, restored, hovered, onClick, onHover, onUnhover, flipRef }) => {
   const innerRef = useRef();
   const frameMatRef = useRef();
+  const labelRef = useRef();
   const pos = WALL_POSITIONS[index % WALL_POSITIONS.length];
   const cat = KEBAIKAN_CATEGORIES.find((c) => c.id === entry.category);
 
@@ -2580,6 +2783,14 @@ const PosterFrame = ({ entry, index, restored, hovered, onClick, onHover, onUnho
     // mendekat ke viewer tanpa fly off wall.
     const targetZ = hovered ? 0.06 : 0;
     innerRef.current.position.z = lerp(innerRef.current.position.z, targetZ, factor);
+    // Balik kartu saat slot berganti entri (PosterSlot): poster dipipihkan
+    // ke tepi lalu dibuka lagi; label HTML ikut memudar.
+    if (flipRef) {
+      const f = flipRef.current;
+      const eased = f * f * (3 - 2 * f);
+      innerRef.current.scale.x = Math.max(0.001, 1 - eased);
+      if (labelRef.current) labelRef.current.style.opacity = String(1 - eased);
+    }
     if (frameMatRef.current) {
       const targetEm = hovered && restored ? 0.4 : restored ? 0.12 : 0;
       frameMatRef.current.emissiveIntensity = lerp(
@@ -2658,6 +2869,7 @@ const PosterFrame = ({ entry, index, restored, hovered, onClick, onHover, onUnho
           occlude={false}
         >
           <div
+            ref={labelRef}
             className="pointer-events-none select-none text-center"
             style={{ width: '170px' }}
           >
@@ -2688,6 +2900,62 @@ const PosterFrame = ({ entry, index, restored, hovered, onClick, onHover, onUnho
         </Html>
       </group>
     </group>
+  );
+};
+
+// Tiap slot dinding bergiliran menampilkan entrinya (slot j: entri j,
+// j+6, j+12, ...) dengan balik kartu. Dulu entri ke-7 dst. ditaruh di slot
+// yang sama (index % 6): dua poster dan dua label HTML saling tindih dan
+// berkedip (z-fighting). Giliran berhenti selama poster di-hover, jadi
+// klik selalu membuka poster yang sedang terlihat.
+const POSTER_CYCLE_S = 9;
+const POSTER_FLIP_S = 0.7;
+
+const PosterSlot = ({ slotIdx, slotEntries, restored, hoveredId, onBannerHover, onBannerClick }) => {
+  const [shown, setShown] = useState(0);
+  const flipRef = useRef(0);
+  const phaseRef = useRef('idle');
+  // Mulai berselang supaya keenam slot tidak berbalik bersamaan.
+  const timerRef = useRef(-slotIdx * 1.5);
+  const entry = slotEntries[shown % slotEntries.length];
+  const hovered = hoveredId === entry.id;
+
+  useFrame((_, delta) => {
+    if (slotEntries.length < 2) return;
+    if (phaseRef.current === 'idle') {
+      if (hovered) return;
+      timerRef.current += delta;
+      if (timerRef.current >= POSTER_CYCLE_S) {
+        timerRef.current = 0;
+        phaseRef.current = 'out';
+      }
+      return;
+    }
+    const step = Math.min(delta, 0.1) / (POSTER_FLIP_S / 2);
+    if (phaseRef.current === 'out') {
+      flipRef.current = Math.min(1, flipRef.current + step);
+      if (flipRef.current >= 1) {
+        phaseRef.current = 'in';
+        setShown((k) => (k + 1) % slotEntries.length);
+      }
+    } else {
+      flipRef.current = Math.max(0, flipRef.current - step);
+      if (flipRef.current <= 0) phaseRef.current = 'idle';
+    }
+  });
+
+  return (
+    <PosterFrame
+      key={entry.id}
+      entry={entry}
+      index={slotIdx}
+      restored={restored}
+      hovered={hovered}
+      flipRef={flipRef}
+      onHover={() => onBannerHover(entry.id)}
+      onUnhover={() => onBannerHover(null)}
+      onClick={() => onBannerClick(entry)}
+    />
   );
 };
 
@@ -2840,9 +3108,40 @@ const Scene = ({
   onFlyInComplete,
 }) => {
   const entries = KEBAIKAN_ENTRIES;
+  // Entri dibagi ke slot dinding: slot j memegang entri j, j+6, j+12, ...
+  const posterSlots = useMemo(
+    () =>
+      WALL_POSITIONS.map((_, j) =>
+        entries.filter((_, i) => i % WALL_POSITIONS.length === j),
+      ).filter((list) => list.length > 0),
+    [entries],
+  );
   const controlsRef = useRef();
   const idleTimerRef = useRef();
   const [autoRotate, setAutoRotate] = useState(false);
+  const camera = useThree((st) => st.camera);
+  const [isiReady, setIsiReady] = useState(false);
+
+  // Dev: window.__sorotanCam([x, y, z], [tx, ty, tz]) membingkai kamera
+  // (tanpa batas jarak orbit) untuk membandingkan model.
+  useEffect(() => {
+    if (!import.meta.env.DEV) return undefined;
+    window.__sorotanCam = (pos, target = ORBIT_TARGET) => {
+      const c = controlsRef.current;
+      setAutoRotate(false);
+      if (c) {
+        c.minDistance = 0.3;
+        c.maxDistance = 60;
+        c.target.set(...target);
+      }
+      camera.position.set(...pos);
+      camera.lookAt(...target);
+      c?.update();
+    };
+    return () => {
+      delete window.__sorotanCam;
+    };
+  }, [camera]);
 
   // Idle auto-rotate: setelah 6 detik user gak interact, kamera pelan
   // berputar. Resume manual control begitu user drag/zoom/touch.
@@ -2878,7 +3177,7 @@ const Scene = ({
   }, [hoveredBannerId, autoRotate]);
 
   return (
-    <>
+    <BakedIsi.Provider value={restored && isiReady}>
       <NightSky restored={restored} />
       <SceneLights restored={restored} />
       <ExhibitionFloor restored={restored} />
@@ -2886,7 +3185,9 @@ const Scene = ({
       <Moon restored={restored} />
       <DistantCitySilhouette restored={restored} />
       <CobblePath restored={restored} />
-      <IshiDoroLanterns restored={restored} />
+      <BakedPropsProvider name="sorotan-lentera" normal={false} enabled={restored}>
+        <IshiDoroLanterns restored={restored} />
+      </BakedPropsProvider>
       <PlazaStatue restored={restored} />
       <SakeBarrels restored={restored} />
       <PerformanceEquipment restored={restored} />
@@ -2894,12 +3195,31 @@ const Scene = ({
       <EntranceColumns restored={restored} />
       <Torii restored={restored} />
       <MonBanners restored={restored} />
-      <GalleryWalls restored={restored} />
+      {restored && (
+        <ModelBoundary name="Isi Panggung Sorotan" fallback={null}>
+          <Suspense fallback={null}>
+            <IsiModel onReady={setIsiReady} />
+          </Suspense>
+        </ModelBoundary>
+      )}
+      {restored ? (
+        // Pulih: lantai, dinding dan balok dari Blender
+        // (scripts/blender/sorotan.py) dengan cahaya terpanggang; versi
+        // JSX lama jadi cadangan kalau model gagal dimuat.
+        <ModelBoundary name="Panggung Sorotan" fallback={<LegacyShell restored />}>
+          <Suspense fallback={<LegacyShell restored />}>
+            <BakedShell name="sorotan" brightness={SOROTAN_SHELL_BRIGHTNESS} />
+          </Suspense>
+        </ModelBoundary>
+      ) : (
+        <LegacyShell restored={false} />
+      )}
       <WallCracks restored={restored} />
-      <AndonLanterns restored={restored} />
+      <BakedPropsProvider name="sorotan-lentera" normal={false} enabled={restored}>
+        <AndonLanterns restored={restored} />
+        <BonboriLanterns restored={restored} />
+      </BakedPropsProvider>
       <WallMedallions restored={restored} />
-      <CofferedCeilingBeams restored={restored} />
-      <BonboriLanterns restored={restored} />
       <MatsubameBackdrop restored={restored} />
       <CeilingTrackLights restored={restored} />
       <AisleFloorLights restored={restored} />
@@ -2915,16 +3235,15 @@ const Scene = ({
       <AudienceKursi restored={restored} />
       <ViewingBench restored={restored} z={2.8} showBooks={true} />
       <ViewingBench restored={restored} z={4.2} showBooks={false} />
-      {entries.map((entry, i) => (
-        <PosterFrame
-          key={entry.id}
-          entry={entry}
-          index={i}
+      {posterSlots.map((slotEntries, j) => (
+        <PosterSlot
+          key={`poster-slot-${j}`}
+          slotIdx={j}
+          slotEntries={slotEntries}
           restored={restored}
-          hovered={hoveredBannerId === entry.id}
-          onHover={() => onBannerHover(entry.id)}
-          onUnhover={() => onBannerHover(null)}
-          onClick={() => onBannerClick(entry)}
+          hoveredId={hoveredBannerId}
+          onBannerHover={onBannerHover}
+          onBannerClick={onBannerClick}
         />
       ))}
       {/* Placeholder frames untuk slot WALL_POSITIONS yg belum kepake.
@@ -2955,7 +3274,7 @@ const Scene = ({
         autoRotate={autoRotate && !flyInActive}
         autoRotateSpeed={0.3}
       />
-    </>
+    </BakedIsi.Provider>
   );
 };
 

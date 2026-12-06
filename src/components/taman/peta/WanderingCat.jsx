@@ -17,9 +17,10 @@
  * HiddenDiscoveries (low-poly, painted-look). Total ~10 mesh, cheap.
  */
 
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Html } from '@react-three/drei';
+import { PetaWalkContext } from './walk/context';
 import { playSfx } from '../../../lib/townSfx';
 import '../kit/register';
 
@@ -55,8 +56,12 @@ const ARRIVE_THRESHOLD = 0.15;
 const SIT_DURATION_RANGE = [3.5, 7];
 const PAUSE_DURATION_RANGE = [0.6, 1.5];
 
+// Mode jalan kaki: kucing ikut menghalangi (lingkaran bergerak) dan bisa disapa.
+const CAT_WALK_DATA = { walkHint: 'Sapa', walkActor: 0.22 };
+
 const WanderingCat = () => {
   const groupRef = useRef();
+  const walking = useContext(PetaWalkContext);
   const tailRef = useRef();
   // 4 leg refs untuk trot animation. Order: FL, FR, BL, BR (depan-kiri,
   // depan-kanan, belakang-kiri, belakang-kanan).
@@ -284,6 +289,7 @@ const WanderingCat = () => {
   return (
     <group
       ref={groupRef}
+      userData={CAT_WALK_DATA}
       onPointerOver={(e) => {
         e.stopPropagation();
         document.body.style.cursor = 'pointer';
@@ -403,7 +409,7 @@ const WanderingCat = () => {
         <Html
           position={[0, 0.52, 0]}
           center
-          distanceFactor={9}
+          distanceFactor={walking ? undefined : 9}
           occlude={false}
         >
           <div className="catSpeechBubble pointer-events-none whitespace-nowrap">

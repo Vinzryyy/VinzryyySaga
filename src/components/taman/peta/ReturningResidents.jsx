@@ -2,373 +2,477 @@
  * ReturningResidents — warga ArmeniacaTown mulai balik post-purified.
  *
  * Bayar janji narasi Arme: pas purified (7000) dia bilang "yang lain
- * butuh waktu balik". Mulai dari 7500, sosok-sosok jauh muncul satu
- * per satu di pinggir kota. Density scales sama armeniacaCount:
- *   7500 = 3 sosok jauh di edge map
- *   8000 = 6 sosok mid-distance
- *   8500 = 8 sosok
- *   9000 = 10 sosok mulai ke jalan
- *   9500 = 11 sosok
- *   10000 = 14 sosok ramai di plaza
+ * butuh waktu balik". Mulai dari 7500, warga muncul satu per satu
+ * (7500: 3, 8000: 6, 8500: 8, 9000: 10, 9500: 11, 10000: 14), masing-masing
+ * memudar masuk selama 200 siraman sesudah ambangnya.
  *
- * Visual: simple R3F primitives (cone+sphere body), 3 variant silhouette
- * (tall slim / medium / short rounded) + 4 skin tone + 4 hair color
- * supaya gak monoton. Per-warga slow wander animation (drift dalam
- * radius ~0.4 unit, period 25-40s) plus subtle bob+sway — ngasih
- * kerasa kayak warga "lagi ada di sini" bukan statue.
+ * Sosok dari kit/figureKit (SkinnedMesh 14 tulang): kepala dengan mata,
+ * alis dan senyum, rambut, baju sesuai cerita (jubah, mantel, celemek,
+ * gaun, happi), kaki yang melangkah, barang bawaan (caping, keranjang
+ * aprikot, buku, tongkat, tas alat musik).
  *
- * Click interaction: tap warga → 1-line backstory muncul via drei Html
- * tooltip, 4s auto-dismiss. Tiap warga punya `story` di WARGA_DEFS.
+ * Tiap warga berjalan di rutenya sendiri; jalan di antara titik singgah
+ * dicari saat itu juga dengan A* di peta rintangan (wargaNav.js). Di
+ * titik singgah mereka berhenti dan melakukan sesuatu yang sesuai
+ * ceritanya: penjaga Menara Jam mendongak memeriksa jam, anak kecil
+ * memandangi Pohon, penjaga buku membaca di depan Perpustakaan, musisi
+ * menonton panggung.
  *
- * Position safety: semua titik >=1.8 unit jauh dari landmark mayor
- * (Pohon, Telaga, Arsip/Perpustakaan, Menara, Panggung, Air Mancur,
- * Aula, Gerbang) supaya gak ngeganggu hover/click target. Wander
- * radius kecil supaya warga gak nyangkut ke tap target lain.
+ * Jadwal WIB: siang sebagian ke pasar, sore berkumpul menonton di
+ * Panggung (pendongeng membacakan cerita untuk anak-anak di rumput),
+ * malam pulang pada jam tidurnya masing-masing (def.sleep) ke rumah yang
+ * jendelanya menyala, banyak yang membawa lentera. Pengelana tidak punya
+ * rumah: malam berkeliling dengan lentera, larut duduk di bangku Gerbang.
+ * Penjaga Menara Jam berkeliling malam. Pengunjung datang pagi lewat
+ * Gerbang dan pergi lagi malam hari.
+ *
+ * Mode jalan kaki: warga menoleh ke arahmu kalau kamu dekat, melambai
+ * sekali saat kamu menghampiri, berhenti kalau kamu menghalangi jalannya,
+ * dan saat disapa (klik / E) berbalik menghadapmu, melambai, lalu cerita
+ * satu barisnya muncul. Mereka tetap lingkaran tabrakan yang bergerak
+ * (userData.walkActor). Gerak dan kegiatannya ada di Warga.jsx, dipakai
+ * bersama warga desa (TownVillagers).
  */
 
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { useFrame } from '@react-three/fiber';
-import { Html } from '@react-three/drei';
+import React, { useEffect, useState } from 'react';
+import Warga from './Warga';
+import { S, STORY_AUTO_DISMISS_MS, browse, storyKid, storyTeller, watch } from './wargaRoute';
 
-// Silhouette variants — 3 archetype supaya kerasa warga macem-macem
-// (gak semua tinggi sama). idx → variant via modulo.
-const WARGA_VARIANTS = [
-  {
-    // Tall slim
-    bodyTop: 0.14,
-    bodyBottom: 0.18,
-    bodyHeight: 0.78,
-    bodyY: 0.39,
-    headSize: 0.105,
-    headY: 0.85,
-    scale: 0.82,
-    hairLong: false,
-  },
-  {
-    // Medium standard
-    bodyTop: 0.18,
-    bodyBottom: 0.22,
-    bodyHeight: 0.62,
-    bodyY: 0.31,
-    headSize: 0.12,
-    headY: 0.72,
-    scale: 0.75,
-    hairLong: false,
-  },
-  {
-    // Shorter rounded (anak-anak / postur lebih bulat)
-    bodyTop: 0.2,
-    bodyBottom: 0.24,
-    bodyHeight: 0.5,
-    bodyY: 0.25,
-    headSize: 0.135,
-    headY: 0.6,
-    scale: 0.7,
-    hairLong: true,
-  },
-];
+const POND = [-7, -1];
+const TOWER = [0, -8];
+const TREE = [0, 0];
+const STAGE = [5, 5];
+const LIBRARY = [7, -1];
 
-const SKIN_COLORS = ['#e8c8a8', '#d8b89a', '#c8a888', '#e0c0a0'];
-const HAIR_COLORS = ['#3a2a1e', '#4a3a2a', '#2a1f1a', '#5a4030'];
-
-// WARGA_DEFS — base position + jacket color + animation phase + variant.
-// variant via idx % 3; skin/hair via idx % 4 — natural distribution.
-// `story` = 1-line backstory yang muncul saat warga di-tap.
 const WARGA_DEFS = [
-  // Tier 1 (7500) — 3 sosok jauh di edge map
+  // Tier 1 (7500)
   {
-    pos: [-10, 0, 7],
     appearAt: 7500,
-    color: '#c9a290',
-    phase: 0.0,
     story: 'Sosok pertama yang muncul. Arme gak yakin dari mana.',
+    spec: {
+      body: 'tall',
+      outfit: 'tunic',
+      top: '#6e6a5e',
+      bottom: '#463d36',
+      obi: '#3a302a',
+      gear: ['cloak', 'hood', 'bundle'],
+      cloak: '#4e5468',
+      bag: '#8a7a5e',
+      skin: '#d8b89a',
+      hair: '#2a1f1a',
+      shoes: '#3a2a20',
+    },
+    speed: 0.3,
+    route: [S([-10.7, 6.6], { wait: [4, 7] }), S([-8.7, 8.6], { wait: [4, 8], face: [-6, 8.8] }), S([-10.4, 8.9])],
+    lantern: 'R',
+    day: {
+      sore: [watch(8, [20, 30])],
+      malam: [
+        S([0.6, 9.2], { wait: [6, 10], face: [0, 8.2] }),
+        S([-1.3, 4.6], { wait: [5, 8], face: TREE }),
+        S([-4.6, 0.4], { wait: [8, 12], face: POND }),
+        S([-3.6, 5.6], { wait: [4, 7] }),
+      ],
+      // Larut: duduk di bangku Gerbang, lentera di sampingnya.
+      larut: [S([-1.65, 8.04], { wait: [60, 90], face: [-1.65, 6], act: 'sit', seat: [-1.65, 8.46], seatH: 0.32 })],
+    },
   },
   {
-    pos: [10, 0, 7],
     appearAt: 7500,
-    color: '#d4b596',
-    phase: 1.3,
     story: 'Dulu jaga Telaga. Balik pas dengar air netes lagi.',
+    spec: {
+      body: 'elder',
+      outfit: 'tunic',
+      top: '#7d8a6a',
+      bottom: '#4f5a48',
+      collar: '#e8e0cc',
+      obi: '#5a4a32',
+      gear: ['caping', 'cane'],
+      skin: '#c8a888',
+      hair: '#d8d4cc',
+      hairStyle: 'cropped',
+      shoes: '#4a3a2a',
+    },
+    speed: 0.2,
+    route: [
+      S([-8.5, 2.3], { wait: [6, 10], face: POND, act: 'rest' }),
+      S([-6.35, 1.9], { wait: [5, 9], face: POND, act: 'rest' }),
+      S([-5.2, 1.2], { wait: [4, 7], face: POND }),
+      [-7.65, 2.25],
+    ],
+    home: 'H4',
+    lantern: 'L',
+    sleep: [20.2, 5.4],
+    day: { larut: 'home' },
   },
   {
-    pos: [0, 0, -11],
     appearAt: 7500,
-    color: '#a8a884',
-    phase: 2.6,
     story: 'Anak kecil. Cuma mau nemenin Pohon yang sendiri.',
+    spec: {
+      body: 'short',
+      outfit: 'dress',
+      top: '#e7a86a',
+      longSleeve: false,
+      collar: null,
+      skin: '#e8c8a8',
+      hair: '#4a3a2a',
+      hairStyle: 'twin',
+      hairPin: '#e0566a',
+      socks: '#ffffff',
+      shoes: '#c0503a',
+    },
+    speed: 0.36,
+    route: [
+      S([0.52, -2.43], { wait: [5, 9], face: TREE, act: 'look-up' }),
+      [-0.35, -1.85],
+      S([-1.13, -1.92], { wait: [5, 9], face: TREE, act: 'look-up' }),
+      [-0.35, -1.85],
+      [0.45, -2.65],
+      S([0.4, -3], { wait: [2, 4] }),
+    ],
+    home: 'H4',
+    sleep: [19, 6.5],
+    day: {
+      sore: [storyKid(1), S([2.35, 1.25], { wait: [4, 6], act: 'play' })],
+      malam: [storyKid(1)],
+      larut: 'home',
+    },
   },
 
-  // Tier 2 (8000) — +3 sosok, mid-distance
+  // Tier 2 (8000)
   {
-    pos: [-9, 0, 4],
     appearAt: 8000,
-    color: '#bea58a',
-    phase: 0.7,
     story: 'Tukang roti pasar dulu. Bawa resep baru dari kota seberang.',
+    spec: {
+      body: 'stout',
+      outfit: 'tunic',
+      top: '#d9c6a4',
+      bottom: '#6a5040',
+      apron: '#f4efe4',
+      obi: '#8a5a3c',
+      gear: ['basket', 'headband'],
+      bandColor: '#f4efe4',
+      fruit: '#d9a35e',
+      skin: '#d8b89a',
+      hair: '#3a2a1e',
+      hairStyle: 'cropped',
+    },
+    speed: 0.3,
+    route: [S([-9.6, 4.6]), [-8.65, 5.25], S([-7.6, 5.6], { wait: [4, 7] }), S([-9.7, 2.82], { wait: [3, 6] })],
+    home: 'H5',
+    lantern: 'R',
+    // Tukang roti bangun paling pagi: keluar dengan lentera sebelum subuh.
+    sleep: [20.8, 4.6],
+    day: { siang: [browse('b2', [8, 12]), browse('c2')], sore: [watch(0)], malam: [watch(0)], larut: 'home' },
   },
   {
-    pos: [9, 0, 4],
     appearAt: 8000,
-    color: '#ad8e75',
-    phase: 1.9,
     story: 'Pelukis Helismiley. Lagi cari kanvas kosong di Aula.',
+    spec: {
+      body: 'tall',
+      outfit: 'shirt',
+      top: '#ebe4d2',
+      bottom: '#3e4a5e',
+      gear: ['beret', 'scarf'],
+      hatColor: '#7a3d52',
+      scarf: '#d8a03a',
+      skin: '#e0c0a0',
+      hair: '#5a4030',
+      hairStyle: 'bob',
+      shoes: '#2e2620',
+    },
+    speed: 0.34,
+    route: [S([10.8, 2.4], { wait: [3, 6] }), S([9.1, 2.7], { wait: [5, 9], face: [6.5, 1] }), S([8.6, 4.2], { wait: [3, 5] }), [9.05, 3.55]],
+    home: 'H0',
+    lantern: 'L',
+    sleep: [21.8, 6.4],
+    day: { sore: [watch(2)], malam: [watch(2)], larut: 'home' },
   },
   {
-    pos: [-5, 0, -10],
     appearAt: 8000,
-    color: '#c5b294',
-    phase: 3.2,
     story: 'Pendongeng. Ngumpulin anak-anak yang baru dateng.',
+    spec: {
+      body: 'elder',
+      outfit: 'robe',
+      top: '#8a5a6a',
+      obi: '#d9b46a',
+      collar: '#efe6d2',
+      gear: ['book', 'glasses'],
+      book: '#3f5a7a',
+      skin: '#d8b89a',
+      hair: '#e8e4dc',
+      hairStyle: 'bun',
+      feet: 'geta',
+      socks: '#f5f1e8',
+    },
+    speed: 0.2,
+    route: [S([-4.8, -8.8]), S([-3.55, -9.34], { wait: [7, 11], act: 'read' }), S([-6.4, -8.4], { wait: [4, 7] })],
+    home: 'H1',
+    lantern: 'R',
+    sleep: [20.5, 5.5],
+    // Sore dan awal malam: membacakan cerita di lingkaran dongeng.
+    day: {
+      sore: [storyTeller, S([4.15, 1.45], { wait: [6, 10], face: [3.55, 1.6] })],
+      malam: [storyTeller],
+      larut: 'home',
+    },
   },
 
-  // Tier 3 (8500) — +2 sosok mendekati path luar
+  // Tier 3 (8500)
   {
-    pos: [10, 0, -3],
     appearAt: 8500,
-    color: '#b8a8a0',
-    phase: 0.4,
     story: 'Petani aprikot. Telaga udah penuh, pohonnya bisa hidup lagi.',
+    spec: {
+      body: 'medium',
+      outfit: 'tunic',
+      top: '#a8784a',
+      bottom: '#5a4a3a',
+      obi: '#5a3a2a',
+      collar: '#e6d6b4',
+      gear: ['caping', 'basket'],
+      fruit: '#f0902c',
+      skin: '#c8a888',
+      hair: '#2a1f1a',
+      hairStyle: 'cropped',
+    },
+    speed: 0.32,
+    route: [S([8.7, -4.5]), S([9.6, -4.4], { wait: [2, 4] }), S([11.5, -3.8], { wait: [4, 7] }), S([10.6, -5.6]), [9.75, -5.55]],
+    home: 'H2',
+    lantern: 'R',
+    sleep: [20, 5.2],
+    day: { siang: [browse('b3', [6, 9]), browse('a3', [6, 10])], malam: [watch(5)], larut: 'home' },
   },
   {
-    pos: [-3, 0, 10],
     appearAt: 8500,
-    color: '#d8c0a0',
-    phase: 2.1,
     story: 'Mantan penjaga Menara Jam. Ngecek detaknya masih akurat.',
+    spec: {
+      body: 'elder',
+      outfit: 'tunic',
+      top: '#4f5d75',
+      bottom: '#3a3a40',
+      collar: '#d9cdb4',
+      obi: '#2e3446',
+      gear: ['glasses', 'scarf'],
+      scarf: '#a8463a',
+      skin: '#e0c0a0',
+      hair: '#cfcac2',
+      hairStyle: 'bald',
+      shoes: '#2a2420',
+    },
+    speed: 0.22,
+    route: [
+      S([-2.4, -7], { wait: [6, 10], face: TOWER, act: 'look-up' }),
+      [-0.15, -5.45],
+      [0.25, -5.45],
+      S([2.4, -7], { wait: [6, 10], face: TOWER, act: 'look-up' }),
+      [2.75, -9.05],
+      S([2.2, -9.7], { wait: [5, 8], face: TOWER, act: 'look-up' }),
+      [0.15, -9.95],
+      [-1.75, -9.85],
+      S([-2.2, -9.7], { wait: [4, 7], face: TOWER, act: 'rest' }),
+    ],
+    home: 'H2',
+    lantern: 'L',
+    sleep: [23.4, 6],
+    // Malam: berkeliling memeriksa jam dan Pohon dengan lentera.
+    day: {
+      malam: [
+        S([-2.4, -7], { wait: [8, 12], face: TOWER, act: 'look-up' }),
+        S([2.4, -7], { wait: [8, 12], face: TOWER, act: 'look-up' }),
+        S([0.4, -3.2], { wait: [6, 9], face: TREE }),
+      ],
+      larut: 'home',
+    },
   },
 
-  // Tier 4 (9000) — +2 sosok di path edge SE/SW
+  // Tier 4 (9000)
   {
-    pos: [-7, 0, 7],
     appearAt: 9000,
-    color: '#cdb094',
-    phase: 1.5,
     story: 'Anak baru. Pertama kali ke kota ini, ikut keluarganya.',
+    spec: {
+      body: 'short',
+      outfit: 'shirt',
+      shorts: true,
+      top: '#5f8fb5',
+      bottom: '#8a7a56',
+      longSleeve: false,
+      gear: ['backpack'],
+      bag: '#d0663e',
+      socks: '#ffffff',
+      shoes: '#3a5a8a',
+      skin: '#d8b89a',
+      hair: '#3a2a1e',
+      hairStyle: 'short',
+    },
+    speed: 0.38,
+    route: [
+      S([-3.29, 7.91], { wait: [2, 4] }),
+      [-4.55, 7.05],
+      S([-4.9, 7], { wait: [3, 6], face: [-7, 6] }),
+      [-5.05, 7.75],
+      [-5.05, 8.05],
+      [-4.75, 8.35],
+      [-4.45, 8.35],
+      [-4.15, 8.65],
+      [-3.85, 9.25],
+      S([-3.3, 9.8], { wait: [3, 5], face: [0, 8.4] }),
+      [-3.95, 9.15],
+      [-3.95, 8.45],
+      [-3.45, 7.95],
+    ],
+    home: 'H6',
+    sleep: [19.3, 6.6],
+    day: {
+      sore: [storyKid(2), S([4.0, 2.05], { wait: [4, 6], act: 'play' })],
+      malam: [storyKid(2)],
+      larut: 'home',
+    },
   },
   {
-    pos: [7, 0, 7],
     appearAt: 9000,
-    color: '#b09484',
-    phase: 2.8,
     story: 'Musisi orkes Armeniaca. Cari panggung yang udah disapu.',
+    spec: {
+      body: 'medium',
+      outfit: 'happi',
+      top: '#2f4f7a',
+      bottom: '#2e2a2a',
+      collar: '#f2ece0',
+      obi: '#c8423a',
+      gear: ['case', 'headband'],
+      skin: '#e0c0a0',
+      hair: '#2a1f1a',
+      hairStyle: 'pony',
+      hairPin: '#c8423a',
+    },
+    speed: 0.34,
+    route: [S([8.1, 4.9], { wait: [8, 13], face: STAGE, act: 'watch' }), S([7.3, 8.9], { wait: [3, 5] }), S([8.8, 7], { wait: [2, 4], face: STAGE })],
+    lantern: 'L',
+    sleep: [22.6, 7],
+    day: { larut: 'away' },
   },
 
-  // Tier 5 (9500) — +1 sosok inner NW
+  // Tier 5 (9500)
   {
-    pos: [-4, 0, -4],
     appearAt: 9500,
-    color: '#e0c8a8',
-    phase: 0.9,
     story: 'Penjaga buku. Mau liat halaman terakhir Perpustakaan.',
+    spec: {
+      body: 'tall',
+      outfit: 'robe',
+      top: '#6a5a8a',
+      pattern: 'dots',
+      accent: '#8e80ad',
+      obi: '#e8d8b0',
+      collar: '#f4ecd8',
+      gear: ['book', 'glasses'],
+      book: '#7a3b3b',
+      skin: '#e8c8a8',
+      hair: '#3a2a1e',
+      hairStyle: 'bun',
+      hairPin: '#d9a03a',
+      feet: 'geta',
+      socks: '#f5f1e8',
+    },
+    speed: 0.3,
+    route: [
+      S([4.4, 1.2], { wait: [6, 10], face: LIBRARY, act: 'read' }),
+      [6.75, 2.65],
+      [8.35, 2.05],
+      S([8.51, 1.81], { wait: [6, 10], act: 'read' }),
+      [7.55, 2.55],
+      [6.05, 2.25],
+      [5.85, 2.05],
+      S([5.91, 1.3], { wait: [4, 7], face: LIBRARY, act: 'look-up' }),
+    ],
+    home: 'H3',
+    lantern: 'R',
+    sleep: [22, 6],
+    day: { larut: 'home' },
   },
 
-  // Tier 6 (10000) — +3 sosok ramai plaza
+  // Tier 6 (10000)
   {
-    pos: [2, 0, 2.5],
     appearAt: 10000,
-    color: '#d4ac8c',
-    phase: 1.1,
     story: 'Tinggal sini sekarang. Sama kayak Arme.',
+    spec: {
+      body: 'medium',
+      outfit: 'tunic',
+      top: '#c58a62',
+      bottom: '#4a4a3e',
+      obi: '#6a4a32',
+      collar: '#efe4cc',
+      skin: '#d8b89a',
+      hair: '#4a3a2a',
+      hairStyle: 'short',
+    },
+    speed: 0.34,
+    route: [
+      S([-2.6, 1.17], { wait: [3, 6] }),
+      S([-2.9, -0.9], { wait: [4, 8], face: TREE }),
+      [-1.75, -1.35],
+      [-1.35, -1.75],
+      [-1.35, -2.15],
+      [-1.55, -2.35],
+      S([-1.78, -2.87], { wait: [3, 6] }),
+      [-1.35, -1.95],
+      [-1.75, -0.15],
+      [-2.55, 0.75],
+    ],
+    home: 'H6',
+    lantern: 'L',
+    sleep: [21.2, 5.8],
+    day: { siang: [browse('c2'), browse('a1', [6, 9])], sore: [watch(6)], malam: [watch(6)], larut: 'home' },
   },
   {
-    pos: [-2, 0, 4],
     appearAt: 10000,
-    color: '#caa688',
-    phase: 2.4,
     story: 'Pengunjung tetap. Tiap pagi mampir, malam balik.',
+    spec: {
+      body: 'medium',
+      outfit: 'robe',
+      top: '#3f5f8a',
+      pattern: 'flowers',
+      accent: '#e4ecf2',
+      obi: '#e0a040',
+      collar: '#f2ece0',
+      skin: '#e8c8a8',
+      hair: '#2a1f1a',
+      hairStyle: 'bun',
+      hairPin: '#e05a6a',
+      feet: 'geta',
+      socks: '#f5f1e8',
+    },
+    speed: 0.3,
+    route: [S([1.1, 2.9], { wait: [3, 6] }), [1.05, 3.95], S([1.1, 7.4], { wait: [3, 6], face: [0, 8.6] }), [1.05, 3.15]],
+    // "Tiap pagi mampir, malam balik": datang dan pergi lewat Gerbang.
+    lantern: 'L',
+    sleep: [19.8, 7.2],
+    day: { siang: [browse('a2', [6, 9]), browse('b1'), browse('c3')], larut: 'away' },
   },
   {
-    pos: [4, 0, 3.5],
     appearAt: 10000,
-    color: '#bda080',
-    phase: 3.7,
     story: 'Yang sengaja dateng buat liat lagi. Katanya kotanya beda dari yang dia inget.',
+    spec: {
+      body: 'tall',
+      outfit: 'tunic',
+      top: '#8a6a4a',
+      bottom: '#4a4038',
+      obi: '#3a2a20',
+      gear: ['brim', 'bundle'],
+      hatColor: '#5a4636',
+      bag: '#7a8a6a',
+      skin: '#c8a888',
+      hair: '#5a4030',
+      hairStyle: 'short',
+    },
+    speed: 0.34,
+    route: [S([1.9, 2.6], { wait: [4, 7] }), S([3.21, 2.65], { wait: [12, 20], face: STAGE, act: 'watch' })],
+    lantern: 'R',
+    sleep: [22, 9],
+    day: { larut: 'away' },
   },
 ];
-
-const STORY_AUTO_DISMISS_MS = 4500;
-
-// Single warga — group of body cone + head sphere + hair cap +
-// ground shadow. Idle: subtle vertical bob + horizontal sway (weight
-// shift) + slow wander (drift radius 0.3-0.5 dalam circle), semua
-// phase-offset per-individu via `phase`.
-//
-// Click handler: stopPropagation supaya gak nyangkut ke 3D scene
-// raycaster. Trigger onSelect callback ke parent.
-//
-// Fade-in: opacity ramp dari 0 → 1 selama count delta 200 dari appearAt.
-// Sebelumnya tiba-tiba pop pas threshold crossed; sekarang muncul
-// halus seakan "sosok dari kabut" — kerasa ragu-ragu sebelum benar
-// sosok tegas. Linear ramp via Math.min(1, (count - appearAt) / 200).
-const Warga = ({ pos, color, phase, idx, appearedAt, count, story, isActive, onSelect }) => {
-  const groupRef = useRef();
-  const [hovered, setHovered] = useState(false);
-  // Wander params per-idx — stable across renders, gak random tiap mount.
-  const wander = useMemo(
-    () => ({
-      radius: 0.25 + ((idx * 17) % 25) / 100, // 0.25-0.49 deterministic
-      period: 22 + ((idx * 11) % 18), // 22-39s
-      offsetAngle: (idx * 1.7) % (Math.PI * 2),
-    }),
-    [idx],
-  );
-  // Variant lookup
-  const variant = WARGA_VARIANTS[idx % WARGA_VARIANTS.length];
-  const skinColor = SKIN_COLORS[idx % SKIN_COLORS.length];
-  const hairColor = HAIR_COLORS[idx % HAIR_COLORS.length];
-
-  useFrame((state) => {
-    if (!groupRef.current) return;
-    const t = state.clock.elapsedTime;
-    // Wander — slow circular drift around base pos
-    const wanderT = (t / wander.period) * Math.PI * 2 + wander.offsetAngle;
-    const dx = Math.cos(wanderT) * wander.radius;
-    const dz = Math.sin(wanderT) * wander.radius * 0.7; // ellipse, lebih sedikit gerak Z
-    groupRef.current.position.x = pos[0] + dx;
-    groupRef.current.position.z = pos[2] + dz;
-    // Vertical bob (breathing) — kecil banget supaya gak floaty
-    groupRef.current.position.y = pos[1] + 0.025 * Math.sin(t * 0.7 + phase);
-    // Sway — tubuh nguntak-anging dikit, plus rotate sedikit menghadap
-    // arah jalan (atan2 dari delta wander step)
-    groupRef.current.rotation.y =
-      Math.atan2(-dx, -dz) * 0.3 + 0.08 * Math.sin(t * 0.4 + phase);
-  });
-
-  // Fade-in opacity — ramp 0→1 selama count delta 200 dari appearAt.
-  // Body+head+hair semua di-clamp; shadow disc lebih cepat full (0.6x
-  // delta) supaya ground presence muncul duluan sebelum sosok solid.
-  const fadeProgress = Math.min(1, Math.max(0, (count - appearedAt) / 200));
-  const shadowOpacity = 0.32 * Math.min(1, fadeProgress * 1.6);
-
-  const handleClick = (e) => {
-    e.stopPropagation();
-    onSelect(idx);
-  };
-  const handlePointerOver = (e) => {
-    e.stopPropagation();
-    setHovered(true);
-    document.body.style.cursor = 'pointer';
-  };
-  const handlePointerOut = () => {
-    setHovered(false);
-    document.body.style.cursor = '';
-  };
-
-  // Hover glow — slight emissive boost di body biar warga keliatan
-  // clickable. Subtle banget (0.15) supaya gak distracting.
-  const hoverEmissive = hovered ? 0.15 : 0;
-
-  return (
-    <group
-      ref={groupRef}
-      position={pos}
-      scale={variant.scale}
-      onClick={handleClick}
-      onPointerOver={handlePointerOver}
-      onPointerOut={handlePointerOut}
-    >
-      {/* Hitbox — invisible sphere wrapping warga, bikin tap target
-          gede di mobile (warga primitives kecil ~0.4 unit). Opacity 0
-          tapi raycaster tetep capture. depthWrite false biar gak
-          occlude visuals di belakang. */}
-      <mesh position={[0, 0.45, 0]}>
-        <sphereGeometry args={[0.5, 8, 6]} />
-        <meshBasicMaterial transparent opacity={0} depthWrite={false} />
-      </mesh>
-      {/* Soft shadow blob — fades in dulu sebelum sosok solid */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.005, 0]}>
-        <circleGeometry args={[variant.bodyBottom * 1.2, 16]} />
-        <meshBasicMaterial color="#1c1f2a" transparent opacity={shadowOpacity} />
-      </mesh>
-      {/* Body cone — torso (variant-sized) */}
-      <mesh position={[0, variant.bodyY, 0]}>
-        <coneGeometry args={[variant.bodyBottom, variant.bodyHeight, 8]} />
-        <meshStandardMaterial
-          color={color}
-          roughness={0.95}
-          transparent
-          opacity={fadeProgress}
-          emissive={color}
-          emissiveIntensity={hoverEmissive}
-        />
-      </mesh>
-      {/* Head sphere */}
-      <mesh position={[0, variant.headY, 0]}>
-        <sphereGeometry args={[variant.headSize, 12, 10]} />
-        <meshStandardMaterial
-          color={skinColor}
-          roughness={0.9}
-          transparent
-          opacity={fadeProgress}
-          emissive={skinColor}
-          emissiveIntensity={hoverEmissive * 0.5}
-        />
-      </mesh>
-      {/* Hair cap — variant: short cap atau longer (extend ke belakang) */}
-      <mesh position={[0, variant.headY + 0.04, variant.hairLong ? -0.025 : -0.02]}>
-        <sphereGeometry
-          args={[
-            variant.headSize + 0.01,
-            12,
-            10,
-            0,
-            Math.PI * 2,
-            0,
-            variant.hairLong ? Math.PI * 0.78 : Math.PI * 0.6,
-          ]}
-        />
-        <meshStandardMaterial
-          color={hairColor}
-          roughness={0.95}
-          transparent
-          opacity={fadeProgress}
-        />
-      </mesh>
-      {/* Story tooltip — drei Html, muncul saat warga active.
-          pointer-events: none supaya gak block click warga lain.
-          Position sedikit di atas kepala. */}
-      {isActive && (
-        <Html
-          position={[0, variant.headY + 0.45, 0]}
-          center
-          distanceFactor={8}
-          occlude={false}
-          style={{ pointerEvents: 'none' }}
-        >
-          <div
-            style={{
-              background: 'rgba(28, 22, 20, 0.96)',
-              color: '#f4d8a8',
-              padding: '6px 10px',
-              borderRadius: 8,
-              border: '1px solid rgba(212, 168, 72, 0.4)',
-              fontSize: 11,
-              fontFamily: '"Plus Jakarta Sans Variable", sans-serif',
-              maxWidth: 200,
-              textAlign: 'center',
-              boxShadow: '0 4px 16px rgba(0, 0, 0, 0.6)',
-              whiteSpace: 'normal',
-              lineHeight: 1.35,
-              animation: 'wargaStoryIn 240ms ease-out',
-            }}
-          >
-            {story}
-          </div>
-          <style>{`
-            @keyframes wargaStoryIn {
-              0%   { opacity: 0; transform: translateY(4px) scale(0.94); }
-              100% { opacity: 1; transform: translateY(0) scale(1); }
-            }
-          `}</style>
-        </Html>
-      )}
-    </group>
-  );
-};
 
 const ReturningResidents = ({ count = 0, loaded = false, isMobile = false }) => {
   const [activeIdx, setActiveIdx] = useState(null);
-  // Auto-dismiss story tooltip after STORY_AUTO_DISMISS_MS
   useEffect(() => {
     if (activeIdx === null) return undefined;
     const t = setTimeout(() => setActiveIdx(null), STORY_AUTO_DISMISS_MS);
@@ -377,20 +481,17 @@ const ReturningResidents = ({ count = 0, loaded = false, isMobile = false }) => 
 
   if (!loaded || count < 7500) return null;
   const visible = WARGA_DEFS.filter((w) => count >= w.appearAt);
-  // Mobile cap: max 8 figures
+  // HP: maksimal 8 sosok.
   const capped = isMobile ? visible.slice(0, 8) : visible;
   return (
     <>
       {capped.map((w, i) => (
         <Warga
           key={`warga-${i}`}
-          pos={w.pos}
-          color={w.color}
-          phase={w.phase}
-          idx={i}
-          appearedAt={w.appearAt}
+          def={w}
+          uid={i}
+          seed={4100 + i * 97}
           count={count}
-          story={w.story}
           isActive={activeIdx === i}
           onSelect={(id) => setActiveIdx((prev) => (prev === id ? null : id))}
         />

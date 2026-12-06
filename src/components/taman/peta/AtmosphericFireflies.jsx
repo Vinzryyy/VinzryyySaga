@@ -21,6 +21,7 @@
 
 import React, { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
+import { PetaWalkContext } from './walk/context';
 
 // Build firefly defs sekali at module load via deterministic PRNG.
 // Max pool 24 — base 14 desktop / 8 mobile, extra slots di-unlock
@@ -52,8 +53,16 @@ const FIREFLY_DEFS = (() => {
   return defs;
 })();
 
-const Firefly = ({ def, idx }) => {
+// Mode jalan: bola r 0,045 di tinggi mata (kita berdiri di antara
+// mereka) terbaca sebagai bola pingpong pucat. Saat berjalan dikecilkan
+// dan warnanya dinaikkan di atas 1 supaya bloom membuatnya berpendar
+// seperti kunang-kunang sungguhan.
+const WALK_FIREFLY_SCALE = 0.34;
+const WALK_FIREFLY_COLOR = [2.3, 1.85, 0.75];
+
+const Firefly = ({ def, idx, glow = 1 }) => {
   const meshRef = useRef();
+  const walking = React.useContext(PetaWalkContext);
   useFrame((state) => {
     if (!meshRef.current) return;
     const t = state.clock.elapsedTime;
@@ -69,13 +78,13 @@ const Firefly = ({ def, idx }) => {
     // Blink — opacity flicker, mostly visible tapi kadang dim (kayak
     // kunang asli yang on-off). Floor 0.25 supaya gak total invisible.
     const blink = (Math.sin((t / def.blinkPeriod) * Math.PI * 2 + def.phase) + 1) / 2;
-    meshRef.current.material.opacity = 0.25 + blink * 0.65;
+    meshRef.current.material.opacity = (0.25 + blink * 0.65) * glow;
   });
   return (
-    <mesh ref={meshRef} position={def.basePos}>
+    <mesh ref={meshRef} position={def.basePos} scale={walking ? WALK_FIREFLY_SCALE : 1}>
       <sphereGeometry args={[0.045, 8, 6]} />
       <meshBasicMaterial
-        color="#f8e0a0"
+        color={walking ? WALK_FIREFLY_COLOR : '#f8e0a0'}
         transparent
         opacity={0.6}
         toneMapped={false}
@@ -85,7 +94,8 @@ const Firefly = ({ def, idx }) => {
   );
 };
 
-const AtmosphericFireflies = ({ count = 0, loaded = false, isMobile = false }) => {
+// glow (revamp): kunang-kunang samar di jam emas, terang saat malam.
+const AtmosphericFireflies = ({ count = 0, loaded = false, isMobile = false, glow = 1 }) => {
   // useMemo dipanggil sebelum conditional return supaya hook order
   // konsisten — kalau `loaded` toggles false→true atau isMobile berubah,
   // gak break Rules of Hooks.
@@ -105,7 +115,7 @@ const AtmosphericFireflies = ({ count = 0, loaded = false, isMobile = false }) =
   return (
     <>
       {defs.map((d, i) => (
-        <Firefly key={`firefly-${i}`} def={d} idx={i} />
+        <Firefly key={`firefly-${i}`} def={d} idx={i} glow={glow} />
       ))}
     </>
   );

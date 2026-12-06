@@ -26,9 +26,9 @@
  * r4 MenaraJam structure) saat scope expand.
  */
 
-import React, { Suspense, useMemo, useRef } from 'react';
+import React, { Suspense, createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Canvas, useFrame } from '@react-three/fiber';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls, Stats, Text } from '@react-three/drei';
 import {
   Bloom,
@@ -47,6 +47,7 @@ import { KEBAIKAN_ENTRIES } from '../data/galeriKebaikan';
 import '../components/taman/look/townShaders';
 import '../components/taman/kit/register';
 import RoomShadows from '../components/taman/kit/RoomShadows';
+import { BakedShell, ModelBoundary } from '../components/taman/peta/BakedModel';
 
 // ============================================================
 // Constants — pavilion dimensions
@@ -152,50 +153,67 @@ const SideWall = ({ side }) => {
 // Multi-color per-word — match hand-drawn pop-art design.
 // ============================================================
 
+// Satu Text per baris dengan colorRanges (warna per kata), jadi jarak
+// antar kata mengikuti lebar huruf asli. Dulu tiap kata Text terpisah
+// dengan lebar ditebak dari jumlah huruf, sehingga kata saling tumpang
+// ("SUDAHKAMULAKUKAN?"). troika memakai warna glyph apa adanya sebagai
+// nilai linear, jadi hex sRGB dikonversi dulu lewat THREE.Color.
+const HEADING_LINES = [
+  {
+    y: 0.25,
+    words: [
+      ['KEBAIKAN', '#e85a78'], // pink-red
+      ['APA', '#f4b020'], // yellow-orange
+      ['YANG', '#4a90c8'], // blue
+    ],
+  },
+  {
+    y: -0.25,
+    words: [
+      ['SUDAH', '#5ab058'], // green
+      ['KAMU', '#c060c0'], // magenta
+      ['LAKUKAN?', '#e85a78'], // pink-red
+    ],
+  },
+];
+
+const linearColorInt = (hex) => {
+  const c = new THREE.Color(hex);
+  return (Math.round(c.r * 255) << 16) | (Math.round(c.g * 255) << 8) | Math.round(c.b * 255);
+};
+
 const HeadingText = () => {
   const z = BACK_WALL_Z + PAVILION.wallThickness / 2 + 0.02;
-  // Per-word color array — sesuai design rainbow heading
-  const words = [
-    { text: 'KEBAIKAN', color: '#e85a78' }, // pink-red
-    { text: 'APA', color: '#f4b020' }, // yellow-orange
-    { text: 'YANG', color: '#4a90c8' }, // blue
-  ];
-  const wordsLine2 = [
-    { text: 'SUDAH', color: '#5ab058' }, // green
-    { text: 'KAMU', color: '#c060c0' }, // magenta
-    { text: 'LAKUKAN?', color: '#e85a78' }, // pink-red
-  ];
-  const fontSize = 0.36;
-  const spacing = 0.18; // gap between words
-  // Layout per-line — measure widths approximated by char count × fontSize×0.55
-  const charW = fontSize * 0.55;
-  const layoutLine = (lineWords, y) => {
-    const widths = lineWords.map((w) => w.text.length * charW);
-    const totalW = widths.reduce((s, w) => s + w, 0) + spacing * (lineWords.length - 1);
-    let cursorX = -totalW / 2;
-    return lineWords.map((w, i) => {
-      const x = cursorX + widths[i] / 2;
-      cursorX += widths[i] + spacing;
-      return (
+  const lines = useMemo(
+    () =>
+      HEADING_LINES.map(({ y, words }) => {
+        let text = '';
+        const colorRanges = {};
+        words.forEach(([word, color], i) => {
+          if (i) text += ' ';
+          colorRanges[text.length] = linearColorInt(color);
+          text += word;
+        });
+        return { y, text, colorRanges };
+      }),
+    [],
+  );
+  return (
+    <group position={[0, 5.1, z]}>
+      {lines.map((line) => (
         <Text
-          key={`word-${y}-${i}`}
-          position={[x, y, 0]}
-          fontSize={fontSize}
-          color={w.color}
+          key={line.y}
+          position={[0, line.y, 0]}
+          fontSize={0.36}
           anchorX="center"
           anchorY="middle"
           letterSpacing={0.02}
           fontWeight={700}
+          colorRanges={line.colorRanges}
         >
-          {w.text}
+          {line.text}
         </Text>
-      );
-    });
-  };
-  return (
-    <group position={[0, 5.1, z]}>
-      {layoutLine(words, 0.25)}
-      {layoutLine(wordsLine2, -0.25)}
+      ))}
     </group>
   );
 };
@@ -223,6 +241,7 @@ const StickyNote = ({ position, color, rotation }) => (
 );
 
 const StickyNoteGrid = () => {
+  const baked = useContext(BakedIsi);
   const z = BACK_WALL_Z + PAVILION.wallThickness / 2 + 0.015;
   const totalW = (STICKY.cols - 1) * STICKY.spacing;
   const totalH = (STICKY.rows - 1) * STICKY.spacing;
@@ -247,6 +266,7 @@ const StickyNoteGrid = () => {
     }
     return arr;
   }, [z, totalW, totalH, baseY]);
+  if (baked) return null;
   return (
     <>
       {notes.map((n) => (
@@ -269,10 +289,13 @@ const StickyNoteGrid = () => {
 // minimal text label "DONASIKAN KEKUATAN" / generic stamp vibe. Bukan
 // certificate panjang. Border darker untuk depth, paper warm white.
 const Certificate = ({ position, rotation, entry, index }) => {
+  const baked = useContext(BakedIsi);
   const w = 1.2;
   const h = 0.85;
   return (
     <group position={position} rotation={[0, rotation, 0]}>
+      {!baked && (
+        <>
       {/* Outer dark shading (frame thickness illusion) */}
       <mesh position={[0.02, -0.02, -0.002]}>
         <planeGeometry args={[w + 0.05, h + 0.05]} />
@@ -292,7 +315,9 @@ const Certificate = ({ position, rotation, entry, index }) => {
         <planeGeometry args={[w - 0.16, 0.06]} />
         <meshBasicMaterial color="#3a2818" />
       </mesh>
-      {/* Minimal center label */}
+        </>
+      )}
+      {/* Minimal center label (tetap di kode juga saat bingkai Blender tampil) */}
       <Text
         position={[0, 0, 0.002]}
         fontSize={0.08}
@@ -342,7 +367,7 @@ const CertificateWallSide = ({ side, entries }) => {
 // Center table + glass bowl + mascot placeholder
 // ============================================================
 
-const Table = () => (
+const TableJsx = () => (
   <group position={[0, 0, 1.0]}>
     {/* Tabletop */}
     <mesh position={[0, 1.05, 0]}>
@@ -390,7 +415,7 @@ const GlassBowl = () => {
   );
 };
 
-const PlaceholderMascot = () => {
+const PlaceholderMascotJsx = () => {
   // Mascot match design: black silhouette + top hat + bow tie +
   // reddish-pink feet. Standing di samping bowl.
   const baseY = 1.1;
@@ -594,7 +619,7 @@ const Dragonfly = ({ position, scale = 1 }) => (
 
 // FloralBorder — dense varied bunga + daun + dragonfly disepanjang
 // perimeter dalam pavilion. Match design pop-art Aikatsu vibe.
-const FloralBorder = ({ isMobile }) => {
+const FloralBorderJsx = ({ isMobile }) => {
   // Deterministic mix of variants di perimeter
   const items = useMemo(() => {
     const arr = [];
@@ -634,7 +659,9 @@ const FloralBorder = ({ isMobile }) => {
       else if (variantSeed < 7) variant = 'round';
       else if (variantSeed < 9) variant = 'leaf';
       else variant = 'dragonfly';
-      const colorIdx = (i * 7) % FLORAL_COLORS.length;
+      // Dulu (i * 7) % 7 = 0 untuk semua i, jadi semua bunga merah muda;
+      // langkah 3 memakai ketujuh warna (sama dengan aula_isi.py).
+      const colorIdx = (i * 3) % FLORAL_COLORS.length;
       const scale = 0.8 + ((i * 11) % 50) / 100; // 0.8-1.3
       arr.push({
         pos: [x, 0, z],
@@ -685,33 +712,125 @@ const FloralBorder = ({ isMobile }) => {
   );
 };
 
+const Table = () => (useContext(BakedIsi) ? null : <TableJsx />);
+const PlaceholderMascot = () => (useContext(BakedIsi) ? null : <PlaceholderMascotJsx />);
+const FloralBorder = (props) => (useContext(BakedIsi) ? null : <FloralBorderJsx {...props} />);
+
 // ============================================================
 // Spotlights — 5 warm spots dari top back wall pointing down
 // ============================================================
 
-// Target spotlight harus ada di scene supaya matrixWorld-nya ikut
-// diperbarui; dulu target-position tidak pernah dipasang ke scene, jadi
-// kelima lampu menyorot titik asal di tengah lantai.
-const AulaSpot = ({ x, y, z }) => {
+// Lima lampu sorot di atas dinding belakang, menyapu dinding dari atas
+// ke bawah seperti kerucut terang di desain venue. Intensitas dalam
+// candela (three r184): dulu 1,4 cd dengan decay 1,5, jadi di jarak 5 m
+// cahayanya nyaris nol. Target harus ada di scene supaya matrixWorld-nya
+// ikut diperbarui (dulu tidak dipasang, kelimanya menyorot titik asal).
+const SPOT = {
+  y: PAVILION.height + 0.4,
+  z: BACK_WALL_Z + 0.8,
+  targetZ: BACK_WALL_Z + 0.1,
+  angle: 0.36,
+};
+
+// Berkas cahaya yang tampak di udara: kerucut terbuka, aditif, memudar
+// ke tepi (menurut sudut pandang) dan ke bawah. Bagian yang menembus
+// dinding tertutup depth test, jadi cuma sisi ruangan yang terlihat.
+const BEAM_VERT = /* glsl */ `
+  uniform float uLength;
+  varying float vT;
+  varying vec3 vNormalV;
+  varying vec3 vViewPos;
+  void main() {
+    vT = -position.y / uLength;
+    vec4 mv = modelViewMatrix * vec4(position, 1.0);
+    vViewPos = mv.xyz;
+    vNormalV = normalize(normalMatrix * normal);
+    gl_Position = projectionMatrix * mv;
+  }
+`;
+const BEAM_FRAG = /* glsl */ `
+  uniform vec3 uColor;
+  uniform float uOpacity;
+  varying float vT;
+  varying vec3 vNormalV;
+  varying vec3 vViewPos;
+  void main() {
+    float facing = abs(dot(normalize(vNormalV), normalize(-vViewPos)));
+    float along = smoothstep(0.0, 0.1, vT) * (1.0 - smoothstep(0.6, 1.0, vT));
+    float a = uOpacity * pow(facing, 1.5) * along * (1.0 - 0.5 * vT);
+    gl_FragColor = vec4(uColor, a);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+  }
+`;
+
+const SpotBeam = ({ from, to, angle }) => {
+  const { geometry, material, quaternion } = useMemo(() => {
+    const start = new THREE.Vector3(...from);
+    const dir = new THREE.Vector3(...to).sub(start);
+    const length = dir.length();
+    const g = new THREE.ConeGeometry(Math.tan(angle) * length * 0.82, length, 28, 1, true);
+    g.translate(0, -length / 2, 0); // puncak kerucut di titik lampu
+    const m = new THREE.ShaderMaterial({
+      uniforms: {
+        uColor: { value: new THREE.Color(PALETTE.spotlightWarm) },
+        uOpacity: { value: 0.075 },
+        uLength: { value: length },
+      },
+      vertexShader: BEAM_VERT,
+      fragmentShader: BEAM_FRAG,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      side: THREE.DoubleSide,
+    });
+    const q = new THREE.Quaternion().setFromUnitVectors(
+      new THREE.Vector3(0, -1, 0),
+      dir.normalize(),
+    );
+    return { geometry: g, material: m, quaternion: q };
+  }, [from, to, angle]);
+  useEffect(
+    () => () => {
+      geometry.dispose();
+      material.dispose();
+    },
+    [geometry, material],
+  );
+  return (
+    <mesh
+      position={from}
+      quaternion={quaternion}
+      geometry={geometry}
+      material={material}
+      renderOrder={2}
+      userData={{ noShadow: true }}
+    />
+  );
+};
+
+const AulaSpot = ({ x }) => {
+  const from = useMemo(() => [x, SPOT.y, SPOT.z], [x]);
+  const to = useMemo(() => [x, 0, SPOT.targetZ], [x]);
   const target = useMemo(() => {
     const o = new THREE.Object3D();
-    o.position.set(x, 0, z + 2);
+    o.position.set(...to);
     return o;
-  }, [x, z]);
+  }, [to]);
   return (
     <>
       <primitive object={target} />
       <spotLight
-        position={[x, y, z]}
+        position={from}
         target={target}
-        intensity={1.4}
+        intensity={26}
         color={PALETTE.spotlightWarm}
-        angle={0.5}
-        penumbra={0.5}
-        distance={10}
-        decay={1.5}
+        angle={SPOT.angle}
+        penumbra={0.65}
+        decay={2}
         castShadow={false}
       />
+      <SpotBeam from={from} to={to} angle={SPOT.angle} />
     </>
   );
 };
@@ -719,7 +838,7 @@ const AulaSpot = ({ x, y, z }) => {
 const Spotlights = () => (
   <>
     {[-4, -2, 0, 2, 4].map((x) => (
-      <AulaSpot key={`spot-${x}`} x={x} y={PAVILION.height - 0.5} z={BACK_WALL_Z + 0.5} />
+      <AulaSpot key={`spot-${x}`} x={x} />
     ))}
   </>
 );
@@ -730,8 +849,9 @@ const Spotlights = () => (
 
 const SceneLights = () => (
   <>
-    {/* Soft ambient (low-key fill) */}
-    <ambientLight intensity={0.45} color="#e8e0d8" />
+    {/* Soft ambient (low-key fill); sedikit diturunkan supaya kerucut
+        lampu sorot di dinding terbaca seperti di desain venue. */}
+    <ambientLight intensity={0.32} color="#e8e0d8" />
     {/* Hemisphere — natural top-to-bottom shading */}
     <hemisphereLight
       color="#fff5e8"
@@ -747,17 +867,90 @@ const SceneLights = () => (
   </>
 );
 
+// Lantai + dinding JSX lama, cadangan kalau cangkang Blender gagal dimuat.
+const legacyShell = (
+  <>
+    <Floor />
+    <BackWall />
+    <SideWall side="left" />
+    <SideWall side="right" />
+  </>
+);
+// Dicek di r6 (desktop, ACES + eksposur 1,25): 0,6 menyamakan nada lama.
+const AULA_SHELL_BRIGHTNESS = 0.6;
+
+/**
+ * Isi Aula dari Blender (scripts/blender/aula_isi.py, cahaya dipanggang
+ * dengan lampu yang sama seperti cangkang): sticky notes, bingkai
+ * sertifikat, meja + alas tudung kaca, maskot bertopi, dan taman bunga.
+ * Saat modelnya tampil, komponen JSX di atas tidak menggambar badannya;
+ * yang tetap dari kode: tulisan judul dan sertifikat, tudung kaca, lampu
+ * sorot dan berkasnya. Gagal dimuat = versi JSX seperti dulu.
+ */
+const BakedIsi = createContext(false);
+
+const IsiModel = ({ onReady }) => {
+  useEffect(() => {
+    onReady(true);
+    return () => onReady(false);
+  }, [onReady]);
+  return (
+    <>
+      <BakedShell name="aula-isi" mesh="Isi" brightness={AULA_SHELL_BRIGHTNESS} />
+      <BakedShell name="aula-isi" mesh="Bunga" brightness={AULA_SHELL_BRIGHTNESS} />
+    </>
+  );
+};
+
+const ORBIT_TARGET = [0, 3, 0];
+
 const Scene = ({ isMobile }) => {
   // Pull 8 entries untuk certificate walls (4 left + 4 right).
   const certEntries = useMemo(() => KEBAIKAN_ENTRIES.slice(0, 8), []);
+  const [isiReady, setIsiReady] = useState(false);
+  const controlsRef = useRef(null);
+  const camera = useThree((st) => st.camera);
+
+  // Dev: window.__aulaCam([x, y, z], [tx, ty, tz]) membingkai kamera
+  // (tanpa batas orbit) untuk membandingkan model.
+  useEffect(() => {
+    if (!import.meta.env.DEV) return undefined;
+    window.__aulaCam = (pos, target = ORBIT_TARGET) => {
+      const c = controlsRef.current;
+      if (c) {
+        c.minDistance = 0.3;
+        c.maxDistance = 60;
+        c.minPolarAngle = 0;
+        c.maxPolarAngle = Math.PI;
+        c.minAzimuthAngle = -Infinity;
+        c.maxAzimuthAngle = Infinity;
+        c.target.set(...target);
+      }
+      camera.position.set(...pos);
+      camera.lookAt(...target);
+      c?.update();
+    };
+    return () => {
+      delete window.__aulaCam;
+    };
+  }, [camera]);
+
   return (
-    <>
+    <BakedIsi.Provider value={isiReady}>
       <SceneLights />
       <Spotlights />
-      <Floor />
-      <BackWall />
-      <SideWall side="left" />
-      <SideWall side="right" />
+      {/* Cangkang Blender (scripts/blender/aula.py) dengan cahaya sorot
+          terpanggang; lantai + dinding JSX lama jadi cadangan. */}
+      <ModelBoundary name="Aula" fallback={legacyShell}>
+        <Suspense fallback={legacyShell}>
+          <BakedShell name="aula" brightness={AULA_SHELL_BRIGHTNESS} />
+        </Suspense>
+      </ModelBoundary>
+      <ModelBoundary name="Isi Aula" fallback={null}>
+        <Suspense fallback={null}>
+          <IsiModel onReady={setIsiReady} />
+        </Suspense>
+      </ModelBoundary>
       <HeadingText />
       <StickyNoteGrid />
       <CertificateWallSide side="left" entries={certEntries.slice(0, 4)} />
@@ -767,7 +960,8 @@ const Scene = ({ isMobile }) => {
       <PlaceholderMascot />
       <FloralBorder isMobile={isMobile} />
       <OrbitControls
-        target={[0, 3, 0]}
+        ref={controlsRef}
+        target={ORBIT_TARGET}
         enablePan={false}
         enableZoom
         minDistance={6}
@@ -778,7 +972,7 @@ const Scene = ({ isMobile }) => {
         maxAzimuthAngle={Math.PI / 3}
         enableDamping
       />
-    </>
+    </BakedIsi.Provider>
   );
 };
 

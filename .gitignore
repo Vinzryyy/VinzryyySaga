@@ -37,3 +37,7 @@ uber-apk-signer.jar
 
 # IDN Live chat and gifters name viewers (scripts/record-idn-live.py)
 /.idn-private/
+
+# Blender script caches
+__pycache__/
+*.pyc

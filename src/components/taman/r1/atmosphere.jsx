@@ -338,7 +338,7 @@ export const FallingLeaves = ({ count = 60 }) => {
 // Memory fragments — frasa puitis yang muncul samar dan fade
 // independent tiap N detik. Plus zoom proximity factor: lebih
 // kelihatan saat user zoom dekat ke scene.
-const MEMORY_FRAGMENTS = [
+export const MEMORY_FRAGMENTS = [
   // Threading narrative: lorong nyambung dari dunia kering (R0) ke
   // memori kebaikan. Fragment pertama frame "di luar masih kering",
   // fragment terakhir "masih bercahaya" — hint menuju portal di z=-37.

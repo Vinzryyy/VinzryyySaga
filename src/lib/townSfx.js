@@ -178,6 +178,13 @@ const RECIPES = {
 
 // === PUBLIC API ===
 
+/** AudioContext bersama (dibangunkan bila perlu) untuk modul suara lain, mis. trainSfx. */
+export const sfxContext = () => {
+  const ctx = ensureCtx();
+  if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {});
+  return ctx;
+};
+
 export const playSfx = (name) => {
   if (!readEnabled()) return;
   const recipe = RECIPES[name];

@@ -413,7 +413,7 @@ const ReplayDrawer = ({ heardMap, onClose, onReplay }) => {
 };
 
 // ── Main Component ─────────────────────────────────────────────────
-const ArmeMascot = ({ armeniacaCount, armeniacaLoaded, flyInActive, modalOpen, isMobile }) => {
+const ArmeMascot = ({ armeniacaCount, armeniacaLoaded, flyInActive, modalOpen, isMobile, walkQuiet = false }) => {
   const [queue, setQueue] = useState([]);
   const [activeDialogId, setActiveDialogId] = useState(null);
   const [activeLineIdx, setActiveLineIdx] = useState(0);
@@ -787,8 +787,10 @@ const ArmeMascot = ({ armeniacaCount, armeniacaLoaded, flyInActive, modalOpen, i
     ? ARME_DIALOGS.find((d) => d.id === activeDialogId)
     : null;
   const activeLine = activeDialog?.lines[activeLineIdx];
-  const hidden = modalOpen;
   const isTalking = Boolean(activeDialog);
+  // Mode jalan kaki di HP: joystick memakai pojok yang sama, jadi Arme
+  // hanya muncul saat sedang bicara.
+  const hidden = modalOpen || (walkQuiet && !isTalking);
   // Cinematic dialog (6 momen besar: welcome, aula, purified, festival
   // peak, legacy, seitansai) — Arme pindah ke tengah + backdrop dim
   // map, kerasa cutscene. Sisanya tetap di pojok kiri-bawah.

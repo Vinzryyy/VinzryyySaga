@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useTownLockActive } from '../lib/townLock';
 import { useLocation, useNavigate } from "react-router-dom";
 import { SITE_CONFIG } from "../config/siteConfig";
 
@@ -19,6 +20,8 @@ const LIGHT_TOP_PAGES = [
 ];
 
 function Navbar() {
+  // Mode kunci kota di HP (MobileTownLock): navbar tidak boleh membawa keluar kota.
+  const townLock = useTownLockActive();
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [progress, setProgress] = useState(0);
@@ -260,6 +263,7 @@ function Navbar() {
         accentText: "text-white",
       };
 
+  if (townLock) return null;
   return (
     <>
       {/* Re-show tab — render saat navbar hidden. Small clickable strip

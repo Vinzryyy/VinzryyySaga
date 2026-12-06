@@ -25,8 +25,9 @@
  * cap: kurangi count buat hemat draw calls.
  */
 
-import React, { useRef } from 'react';
+import React, { useContext, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
+import { PetaWalkContext } from './walk/context';
 import * as THREE from 'three';
 import '../kit/register';
 
@@ -166,6 +167,12 @@ const SteppingStone = ({ x, z, r, rot, tilt, colorIdx, isSlab, mossTier, idx }) 
   );
 };
 
+// Pelataran batu landmark (Panggung pulih: cincin batu r ≈ 2,02 di
+// [5, 5]). Batu pijakan yang jatuh di dalamnya menembus lantai pelataran,
+// jadi dilewati. Dulu cakram lama (lebih tinggi) menutupinya di semua
+// keadaan, jadi keadaan terkunci/kering tidak berubah.
+const PLAZA_EXCLUDE = [{ x: 5, z: 5, r: 2.15 }];
+
 const PathSteppingStones = () => {
   const allStones = [];
   PATH_TARGETS.forEach((target, pIdx) => {
@@ -202,9 +209,12 @@ const PathSteppingStones = () => {
       const isSlab = s2 < 0.3; // 30% slabs
       // Moss tier — 50% bare (0), 30% light (1), 20% heavy (2)
       const mossTier = s3 < 0.5 ? 0 : s3 < 0.8 ? 1 : 2;
+      const x = sx + perpX * perpOffset;
+      const z = sz + perpZ * perpOffset;
+      if (PLAZA_EXCLUDE.some((e) => Math.hypot(x - e.x, z - e.z) < e.r)) return;
       allStones.push({
-        x: sx + perpX * perpOffset,
-        z: sz + perpZ * perpOffset,
+        x,
+        z,
         r,
         rot,
         tilt,
@@ -255,13 +265,20 @@ const PathEndGlow = ({ to, color, idx }) => {
   );
 };
 
-const PathEndGlows = () => (
-  <>
-    {PATH_TARGETS.map((p, i) => (
-      <PathEndGlow key={`peg-${i}`} to={p.to} color={p.glowColor} idx={i} />
-    ))}
-  </>
-);
+// Cakram warna ini penanda peta dari atas. Di mode jalan (tinggi mata)
+// ia terbaca sebagai genangan cat transparan tak berbayang di rumput
+// (mis. biru muda di depan Aula), jadi disembunyikan selama berjalan.
+const PathEndGlows = () => {
+  const walking = useContext(PetaWalkContext);
+  if (walking) return null;
+  return (
+    <>
+      {PATH_TARGETS.map((p, i) => (
+        <PathEndGlow key={`peg-${i}`} to={p.to} color={p.glowColor} idx={i} />
+      ))}
+    </>
+  );
+};
 
 // ── Tier A — Trampled Circle ─────────────────────────────────────────
 // Trampled dirt disc di base Pohon, kerasa "tempat orang ngumpul lama".

@@ -155,7 +155,8 @@ export const LorongHeader = () => (
 // out. Eyebrow + title Fraunces italic + poetic subtitle. Once done,
 // removed dari DOM. User refresh untuk replay.
 export const INTRO_STORAGE_KEY = 'taman-r1-intro-seen';
-export const IntroTitle = ({ isMobile = false }) => {
+// tip: teks petunjuk kontrol (opsional; default = kontrol orbit lama).
+export const IntroTitle = ({ isMobile = false, tip = null }) => {
   const [visible, setVisible] = useState(false);
   const [removed, setRemoved] = useState(false);
   useEffect(() => {
@@ -235,9 +236,10 @@ export const IntroTitle = ({ isMobile = false }) => {
           </div>
           {/* Inline tip — replace separate TutorialHint surface */}
           <div className="text-white/35 text-[10px] uppercase tracking-[0.3em]">
-            {isMobile
-              ? 'Ketuk bintang · Tatap langit untuk jalan di taman'
-              : 'Klik bintang · Drag untuk berputar · Tatap langit untuk jalan'}
+            {tip ??
+              (isMobile
+                ? 'Ketuk bintang · Tatap langit untuk jalan di taman'
+                : 'Klik bintang · Drag untuk berputar · Tatap langit untuk jalan')}
           </div>
         </div>
       </div>
@@ -248,7 +250,9 @@ export const IntroTitle = ({ isMobile = false }) => {
 // Mobile FPV controls overlay — joystick visual bottom-left + invisible
 // touch zone full-screen. Touch left half = joystick movement, touch
 // right half = swipe-look. Multi-touch via touch.identifier tracking.
-export const MobileFPVControls = ({ joystickRef, lookRef }) => {
+// raised: naikkan joystick + petunjuknya di atas tombol mengambang situs
+// (Jeda animasi di kiri bawah) dan PetakQuickNav.
+export const MobileFPVControls = ({ joystickRef, lookRef, raised = false }) => {
   const baseRef = useRef();
   const stickRef = useRef();
   const joyTouchId = useRef(null);
@@ -348,7 +352,7 @@ export const MobileFPVControls = ({ joystickRef, lookRef }) => {
       {/* Joystick visual */}
       <div
         ref={baseRef}
-        className="absolute bottom-8 left-8 w-20 h-20 rounded-full border-2 border-white/35 bg-black/30 backdrop-blur-sm pointer-events-none z-20"
+        className={`absolute ${raised ? 'bottom-24' : 'bottom-8'} left-8 w-20 h-20 rounded-full border-2 border-white/35 bg-black/30 backdrop-blur-sm pointer-events-none z-20`}
       >
         <div
           ref={stickRef}
@@ -357,8 +361,8 @@ export const MobileFPVControls = ({ joystickRef, lookRef }) => {
         />
       </div>
       {/* Hint */}
-      <div className="absolute bottom-32 left-8 text-white/40 text-[10px] uppercase tracking-[0.25em] pointer-events-none z-20 max-w-[140px]">
-        Drag stick · Swipe kanan untuk menengadah
+      <div className={`absolute ${raised ? 'bottom-48' : 'bottom-32'} left-8 text-white/40 text-[10px] uppercase tracking-[0.25em] pointer-events-none z-20 max-w-[140px]`}>
+        Geser tuas untuk berjalan · usap sisi kanan untuk melihat
       </div>
     </>
   );
@@ -494,14 +498,17 @@ export const EraGuide = ({
   );
 };
 
-export const LorongFooter = ({ hoveredTreeId, isMobile }) => {
+// idleHint: teks saat tidak ada bintang disorot (opsional).
+// lifted: naikkan di atas PetakQuickNav (desktop) / di atas chip Era (ponsel).
+export const LorongFooter = ({ hoveredTreeId, isMobile, idleHint = null, lifted = false }) => {
   const hint = hoveredTreeId
     ? 'Klik untuk baca milestone'
-    : isMobile
-      ? `Ketuk salah satu bintang · ${ELI_TIMELINE.length} perjalanan di langit`
-      : `Pilih bintang dari ${ELI_TIMELINE.length} perjalanan · drag untuk berputar langit`;
+    : (idleHint ??
+      (isMobile
+        ? `Ketuk salah satu bintang · ${ELI_TIMELINE.length} perjalanan di langit`
+        : `Pilih bintang dari ${ELI_TIMELINE.length} perjalanan · drag untuk berputar langit`));
   return (
-    <div className="pointer-events-none absolute bottom-6 left-1/2 -translate-x-1/2 text-white/40 text-[10px] sm:text-[10px] uppercase tracking-[0.2em] text-center px-4 max-w-[90vw]">
+    <div className={`pointer-events-none absolute ${lifted ? (isMobile ? 'bottom-32' : 'bottom-16') : 'bottom-6'} left-1/2 -translate-x-1/2 text-white/40 text-[10px] sm:text-[10px] uppercase tracking-[0.2em] text-center px-4 max-w-[90vw]`}>
       {hint}
     </div>
   );

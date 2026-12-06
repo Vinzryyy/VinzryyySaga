@@ -21,6 +21,7 @@
  */
 
 import React, { useEffect, useState } from 'react';
+import { useTownLockActive } from '../../lib/townLock';
 
 const DISMISS_KEY = 'rotate-recommendation-dismissed';
 
@@ -150,6 +151,8 @@ const IOSInstructionModal = ({ open, onClose }) => {
 };
 
 const RotateRecommendation = () => {
+  // Di HP mode kunci kota (MobileTownLock) sudah memaksa landscape.
+  const townLock = useTownLockActive();
   const [portrait, setPortrait] = useState(false);
   const [smallScreen, setSmallScreen] = useState(false);
   const [iosModalOpen, setIosModalOpen] = useState(false);
@@ -197,6 +200,7 @@ const RotateRecommendation = () => {
     tryFullscreenLandscape();
   };
 
+  if (townLock) return null;
   if (!smallScreen || !portrait || dismissed) {
     // Modal iOS tetep render kalau dia open + user belum dismiss banner.
     // (Biar user yang baru ngerotate ke landscape pas modal kebuka,

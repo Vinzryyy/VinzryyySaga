@@ -7,7 +7,7 @@
  *   sway + alert event + click-to-notice + eye glow on signature
  * - Bats: 3 V-shape silhouette drift di sky (mobile skipped via parent)
  * - Rabbits: 4 ekor ground-level cute moments
- * - DistantFigure: silhouette di z=-34, glow on signature events
+ * - DistantFigure: siluet rusa di z=-34, glow on signature events
  * - StoneMonument: clickable obelisk di z=-32 dgn engraving Html
  * - OldBench: clickable kayu tua di z=-15 dgn click → poetic line
  * - TreeSwing: ayunan di z=-18, click → boost amplitudo 3s
@@ -158,7 +158,7 @@ export const Lanterns = ({ signatureEvent, viewMode, allDead = false }) => (
 // Body static, cuma kepala rotate slow (left-right) supaya kerasa
 
 // sepasang titik kuning yang gerak pelan di antara pohon-pohon.
-const Owl = ({ pos, headPhase = 0, signatureEvent }) => {
+export const Owl = ({ pos, headPhase = 0, signatureEvent }) => {
   const headRef = useRef();
   const eye1Ref = useRef(); // mesh ref — pakai .material untuk emissive
   const eye2Ref = useRef();
@@ -376,18 +376,47 @@ export const Owls = ({ signatureEvent }) => (
   </>
 );
 
-// Siluet figur di kejauhan ujung lorong — heavily fogged, barely
-// visible. Open to interpretation: bisa Eli muda berdiri menatap ke
-// arah camera (ke masa depan), atau just visitor lain. Subtle breathing
-// sway supaya kerasa "alive" tanpa explicit movement.
+// Siluet rusa di kejauhan ujung lorong — berkabut, nyaris tak terlihat,
+// berdiri menyamping dengan kepala menoleh ke arah kamera. Napas pelan
+// supaya kerasa hidup; menyala saat ada tanda tangan (lihat glow di bawah).
+// (Dulu siluet orang; diganti karena Eli tidak pernah digambarkan.)
+const DEER_LEGS = [
+  [0.27, 0.07, 0.05],
+  [0.25, -0.07, -0.04],
+  [-0.25, 0.07, -0.03],
+  [-0.27, -0.07, 0.04],
+];
+const DEER_ANTLERS = [
+  // [side, x, y, z, rotZ, rotX, len]
+  [1, 0.0, 0.0, 0.0, -0.35, -0.15, 0.24],
+  [1, 0.05, 0.12, -0.02, -1.0, -0.2, 0.1],
+  [1, 0.08, 0.2, -0.04, -0.2, -0.4, 0.1],
+  [-1, 0.0, 0.0, 0.0, 0.35, -0.15, 0.24],
+  [-1, -0.05, 0.12, -0.02, 1.0, -0.2, 0.1],
+  [-1, -0.08, 0.2, -0.04, 0.2, -0.4, 0.1],
+];
+
 export const DistantFigure = ({ signatureEvent }) => {
   const groupRef = useRef();
-  const bodyMatRef = useRef();
-  const headMatRef = useRef();
+  const neckRef = useRef();
+  const mat = React.useMemo(
+    () =>
+      new THREE.MeshStandardMaterial({
+        color: '#0a0d18',
+        emissive: '#ffaa50',
+        emissiveIntensity: 0,
+        roughness: 1,
+        transparent: true,
+        opacity: 0.75,
+      }),
+    [],
+  );
+  useEffect(() => () => mat.dispose(), [mat]);
   useFrame((state) => {
     if (!groupRef.current) return;
     const t = state.clock.elapsedTime;
-    groupRef.current.position.y = Math.sin(t * 0.9) * 0.012;
+    groupRef.current.position.y = Math.sin(t * 0.9) * 0.006;
+    if (neckRef.current) neckRef.current.rotation.z = Math.sin(t * 0.35) * 0.04;
     let glow = 0;
     if (signatureEvent) {
       const dt = t - signatureEvent.time;
@@ -398,57 +427,71 @@ export const DistantFigure = ({ signatureEvent }) => {
         else if (u < 0.8) glow = 1;
         else glow = (1 - u) / 0.2;
       } else if (signatureEvent.type === 'old' && dt > 0.6 && dt < 3.2) {
-        // Old signature: cool blue halo subtle (figure "menjawab" present)
+        // Old signature: halo halus (rusa "menjawab" masa kini)
         const u = (dt - 0.6) / 2.6;
         if (u < 0.25) glow = u / 0.25 * 0.6;
         else if (u < 0.75) glow = 0.6;
         else glow = (1 - u) / 0.25 * 0.6;
       } else if (signatureEvent.type === 'monument' && dt > 0.3 && dt < 5.0) {
-        // Monument signature: amber halo SUSTAIN — figure "diakui" oleh
-        // user yang sampe ujung lorong. Lebih lama + intens dari recent.
+        // Monument signature: amber halo SUSTAIN — rusa "mengakui" user
+        // yang sampe ujung lorong. Lebih lama + intens dari recent.
         const u = (dt - 0.3) / 4.7;
         if (u < 0.15) glow = u / 0.15 * 1.2;
         else if (u < 0.85) glow = 1.2;
         else glow = (1 - u) / 0.15 * 1.2;
       }
     }
-    if (bodyMatRef.current) {
-      bodyMatRef.current.opacity = 0.75 + glow * 0.25;
-      bodyMatRef.current.emissiveIntensity = glow * 1.4;
-    }
-    if (headMatRef.current) {
-      headMatRef.current.opacity = 0.75 + glow * 0.25;
-      headMatRef.current.emissiveIntensity = glow * 1.4;
-    }
+    mat.opacity = 0.75 + glow * 0.25;
+    mat.emissiveIntensity = glow * 1.4;
   });
   return (
     <group ref={groupRef} position={[0, 0, -34]}>
-      {/* Body — capsule tinggi sebagai siluet */}
-      <mesh position={[0, 0.65, 0]}>
-        <capsuleGeometry args={[0.16, 0.7, 4, 8]} />
-        <meshStandardMaterial
-          ref={bodyMatRef}
-          color="#0a0d18"
-          emissive="#ffaa50"
-          emissiveIntensity={0}
-          roughness={1}
-          transparent
-          opacity={0.75}
-        />
+      {/* Badan — kapsul mendatar */}
+      <mesh position={[0, 0.8, 0]} rotation={[0, 0, Math.PI / 2]} material={mat}>
+        <capsuleGeometry args={[0.15, 0.48, 4, 10]} />
       </mesh>
-      {/* Head */}
-      <mesh position={[0, 1.32, 0]}>
-        <sphereGeometry args={[0.13, 12, 10]} />
-        <meshStandardMaterial
-          ref={headMatRef}
-          color="#0a0d18"
-          emissive="#ffaa50"
-          emissiveIntensity={0}
-          roughness={1}
-          transparent
-          opacity={0.75}
-        />
+      {/* Kaki — ramping, sedikit meruncing */}
+      {DEER_LEGS.map(([x, z, tilt], i) => (
+        <mesh key={`leg-${i}`} position={[x, 0.36, z]} rotation={[0, 0, tilt]} material={mat}>
+          <cylinderGeometry args={[0.028, 0.016, 0.72, 6]} />
+        </mesh>
+      ))}
+      {/* Ekor */}
+      <mesh position={[-0.42, 0.86, 0]} rotation={[0, 0, 0.6]} material={mat}>
+        <coneGeometry args={[0.04, 0.1, 6]} />
       </mesh>
+      {/* Leher + kepala, menoleh ke kamera */}
+      <group ref={neckRef} position={[0.3, 0.9, 0]}>
+        <mesh position={[0.05, 0.16, 0]} rotation={[0, 0, -0.35]} material={mat}>
+          <cylinderGeometry args={[0.05, 0.075, 0.36, 8]} />
+        </mesh>
+        <group position={[0.11, 0.36, 0.02]} rotation={[0, -1.1, 0]}>
+          <mesh scale={[0.8, 0.8, 1.15]} material={mat}>
+            <sphereGeometry args={[0.085, 12, 10]} />
+          </mesh>
+          {/* Moncong */}
+          <mesh position={[0, -0.03, 0.1]} rotation={[Math.PI / 2, 0, 0]} material={mat}>
+            <coneGeometry args={[0.045, 0.12, 8]} />
+          </mesh>
+          {/* Telinga */}
+          {[-1, 1].map((sd) => (
+            <mesh key={`ear-${sd}`} position={[sd * 0.07, 0.06, -0.03]} rotation={[0, 0, sd * -1.0]} material={mat}>
+              <coneGeometry args={[0.025, 0.09, 6]} />
+            </mesh>
+          ))}
+          {/* Tanduk bercabang */}
+          {DEER_ANTLERS.map(([sd, x, y, z, rz, rx, len], i) => (
+            <mesh
+              key={`antler-${i}`}
+              position={[sd * 0.03 + x, 0.08 + y + len / 2, z]}
+              rotation={[rx, 0, rz]}
+              material={mat}
+            >
+              <cylinderGeometry args={[0.007, 0.011, len, 5]} />
+            </mesh>
+          ))}
+        </group>
+      </group>
     </group>
   );
 };
@@ -789,7 +832,8 @@ export const Bats = () => (
 // Kelinci di tepi lorong — ground-level cute moment. Body putih-cream
 // stationary, head rotate slow alert (mirroring Owl pattern). Posisi
 
-const Rabbit = ({ pos }) => {
+// rotY: arah hadap (opsional, default menghadap +x).
+export const Rabbit = ({ pos, rotY = 0 }) => {
   const headRef = useRef();
   useFrame((state) => {
     if (!headRef.current) return;
@@ -807,7 +851,7 @@ const Rabbit = ({ pos }) => {
     headRef.current.rotation.y = Math.sin(t * 0.8) * amp;
   });
   return (
-    <group position={pos}>
+    <group position={pos} rotation={[0, rotY, 0]}>
       {/* Body — ellipsoid bawah */}
       <mesh position={[0, 0.07, 0]} scale={[0.10, 0.07, 0.13]}>
         <sphereGeometry args={[1, 12, 10]} />

@@ -26,7 +26,9 @@ import {
 
 // TimePill — bottom-center confirms clock is "alive" dgn real-time WIB
 // tick. Drought: copy "jam separuh jalan". Restored: copy "jam pulih".
-export const TimePill = ({ restored }) => {
+// positionClass: halaman pulih (revamp) menaruhnya di bawah judul.
+// compact: tanpa baris keterangan (ponsel, ruangan revamp).
+export const TimePill = ({ restored, positionClass = 'bottom-6', compact = false }) => {
   const time = useWibTime();
   const hh = String(time.hours).padStart(2, '0');
   const mm = String(time.minutes).padStart(2, '0');
@@ -35,8 +37,8 @@ export const TimePill = ({ restored }) => {
     ? 'WIB kalibrasi penuh — yagura nunjuk waktu Eli'
     : 'WIB jalan, shumoku menara masih cari ritme';
   return (
-    <div className="pointer-events-none absolute bottom-6 left-1/2 -translate-x-1/2 z-10 max-w-[min(92vw,400px)]">
-      <div className="flex flex-col items-center gap-1.5 px-5 py-2.5 rounded-full bg-black/55 backdrop-blur-sm border border-white/15 shadow-lg">
+    <div className={`pointer-events-none absolute ${positionClass} left-1/2 -translate-x-1/2 z-10 max-w-[min(92vw,400px)]`}>
+      <div className={`flex flex-col items-center gap-1.5 ${compact ? 'px-4 py-1.5' : 'px-5 py-2.5'} rounded-full bg-black/55 backdrop-blur-sm border border-white/15 shadow-lg`}>
         <div className="flex items-baseline gap-2 tabular-nums">
           <span className="text-white/95 text-base sm:text-lg font-medium tracking-wide">
             {hh}:{mm}
@@ -46,12 +48,14 @@ export const TimePill = ({ restored }) => {
             WIB
           </span>
         </div>
-        <p
-          className="text-white/55 text-xs sm:text-[11px] tracking-wide italic"
-          style={{ fontFamily: '"Fraunces Variable", serif' }}
-        >
-          {subline}
-        </p>
+        {!compact && (
+          <p
+            className="text-white/55 text-xs sm:text-[11px] tracking-wide italic"
+            style={{ fontFamily: '"Fraunces Variable", serif' }}
+          >
+            {subline}
+          </p>
+        )}
       </div>
     </div>
   );
@@ -60,7 +64,8 @@ export const TimePill = ({ restored }) => {
 // AlmanakCard — restored only, panel bottom-left dgn derived data dari
 // ELI_TIMELINE + eli-schedule.json. Drought variant gak render card ini —
 // drought hanya dapet CountdownChip (lebih ringkas).
-export const AlmanakCard = () => {
+// positionClass: posisi kartu (halaman pulih menggesernya di atas tombol Jeda animasi).
+export const AlmanakCard = ({ positionClass = 'bottom-28 sm:bottom-6 left-3 sm:left-6' }) => {
   const a = useAlmanak();
   const anniversaries = useAnniversaryMatch();
   const eventDays =
@@ -74,7 +79,7 @@ export const AlmanakCard = () => {
       : null;
 
   return (
-    <div className="pointer-events-auto absolute bottom-28 sm:bottom-6 left-3 sm:left-6 z-10 w-[calc(100vw-1.5rem)] max-w-[360px] sm:w-[320px] sm:max-w-none">
+    <div className={`pointer-events-auto absolute ${positionClass} z-10 w-[calc(100vw-1.5rem)] max-w-[360px] sm:w-[320px] sm:max-w-none`}>
       <div
         className="rounded-2xl border border-white/12 bg-[#1c1612]/85 backdrop-blur-md shadow-2xl px-4 py-3.5 sm:px-5 sm:py-4"
         style={{ fontFamily: '"Fraunces Variable", serif' }}
@@ -198,7 +203,7 @@ export const CountdownChip = () => {
 // useHourlyBell returns `playPreview` yg reuse ctxRef internal — fix
 // AudioContext leak (sebelumnya `new Ctx()` tiap toggle, hit browser
 // limit ~5-6 contexts).
-const BellToggle = () => {
+export const BellToggle = () => {
   const [enabled, setEnabled] = useState(() => {
     try {
       return localStorage.getItem(BELL_STORAGE_KEY) === 'on';

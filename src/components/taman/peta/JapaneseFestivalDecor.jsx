@@ -3,12 +3,12 @@
  * untuk lengkapin festival vibes ArmeniacaTown (Tier 1+2).
  *
  * Tier 1 (festivalPrep, count >= 8000):
- *   - Yatai (2 food stalls dekat gerbang path)
- *   - KohakuMaku (red-white striped curtains di gerbang sides)
+ *   - Yatai (2 gerobak makanan kit dekat gerbang path)
+ *   - KohakuMaku (tirai merah-putih di bambu, kiri-kanan gerbang)
  *   - Tanzaku (paper wishes tied to bamboo cluster near Pohon)
  *
  * Tier 2 (festivalPeak, count >= 9000):
- *   - TaikoDrum (large drum di panggung center)
+ *   - (taiko kini bagian dari panggung pulih, lihat kit/stageKit)
  *   - Festival masks (kitsune + oni hanging di yatai roofs)
  *   - SkyLanterns (4 origami lanterns naik perlahan ke langit)
  *
@@ -21,224 +21,72 @@
  * [0,0,-8], Panggung [5,0,5], Aula [5,0,-5], Air Mancur [-3,0,3.5]).
  */
 
-import React, { useRef } from 'react';
+import React, { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import '../kit/register';
+import { softGlowTexture } from '../lorong/glow';
+import { BakedPiece } from '../kit/BakedProps';
+import { POHON_HANG_POINTS } from './PohonTerakhir';
+import {
+  disposeSet,
+  festivalBodyMaterial,
+  festivalClothMaterial,
+  festivalGlowMaterial,
+  kohakuGeometry,
+  yataiGeometry,
+} from './town/festivalKit';
 
 const FESTIVAL_PREP = 8000;
 const FESTIVAL_PEAK = 9000;
 
 // ── Yatai (Food Stall) ───────────────────────────────────────────────
-// 2 wooden food stalls dekat gerbang path. Counter + roof + lantern +
-// noren curtain. Hasil mask di roof (opsional, festivalPeak only).
+// Dua gerobak makanan dari kit (town/festivalKit): papan berurat, roda,
+// atap sirap, noren bergambar, chōchin, dagangan. Yakitori di barat
+// gerbang, dango di timur. Dulu kotak + bola; yatai barat juga menumpuk
+// dengan kios pasar a (-1,5, 6,5), jadi dipindah ke (-3,05, 7,0).
+// Topeng kitsune / oni muncul di puncak festival.
 const YATAI_DEFS = [
-  { pos: [-2.2, 0, 6.4], rot: 0.4, lanternColor: '#f4a868', stallText: 'やきとり' },
-  { pos: [2.2, 0, 6.4], rot: -0.4, lanternColor: '#e88848', stallText: 'だんご' },
+  { pos: [-3.05, 0, 7.0], rot: 0.75, kind: 0 },
+  { pos: [2.2, 0, 6.4], rot: -0.4, kind: 1 },
 ];
+const SMOKE_PUFFS = 3;
 
-// FoodSteamWisp — small steam wisp di atas tiap food item box. Faster
-// cycle than main yatai smoke (2s vs 3.5s), smaller scale, lighter
-// color. Suggests "freshly cooked" detail.
-const FoodSteamWisp = ({ pos, idx }) => {
-  const meshRef = useRef();
-  useFrame((state) => {
-    if (!meshRef.current) return;
-    const t = state.clock.elapsedTime;
-    const cycleLen = 1.8 + (idx % 3) * 0.3; // 1.8-2.4s
-    const cycle = ((t + idx * 0.5) / cycleLen) % 1;
-    // Y rises pos[1] → pos[1]+0.5 (steam naik)
-    meshRef.current.position.x = pos[0] + 0.04 * Math.sin(t * 1.2 + idx);
-    meshRef.current.position.y = pos[1] + cycle * 0.45;
-    meshRef.current.position.z = pos[2] + 0.04 * Math.cos(t * 1.0 + idx);
-    // Scale grow + fade
-    const scale = 0.5 + cycle * 0.6;
-    meshRef.current.scale.setScalar(scale);
-    meshRef.current.material.opacity = (1 - cycle) * 0.4;
-  });
-  return (
-    <mesh ref={meshRef} position={pos}>
-      <sphereGeometry args={[0.03, 6, 5]} />
-      <meshBasicMaterial
-        color="#f4f0e8"
-        transparent
-        opacity={0.4}
-        toneMapped={false}
-        depthWrite={false}
-      />
-    </mesh>
-  );
-};
-
-const Yatai = ({ pos, rot, lanternColor, showMask, maskType, idx }) => {
-  const lanternRef = useRef();
-  // Smoke wisp refs — 3 wisps per yatai, naik dari counter top dengan
-  // fade + sway. Cycle 3-4s per wisp, staggered phase.
-  const smokeRefs = useRef([]);
+const Yatai = ({ pos, rot, kind, showMask, idx }) => {
+  const set = useMemo(() => yataiGeometry(kind), [kind]);
+  useEffect(() => () => disposeSet(set), [set]);
+  const puffs = useRef([]);
+  // Asap panggangan / uap ketel: sprite lembut naik, membesar, memudar.
   useFrame((state) => {
     const t = state.clock.elapsedTime;
-    if (lanternRef.current) {
-      lanternRef.current.rotation.z = 0.05 * Math.sin(t * 0.8 + idx);
-      lanternRef.current.material.emissiveIntensity = 0.55 + Math.sin(t * 1.2 + idx) * 0.1;
+    const [sx, sy, sz] = set.smoke;
+    for (let i = 0; i < SMOKE_PUFFS; i++) {
+      const p = puffs.current[i];
+      if (!p) continue;
+      const c = ((t + idx * 1.3 + (i * 3.2) / SMOKE_PUFFS) / 3.2) % 1;
+      p.position.set(sx + Math.sin(t * 0.7 + i * 2.1) * 0.03 + c * 0.05, sy + c * 0.42, sz + Math.cos(t * 0.6 + i) * 0.02);
+      p.scale.setScalar(0.07 + c * 0.24);
+      p.material.opacity = Math.sin(Math.PI * c) * (kind === 0 ? 0.3 : 0.2);
     }
-    // Smoke wisps — naik dari counter top, fade out di atas
-    smokeRefs.current.forEach((m, sIdx) => {
-      if (!m) return;
-      const cycleLen = 3.5 + sIdx * 0.4;
-      const cycle = ((t + idx * 1.2 + sIdx * 1.1) / cycleLen) % 1;
-      // Y rises 0.85 → 2.0 per cycle (above counter top Y=0.72)
-      m.position.y = 0.85 + cycle * 1.15;
-      // Sway X+Z slight (smoke drifts)
-      m.position.x = 0.15 * Math.sin(t * 0.6 + sIdx);
-      m.position.z = 0.15 * Math.cos(t * 0.5 + sIdx) - 0.05;
-      // Scale grow + fade
-      const scale = 0.4 + cycle * 0.8;
-      m.scale.setScalar(scale);
-      m.material.opacity = (1 - cycle) * 0.32;
-    });
   });
   return (
     <group position={pos} rotation={[0, rot, 0]}>
-      {/* Counter base — wooden box, dark stained */}
-      <mesh position={[0, 0.35, 0]}>
-        <townBoxGeometry args={[1.2, 0.7, 0.55]} />
-        <meshStandardMaterial color="#6a4828" roughness={0.95} />
-      </mesh>
-      {/* Counter top — slightly lighter wood */}
-      <mesh position={[0, 0.72, 0]}>
-        <townBoxGeometry args={[1.25, 0.04, 0.6]} />
-        <meshStandardMaterial color="#8a6840" roughness={0.9} />
-      </mesh>
-      {/* 2 back vertical posts */}
-      <mesh position={[-0.55, 0.95, -0.25]}>
-        <townCylinderGeometry args={[0.04, 0.04, 0.7, 6]} />
-        <meshStandardMaterial color="#3a2818" roughness={0.95} />
-      </mesh>
-      <mesh position={[0.55, 0.95, -0.25]}>
-        <townCylinderGeometry args={[0.04, 0.04, 0.7, 6]} />
-        <meshStandardMaterial color="#3a2818" roughness={0.95} />
-      </mesh>
-      {/* Sloped red roof — slightly tilted forward */}
-      <mesh position={[0, 1.4, 0]} rotation={[-0.15, 0, 0]}>
-        <townBoxGeometry args={[1.4, 0.06, 0.8]} />
-        <meshStandardMaterial color="#a83828" roughness={0.85} />
-      </mesh>
-      {/* Roof underside — paler red */}
-      <mesh position={[0, 1.36, 0]} rotation={[-0.15, 0, 0]}>
-        <townBoxGeometry args={[1.35, 0.02, 0.75]} />
-        <meshStandardMaterial color="#c84838" roughness={0.85} />
-      </mesh>
-      {/* Hanging chochin lantern di front */}
-      <mesh position={[0, 0.98, 0.3]} ref={lanternRef}>
-        <sphereGeometry args={[0.14, 10, 8]} />
-        <meshStandardMaterial
-          color={lanternColor}
-          emissive={lanternColor}
-          emissiveIntensity={0.55}
-          roughness={0.7}
-          toneMapped={false}
-        />
-      </mesh>
-      {/* Lantern top cap */}
-      <mesh position={[0, 1.13, 0.3]}>
-        <townCylinderGeometry args={[0.04, 0.05, 0.04, 6]} />
-        <meshStandardMaterial color="#2a1810" roughness={0.95} />
-      </mesh>
-      {/* Lantern hanging cord */}
-      <mesh position={[0, 1.22, 0.3]}>
-        <townCylinderGeometry args={[0.005, 0.005, 0.15, 4]} />
-        <meshStandardMaterial color="#1a0e08" roughness={0.95} />
-      </mesh>
-      {/* Noren curtain (short fabric divider above counter back) */}
-      <mesh position={[0, 1.08, -0.24]}>
-        <planeGeometry args={[1.15, 0.22]} />
-        <meshStandardMaterial
-          color="#3a4a78"
-          side={THREE.DoubleSide}
-          roughness={0.9}
-        />
-      </mesh>
-      {/* Food items on counter — 3 small boxes + steam wisp per item */}
-      {[-0.3, 0, 0.3].map((x, i) => (
-        <React.Fragment key={`food-${i}`}>
-          <mesh position={[x, 0.78, 0.1]}>
-            <townBoxGeometry args={[0.16, 0.08, 0.18]} />
-            <meshStandardMaterial
-              color={i === 0 ? '#d8a878' : i === 1 ? '#a86838' : '#e8c898'}
-              roughness={0.85}
-            />
-          </mesh>
-          <FoodSteamWisp pos={[x, 0.86, 0.1]} idx={idx * 3 + i} />
-        </React.Fragment>
-      ))}
-      {/* Hanging mask di roof side (Tier 2 only) */}
-      {showMask && <YataiMask type={maskType} />}
-      {/* Smoke wisps — 3 small spheres rising dari counter top, fade
-          out. "Cooking aroma" feel. */}
-      {[0, 1, 2].map((sIdx) => (
-        <mesh
-          key={`smoke-${sIdx}`}
+      <BakedPiece name={`Yatai${kind}`}>
+        <mesh geometry={set.body} material={festivalBodyMaterial()} />
+      </BakedPiece>
+      <mesh geometry={set.glow} material={festivalGlowMaterial()} userData={{ noCast: true }} />
+      <mesh geometry={set.cloth} material={festivalClothMaterial('noren')} />
+      {showMask && <mesh geometry={set.mask} material={festivalBodyMaterial()} />}
+      {Array.from({ length: SMOKE_PUFFS }, (_, i) => (
+        <sprite
+          key={i}
           ref={(m) => {
-            smokeRefs.current[sIdx] = m;
+            puffs.current[i] = m;
           }}
-          position={[0, 0.85, -0.05]}
         >
-          <sphereGeometry args={[0.07, 6, 5]} />
-          <meshBasicMaterial
-            color="#c8c0b8"
-            transparent
-            opacity={0.32}
-            toneMapped={false}
-            depthWrite={false}
-          />
-        </mesh>
+          <spriteMaterial map={softGlowTexture()} color={kind === 0 ? '#cfc8bf' : '#f2eee8'} transparent opacity={0} depthWrite={false} />
+        </sprite>
       ))}
-    </group>
-  );
-};
-
-// Festival mask hanging dari yatai roof side
-const YataiMask = ({ type }) => {
-  // type: 'kitsune' (white + red) atau 'oni' (red + gold horns)
-  const isKitsune = type === 'kitsune';
-  return (
-    <group position={[0.65, 1.25, 0]} rotation={[0, 0, -0.3]}>
-      {/* Hanging cord */}
-      <mesh position={[0, 0.1, 0]}>
-        <townCylinderGeometry args={[0.005, 0.005, 0.15, 4]} />
-        <meshStandardMaterial color="#1a0e08" roughness={0.95} />
-      </mesh>
-      {/* Mask face — flattened sphere */}
-      <mesh scale={[1, 1.3, 0.4]}>
-        <sphereGeometry args={[0.12, 10, 8]} />
-        <meshStandardMaterial
-          color={isKitsune ? '#f4e0c8' : '#c83828'}
-          roughness={0.88}
-          emissive={isKitsune ? '#f4d0a8' : '#a82818'}
-          emissiveIntensity={0.08}
-        />
-      </mesh>
-      {/* Kitsune: red ear/eye accent. Oni: gold horns */}
-      {isKitsune ? (
-        <>
-          <mesh position={[0, 0.05, 0.04]} scale={[0.3, 0.5, 0.3]}>
-            <sphereGeometry args={[0.08, 6, 5]} />
-            <meshStandardMaterial color="#c83828" roughness={0.8} />
-          </mesh>
-        </>
-      ) : (
-        <>
-          {/* 2 gold horns */}
-          <mesh position={[-0.05, 0.12, 0]} rotation={[0, 0, 0.3]}>
-            <coneGeometry args={[0.025, 0.08, 5]} />
-            <meshStandardMaterial color="#e8c878" roughness={0.7} />
-          </mesh>
-          <mesh position={[0.05, 0.12, 0]} rotation={[0, 0, -0.3]}>
-            <coneGeometry args={[0.025, 0.08, 5]} />
-            <meshStandardMaterial color="#e8c878" roughness={0.7} />
-          </mesh>
-        </>
-      )}
     </group>
   );
 };
@@ -249,63 +97,30 @@ const Yatais = ({ count }) => {
   return (
     <>
       {YATAI_DEFS.map((y, i) => (
-        <Yatai
-          key={`yatai-${i}`}
-          {...y}
-          idx={i}
-          showMask={showMask}
-          maskType={i === 0 ? 'kitsune' : 'oni'}
-        />
+        <Yatai key={`yatai-${i}`} {...y} idx={i} showMask={showMask} />
       ))}
     </>
   );
 };
 
 // ── Kohaku-maku (Red-White Curtain) ──────────────────────────────────
-// Vertical striped fabric panels — iconic JP festival visual. Hanging
-// di sisi gerbang entrance. 5 vertical stripes per panel alternating
-// red & white. Subtle flutter via opacity wave.
-const KOHAKU_PANELS = [
-  { pos: [-1.8, 1.5, 8.3], rot: -0.3 },
-  { pos: [1.8, 1.5, 8.3], rot: 0.3 },
+// Tirai merah-putih di tali antara dua bambu, di belakang bangku kiri
+// dan kanan gerbang, sayapnya membuka ke luar (menyambut yang datang).
+// Dulu dua panel bergaris yang melayang di udara tanpa tiang.
+const KOHAKU_DEFS = [
+  { pos: [-1.72, 0, 8.95], rot: 0.22 },
+  { pos: [1.72, 0, 8.95], rot: -0.22 },
 ];
 
-const KohakuPanel = ({ pos, rot, idx }) => {
-  const groupRef = useRef();
-  useFrame((state) => {
-    if (!groupRef.current) return;
-    const t = state.clock.elapsedTime;
-    // Wind gust sync — same formula sebagai lanterns/tanzaku
-    const gustMul = 1 + Math.max(0, Math.sin((t / 9) * Math.PI * 2)) * 1.2;
-    groupRef.current.rotation.z = 0.04 * gustMul * Math.sin(t * 0.6 + idx);
-  });
-  const stripeColors = ['#c83828', '#fef4e8', '#c83828', '#fef4e8', '#c83828'];
+const KohakuPanel = ({ pos, rot }) => {
+  const set = useMemo(() => kohakuGeometry(1.0), []);
+  useEffect(() => () => disposeSet(set), [set]);
   return (
-    <group ref={groupRef} position={pos} rotation={[0, rot, 0]}>
-      {/* Top rod (wooden support) — horizontal across panel width.
-          rotation harus di MESH (not on geometry; three.js silently
-          ignore rotation prop di geometry → rod jadi vertical floating
-          bug. Fixed: pindah rotation ke <mesh>. */}
-      <mesh position={[0, 0.6, 0]} rotation={[0, 0, Math.PI / 2]}>
-        <townCylinderGeometry args={[0.025, 0.025, 1.1, 6]} />
-        <meshStandardMaterial color="#3a2418" roughness={0.95} />
-      </mesh>
-      {/* 5 vertical stripes side-by-side */}
-      {stripeColors.map((color, i) => {
-        const x = (i - 2) * 0.2;
-        return (
-          <mesh key={`stripe-${i}`} position={[x, 0, 0]}>
-            <planeGeometry args={[0.2, 1.2]} />
-            <meshStandardMaterial
-              color={color}
-              side={THREE.DoubleSide}
-              roughness={0.88}
-              emissive={color}
-              emissiveIntensity={color === '#fef4e8' ? 0.05 : 0.1}
-            />
-          </mesh>
-        );
-      })}
+    <group position={pos} rotation={[0, rot, 0]}>
+      <BakedPiece name="KohakuTiang">
+        <mesh geometry={set.body} material={festivalBodyMaterial()} />
+      </BakedPiece>
+      <mesh geometry={set.cloth} material={festivalClothMaterial('plain')} />
     </group>
   );
 };
@@ -314,8 +129,8 @@ const KohakuMaku = ({ count }) => {
   if (count < FESTIVAL_PREP) return null;
   return (
     <>
-      {KOHAKU_PANELS.map((p, i) => (
-        <KohakuPanel key={`koh-${i}`} {...p} idx={i} />
+      {KOHAKU_DEFS.map((p, i) => (
+        <KohakuPanel key={`koh-${i}`} {...p} />
       ))}
     </>
   );
@@ -330,16 +145,16 @@ const TANZAKU_COUNT = 12;
 
 const TanzakuStrip = ({ idx }) => {
   const meshRef = useRef();
-  // Deterministic position around Pohon canopy area (radius 1.0-1.8,
-  // Y 1.6-2.4, away dari trunk center [0,0,0])
-  const s1 = ((idx * 1234567) % 997) / 997;
-  const s2 = ((idx * 7654321) % 991) / 991;
+  // Diikat di dahan Pohon Terakhir (titik gantung dari PohonTerakhir.jsx),
+  // tali 0,12–0,34 supaya kertasnya menggantung di ketinggian berbeda.
+  // Dulu melayang di cincin sekitar pohon dengan tali ke "dahan bayangan",
+  // yang di tinggi mata terlihat terapung di udara.
   const s3 = ((idx * 3145927) % 1009) / 1009;
-  const angle = (idx / TANZAKU_COUNT) * Math.PI * 2 + s1 * 0.3;
-  const radius = 1.1 + s2 * 0.7;
-  const y = 1.6 + s3 * 0.8;
-  const x = Math.cos(angle) * radius;
-  const z = Math.sin(angle) * radius;
+  const hang = POHON_HANG_POINTS[idx % POHON_HANG_POINTS.length];
+  const cord = 0.12 + s3 * 0.22;
+  const x = hang[0];
+  const y = hang[1] - 0.02 - cord;
+  const z = hang[2];
   const color = TANZAKU_COLORS[idx % TANZAKU_COLORS.length];
   useFrame((state) => {
     if (!meshRef.current) return;
@@ -352,9 +167,9 @@ const TanzakuStrip = ({ idx }) => {
   });
   return (
     <group position={[x, y, z]}>
-      {/* Cord (thin string attaching ke imaginary branch) */}
-      <mesh position={[0, 0.08, 0]}>
-        <townCylinderGeometry args={[0.003, 0.003, 0.12, 4]} />
+      {/* Tali ke dahan */}
+      <mesh position={[0, 0.02 + cord / 2, 0]}>
+        <townCylinderGeometry args={[0.003, 0.003, cord, 4]} />
         <meshStandardMaterial color="#3a2818" roughness={0.95} />
       </mesh>
       {/* Paper strip — thin rectangle dangling */}
@@ -383,57 +198,9 @@ const Tanzaku = ({ count }) => {
   );
 };
 
-// ── Taiko Drum ───────────────────────────────────────────────────────
-// Large drum static prop di Panggung [5, 0, 5] area. Cylindrical body
-// horizontal + 2 wooden supports + 2 drumsticks. Festival peak only.
-const TaikoDrum = ({ count }) => {
-  if (count < FESTIVAL_PEAK) return null;
-  return (
-    <group position={[5, 0.5, 5]} rotation={[0, 0.2, 0]}>
-      {/* Drum body — cylinder horizontal (axis along Z) */}
-      <mesh rotation={[Math.PI / 2, 0, 0]}>
-        <townCylinderGeometry args={[0.35, 0.35, 0.55, 16]} />
-        <meshStandardMaterial color="#8a3828" roughness={0.92} />
-      </mesh>
-      {/* Drum head cap (front face) — circle, slightly lighter */}
-      <mesh position={[0, 0, 0.276]}>
-        <circleGeometry args={[0.34, 16]} />
-        <meshStandardMaterial color="#f4d8a8" roughness={0.85} />
-      </mesh>
-      {/* Drum head cap (back face) */}
-      <mesh position={[0, 0, -0.276]} rotation={[0, Math.PI, 0]}>
-        <circleGeometry args={[0.34, 16]} />
-        <meshStandardMaterial color="#f4d8a8" roughness={0.85} />
-      </mesh>
-      {/* 2 wooden X-supports */}
-      <mesh position={[0, -0.3, 0.18]} rotation={[0, 0, 0.4]}>
-        <townBoxGeometry args={[0.06, 0.55, 0.04]} />
-        <meshStandardMaterial color="#3a2818" roughness={0.95} />
-      </mesh>
-      <mesh position={[0, -0.3, 0.18]} rotation={[0, 0, -0.4]}>
-        <townBoxGeometry args={[0.06, 0.55, 0.04]} />
-        <meshStandardMaterial color="#3a2818" roughness={0.95} />
-      </mesh>
-      <mesh position={[0, -0.3, -0.18]} rotation={[0, 0, 0.4]}>
-        <townBoxGeometry args={[0.06, 0.55, 0.04]} />
-        <meshStandardMaterial color="#3a2818" roughness={0.95} />
-      </mesh>
-      <mesh position={[0, -0.3, -0.18]} rotation={[0, 0, -0.4]}>
-        <townBoxGeometry args={[0.06, 0.55, 0.04]} />
-        <meshStandardMaterial color="#3a2818" roughness={0.95} />
-      </mesh>
-      {/* 2 drumsticks leaning on drum side */}
-      <mesh position={[0.35, 0.15, 0.3]} rotation={[0, 0, 0.4]}>
-        <townCylinderGeometry args={[0.015, 0.018, 0.4, 5]} />
-        <meshStandardMaterial color="#d4a878" roughness={0.9} />
-      </mesh>
-      <mesh position={[0.35, 0.15, 0.15]} rotation={[0, 0, 0.5]}>
-        <townCylinderGeometry args={[0.015, 0.018, 0.4, 5]} />
-        <meshStandardMaterial color="#d4a878" roughness={0.9} />
-      </mesh>
-    </group>
-  );
-};
+// Taiko dulu di sini (kotak + silinder di tengah Panggung, melayang di
+// depan papan latar). Sekarang bagian dari panggung pulih
+// (kit/stageKit.stageDrumGeometry, tampil saat puncak festival).
 
 // ── Sky Lanterns (Rising) ────────────────────────────────────────────
 // 4 origami-style square lanterns naik perlahan dari Y=1 → Y=8, recycle
@@ -561,7 +328,6 @@ const JapaneseFestivalDecor = ({ count = 0, loaded = false }) => {
       <Yatais count={count} />
       <KohakuMaku count={count} />
       <Tanzaku count={count} />
-      <TaikoDrum count={count} />
       <SkyLanterns count={count} />
     </>
   );

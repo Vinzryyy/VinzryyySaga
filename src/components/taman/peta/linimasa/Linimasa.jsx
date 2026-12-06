@@ -1,0 +1,1481 @@
+/**
+ * Kepulauan Kereta Kenangan: empat pulau bab perjalanan Eli di seberang
+ * selat (ELI_TIMELINE, 2018 → kelulusan 2026), satu rel kereta kecil dari
+ * Stasiun Kota sampai Terminal Senja. Tata letak di ./layout.js.
+ *
+ * TAHAP KASAR: rel, jembatan, stasiun, bangunan bab dan kereta masih balok
+ * kode (blockout) untuk menguji skala, rute, dan cerita; nanti diganti
+ * model Blender. Yang sudah model Blender (scripts/blender/linimasa.py):
+ * penanda momen, lentera, dan isi Terminal Senja.
+ *
+ * Tampil saat kota pulih; selama tampil, tanah dan batas berdiri mode
+ * jalan kaki ikut menyertakannya (setLinimasaActive).
+ */
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useSyncExternalStore } from 'react';
+import { useFrame } from '@react-three/fiber';
+import * as THREE from 'three';
+import { BakedPiece, BakedPropsProvider, useBakedPiece } from '../../kit/BakedProps';
+import { getKisahRead, subscribeKisahRead } from './kisahRead';
+import { JADWAL, POSTER, fontsReady, inkTexture } from './papanTeks';
+import { getIslandLoad, makeIslandLoader, resetIslandLoad, subscribeIslandLoad } from './islandLoad';
+import { playTrainSfx, trainSfxSpace } from '../../../../lib/trainSfx';
+import { townMaterial } from '../../kit/materials';
+import { withNatureDetail } from '../../kit/natureDetail';
+import GrassField from '../../kit/GrassField';
+import { createGrowthUniforms } from '../../kit/grow';
+import { makeRng } from '../../kit/rng';
+import {
+  DECK_Y,
+  ISLANDS,
+  ISLAND_PATH,
+  KOTA_STOP,
+  LANDMARKS,
+  LINIMASA,
+  LINI_REACH,
+  RAIL,
+  RAIL_LENGTH,
+  STATIONS,
+  TERRACE,
+  TERRACE_ITEMS,
+  hillY,
+  landY,
+  linimasaSdf,
+  railAt,
+  railDist,
+  stationUnder,
+  railOverWater,
+  setLinimasaActive,
+} from './layout';
+
+const C = {
+  meadow: new THREE.Color('#6a8838'),
+  outer: new THREE.Color('#5a7436'),
+  dry: new THREE.Color('#8c8a4a'),
+  lip: new THREE.Color('#4d5a30'),
+  soilTop: new THREE.Color('#6b4c34'),
+  clay: new THREE.Color('#9a7650'),
+  clay2: new THREE.Color('#80603f'),
+  foot: new THREE.Color('#5e4634'),
+  shelf: new THREE.Color('#5c7036'),
+  sand: new THREE.Color('#d9bd8c'),
+  wet: new THREE.Color('#a68c66'),
+  rock: new THREE.Color('#6f675d'),
+  ballast: new THREE.Color('#8a8172'),
+  ballast2: new THREE.Color('#6e675c'),
+  pathEdge: new THREE.Color('#87714d'),
+  pathMid: new THREE.Color('#a3875b'),
+  pathWorn: new THREE.Color('#b69b6e'),
+};
+const smooth = (a, b, x) => {
+  const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
+const wave = (x, z) => Math.sin(x * 0.53 + 1.3) * Math.cos(z * 0.47 - 0.6) * 0.6 + Math.sin(x * 1.3 - z * 1.1 + 2) * 0.4;
+
+/** Tinggi dasar rel di titik p (dek jembatan di atas air, tanah di darat). */
+function railBaseY(p) {
+  return railOverWater(p) ? DECK_Y + 0.04 : Math.max(0, landY(p.x, p.z) ?? 0) + 0.01;
+}
+
+// ------------------------------------------------------------ daratan
+
+function landColor(x, z, d, y, out) {
+  if (d <= 0.02) {
+    out.copy(C.meadow).lerp(C.outer, 0.35 + 0.35 * Math.sin(x * 0.2 + z * 0.17));
+    out.lerp(C.dry, smooth(0.35, 0.8, wave(x, z)) * 0.4);
+    out.multiplyScalar(0.94 + 0.12 * (0.5 + 0.5 * wave(x * 1.7 + 3, z * 1.7 - 2)));
+    // Badan rel: kerikil.
+    const k = 1 - smooth(0.62, 0.86, railDist(x, z));
+    if (k > 0) out.lerp(C.ballast.clone().lerp(C.ballast2, 0.5 + 0.5 * Math.sin(x * 11.3 + z * 9.7)), k);
+    out.multiplyScalar(1 - 0.12 * smooth(-0.9, 0, d));
+    return out;
+  }
+  if (y > -0.06) return out.copy(C.lip);
+  if (y > -0.75) {
+    const t = (-y - 0.06) / 0.69;
+    out.copy(t < 0.25 ? C.soilTop : t < 0.6 ? C.clay : t < 0.85 ? C.clay2 : C.foot);
+    return out.multiplyScalar(0.9 + 0.2 * (0.5 + 0.5 * Math.sin(Math.atan2(z, x) * 140 + y * 9)));
+  }
+  if (y > -0.9) return out.copy(C.shelf);
+  if (y > -1.55) {
+    const t = (-y - 0.9) / 0.65;
+    return out.copy(t < 0.3 ? C.soilTop : t < 0.7 ? C.clay : C.foot);
+  }
+  if (y > -1.68) return out.copy(C.sand);
+  if (y > -2.0) return out.copy(C.wet);
+  return out.copy(C.rock);
+}
+
+function buildLand() {
+  const cell = 0.14;
+  let x0 = Infinity;
+  let x1 = -Infinity;
+  let z0 = Infinity;
+  let z1 = -Infinity;
+  for (const I of ISLANDS) {
+    const e = I.r * 1.16 + LINI_REACH + 0.5;
+    x0 = Math.min(x0, I.x - e);
+    x1 = Math.max(x1, I.x + e);
+    z0 = Math.min(z0, I.z - e);
+    z1 = Math.max(z1, I.z + e);
+  }
+  const nx = Math.round((x1 - x0) / cell) + 1;
+  const nz = Math.round((z1 - z0) / cell) + 1;
+  const d = new Float32Array(nx * nz);
+  for (let j = 0; j < nz; j++) {
+    for (let i = 0; i < nx; i++) d[j * nx + i] = linimasaSdf(x0 + i * cell, z0 + j * cell);
+  }
+  const map = new Int32Array(nx * nz).fill(-1);
+  const pos = [];
+  const col = [];
+  const index = [];
+  const flat = [];
+  const tmp = new THREE.Color();
+  const vert = (i, j) => {
+    const k = j * nx + i;
+    if (map[k] >= 0) return map[k];
+    const x = x0 + i * cell;
+    const z = z0 + j * cell;
+    const y = landY(x, z) ?? -2.6;
+    pos.push(x, y, z);
+    landColor(x, z, d[k], y, tmp);
+    col.push(tmp.r, tmp.g, tmp.b);
+    map[k] = pos.length / 3 - 1;
+    if (y === 0) flat.push(map[k]);
+    return map[k];
+  };
+  for (let j = 0; j < nz - 1; j++) {
+    for (let i = 0; i < nx - 1; i++) {
+      const k = j * nx + i;
+      const m = Math.min(d[k], d[k + 1], d[k + nx], d[k + nx + 1]);
+      if (m > LINI_REACH - 0.2) continue;
+      const a = vert(i, j);
+      const b = vert(i + 1, j);
+      const c = vert(i + 1, j + 1);
+      const e = vert(i, j + 1);
+      index.push(a, e, b, b, e, c);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setIndex(index);
+  g.computeVertexNormals();
+  const n = g.attributes.normal;
+  for (const v of flat) n.setXYZ(v, 0, 1, 0);
+  g.computeBoundingSphere();
+  return g;
+}
+
+/** Jalan tanah di dataran pulau utama: Gerbang → Stasiun Kota. */
+function buildIslandPath() {
+  const a = new THREE.Vector2(ISLAND_PATH.from[0], ISLAND_PATH.from[1]);
+  const b = new THREE.Vector2(ISLAND_PATH.to[0], ISLAND_PATH.to[1]);
+  const dir = b.clone().sub(a).normalize();
+  const nrm = new THREE.Vector2(-dir.y, dir.x);
+  const steps = Math.ceil(a.distanceTo(b) / 0.3);
+  const K = [-1, -0.52, 0, 0.52, 1];
+  const A = [0, 0.9, 1, 0.9, 0];
+  const CC = [C.pathEdge, C.pathMid, C.pathWorn, C.pathMid, C.pathEdge];
+  const rng = makeRng(2026);
+  const pos = [];
+  const col = [];
+  const nor = [];
+  const index = [];
+  const tmp = new THREE.Color();
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps;
+    const w = 0.5 + 0.1 * t;
+    const px = a.x + (b.x - a.x) * t;
+    const pz = a.y + (b.y - a.y) * t;
+    const fade = smooth(0, 0.08, t);
+    K.forEach((k, j) => {
+      pos.push(px + nrm.x * k * w, 0.012, pz + nrm.y * k * w);
+      nor.push(0, 1, 0);
+      tmp.copy(CC[j]).multiplyScalar(1 + (rng() - 0.5) * 0.12);
+      col.push(tmp.r, tmp.g, tmp.b, A[j] * fade);
+    });
+    if (i < steps) {
+      const o = i * 5;
+      for (let j = 0; j < 4; j++) index.push(o + j, o + j + 1, o + j + 5, o + j + 1, o + j + 6, o + j + 5);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 4));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  g.setIndex(index);
+  return g;
+}
+
+function LinimasaLand() {
+  const land = useMemo(() => buildLand(), []);
+  const path = useMemo(() => buildIslandPath(), []);
+  const landMat = useMemo(
+    () =>
+      withNatureDetail(townMaterial('#ffffff', { roughness: 0.95, amp: 0.12, dirt: 0.25, scale: 0.8, vertexColors: true }), 'tanah-detail', {
+        scale: 0.55,
+        amp: 0.5,
+        bump: 0.012,
+        far: 10,
+      }),
+    [],
+  );
+  const pathMat = useMemo(
+    () => new THREE.MeshStandardMaterial({ vertexColors: true, transparent: true, depthWrite: false, roughness: 1, polygonOffset: true, polygonOffsetFactor: -2 }),
+    [],
+  );
+  useEffect(
+    () => () => {
+      land.dispose();
+      path.dispose();
+      landMat.dispose();
+      pathMat.dispose();
+    },
+    [land, path, landMat, pathMat],
+  );
+  return (
+    <group userData={{ walkIgnore: true }}>
+      <mesh geometry={land} material={landMat} receiveShadow userData={{ noCast: true, walkIgnore: true }} />
+      <mesh geometry={path} material={pathMat} renderOrder={1} userData={{ noCast: true, walkIgnore: true }} />
+    </group>
+  );
+}
+
+// ------------------------------------------------------------ balok (blockout)
+
+/**
+ * Penumpuk geometri sederhana berwarna per verteks: kotak, prisma atap,
+ * silinder, dalam satu BufferGeometry tak berindeks dengan tumpukan frame.
+ */
+class Blocks {
+  constructor() {
+    this.pos = [];
+    this.nor = [];
+    this.col = [];
+    this.m = new THREE.Matrix4();
+    this.stack = [];
+  }
+
+  push(m) {
+    this.stack.push(this.m.clone());
+    this.m = this.m.clone().multiply(m);
+    return this;
+  }
+
+  pop() {
+    this.m = this.stack.pop();
+    return this;
+  }
+
+  /** Frame lokal: posisi (x, y, z) lalu putaran yaw. */
+  at(x, y, z, yaw = 0) {
+    return this.push(new THREE.Matrix4().makeRotationY(yaw).setPosition(x, y, z));
+  }
+
+  tri(a, b, c, color) {
+    const n = new THREE.Vector3().subVectors(b, a).cross(new THREE.Vector3().subVectors(c, a)).normalize();
+    for (const p of [a, b, c]) {
+      this.pos.push(p.x, p.y, p.z);
+      this.nor.push(n.x, n.y, n.z);
+      this.col.push(color.r, color.g, color.b);
+    }
+  }
+
+  quad(a, b, c, d, color) {
+    this.tri(a, b, c, color);
+    this.tri(a, c, d, color);
+  }
+
+  /** Kotak berpusat (x, z), alas di y, ukuran (sx, sy, sz). */
+  box(x, y, z, sx, sy, sz, color) {
+    const col = new THREE.Color(color);
+    const m = this.m.clone().multiply(new THREE.Matrix4().setPosition(x, y, z));
+    const v = (px, py, pz) => new THREE.Vector3(px * sx * 0.5, py * sy, pz * sz * 0.5).applyMatrix4(m);
+    const p = [v(-1, 0, -1), v(1, 0, -1), v(1, 0, 1), v(-1, 0, 1), v(-1, 1, -1), v(1, 1, -1), v(1, 1, 1), v(-1, 1, 1)];
+    this.quad(p[4], p[7], p[6], p[5], col);
+    this.quad(p[0], p[1], p[2], p[3], col);
+    this.quad(p[3], p[2], p[6], p[7], col);
+    this.quad(p[1], p[0], p[4], p[5], col);
+    this.quad(p[2], p[1], p[5], p[6], col);
+    this.quad(p[0], p[3], p[7], p[4], col);
+    return this;
+  }
+
+  /** Atap pelana: bubungan sejajar x, panjang sx, lebar sz, tinggi h. */
+  gable(x, y, z, sx, sz, h, color) {
+    const col = new THREE.Color(color);
+    const m = this.m.clone().multiply(new THREE.Matrix4().setPosition(x, y, z));
+    const v = (px, py, pz) => new THREE.Vector3(px, py, pz).applyMatrix4(m);
+    const a = sx / 2;
+    const b = sz / 2;
+    const r0 = v(-a, h, 0);
+    const r1 = v(a, h, 0);
+    this.quad(v(-a, 0, b), v(a, 0, b), r1, r0, col);
+    this.quad(v(a, 0, -b), v(-a, 0, -b), r0, r1, col);
+    this.tri(v(-a, 0, -b), v(-a, 0, b), r0, col);
+    this.tri(v(a, 0, b), v(a, 0, -b), r1, col);
+    this.quad(v(-a, 0, -b), v(a, 0, -b), v(a, 0, b), v(-a, 0, b), col);
+    return this;
+  }
+
+  /** Silinder sepanjang +y lokal (alas di y), jari-jari r0 bawah / r1 atas. */
+  cyl(x, y, z, r0, r1, h, color, seg = 10) {
+    const col = new THREE.Color(color);
+    const m = this.m.clone().multiply(new THREE.Matrix4().setPosition(x, y, z));
+    const v = (r, a, py) => new THREE.Vector3(Math.cos(a) * r, py, Math.sin(a) * r).applyMatrix4(m);
+    for (let i = 0; i < seg; i++) {
+      const a = (i / seg) * Math.PI * 2;
+      const b = ((i + 1) / seg) * Math.PI * 2;
+      this.quad(v(r0, a, 0), v(r1, a, h), v(r1, b, h), v(r0, b, 0), col);
+      this.tri(v(0, h, 0), v(r1, b, h), v(r1, a, h), col);
+      this.tri(v(0, 0, 0), v(r0, a, 0), v(r0, b, 0), col);
+    }
+    return this;
+  }
+
+  geometry() {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(this.nor, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(this.col, 3));
+    g.computeBoundingSphere();
+    return g;
+  }
+}
+
+const W = {
+  wood: '#6b4a32',
+  woodDark: '#4a3424',
+  woodLight: '#9a7652',
+  plaster: '#e6dcc8',
+  plaster2: '#d8cdb6',
+  roof: '#4d4f58',
+  roofRed: '#8a4636',
+  stone: '#8e877c',
+  iron: '#3d3f42',
+  steel: '#7d8086',
+  white: '#efeae0',
+  red: '#a8342e',
+  glass: '#7f9fb0',
+  lamp: '#ffe6a8',
+};
+
+// --- rel & jembatan
+
+function buildRail(B) {
+  const step = 0.3;
+  for (let s = 0.05; s < RAIL_LENGTH; s += step) {
+    const p = railAt(s);
+    const over = railOverWater(p);
+    B.at(p.x, railBaseY(p), p.z, p.yaw);
+    B.box(0, 0, 0, 0.62, 0.04, 0.09, W.woodDark); // bantalan
+    if (over) {
+      // Dek papan jembatan + gelagar.
+      B.box(0, -0.06, 0, 1.36, 0.06, step + 0.01, W.wood);
+      B.box(-0.62, -0.22, 0, 0.08, 0.16, step + 0.01, W.woodDark);
+      B.box(0.62, -0.22, 0, 0.08, 0.16, step + 0.01, W.woodDark);
+    }
+    B.pop();
+  }
+  // Batang rel (lebar sepur 0,42).
+  for (let i = 0; i < RAIL.length - 1; i++) {
+    const a = RAIL[i];
+    const b = RAIL[i + 1];
+    const mid = { x: (a.x + b.x) / 2, z: (a.z + b.z) / 2 };
+    B.at(mid.x, railBaseY(mid) + 0.04, mid.z, Math.atan2(b.x - a.x, b.z - a.z));
+    const len = Math.hypot(b.x - a.x, b.z - a.z) + 0.01;
+    B.box(-0.21, 0, 0, 0.035, 0.045, len, W.steel);
+    B.box(0.21, 0, 0, 0.035, 0.045, len, W.steel);
+    B.pop();
+  }
+  // Tiang pancang + tiang pagar jembatan tiap 1,5.
+  let last = -10;
+  for (const p of RAIL) {
+    if (!railOverWater(p) || p.s - last < 1.5) continue;
+    last = p.s;
+    const q = railAt(p.s);
+    B.at(q.x, 0, q.z, q.yaw);
+    for (const sx of [-0.6, 0.6]) {
+      B.cyl(sx, -2.5, 0, 0.07, 0.06, 2.5 + DECK_Y - 0.1, W.woodDark, 7);
+      B.box(sx, DECK_Y, 0, 0.06, 0.42, 0.06, W.wood);
+    }
+    B.pop();
+  }
+  // Sandaran pagar jembatan.
+  for (let i = 0; i < RAIL.length - 2; i += 2) {
+    const a = RAIL[i];
+    const b = RAIL[i + 2];
+    if (!railOverWater(a) || !railOverWater(b)) continue;
+    B.at((a.x + b.x) / 2, DECK_Y, (a.z + b.z) / 2, Math.atan2(b.x - a.x, b.z - a.z));
+    const len = Math.hypot(b.x - a.x, b.z - a.z) + 0.02;
+    B.box(-0.6, 0.36, 0, 0.05, 0.04, len, W.woodLight);
+    B.box(0.6, 0.36, 0, 0.05, 0.04, len, W.woodLight);
+    B.pop();
+  }
+}
+
+// --- stasiun (frame lokal: +z menghadap rel, x sejajar rel; rel di z = +1,15)
+
+function stationScale(S) {
+  if (S.grand) return 1.45;
+  if (S.terminal) return 1.3;
+  return S.id === 'tunas' ? 0.7 : 1;
+}
+
+function station(B, S, accent) {
+  const big = stationScale(S);
+  const len = 2.6 * big;
+  // Peron: tepi depan 0,72 dari tengah rel.
+  B.box(0, 0, 0.05, len, 0.16, 0.85, W.stone);
+  B.box(0, 0.16, 0.42, len, 0.006, 0.05, '#d8c070');
+  if (S.id === 'tunas') {
+    // Halte kayu mungil: atap di dua tiang, bangku, papan nama.
+    for (const x of [-0.55, 0.55]) B.box(x, 0.16, -0.2, 0.06, 0.62, 0.06, W.wood);
+    B.box(0, 0.78, -0.05, 1.5, 0.04, 0.7, W.woodDark);
+    B.box(0, 0.16, -0.25, 0.9, 0.18, 0.18, W.woodLight);
+    B.box(0, 0.82, -0.38, 0.7, 0.16, 0.03, accent);
+    return;
+  }
+  const bw = 1.5 * big;
+  const bd = 0.7 * Math.min(big, 1.2);
+  const bh = (S.grand ? 1.05 : 0.72) * Math.min(big, 1.15);
+  const bz = -0.35 - bd / 2;
+  B.box(0, 0.16, bz, bw, bh, bd, W.plaster);
+  B.box(0, 0.16, bz, bw + 0.04, 0.1, bd + 0.04, W.wood);
+  B.box(0, 0.16, bz + bd / 2 + 0.005, 0.26, 0.48, 0.02, W.woodDark);
+  for (const x of [-bw * 0.32, bw * 0.32]) B.box(x, 0.42, bz + bd / 2 + 0.005, 0.26, 0.24, 0.02, W.glass);
+  B.gable(0, 0.16 + bh, bz, bw + 0.3, bd + 0.35, 0.42 * Math.min(big, 1.2), S.grand ? W.roofRed : W.roof);
+  // Kanopi peron di tiang besi.
+  for (const x of [-len * 0.4, 0, len * 0.4]) B.box(x, 0.16, 0.3, 0.05, 0.72, 0.05, W.iron);
+  B.box(0, 0.88, 0.12, len * 0.95, 0.04, 0.8, S.id === 'kota' ? W.woodDark : accent);
+  // Papan nama + jam stasiun.
+  B.box(0, 0.92, 0.47, 0.8, 0.18, 0.04, W.white);
+  B.box(0, 0.95, 0.495, 0.6, 0.12, 0.01, accent);
+  B.push(new THREE.Matrix4().makeRotationX(Math.PI / 2).setPosition(len * 0.3, 0.75, 0.5));
+  B.cyl(0, 0, 0, 0.07, 0.07, 0.03, W.white, 12);
+  B.pop();
+  if (S.grand) {
+    // Stasiun Mimpi: menara jam dan bendera tiga tim.
+    B.box(0, 0.16 + bh, bz, 0.42, 0.95, 0.42, W.plaster2);
+    B.gable(0, 1.11 + bh, bz, 0.6, 0.6, 0.3, W.roofRed);
+    B.push(new THREE.Matrix4().makeRotationX(Math.PI / 2).setPosition(0, 0.82 + bh, bz + 0.22));
+    B.cyl(0, 0, 0, 0.13, 0.13, 0.02, W.white, 14);
+    B.pop();
+    ['#ff7aa8', '#7ac8ff', '#ffd27a'].forEach((c, i) => {
+      const x = -bw / 2 + 0.2 + i * 0.25;
+      B.box(x, 0.16 + bh, bz + bd / 2 - 0.05, 0.02, 0.75, 0.02, W.iron);
+      B.box(x + 0.08, 0.16 + bh + 0.58, bz + bd / 2 - 0.05, 0.16, 0.12, 0.01, c);
+    });
+  }
+  if (S.terminal) {
+    // Bunting perayaan di tepi kanopi.
+    for (let i = 0; i < 11; i++) {
+      const x = -len * 0.45 + (i * len * 0.9) / 10;
+      B.box(x, 0.76, 0.51, 0.1, 0.1, 0.01, ['#ff9080', '#f6c8b4', '#ffe0a0'][i % 3]);
+    }
+  }
+}
+
+// --- bangunan bab (frame lokal: +z menghadap pusat pulau)
+
+function landmark(B, L, accent) {
+  switch (L.kind) {
+    case 'theater': {
+      // Theater kecil: bata, tirai merah di muka, marquee berlampu.
+      B.box(0, 0, 0, 2.2, 1.25, 1.6, '#9c6a52');
+      B.box(0, 1.25, 0, 2.3, 0.1, 1.7, W.woodDark);
+      B.box(0, 0, 0.805, 1.0, 0.85, 0.02, W.red);
+      B.box(0, 0.86, 0.85, 1.4, 0.22, 0.1, W.white);
+      B.box(0, 0.9, 0.905, 1.2, 0.14, 0.01, accent);
+      for (let i = 0; i < 7; i++) B.cyl(-0.6 + i * 0.2, 1.08, 0.9, 0.025, 0.025, 0.03, W.lamp, 6);
+      break;
+    }
+    case 'aula': {
+      // Kelas Academy: aula dengan jendela berderet.
+      B.box(0, 0, 0, 1.7, 0.75, 1.1, W.plaster);
+      B.gable(0, 0.75, 0, 2.0, 1.4, 0.45, W.roof);
+      for (let i = 0; i < 4; i++) B.box(-0.6 + i * 0.4, 0.3, 0.555, 0.24, 0.28, 0.02, W.glass);
+      break;
+    }
+    case 'panggung': {
+      // Panggung di puncak bukit: lantai, latar, rangka lampu.
+      B.box(0, 0, 0, 2.0, 0.28, 1.3, W.woodDark);
+      B.box(0, 0.28, -0.6, 2.0, 1.0, 0.1, accent);
+      for (const x of [-1, 1]) for (const z of [-0.55, 0.55]) B.box(x, 0, z, 0.08, 1.7, 0.08, W.iron);
+      for (const z of [-0.55, 0.55]) B.box(0, 1.62, z, 2.08, 0.08, 0.08, W.iron);
+      for (let i = 0; i < 5; i++) B.cyl(-0.8 + i * 0.4, 1.5, 0.55, 0.05, 0.05, 0.1, W.lamp, 6);
+      break;
+    }
+    case 'mercusuar': {
+      for (let i = 0; i < 6; i++) B.cyl(0, i * 0.5, 0, 0.42 - i * 0.03, 0.42 - (i + 1) * 0.03, 0.5, i % 2 ? accent : W.white, 14);
+      B.cyl(0, 3, 0, 0.36, 0.36, 0.06, W.iron, 14);
+      B.cyl(0, 3.06, 0, 0.2, 0.2, 0.3, W.lamp, 10);
+      B.cyl(0, 3.36, 0, 0.28, 0.04, 0.3, W.roofRed, 12);
+      B.box(0, 0, 0.38, 0.24, 0.42, 0.1, W.woodDark);
+      break;
+    }
+    case 'kafe': {
+      // Kafe kecil + antena TV (sisi variety, JKT48 TV).
+      B.box(0, 0, 0, 1.5, 0.75, 1.0, '#e8cfa8');
+      B.box(0, 0.75, 0, 1.6, 0.08, 1.1, W.woodDark);
+      for (let i = 0; i < 6; i++) B.box(-0.625 + i * 0.25, 0.5, 0.62, 0.25, 0.03, 0.3, i % 2 ? W.white : accent);
+      B.box(0.4, 0.1, 0.505, 0.5, 0.36, 0.02, W.glass);
+      B.box(-0.4, 0, 0.505, 0.26, 0.48, 0.02, W.woodDark);
+      B.box(0.5, 0.83, 0, 0.03, 0.6, 0.03, W.iron);
+      B.box(0.5, 1.3, 0, 0.4, 0.02, 0.02, W.iron);
+      B.box(0.5, 1.2, 0, 0.3, 0.02, 0.02, W.iron);
+      for (const x of [-0.6, 0.6]) B.box(x, 0, 0.95, 0.5, 0.2, 0.3, W.woodLight);
+      break;
+    }
+    // --- titik kisah (kartu KISAH)
+    case 'papanDoa': {
+      // Rak doa kayu dekat halte Tunas: atap kecil, papan-papan doa
+      // bergantung, satu papan biru #SURVIVE di tengah, lentera batu.
+      for (const x of [-0.45, 0.45]) B.box(x, 0, 0, 0.06, 0.78, 0.06, W.woodDark);
+      B.box(0, 0.72, 0, 1.05, 0.05, 0.08, W.wood);
+      B.box(0, 0.42, 0, 0.95, 0.03, 0.05, W.wood);
+      B.gable(0, 0.78, 0, 1.2, 0.36, 0.16, W.roof);
+      for (let i = 0; i < 6; i++) {
+        const x = -0.36 + i * 0.144;
+        B.box(x, 0.5, 0.04, 0.1, 0.07, 0.012, i % 2 ? W.woodLight : '#e8d8b8');
+        B.box(x, 0.2, 0.04, 0.1, 0.07, 0.012, i % 3 ? '#e8d8b8' : W.woodLight);
+      }
+      B.box(0, 0.5, 0.055, 0.16, 0.1, 0.014, accent);
+      B.box(0.75, 0, 0.2, 0.16, 0.08, 0.16, W.stone);
+      B.box(0.75, 0.08, 0.2, 0.06, 0.2, 0.06, W.stone);
+      B.box(0.75, 0.28, 0.2, 0.14, 0.1, 0.14, W.lamp);
+      B.gable(0.75, 0.38, 0.2, 0.2, 0.2, 0.08, W.stone);
+      break;
+    }
+    case 'ruangTunggu': {
+      // Ruang tunggu terbuka menghadap pusat pulau: bangku panjang, meja
+      // kecil dengan surat terbuka dan vas bunga.
+      B.box(0, 0, 0, 1.6, 0.08, 1.0, W.stone);
+      B.box(0, 0.08, -0.47, 1.6, 0.85, 0.06, W.plaster);
+      for (const x of [-0.77, 0.77]) B.box(x, 0.08, -0.15, 0.06, 0.85, 0.6, W.plaster);
+      for (const x of [-0.75, 0.75]) B.box(x, 0.08, 0.45, 0.06, 0.85, 0.06, W.wood);
+      B.gable(0, 0.93, 0, 1.85, 1.25, 0.38, W.roof);
+      B.box(0, 0.08, -0.33, 1.3, 0.2, 0.22, W.woodLight);
+      B.box(0, 0.28, -0.42, 1.3, 0.22, 0.04, W.woodLight);
+      // Jendela di dinding belakang dan papan jadwal.
+      B.box(-0.4, 0.5, -0.435, 0.4, 0.26, 0.012, W.glass);
+      B.box(0.42, 0.52, -0.435, 0.36, 0.24, 0.012, W.white);
+      B.box(0.42, 0.6, -0.428, 0.3, 0.04, 0.005, accent);
+      // Meja + surat.
+      B.box(0.1, 0.08, 0.12, 0.05, 0.3, 0.05, W.woodDark);
+      B.box(0.1, 0.38, 0.12, 0.42, 0.03, 0.3, W.wood);
+      B.box(0.02, 0.41, 0.12, 0.16, 0.004, 0.11, W.white);
+      B.box(0.13, 0.41, 0.13, 0.15, 0.004, 0.1, '#f4ecdc');
+      B.cyl(0.24, 0.41, 0.06, 0.03, 0.025, 0.1, W.glass, 8);
+      B.cyl(0.24, 0.51, 0.06, 0.035, 0.01, 0.05, accent, 6);
+      break;
+    }
+    case 'bangkuTunas': {
+      // Bangku "untuk yang berangkat berikutnya" dekat peron Mimpi: deretan
+      // pot tunas di depannya, papan kecil di samping.
+      B.box(0, 0, -0.2, 1.4, 0.04, 0.4, W.stone);
+      for (const x of [-0.55, 0.55]) B.box(x, 0.04, -0.2, 0.06, 0.2, 0.32, W.iron);
+      B.box(0, 0.24, -0.2, 1.3, 0.04, 0.32, W.woodLight);
+      B.box(0, 0.28, -0.36, 1.3, 0.24, 0.04, W.woodLight);
+      for (let i = 0; i < 7; i++) {
+        const x = -0.6 + i * 0.2;
+        const h = 0.05 + ((i * 37) % 5) * 0.022;
+        B.cyl(x, 0, 0.18, 0.055, 0.045, 0.1, '#b86a48', 8);
+        B.cyl(x, 0.1, 0.18, 0.012, 0.012, h, '#5f9a3e', 5);
+        B.box(x - 0.025, 0.1 + h, 0.18, 0.05, 0.012, 0.025, '#7cbf52');
+        B.box(x + 0.025, 0.08 + h, 0.18, 0.05, 0.012, 0.025, '#7cbf52');
+      }
+      B.box(0.85, 0, -0.1, 0.05, 0.5, 0.05, W.woodDark);
+      B.box(0.85, 0.42, -0.08, 0.36, 0.22, 0.03, W.white);
+      B.box(0.85, 0.47, -0.064, 0.3, 0.05, 0.005, accent);
+      break;
+    }
+    default:
+  }
+}
+
+function buildBlocks() {
+  const B = new Blocks();
+  buildRail(B);
+  // Stasiun dan bangunan bab dari model Blender (StasiunKota, StasiunPulau,
+  // BabPulau); blok kasarnya hanya pengganti selama model belum termuat.
+  return B.geometry();
+}
+
+function LinimasaBlocks() {
+  const geo = useMemo(() => buildBlocks(), []);
+  const mat = useMemo(() => townMaterial('#ffffff', { roughness: 0.85, amp: 0.15, dirt: 0.3, vertexColors: true }), []);
+  useEffect(
+    () => () => {
+      geo.dispose();
+      mat.dispose();
+    },
+    [geo, mat],
+  );
+  return <mesh geometry={geo} material={mat} castShadow receiveShadow />;
+}
+
+// ------------------------------------------------------------ kereta
+
+/**
+ * Kereta kecil (lokomotif + satu gerbong): berangkat dari Stasiun Kota,
+ * singgah sebentar di tiap stasiun pulau, berhenti lama di Terminal Senja,
+ * lalu pulang. Tanpa penumpang yang digambar.
+ */
+function buildTrainCar(loco) {
+  const B = new Blocks();
+  const body = loco ? '#2f4a5c' : '#e8dcc4';
+  const trim = loco ? '#c8a050' : '#ff9080';
+  B.box(0, 0.08, 0, 0.62, 0.06, loco ? 1.0 : 1.12, W.iron);
+  for (const z of loco ? [-0.32, 0.05, 0.36] : [-0.4, 0.4]) {
+    for (const x of [-0.24, 0.24]) {
+      B.push(new THREE.Matrix4().makeRotationZ(Math.PI / 2).setPosition(x + 0.03, 0.1, z));
+      B.cyl(0, 0, 0, 0.09, 0.09, 0.06, W.iron, 10);
+      B.pop();
+    }
+  }
+  if (loco) {
+    B.box(0, 0.14, -0.22, 0.6, 0.62, 0.5, body);
+    B.box(0, 0.76, -0.22, 0.66, 0.05, 0.56, W.iron);
+    for (const x of [-0.305, 0.305]) B.box(x, 0.46, -0.22, 0.01, 0.2, 0.3, W.glass);
+    B.push(new THREE.Matrix4().makeRotationX(Math.PI / 2).setPosition(0, 0.38, 0.04));
+    B.cyl(0, 0, 0, 0.24, 0.24, 0.48, body, 14);
+    B.pop();
+    B.cyl(0, 0.6, 0.36, 0.06, 0.08, 0.26, W.iron, 8);
+    B.box(0, 0.14, 0.5, 0.56, 0.06, 0.04, trim);
+  } else {
+    B.box(0, 0.14, 0, 0.6, 0.58, 1.08, body);
+    B.box(0, 0.33, 0, 0.605, 0.04, 1.08, trim);
+    for (const z of [-0.36, 0, 0.36]) for (const x of [-0.302, 0.302]) B.box(x, 0.4, z, 0.01, 0.2, 0.24, W.glass);
+    B.gable(0, 0.72, 0, 0.66, 1.14, 0.08, W.roof);
+  }
+  return B.geometry();
+}
+
+// Model Blender (scripts/blender/kereta.py): asal di puncak rel, depan +z.
+const RAIL_TOP = 0.085; // puncak besi rel di atas railBaseY (lihat buildRail)
+const LOCO_AXLES = [-0.55, -0.05, 0.45];
+const CAR_OFF = 2.98; // jarak pusat lokomotif → pusat gerbong
+const CAR_BOGIE = 0.85;
+const CAR_AXLES = [-1.07, -0.63, 0.63, 1.07];
+const ROD_R = 0.075;
+const DOOR_OPEN = 0.31;
+
+// Lokomotif selalu di sisi +s (ke arah pulau), gerbong di sisi Kota: rel Kota
+// buntu dan pendek, jadi di sana gerbong yang menempel ke penahan rel dan
+// perjalanan pulang didorong lokomotif tangki dari belakang (cara jalur cabang
+// zaman dulu). Jadwal memakai s pusat gerbong.
+const LOCO_HALF = 1.3;
+const CAR_HALF = 1.75;
+const stopC = (S) =>
+  Math.min(RAIL_LENGTH - CAR_OFF - LOCO_HALF, Math.max(CAR_HALF, S.id === 'kota' ? KOTA_STOP : S.s));
+const SPEED = 0.85;
+const LEGS = (() => {
+  const legs = [];
+  const wait = (S) => (S.terminal ? 18 : S.id === 'kota' ? 8 : 4);
+  const name = (S) => S.island || S.id;
+  for (const path of [STATIONS, [...STATIONS].reverse()]) {
+    for (let i = 0; i < path.length; i++) {
+      const here = stopC(path[i]);
+      const nextSt = path[i + 1] ?? path[i - 1];
+      legs.push({ hold: here, dur: wait(path[i]), next: name(nextSt) });
+      if (i < path.length - 1) {
+        const there = stopC(path[i + 1]);
+        const dur = Math.abs(there - here) / SPEED;
+        if (dur > 1e-3) legs.push({ from: here, to: there, dur, next: name(path[i + 1]) });
+      }
+    }
+  }
+  return legs;
+})();
+const LOOP = LEGS.reduce((a, l) => a + l.dur, 0);
+
+/** Jadwal bolak-balik: s pusat gerbong, arah gerak, dan pulau tujuan berikutnya pada waktu t. */
+function trainS(t) {
+  let r = t % LOOP;
+  for (const l of LEGS) {
+    if (r <= l.dur) {
+      if (l.hold !== undefined) return { s: l.hold, dir: 0, next: l.next, rem: l.dur - r };
+      const f = r / l.dur;
+      return { s: l.from + (l.to - l.from) * f * f * (3 - 2 * f), dir: Math.sign(l.to - l.from), next: l.next };
+    }
+    r -= l.dur;
+  }
+  return { s: LEGS[0].hold, dir: 0, next: 'tunas', rem: 0 };
+}
+
+// --- Hidupnya kereta: asap, lampu, tungku, suara (bingkai lokal kereta.py).
+const CHIMNEY = new THREE.Vector3(0, 1.22, 1.06); // puncak cerobong lokomotif
+const WHISTLE = new THREE.Vector3(0.1, 1.3, -0.34); // peluit di atap kabin
+const HEADLAMP = [0, 1.02, 1.19]; // kaca lampu minyak depan
+const CAR_LAMPS = [-0.9, 0, 0.9].map((z) => [0, 1.136, z]); // lampu gantung dalam gerbong
+const WHEEL_R = 0.17;
+const CLACK_EVERY = 0.75; // jarak sambungan rel
+
+const SMOKE_N = 72;
+const SMOKE_VS = `
+  attribute float aSize;
+  attribute float aAlpha;
+  uniform float uScale;
+  varying float vAlpha;
+  #include <fog_pars_vertex>
+  void main() {
+    vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+    gl_Position = projectionMatrix * mvPosition;
+    gl_PointSize = aSize * uScale / max(0.05, -mvPosition.z);
+    vAlpha = aAlpha;
+    #include <fog_vertex>
+  }`;
+const SMOKE_FS = `
+  uniform vec3 uColor;
+  varying float vAlpha;
+  #include <fog_pars_fragment>
+  void main() {
+    vec2 c = gl_PointCoord - 0.5;
+    float r = length(c);
+    float a = (1.0 - smoothstep(0.18, 0.5, r)) * vAlpha;
+    if (a < 0.004) discard;
+    float shade = 0.86 + 0.14 * (0.5 - c.y);
+    gl_FragColor = vec4(uColor * shade, a);
+    #include <fog_fragment>
+  }`;
+
+/** Kumpulan gumpalan asap/uap di ruang dunia (Points, bukan bagian tabrakan). */
+function useSmoke() {
+  return useMemo(() => {
+    const geo = new THREE.BufferGeometry();
+    const pos = new Float32Array(SMOKE_N * 3);
+    const size = new Float32Array(SMOKE_N);
+    const alpha = new Float32Array(SMOKE_N);
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    geo.setAttribute('aSize', new THREE.BufferAttribute(size, 1));
+    geo.setAttribute('aAlpha', new THREE.BufferAttribute(alpha, 1));
+    const mat = new THREE.ShaderMaterial({
+      vertexShader: SMOKE_VS,
+      fragmentShader: SMOKE_FS,
+      uniforms: THREE.UniformsUtils.merge([
+        THREE.UniformsLib.fog,
+        { uScale: { value: 400 }, uColor: { value: new THREE.Color('#d9d3ca') } },
+      ]),
+      transparent: true,
+      depthWrite: false,
+      fog: true,
+    });
+    const P = Array.from({ length: SMOKE_N }, () => ({ life: 0, age: 0, x: 0, y: -99, z: 0, vx: 0, vy: 0, vz: 0, s0: 0, s1: 0, a: 0 }));
+    let next = 0;
+    return {
+      geo,
+      mat,
+      emit(p, v, s0, s1, life, a) {
+        const q = P[next];
+        next = (next + 1) % SMOKE_N;
+        Object.assign(q, { x: p.x, y: p.y, z: p.z, vx: v.x, vy: v.y, vz: v.z, s0, s1, life, age: 0, a });
+      },
+      step(dt) {
+        for (let i = 0; i < SMOKE_N; i++) {
+          const q = P[i];
+          if (q.age >= q.life) {
+            alpha[i] = 0;
+            continue;
+          }
+          q.age += dt;
+          const t = Math.min(1, q.age / q.life);
+          const drag = Math.exp(-dt * 1.6);
+          q.vx = q.vx * drag + 0.05 * dt; // angin pelan
+          q.vz *= drag;
+          q.vy = q.vy * Math.exp(-dt * 0.9) + 0.03 * dt;
+          q.x += q.vx * dt;
+          q.y += q.vy * dt;
+          q.z += q.vz * dt;
+          pos[i * 3] = q.x;
+          pos[i * 3 + 1] = q.y;
+          pos[i * 3 + 2] = q.z;
+          size[i] = q.s0 + (q.s1 - q.s0) * Math.sqrt(t);
+          alpha[i] = q.a * Math.min(1, t * 8) * (1 - t) * (1 - t);
+        }
+        geo.attributes.position.needsUpdate = true;
+        geo.attributes.aSize.needsUpdate = true;
+        geo.attributes.aAlpha.needsUpdate = true;
+      },
+    };
+  }, []);
+}
+
+const LAMP_CONE_GEO = (() => {
+  const g = new THREE.ConeGeometry(0.26, 1.1, 18, 1, true);
+  g.rotateX(-Math.PI / 2); // puncak ke -z, alas ke depan (+z)
+  g.translate(0, -0.05, 0.55);
+  return g;
+})();
+const LAMP_CONE_MAT = new THREE.ShaderMaterial({
+  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+  fragmentShader: 'varying vec2 vUv; void main(){ float a = pow(vUv.y, 3.0) * 0.06; gl_FragColor = vec4(1.0, 0.86, 0.62, a); }',
+  transparent: true,
+  depthWrite: false,
+  blending: THREE.AdditiveBlending,
+  side: THREE.DoubleSide,
+});
+const FIRE_GEO = new THREE.PlaneGeometry(0.11, 0.022);
+const _w = new THREE.Vector3();
+const _v = new THREE.Vector3();
+
+const ISLAND_COLOR = Object.fromEntries(ISLANDS.map((I) => [I.id, I.color]));
+const _a = new THREE.Vector3();
+const _b = new THREE.Vector3();
+
+/** Letakkan badan sepanjang rel dari dua titik tumpu (as/bogie) supaya pas di tikungan. */
+function placeOnRail(o, s, half, f) {
+  const pa = railAt(s + half * f);
+  const pb = railAt(s - half * f);
+  _a.set(pa.x, railBaseY(pa) + RAIL_TOP, pa.z);
+  _b.set(pb.x, railBaseY(pb) + RAIL_TOP, pb.z);
+  o.position.copy(_a).add(_b).multiplyScalar(0.5);
+  o.rotation.set(0, Math.atan2(_a.x - _b.x, _a.z - _b.z), 0);
+  o.rotateX(-Math.atan2(_a.y - _b.y, Math.hypot(_a.x - _b.x, _a.z - _b.z)));
+}
+
+function TrainModel({ pieces }) {
+  const { Lokomotif, Gerbong, AsLoko, BatangLoko, AsGerbong, PintuGerbong, PapanKepala, material } = pieces;
+  const loco = useRef();
+  const car = useRef();
+  const axL = useRef([]);
+  const axC = useRef([]);
+  const rods = useRef([]);
+  const doors = useRef([]);
+  const face = useRef();
+  const st = useRef({ dist: 0, prev: null, door: 0, dir: 0, chuff: 0, clack: 0, idle: 0, whistled: false, puff: 0, at: null, doorSnd: true });
+  const smoke = useSmoke();
+  const fire = useRef();
+  const fireMat = useMemo(() => new THREE.MeshBasicMaterial({ color: '#ff8a3a', toneMapped: false }), []);
+  const faceGeo = useMemo(() => new THREE.CircleGeometry(0.15, 32), []);
+  const faceMat = useMemo(() => new THREE.MeshStandardMaterial({ color: '#ff9080', roughness: 0.6 }), []);
+  useEffect(
+    () => () => {
+      faceGeo.dispose();
+      faceMat.dispose();
+      fireMat.dispose();
+      smoke.geo.dispose();
+      smoke.mat.dispose();
+    },
+    [faceGeo, faceMat, fireMat, smoke],
+  );
+  useFrame(({ clock, camera, size, gl }, dt) => {
+    // Dev: window.__keretaDT memajukan jadwal (memotret kedatangan/keberangkatan).
+    const dev = import.meta.env.DEV ? window.__keretaDT || 0 : 0;
+    const { s, dir, next, rem } = trainS(clock.elapsedTime + 5 + dev);
+    const S = st.current;
+    // Jarak bertanda: roda berputar mundur saat kereta didorong pulang.
+    const ds = S.prev !== null ? s - S.prev : 0;
+    if (S.prev !== null) S.dist += ds;
+    S.prev = s;
+    if (loco.current) placeOnRail(loco.current, s + CAR_OFF, 0.5, 1);
+    if (car.current) placeOnRail(car.current, s, CAR_BOGIE, 1);
+    const th = S.dist / 0.17;
+    for (const o of axL.current) if (o) o.rotation.x = th;
+    for (const o of axC.current) if (o) o.rotation.x = S.dist / 0.12;
+    // Batang penghubung mengikuti pena engkol (kanan 0°, kiri 90°).
+    const r0 = rods.current[0];
+    const r1 = rods.current[1];
+    if (r0) r0.position.set(0.305, 0.17 - ROD_R * Math.sin(th), -0.05 + ROD_R * Math.cos(th));
+    if (r1) r1.position.set(-0.305, 0.17 + ROD_R * Math.cos(th), -0.05 + ROD_R * Math.sin(th));
+    // Pintu geser terbuka saat berhenti.
+    S.door += ((dir === 0 ? 1 : 0) - S.door) * Math.min(1, dt * 1.5);
+    doors.current.forEach((o, i) => {
+      if (o) o.position.z = (i === 0 ? 1 : -1) * S.door * DOOR_OPEN;
+    });
+    faceMat.color.set(ISLAND_COLOR[next] || '#f4c890');
+
+    // Asap, uap, tungku, suara.
+    const L = loco.current;
+    if (L) {
+      L.updateMatrixWorld();
+      const speed = Math.min(1, Math.abs(ds) / Math.max(dt, 1e-3) / SPEED);
+      const at = L.localToWorld(_w.copy(CHIMNEY));
+      const snd = (name, p, gain = 1) => {
+        const { level, pan } = trainSfxSpace(camera, p);
+        playTrainSfx(name, level * gain, pan);
+      };
+      // Hembusan: empat per putaran roda saat berjalan; asap tipis saat diam.
+      const q = Math.floor(S.dist / WHEEL_R / (Math.PI / 2));
+      if (dir !== 0 && q !== S.chuff) {
+        S.chuff = q;
+        const k = 0.35 + 0.65 * speed;
+        smoke.emit(at, _v.set((Math.random() - 0.5) * 0.08, 0.55 + 0.5 * k, (Math.random() - 0.5) * 0.08), 0.1, 0.42 + 0.25 * k, 3.2, 0.5 * k + 0.12);
+        snd('chuff', at, 0.3 + 0.7 * k);
+      } else if (dir === 0) {
+        S.idle -= dt;
+        if (S.idle <= 0) {
+          S.idle = 0.55 + Math.random() * 0.3;
+          smoke.emit(at, _v.set(0, 0.28, 0), 0.07, 0.3, 3.6, 0.22);
+        }
+      }
+      // Sambungan rel.
+      const c = Math.floor(S.dist / CLACK_EVERY);
+      if (c !== S.clack) {
+        S.clack = c;
+        if (car.current) snd('clack', car.current.position, 0.5 + 0.5 * speed);
+      }
+      // Tiba: desis uap, lonceng peron, pintu terbuka. Berangkat: pintu menutup.
+      if (S.dir !== 0 && dir === 0) {
+        snd('hiss', at);
+        if (car.current) {
+          snd('bell', car.current.position);
+          S.at = car.current.position.clone();
+          S.doorSnd = false;
+        }
+        S.whistled = false;
+        S.puff = 0;
+      }
+      if (S.dir === 0 && dir !== 0 && car.current) snd('door', car.current.position);
+      if (dir === 0 && S.at && S.door > 0.5 && !S.doorSnd) {
+        S.doorSnd = true;
+        snd('door', S.at);
+      }
+      // Peluit sebelum berangkat, dengan semburan uap putih dari peluitnya.
+      if (dir === 0 && rem !== undefined && rem < 1.4 && !S.whistled) {
+        S.whistled = true;
+        S.puff = 0.9;
+        snd('whistle', L.localToWorld(_v.copy(WHISTLE)), 1.2);
+      }
+      if (S.puff > 0) {
+        S.puff -= dt;
+        const wp = L.localToWorld(_v.copy(WHISTLE));
+        smoke.emit(wp, { x: (Math.random() - 0.5) * 0.1, y: 0.9, z: (Math.random() - 0.5) * 0.1 }, 0.05, 0.2, 1.1, 0.5);
+      }
+      S.dir = dir;
+      // Nyala tungku berkedip.
+      if (fire.current) {
+        const f = 0.75 + 0.25 * Math.sin(clock.elapsedTime * 17) * Math.sin(clock.elapsedTime * 7.3) + (dir === 0 ? 0 : 0.1);
+        fireMat.color.setRGB(1 * f, 0.5 * f, 0.18 * f);
+      }
+    }
+    smoke.mat.uniforms.uScale.value = size.height * gl.getPixelRatio() * 0.5 * camera.projectionMatrix.elements[5];
+    smoke.step(dt);
+    if (import.meta.env.DEV) window.__kereta = { loco: loco.current, car: car.current, s, dir, t: clock.elapsedTime + 5, trainS };
+  });
+  const ud = { walkIgnore: true };
+  return (
+    <group userData={ud}>
+      <group ref={loco}>
+        <mesh geometry={Lokomotif} material={material} castShadow receiveShadow userData={ud} />
+        {LOCO_AXLES.map((z, i) => (
+          <group key={z} position={[0, 0.17, z]}>
+            <mesh ref={(o) => (axL.current[i] = o)} geometry={AsLoko} material={material} castShadow userData={ud} />
+          </group>
+        ))}
+        <mesh ref={(o) => (rods.current[0] = o)} geometry={BatangLoko} material={material} userData={ud} />
+        <mesh ref={(o) => (rods.current[1] = o)} geometry={BatangLoko} material={material} rotation={[0, Math.PI, 0]} userData={ud} />
+        <group position={[0, 0.68, 1.215]}>
+          <mesh geometry={PapanKepala} material={material} userData={ud} />
+          <mesh ref={face} geometry={faceGeo} material={faceMat} position={[0, 0, 0.002]} userData={ud} />
+        </group>
+        <Glow position={HEADLAMP} r={0.02} />
+        <mesh geometry={LAMP_CONE_GEO} material={LAMP_CONE_MAT} position={HEADLAMP} userData={{ walkIgnore: true, noCast: true }} />
+        <mesh ref={fire} geometry={FIRE_GEO} material={fireMat} position={[0, 0.61, -0.4565]} rotation={[0, Math.PI, 0]} userData={{ walkIgnore: true, noCast: true }} />
+      </group>
+      <group ref={car}>
+        <mesh geometry={Gerbong} material={material} castShadow receiveShadow userData={ud} />
+        {CAR_AXLES.map((z, i) => (
+          <group key={z} position={[0, 0.12, z]}>
+            <mesh ref={(o) => (axC.current[i] = o)} geometry={AsGerbong} material={material} castShadow userData={ud} />
+          </group>
+        ))}
+        <group position={[0.487, 0.305, 0]}>
+          <mesh ref={(o) => (doors.current[0] = o)} geometry={PintuGerbong} material={material} userData={ud} />
+        </group>
+        <group position={[-0.487, 0.305, 0]} rotation={[0, Math.PI, 0]}>
+          <mesh ref={(o) => (doors.current[1] = o)} geometry={PintuGerbong} material={material} userData={ud} />
+        </group>
+        {CAR_LAMPS.map((p) => (
+          <Glow key={p[2]} position={p} r={0.028} />
+        ))}
+      </group>
+      <points geometry={smoke.geo} material={smoke.mat} frustumCulled={false} renderOrder={2} userData={{ walkIgnore: true, noCast: true }} />
+    </group>
+  );
+}
+
+const TRAIN_PIECES = ['Lokomotif', 'Gerbong', 'AsLoko', 'BatangLoko', 'AsGerbong', 'PintuGerbong', 'PapanKepala'];
+
+function TrainBlockout() {
+  const loco = useMemo(() => buildTrainCar(true), []);
+  const car = useMemo(() => buildTrainCar(false), []);
+  const mat = useMemo(() => townMaterial('#ffffff', { roughness: 0.6, amp: 0.1, dirt: 0.25, vertexColors: true }), []);
+  const locoRef = useRef();
+  const carRef = useRef();
+  useEffect(
+    () => () => {
+      loco.dispose();
+      car.dispose();
+      mat.dispose();
+    },
+    [loco, car, mat],
+  );
+  useFrame(({ clock }) => {
+    const { s } = trainS(clock.elapsedTime + 5);
+    [
+      [locoRef.current, 1.15],
+      [carRef.current, 0],
+    ].forEach(([o, off]) => {
+      if (!o) return;
+      const p = railAt(s + off);
+      o.position.set(p.x, railBaseY(p) + 0.05, p.z);
+      o.rotation.y = p.yaw;
+    });
+  });
+  return (
+    <group userData={{ walkIgnore: true }}>
+      <mesh ref={locoRef} geometry={loco} material={mat} castShadow userData={{ walkIgnore: true }} />
+      <mesh ref={carRef} geometry={car} material={mat} castShadow userData={{ walkIgnore: true }} />
+    </group>
+  );
+}
+
+/** Kereta: model Blender bila sudah dimuat, selain itu blok kasar. */
+function Train() {
+  const pieces = [
+    useBakedPiece('Lokomotif'),
+    useBakedPiece('Gerbong'),
+    useBakedPiece('AsLoko'),
+    useBakedPiece('BatangLoko'),
+    useBakedPiece('AsGerbong'),
+    useBakedPiece('PintuGerbong'),
+    useBakedPiece('PapanKepala'),
+  ];
+  if (pieces.every(Boolean)) {
+    const p = Object.fromEntries(TRAIN_PIECES.map((n, i) => [n, pieces[i].geo]));
+    return <TrainModel pieces={{ ...p, material: pieces[0].material }} />;
+  }
+  return <TrainBlockout />;
+}
+
+// ------------------------------------------------------------ rumput
+
+const MARK_PTS = [
+  ...LINIMASA.moments.map((m) => [m.x, m.z, 0.42]),
+  ...LANDMARKS.map((L) => [L.x, L.z, L.r + 0.15]),
+  [TERRACE.x, TERRACE.z, TERRACE.r],
+];
+const AREA = ISLANDS.map((I) => I.r * I.r);
+const AREA_SUM = AREA.reduce((a, b) => a + b, 0);
+
+function sampleGrass(rng) {
+  let pick = rng() * AREA_SUM;
+  let I = ISLANDS[ISLANDS.length - 1];
+  for (let i = 0; i < ISLANDS.length; i++) {
+    pick -= AREA[i];
+    if (pick <= 0) {
+      I = ISLANDS[i];
+      break;
+    }
+  }
+  const a = rng() * Math.PI * 2;
+  const r = Math.sqrt(rng()) * I.r * 1.15;
+  const x = I.x + Math.cos(a) * r;
+  const z = I.z + Math.sin(a) * r;
+  if (linimasaSdf(x, z) > -0.08) return null;
+  if (railDist(x, z) < 0.9) return null;
+  if (stationUnder(x, z, 0.12)) return null;
+  for (const [mx, mz, rr] of MARK_PTS) if ((x - mx) ** 2 + (z - mz) ** 2 < rr * rr) return null;
+  return [x, z];
+}
+
+function LinimasaGrass({ isMobile }) {
+  const uniforms = useMemo(() => {
+    const u = createGrowthUniforms();
+    u.uWind.value = 0.22;
+    u.uGrow.value = 1e4;
+    u.uGlow.value = 0.08;
+    return u;
+  }, []);
+  return (
+    <group userData={{ walkIgnore: true }}>
+      <GrassField
+        count={isMobile ? 2400 : 9000}
+        sample={sampleGrass}
+        heightAt={hillY}
+        colors={['#6f8f3a', '#7b9a40', '#62803a', '#869d48', '#5a7633']}
+        scale={0.42}
+        seed={2018}
+        uniforms={uniforms}
+      />
+    </group>
+  );
+}
+
+// ------------------------------------------------------------ properti Blender
+
+/** Inti cahaya lentera (tidak ikut tabrakan jalan kaki). */
+const GLOW_GEO = new THREE.SphereGeometry(1, 10, 8);
+function Glow({ position, r = 0.04 }) {
+  return (
+    <mesh geometry={GLOW_GEO} position={position} scale={r} userData={{ walkIgnore: true, noCast: true }}>
+      <meshBasicMaterial color="#ffd49a" toneMapped={false} />
+    </mesh>
+  );
+}
+
+// --- Muat model (Tahap 5): HP memakai tekstur setengah resolusi `<nama>-m`
+// tanpa tekstur relief; model per pulau baru dimuat saat gilirannya
+// (islandLoad.js).
+const MobileCtx = React.createContext(false);
+function Model({ name, island, children }) {
+  const mobile = React.useContext(MobileCtx);
+  const load = useSyncExternalStore(subscribeIslandLoad, getIslandLoad);
+  return (
+    <BakedPropsProvider
+      name={name}
+      tex={mobile ? `${name}-m` : undefined}
+      normal={!mobile}
+      enabled={!island || load.has(island)}
+      relief={0.6}
+    >
+      {children}
+    </BakedPropsProvider>
+  );
+}
+
+function IslandLoadDriver() {
+  const mobile = React.useContext(MobileCtx);
+  const tick = useMemo(() => makeIslandLoader(mobile ? { near: 14, first: 3, gap: 5 } : {}), [mobile]);
+  useEffect(() => () => resetIslandLoad(), []);
+  useFrame(({ camera, clock, gl }) => {
+    tick(camera.position.x, camera.position.z, clock.elapsedTime);
+    if (import.meta.env.DEV) window.__lini = { load: [...getIslandLoad()], mem: gl.info.memory, calls: gl.info.render.calls, tris: gl.info.render.triangles };
+  });
+  return null;
+}
+
+// --- Penanda momen (scripts/blender/penanda.py): km = patok batu show,
+// poster = papan kōsatsu rilisan/program, jadwal = papan jadwal berlentera.
+// Tulisan poster/jadwal digambar dari data (papanTeks.js).
+const PIECE = { km: (m) => `PatokKM${m.show}`, poster: () => 'PapanPoster', jadwal: () => 'PapanJadwal' };
+const ISLAND_NAME = Object.fromEntries(ISLANDS.map((I) => [I.id, I.name]));
+// Badan lentera kertas papan jadwal (chochin h 0,1 r 0,04 di (0,355, 0,8, 0)).
+const JADWAL_LAMP_GEO = (() => {
+  const pts = [];
+  for (let i = 0; i <= 8; i++) {
+    const t = i / 8;
+    pts.push(new THREE.Vector2(0.022 + 0.018 * Math.sin(Math.PI * t) ** 0.8 + 0.0015, -t * 0.1));
+  }
+  return new THREE.LatheGeometry(pts.reverse(), 12);
+})();
+const INK_UD = { walkIgnore: true, noCast: true };
+
+function MomentInk({ m }) {
+  const spec = m.kind === 'poster' ? POSTER : JADWAL;
+  const [tex, setTex] = React.useState(null);
+  useEffect(() => {
+    let live = true;
+    let t = null;
+    fontsReady.then(() => {
+      if (!live) return;
+      t = inkTexture(m, { accent: ISLAND_COLOR[m.island] || '#a8382c', islandName: ISLAND_NAME[m.island] || '' });
+      setTex(t);
+    });
+    return () => {
+      live = false;
+      if (t) t.dispose();
+    };
+  }, [m]);
+  const geo = useMemo(() => new THREE.PlaneGeometry(spec.w, spec.h), [spec]);
+  useEffect(() => () => geo.dispose(), [geo]);
+  if (!tex) return null;
+  return (
+    <mesh geometry={geo} position={spec.c} userData={INK_UD} renderOrder={1}>
+      <meshStandardMaterial map={tex} transparent depthWrite={false} roughness={0.92} polygonOffset polygonOffsetFactor={-2} />
+    </mesh>
+  );
+}
+
+function Penanda() {
+  return (
+    <Model name="penanda">
+      {LINIMASA.moments.map((m) => (
+        <group key={m.id} position={[m.x, m.y, m.z]} rotation={[0, m.rotY, 0]}>
+          <BakedPiece name={PIECE[m.kind](m)} />
+          {m.kind !== 'km' && <MomentInk m={m} />}
+          {m.kind === 'jadwal' && (
+            <mesh geometry={JADWAL_LAMP_GEO} position={[0.355, 0.758, 0]} userData={INK_UD}>
+              <meshBasicMaterial color="#ffd49a" toneMapped={false} />
+            </mesh>
+          )}
+        </group>
+      ))}
+    </Model>
+  );
+}
+
+function LinimasaProps() {
+  return (
+    <>
+      <group position={[TERRACE_ITEMS.floor.x, 0, TERRACE_ITEMS.floor.z]} rotation={[0, TERRACE_ITEMS.floor.rotY, 0]}>
+        <BakedPiece name="TerasLantai" />
+      </group>
+      {['bench', 'stele', 'ema'].map((k) => (
+        <group key={k} position={[TERRACE_ITEMS[k].x, 0.02, TERRACE_ITEMS[k].z]} rotation={[0, TERRACE_ITEMS[k].rotY, 0]}>
+          <BakedPiece name={{ bench: 'BangkuSenja', stele: 'PrasastiLulus', ema: 'RakEma' }[k]} />
+        </group>
+      ))}
+    </>
+  );
+}
+
+// --- Stasiun Kota (scripts/blender/stasiun_kota.py)
+
+const KOTA = STATIONS[0];
+// Badan kertas lentera (chōchin) di pintu belakang, menyala hangat; rusuk dan
+// tutupnya ada di model. Bingkai lokal stasiun.
+const CHOCHIN = [-0.28, 0.68].map((x) => [x, 1.118, -2.005]);
+const CHOCHIN_GEO = (() => {
+  const pts = [];
+  for (let i = 0; i <= 8; i++) {
+    const t = i / 8;
+    pts.push(new THREE.Vector2(0.022 + 0.028 * Math.sin(Math.PI * t) ** 0.8 + 0.002, -t * 0.12));
+  }
+  return new THREE.LatheGeometry(pts.reverse(), 14);
+})();
+
+const ISLAND_ACCENT = Object.fromEntries(ISLANDS.map((I) => [I.id, I.color]));
+
+/** Blok kasar stasiun selama model Blender belum termuat. */
+function StationFallback({ S }) {
+  const geo = useMemo(() => {
+    const B = new Blocks();
+    station(B, S, S.terminal ? '#ff9080' : ISLAND_ACCENT[S.island] || '#c89060');
+    return B.geometry();
+  }, [S]);
+  const mat = useMemo(() => townMaterial('#ffffff', { roughness: 0.85, amp: 0.15, dirt: 0.3, vertexColors: true }), []);
+  useEffect(
+    () => () => {
+      geo.dispose();
+      mat.dispose();
+    },
+    [geo, mat],
+  );
+  return <mesh geometry={geo} material={mat} castShadow receiveShadow />;
+}
+
+function StasiunKota() {
+  return (
+    <group position={[KOTA.x, 0, KOTA.z]} rotation={[0, KOTA.rotY, 0]}>
+      <Model name="stasiun-kota">
+        <BakedPiece name="StasiunKota">
+          <StationFallback S={KOTA} />
+        </BakedPiece>
+      </Model>
+      {CHOCHIN.map((p) => (
+        <mesh key={p[0]} geometry={CHOCHIN_GEO} position={p} userData={{ walkIgnore: true, noCast: true }}>
+          <meshBasicMaterial color="#ffb27a" toneMapped={false} />
+        </mesh>
+      ))}
+      <Glow position={[-0.45, 1.0, -1.1]} r={0.03} />
+    </group>
+  );
+}
+
+// --- Stasiun pulau (scripts/blender/stasiun_pulau.py): satu GLB, satu potongan
+// per stasiun. Lentera kertas (badan menyala) dan lampu gantung dalam rumah
+// stasiun, di bingkai lokal masing-masing (sama dengan skrip).
+const PULAU = {
+  tunas: { piece: 'HalteTunas', chochin: [[-0.3, 1.028, 0.3]], lamps: [] },
+  sorot: {
+    piece: 'StasiunSorot',
+    chochin: [-0.48, 0.48].map((x) => [x, 1.118, -1.755]),
+    color: '#ffb6c8',
+    lamps: [[-0.25, 1.12, -0.98]],
+  },
+  langit: { piece: 'StasiunLangit', chochin: [-0.48, 0.48].map((x) => [x, 1.118, -1.755]), lamps: [[-0.25, 1.12, -0.98]] },
+  mimpi: {
+    piece: 'StasiunMimpi',
+    chochin: [-0.52, 0.52].map((x) => [x, 1.288, -2.255]),
+    lamps: [
+      [-1.06, 1.29, -1.22],
+      [0, 1.29, -1.22],
+    ],
+  },
+  senja: { piece: 'TerminalSenja', chochin: [-0.6, 0.6, 1.2].map((x) => [x, 1.248, 0.1]), lamps: [] },
+};
+
+// Tiap pulau satu GLB (stasiun_pulau.py --group): Terminal Senja ikut Mimpi.
+function StasiunPulau() {
+  return STATIONS.filter((S) => PULAU[S.id]).map((S) => {
+    const P = PULAU[S.id];
+    return (
+      <Model key={S.id} name={`stasiun-pulau-${S.island}`} island={S.island}>
+        <group position={[S.x, 0, S.z]} rotation={[0, S.rotY, 0]}>
+          <BakedPiece name={P.piece}>
+            <StationFallback S={S} />
+          </BakedPiece>
+          {P.chochin.map((p) => (
+            <mesh key={p.join()} geometry={CHOCHIN_GEO} position={p} userData={{ walkIgnore: true, noCast: true }}>
+              <meshBasicMaterial color={P.color || '#ffb27a'} toneMapped={false} />
+            </mesh>
+          ))}
+          {P.lamps.map((p) => (
+            <Glow key={p.join()} position={p} r={0.03} />
+          ))}
+        </group>
+      </Model>
+    );
+  });
+}
+
+// --- Bangunan bab dan titik kisah (scripts/blender/bab_pulau.py): satu GLB per pulau,
+// satu potongan per landmark, bingkai lokal sama dengan landmark() di atas.
+// chochin: badan lentera kertas yang menyala; glow: inti api/lampu.
+const BAB = {
+  theater: { piece: 'TeaterTunas', chochin: [-0.84, -0.6, 0.6, 0.84].map((x) => [x, 1.023, 0.8]), glow: [] },
+  aula: { piece: 'AulaTunas', chochin: [], glow: [] },
+  panggung: {
+    piece: 'PanggungSorot',
+    chochin: [],
+    glow: [
+      [-0.85, 0.44, 0.85, 0.045],
+      [0.85, 0.44, 0.85, 0.045],
+    ],
+  },
+  mercusuar: { piece: 'MercusuarLangit', chochin: [], glow: [[0, 2.4, 0, 0.09]] },
+  kafe: { piece: 'KedaiLangit', chochin: [], glow: [] },
+  'kisah-doa': { piece: 'RakDoa', chochin: [], glow: [[0.75, 0.25, 0.2, 0.02]] },
+  'kisah-bertahan': { piece: 'RuangTunggu', chochin: [[0, 0.888, 0.42]], glow: [] },
+};
+
+/** Blok kasar bangunan bab selama model Blender belum termuat. */
+function LandmarkFallback({ L }) {
+  const geo = useMemo(() => {
+    const B = new Blocks();
+    landmark(B, L, ISLAND_ACCENT[L.island] || '#c89060');
+    return B.geometry();
+  }, [L]);
+  const mat = useMemo(() => townMaterial('#ffffff', { roughness: 0.85, amp: 0.15, dirt: 0.3, vertexColors: true }), []);
+  useEffect(
+    () => () => {
+      geo.dispose();
+      mat.dispose();
+    },
+    [geo, mat],
+  );
+  return <mesh geometry={geo} material={mat} castShadow receiveShadow />;
+}
+
+// Papan doa bergantung di dua palang rak (bab_pulau.py RAIL_Y), diayun angin:
+// tiap baris berayun pelan di palangnya, sesekali hembusan lebih kuat.
+const EMA_ROWS = [
+  ['RakDoaEmaAtas', 0.56, 0],
+  ['RakDoaEmaBawah', 0.3, 1.7],
+];
+function EmaSway() {
+  const refs = useRef([]);
+  useFrame(({ clock }) => {
+    const t = clock.elapsedTime;
+    const gust = Math.max(0, Math.sin(t * 0.23)) ** 3;
+    refs.current.forEach((g, i) => {
+      if (!g) return;
+      const ph = EMA_ROWS[i][2];
+      g.rotation.x = Math.sin(t * 1.25 + ph) * (0.035 + 0.08 * gust) + Math.sin(t * 2.9 + ph * 2) * 0.012;
+    });
+  });
+  return EMA_ROWS.map(([name, y], i) => (
+    <group key={name} position={[0, y, 0]} ref={(g) => (refs.current[i] = g)}>
+      <BakedPiece name={name} />
+    </group>
+  ));
+}
+
+// Tiap pulau satu GLB (bab_pulau.py --group).
+function BabPulau() {
+  return LANDMARKS.filter((L) => BAB[L.id]).map((L) => {
+    const P = BAB[L.id];
+    return (
+      <Model key={L.id} name={`bab-pulau-${L.island}`} island={L.island}>
+        <group position={[L.x, L.y, L.z]} rotation={[0, L.rotY, 0]}>
+          <BakedPiece name={P.piece}>
+            <LandmarkFallback L={L} />
+          </BakedPiece>
+          {P.chochin.map((p) => (
+            <mesh key={p.join()} geometry={CHOCHIN_GEO} position={p} userData={{ walkIgnore: true, noCast: true }}>
+              <meshBasicMaterial color="#ffb27a" toneMapped={false} />
+            </mesh>
+          ))}
+          {P.glow.map(([x, y, z, r]) => (
+            <Glow key={`${x},${y},${z}`} position={[x, y, z]} r={r} />
+          ))}
+          {L.id === 'kisah-doa' && <EmaSway />}
+        </group>
+      </Model>
+    );
+  });
+}
+
+// --- Cahaya penunjuk titik kisah yang belum dibaca: setitik cahaya hangat
+// yang naik-turun pelan di atas tempatnya, padam setelah kartunya dibuka.
+const KISAH_MOTES = [
+  ...LANDMARKS.filter((L) => L.kisah).map((L) => {
+    const up = { 'kisah-doa': 1.15, 'kisah-bertahan': 0.62, 'kisah-adik': 0.75 }[L.id] ?? 1.0;
+    return { id: L.id, x: L.x, y: L.y + up, z: L.z };
+  }),
+  { id: 'kisah-jalan', x: TERRACE_ITEMS.bench.x, y: 0.75, z: TERRACE_ITEMS.bench.z },
+];
+function KisahMotes() {
+  const read = useSyncExternalStore(subscribeKisahRead, getKisahRead);
+  const refs = useRef({});
+  useFrame(({ clock }) => {
+    const t = clock.elapsedTime;
+    KISAH_MOTES.forEach((m, i) => {
+      const g = refs.current[m.id];
+      if (!g) return;
+      g.position.y = m.y + Math.sin(t * 1.1 + i * 1.7) * 0.06;
+      g.scale.setScalar(0.022 * (1 + 0.25 * Math.sin(t * 2.3 + i)));
+    });
+  });
+  return KISAH_MOTES.filter((m) => !read.has(m.id)).map((m) => (
+    <mesh
+      key={m.id}
+      ref={(g) => (refs.current[m.id] = g)}
+      geometry={GLOW_GEO}
+      position={[m.x, m.y, m.z]}
+      scale={0.022}
+      userData={{ walkIgnore: true, noCast: true }}
+    >
+      <meshBasicMaterial color="#ffe2b0" toneMapped={false} transparent opacity={0.9} />
+    </mesh>
+  ));
+}
+
+// HP mendatar lebih lebar dari 767 px (useIsMobile) tapi tetap HP: layar
+// sentuh dengan sisi pendek < 600 px juga memakai tekstur versi HP.
+const COARSE_SMALL =
+  typeof window !== 'undefined' &&
+  !!window.matchMedia?.('(pointer: coarse)').matches &&
+  Math.min(window.screen?.width || 9999, window.screen?.height || 9999) < 600;
+
+export default function Linimasa({ isMobile = false }) {
+  const lite = isMobile || COARSE_SMALL;
+  useLayoutEffect(() => {
+    setLinimasaActive(true);
+    return () => setLinimasaActive(false);
+  }, []);
+  return (
+    <MobileCtx.Provider value={lite}>
+      <group name="linimasa">
+        <LinimasaLand />
+        <LinimasaGrass isMobile={isMobile} />
+        <LinimasaBlocks />
+        <StasiunKota />
+        <StasiunPulau />
+        <BabPulau />
+        <KisahMotes />
+        <Model name="kereta">
+          <Train />
+        </Model>
+        <Penanda />
+        <Model name="linimasa">
+          <LinimasaProps />
+        </Model>
+        <IslandLoadDriver />
+      </group>
+    </MobileCtx.Provider>
+  );
+}

@@ -318,8 +318,10 @@ const PollutedAir = ({ count = 120, isMobile = false }) => {
     ref.current.geometry.attributes.position.needsUpdate = true;
   });
 
+  // key: buffer dibuat ulang saat jumlah partikel berubah (HP diputar
+  // melewati 767 px); mengubah ukuran buffer di tempat mematikan render.
   return (
-    <points ref={ref}>
+    <points ref={ref} key={actualCount}>
       <bufferGeometry>
         <bufferAttribute
           attach="attributes-position"
@@ -703,7 +705,7 @@ const LorongScene = ({
         diganti PollutedAir — soft round particles warna dirty smog
         brown, kerasa "udara tercemar" bukan kabut. */}
     <PollutedAir count={120} isMobile={isMobile} />
-    <FallingLeaves count={isMobile ? 22 : 38} />
+    <FallingLeaves key={isMobile ? 'm' : 'd'} count={isMobile ? 22 : 38} />
     <MemoryFragments isMobile={isMobile} />
     {/* Konstelasi + milestone stars dipindah ke <SkyGroup> di atas
         supaya FPV walk = stars follow user (parallax-free). */}

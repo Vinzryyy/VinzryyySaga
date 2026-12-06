@@ -88,8 +88,10 @@ const StarLayer = ({ data, size, baseOpacity, twinkleSpeed, twinkleAmp }) => {
     matRef.current.opacity =
       baseOpacity + Math.sin(t * twinkleSpeed) * twinkleAmp;
   });
+  // key: data HP dan PC beda jumlah; buffer dibuat ulang saat HP diputar
+  // (mengubah ukuran buffer di tempat mematikan render).
   return (
-    <points>
+    <points key={data.positions.length}>
       <bufferGeometry>
         <bufferAttribute
           attach="attributes-position"

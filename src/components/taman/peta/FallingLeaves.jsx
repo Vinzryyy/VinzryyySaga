@@ -18,6 +18,15 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 
 const LEAF_COLORS = ['#d4a878', '#c89868', '#b07848', '#e0b888', '#a86838'];
+// Daun runcing di kedua ujung, lebar 1 × tinggi 0,7 (diskalakan per daun).
+// Dulu persegi panjang, yang dari dekat terbaca sebagai potongan kertas.
+const LEAF_GEO = (() => {
+  const sh = new THREE.Shape();
+  sh.moveTo(-0.5, 0);
+  sh.quadraticCurveTo(-0.05, 0.62, 0.5, 0);
+  sh.quadraticCurveTo(-0.05, -0.62, -0.5, 0);
+  return new THREE.ShapeGeometry(sh, 6);
+})();
 const LEAF_COUNT_DESKTOP = 18;
 const LEAF_COUNT_MOBILE = 10;
 
@@ -46,8 +55,7 @@ const Leaf = ({ idx }) => {
     meshRef.current.material.opacity = Math.sin(cycleT * Math.PI) * 0.75;
   });
   return (
-    <mesh ref={meshRef}>
-      <planeGeometry args={[baseSize * 1.4, baseSize]} />
+    <mesh ref={meshRef} geometry={LEAF_GEO} scale={[baseSize * 1.4, baseSize * 1.4, 1]}>
       <meshStandardMaterial
         color={color}
         side={THREE.DoubleSide}

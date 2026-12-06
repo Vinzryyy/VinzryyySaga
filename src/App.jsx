@@ -29,7 +29,16 @@ import ErrorBoundary from './components/ui/ErrorBoundary';
 import LoadingSpinner from './components/ui/LoadingSpinner';
 import PageSkeleton from './components/ui/PageSkeleton';
 import Navbar from './components/Navbar';
+import MobileTownLock from './components/taman/MobileTownLock';
 import Footer from './components/layout/Footer';
+
+// Halaman ArmeniacaTown = scene 3D layar penuh: footer situs di bawahnya
+// cuma bikin halaman bisa digulir, jadi disembunyikan di sana.
+function SiteFooter() {
+  const { pathname } = useLocation();
+  if (pathname.startsWith('/armeniacaTown')) return null;
+  return <Footer />;
+}
 import PageBlossomTransition from './components/layout/PageBlossomTransition';
 import PageEntrance from './components/layout/PageEntrance';
 import PetalBurst from './components/ui/PetalBurst';
@@ -457,6 +466,7 @@ function AppShell() {
       <BirthdayCelebration active={isBirthdayToday} />
       <BirthdayMusic />
       <TownMusic />
+      <MobileTownLock />
       <div className="min-h-screen bg-[color:var(--retro-bg-primary)] text-[color:var(--retro-text-primary)] antialiased">
         <Navbar />
         <ErrorBoundary compact>
@@ -586,7 +596,7 @@ function AppShell() {
           </PageEntrance>
         </Suspense>
         </ErrorBoundary>
-        <Footer />
+        <SiteFooter />
       </div>
       <Suspense fallback={null}>
         <ArmeChatWidget />

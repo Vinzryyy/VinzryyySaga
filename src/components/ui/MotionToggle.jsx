@@ -5,6 +5,7 @@
  */
 
 import React, { useEffect, useState } from 'react';
+import { useTownLockActive } from '../../lib/townLock';
 import { isMotionOff, setMotionOff, subscribeMotion } from '../../lib/motionPref';
 
 export const useMotionOff = () => {
@@ -15,6 +16,9 @@ export const useMotionOff = () => {
 
 const MotionToggle = () => {
   const off = useMotionOff();
+  // Di kota versi HP tombol jeda milik MobileTownLock; jangan ada dua "jeda".
+  const townLock = useTownLockActive();
+  if (townLock) return null;
   const label = off ? 'Putar animasi' : 'Jeda animasi';
   return (
     <button
