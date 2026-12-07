@@ -612,10 +612,6 @@
       "width": 1240,
       "height": 1754
     },
-    "outer_kardigan-krem": {
-      "width": 1240,
-      "height": 1754
-    },
     "shoes_ankle-boots-putih": {
       "width": 1240,
       "height": 1754
@@ -820,6 +816,10 @@
       "width": 1240,
       "height": 1754
     },
+    "top_kardigan-krem": {
+      "width": 1240,
+      "height": 1754
+    },
     "top_rib-krem": {
       "width": 1240,
       "height": 1754
@@ -834,6 +834,34 @@
     }
   },
   "wide": {
+    "bg_festival-prambanan": {
+      "width": 4480,
+      "height": 1400
+    },
+    "bg_kamar-live": {
+      "width": 4480,
+      "height": 1400
+    },
+    "bg_konser": {
+      "width": 4480,
+      "height": 1400
+    },
+    "bg_meet-greet": {
+      "width": 4480,
+      "height": 1400
+    },
+    "bg_seitansai": {
+      "width": 4480,
+      "height": 1400
+    },
+    "bg_studio": {
+      "width": 4480,
+      "height": 1400
+    },
+    "bg_teater-sementara": {
+      "width": 4480,
+      "height": 1400
+    },
     "bg_teater": {
       "width": 4480,
       "height": 1400

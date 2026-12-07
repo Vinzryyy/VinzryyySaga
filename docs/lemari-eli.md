@@ -200,8 +200,15 @@ a layer on the wrong canvas can't slip in.
   2480 × 3507 units.
 - **Everyday clothes from the same commission** (added 7 December 2026, same
   credit, `daily` in the data): two dresses (brown knit, black pinafore with
-  blouse), seven tops, six bottoms, a cream cardigan, three pairs of socks,
-  sheer black tights, four pairs of shoes and a brown headband. They are
+  blouse), eight tops (a cream cardigan among them), six bottoms, three pairs of socks,
+  sheer black tights, four pairs of shoes and a brown headband. Three were
+  touched up for the game (the originals stay as drawn): the sheer white
+  blouse and the cream cardigan have the black Kaos Hitam baked in as an
+  inner tee, clipped to their outline (so the base's tube top never shows
+  through, and the cardigan is a top, not a Luaran layer, so no blouse
+  sleeves stick out under it; its id keeps "outer-" for share links), and
+  the striped navy sweater's grey fill between the collar points was
+  removed so Eli's neck shows. They are
   drawn piece by piece so they mix, and belong to no Set Panggung. The
   illustrator drew them on a **3072 × 4096** canvas around the same base; on
   base_body's canvas a piece is scaled by 1 / 1.283 and placed at

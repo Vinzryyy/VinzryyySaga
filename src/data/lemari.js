@@ -169,14 +169,14 @@ const LOLITA = ['mint', 'pink', 'lavender', 'biru-muda', 'kuning', 'merah', 'hit
 export const LEMARI_ITEMS = [
   // Backgrounds: simple vector scenes by Armeniaca, each after a place in
   // Eli's archive; `note` is shown when it is picked.
-  { id: 'bg-studio', slot: 'bg', name: 'Studio Krem', file: 'bg_studio', credit: 'Armeniaca', tags: ['santai'], unlock: null, draft: false },
+  { id: 'bg-studio', slot: 'bg', name: 'Studio Krem', file: 'bg_studio', credit: 'Armeniaca', tags: ['santai'], unlock: null, draft: false, wide: true },
   { id: 'bg-teater', slot: 'bg', name: 'Panggung Teater', file: 'bg_teater', credit: 'Armeniaca', tags: ['panggung'], unlock: null, draft: false, wide: true, note: 'Theater JKT48 di fX Sudirman, Jakarta: panggung sebagian besar show Eli.' },
-  { id: 'bg-teater-sementara', slot: 'bg', name: 'Teater Sementara', file: 'bg_teater-sementara', credit: 'Armeniaca', tags: ['panggung'], unlock: null, draft: false, note: 'Teater Sementara di Surabaya dan Yogyakarta. Show ke-300 Eli digelar di Teater Sementara Surabaya, 7 Juli 2024.' },
-  { id: 'bg-konser', slot: 'bg', name: 'Panggung Konser', file: 'bg_konser', credit: 'Armeniaca', tags: ['panggung', 'konser'], unlock: null, draft: false, note: 'Panggung besar seperti Konser Raya Indosiar, Musikaria, dan Request Hour.' },
-  { id: 'bg-festival-prambanan', slot: 'bg', name: 'Festival Prambanan', file: 'bg_festival-prambanan', credit: 'Armeniaca', tags: ['panggung', 'festival', 'hujan'], unlock: null, draft: false, note: 'Eli tampil di Prambanan Jazz (6 Juli 2025) dan Electriczone Prambanan (6 Desember 2025).' },
-  { id: 'bg-seitansai', slot: 'bg', name: 'Seitansai', file: 'bg_seitansai', credit: 'Armeniaca', tags: ['seitansai', 'manis'], unlock: null, draft: false, note: 'Show ulang tahun di teater. Seitansai Eli terbaru digelar 21 Juni 2026.' },
-  { id: 'bg-meet-greet', slot: 'bg', name: 'Meet & Greet', file: 'bg_meet-greet', credit: 'Armeniaca', tags: ['manis'], unlock: null, draft: false, note: 'Meet & Greet, tempat penggemar bertemu Eli langsung.' },
-  { id: 'bg-kamar-live', slot: 'bg', name: 'Kamar Live', file: 'bg_kamar-live', credit: 'Armeniaca', tags: ['santai'], unlock: null, draft: false, note: 'Sudut kamar saat live, seperti cermin pink di live Eli 25 November 2026.' },
+  { id: 'bg-teater-sementara', slot: 'bg', name: 'Teater Sementara', file: 'bg_teater-sementara', credit: 'Armeniaca', tags: ['panggung'], unlock: null, draft: false, wide: true, note: 'Teater Sementara di Surabaya dan Yogyakarta. Show ke-300 Eli digelar di Teater Sementara Surabaya, 7 Juli 2024.' },
+  { id: 'bg-konser', slot: 'bg', name: 'Panggung Konser', file: 'bg_konser', credit: 'Armeniaca', tags: ['panggung', 'konser'], unlock: null, draft: false, wide: true, note: 'Panggung besar seperti Konser Raya Indosiar, Musikaria, dan Request Hour.' },
+  { id: 'bg-festival-prambanan', slot: 'bg', name: 'Festival Prambanan', file: 'bg_festival-prambanan', credit: 'Armeniaca', tags: ['panggung', 'festival', 'hujan'], unlock: null, draft: false, wide: true, note: 'Eli tampil di Prambanan Jazz (6 Juli 2025) dan Electriczone Prambanan (6 Desember 2025).' },
+  { id: 'bg-seitansai', slot: 'bg', name: 'Seitansai', file: 'bg_seitansai', credit: 'Armeniaca', tags: ['seitansai', 'manis'], unlock: null, draft: false, wide: true, note: 'Show ulang tahun di teater. Seitansai Eli terbaru digelar 21 Juni 2026.' },
+  { id: 'bg-meet-greet', slot: 'bg', name: 'Meet & Greet', file: 'bg_meet-greet', credit: 'Armeniaca', tags: ['manis'], unlock: null, draft: false, wide: true, note: 'Meet & Greet, tempat penggemar bertemu Eli langsung.' },
+  { id: 'bg-kamar-live', slot: 'bg', name: 'Kamar Live', file: 'bg_kamar-live', credit: 'Armeniaca', tags: ['santai'], unlock: null, draft: false, wide: true, note: 'Sudut kamar saat live, seperti cermin pink di live Eli 25 November 2026.' },
 
   // Stage costumes. The illustrator drew each look as one file; it was split
   // into its dress and its shoes (scripts/split-lemari-look.mjs).
@@ -207,11 +207,17 @@ export const LEMARI_ITEMS = [
 
   { ...stage, id: 'top-kaos-hitam', slot: 'top', name: 'Kaos Hitam', file: 'top_kaos-hitam', tags: ['santai'] },
   { ...daily, id: 'top-blus-biru-muda', slot: 'top', name: 'Blus Biru Muda', file: 'top_blus-biru-muda', tags: ['manis'] },
+  // Sheer: a black inner tee (the commissioned Kaos Hitam, clipped to the
+  // blouse) is baked into the file, so the base's tube top never shows through.
   { ...daily, id: 'top-blus-sifon-putih', slot: 'top', name: 'Blus Sifon Putih', file: 'top_blus-sifon-putih', tags: ['manis', 'santai'] },
   { ...daily, id: 'top-kamisol-putih', slot: 'top', name: 'Kamisol Putih', file: 'top_kamisol-putih', tags: ['santai'] },
   { ...daily, id: 'top-kamisol-abu', slot: 'top', name: 'Kamisol Abu', file: 'top_kamisol-abu', tags: ['santai'] },
   { ...daily, id: 'top-rib-krem', slot: 'top', name: 'Atasan Rib Krem', file: 'top_rib-krem', tags: ['santai'] },
   { ...daily, id: 'top-sweater-lilac', slot: 'top', name: 'Sweater Off-Shoulder Lilac', file: 'top_sweater-lilac', tags: ['santai', 'manis'] },
+  // Worn as a top with a black inner tee baked in (like the sheer blouse), so
+  // no other top's sleeves stick out from under it. The id keeps "outer-":
+  // share links use it.
+  { ...daily, id: 'outer-kardigan-krem', slot: 'top', name: 'Kardigan Krem', file: 'top_kardigan-krem', tags: ['santai', 'manis'] },
   { ...daily, id: 'top-sweater-garis-navy', slot: 'top', name: 'Sweater Garis Navy', file: 'top_sweater-garis-navy', tags: ['santai'] },
 
   { ...daily, id: 'bottom-rok-lipit-hitam', slot: 'bottom', name: 'Rok Lipit Hitam', file: 'bottom_rok-lipit-hitam', tags: ['manis'] },
@@ -220,8 +226,6 @@ export const LEMARI_ITEMS = [
   { ...daily, id: 'bottom-jogger-abu', slot: 'bottom', name: 'Celana Jogger Abu', file: 'bottom_jogger-abu', tags: ['santai'] },
   { ...daily, id: 'bottom-kargo-krem', slot: 'bottom', name: 'Celana Kargo Krem', file: 'bottom_kargo-krem', tags: ['santai', 'festival'] },
   { ...daily, id: 'bottom-celana-pendek-hitam', slot: 'bottom', name: 'Celana Pendek Hitam', file: 'bottom_celana-pendek-hitam', tags: ['santai'] },
-
-  { ...daily, id: 'outer-kardigan-krem', slot: 'outer', name: 'Kardigan Krem', file: 'outer_kardigan-krem', tags: ['santai', 'manis'] },
 
   { ...daily, id: 'legs-kaus-kaki-putih', slot: 'legs', name: 'Kaus Kaki Putih', file: 'legs_kaus-kaki-putih', tags: ['santai'] },
   { ...daily, id: 'legs-kaus-kaki-kerut', slot: 'legs', name: 'Kaus Kaki Kerut', file: 'legs_kaus-kaki-kerut', tags: ['manis', 'santai'] },
