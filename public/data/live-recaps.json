@@ -1,6 +1,115 @@
 {
   "recaps": [
     {
+      "id": "2026-12-07-idn",
+      "date": "2026-12-07",
+      "platform": "idn",
+      "title": "Annyeong",
+      "startedAt": "2026-12-07T12:46:02.378Z",
+      "durationSec": 338,
+      "comments": 144,
+      "commenters": 78,
+      "peak": {
+        "minute": 4,
+        "count": 25
+      },
+      "perMinute": [
+        7,
+        9,
+        15,
+        11,
+        25,
+        19
+      ],
+      "moments": [
+        {
+          "t": 292.5,
+          "reasons": [
+            "momen ramai"
+          ],
+          "commentCount": 16
+        }
+      ],
+      "chatWords": [
+        [
+          "budhee",
+          26
+        ],
+        [
+          "budhe",
+          22
+        ],
+        [
+          "mata",
+          14
+        ],
+        [
+          "lag",
+          12
+        ],
+        [
+          "bude",
+          11
+        ],
+        [
+          "matanya",
+          10
+        ],
+        [
+          "lagg",
+          7
+        ],
+        [
+          "ngelag",
+          7
+        ],
+        [
+          "ceu",
+          5
+        ],
+        [
+          "budee",
+          4
+        ],
+        [
+          "bunaa",
+          4
+        ],
+        [
+          "kah",
+          4
+        ]
+      ],
+      "chatEmoji": [
+        [
+          "😭",
+          5
+        ],
+        [
+          "🥺",
+          2
+        ],
+        [
+          "🗿",
+          2
+        ],
+        [
+          "🙌",
+          1
+        ],
+        [
+          "👉",
+          1
+        ],
+        [
+          "👈",
+          1
+        ]
+      ],
+      "talkWords": [],
+      "publishedAt": "2026-12-07T12:53:57.528Z"
+    },
+    {
       "id": "2026-12-05-idn-2",
       "date": "2026-12-05",
       "platform": "idn",
