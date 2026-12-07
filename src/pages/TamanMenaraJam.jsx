@@ -287,13 +287,14 @@ const TamanMenaraJamPulih = () => {
         <MenaraIntroTitle visible={introActive} />
         {!introActive && !walking && (
           <>
-            {/* Jam WIB di bawah header kanan; almanak di atas tombol Jeda animasi. */}
+            {/* Jam WIB di bawah header kanan, almanak tepat di bawahnya: sisi kiri
+                bawah dibiarkan kosong karena di sana bangku + payung (warga). */}
             <TimePill
               restored
               compact={isMobile}
               positionClass={isMobile ? 'top-[7.5rem]' : 'top-[9.5rem] !left-auto right-6 !translate-x-0'}
             />
-            {!isMobile && <AlmanakCard positionClass="bottom-20 left-6" />}
+            {!isMobile && <AlmanakCard positionClass="top-[15rem] right-6" />}
           </>
         )}
         {!walking && <MenaraFooter hovered={hovered} isMobile={isMobile} />}

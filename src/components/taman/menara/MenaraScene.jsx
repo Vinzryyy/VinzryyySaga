@@ -22,6 +22,7 @@ import MenaraGround from './Ground';
 import MenaraProps from './Props';
 import MenaraTrees, { buildMenaraTrees, disposeMenaraTrees } from './Trees';
 import MenaraLife from './Life';
+import WargaMenara from './WargaMenara.jsx';
 import { EYE, INTRO_FROM, STAND, SUN_DIR, buildObstacles, constrainWalk, standY } from './layout';
 
 /** Langit senja (tetap): biru keunguan di atas, persik-mawar di horizon. */
@@ -101,6 +102,7 @@ export default function MenaraScene({
         </Suspense>
       </MenaraJamBoundary>
       <MenaraLife isMobile={isMobile} />
+      <WargaMenara />
 
       <EyeLevelControls
         viewMode={viewMode}

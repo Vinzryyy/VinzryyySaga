@@ -57,6 +57,8 @@ import {
   DECORATIVE_BOOKS,
 } from '../data/arsipBooks';
 import BookOverlay from '../components/taman/r2/BookOverlay';
+import WargaArsip from '../components/taman/r2/WargaArsip';
+import { JedaPutarSaatBicara } from '../components/taman/kit/WargaBicara';
 import PerpustakaanMusic from '../components/taman/r2/PerpustakaanMusic';
 import { BakedShell, ModelBoundary } from '../components/taman/peta/BakedModel';
 import '../components/taman/look/townShaders';
@@ -4648,6 +4650,7 @@ const ArsipScene = ({
       <Globe restored={restored} />
       <CardCatalog restored={restored} />
       <WingChair restored={restored} />
+      <WargaArsip books={books} readIds={readIds} restored={restored} />
       <FloorLamp restored={restored} />
       {restored && <FloorCushion />}
       {restored && <LetterStack />}
@@ -4722,6 +4725,7 @@ const ArsipScene = ({
         autoRotate
         autoRotateSpeed={0.12}
       />
+      <JedaPutarSaatBicara />
     </BakedPerabot.Provider>
   );
 };

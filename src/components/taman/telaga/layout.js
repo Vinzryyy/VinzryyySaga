@@ -337,6 +337,10 @@ export const BENCH = {
 /** Rak ema (papan harapan kayu) di dekat pangkal dermaga. */
 export const EMA_RACK = { x: 2.5, z: 7.4, rot: -Math.PI / 2 + 0.25 };
 
+/** Petani aprikot berdiri di jalan setapak seberang (WargaTelaga). */
+const petaniPos = shorePoint(-1.35, RING_D);
+export const PETANI = { x: petaniPos[0], z: petaniPos[1] };
+
 /** Perahu kecil tertambat di sisi kanan dermaga. */
 export const ROWBOAT = { x: 1.62, z: 1.0, rot: 0.06 };
 
@@ -388,5 +392,6 @@ export function buildObstacles() {
   const ex = Math.cos(EMA_RACK.rot);
   const ez = -Math.sin(EMA_RACK.rot);
   for (const k of [-0.7, 0, 0.7]) o.push({ x: EMA_RACK.x + ex * k, z: EMA_RACK.z + ez * k, r: 0.3 });
+  o.push({ x: PETANI.x, z: PETANI.z, r: 0.32 });
   return o;
 }

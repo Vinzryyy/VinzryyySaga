@@ -16,6 +16,10 @@ lokal (ke tengah pulau). Eli tidak pernah digambar.
   di dua kaki, lentera kertas tergantung di lengan kanan (badan menyala dari
   kode). Tulisan dari kode (JADWAL: tengah (0, 0,56), 0,42 × 0,32, muka di
   z 0,0195).
+- DaiLentera: tempat Lentera Harapan di teras Terminal Senja (#WhenThePetalsFall):
+  undakan granit, dai kayu kecil yang menampung lentera langit (lenteranya
+  digambar kode, duduk di y 0,335), kelopak aprikot gugur di undakan, dan
+  papan kecil berukir "LENTERA HARAPAN · menuju lembaran baru".
 
 Jalankan dari akar repo:
   blender -b --factory-startup --python-exit-code 1 -P scripts/blender/penanda.py -- \\
@@ -52,6 +56,7 @@ K.PAL.update({
     "Bamboo": ("#b49a5e", "plain"), "LanternPaper": ("#f2e2bc", "cloth"), "Cedar": ("#6a4c34", "wood_v"),
     "CedarH": ("#6a4c34", "wood_h"), "CedarDark": ("#4a3424", "wood_h"), "BoardWhite": ("#ebe3d0", "plaster"),
     "BandDark": ("#2c2622", "plaster"),
+    "PetalA": ("#f4c4d0", "plain"), "PetalB": ("#fbe0e6", "plain"), "PetalInk": ("#b04a68", "plain"),
 })
 
 YEAR = {100: "2019", 200: "2021", 300: "2024", 400: "2026"}
@@ -182,7 +187,47 @@ def papan_jadwal(rng):
     chochin((0.355, 0.8, 0.0), rng, h=0.1, r=0.04, m="LanternPaper", ribs=5, segs=12)
 
 
+# ------------------------------------------------------------------ dai lentera
+def dai_lentera(rng):
+    """Low granite step, a small wooden stand (dai) whose top cradles the sky lantern (lantern itself is
+    drawn in code, resting at y 0.335), and a little carved plaque for #WhenThePetalsFall."""
+    rng = random.Random(451)
+    hexp(V3(0, 0, 0), 0.3, 0.29, 0.0, 0.05, "GraniteDark")
+    hexp(V3(0, 0, 0), 0.24, 0.23, 0.05, 0.08, "Granite")
+    # stand: four splayed legs, apron, top board with a round opening ring
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            beam(V3(sx * 0.1, 0.08, sz * 0.1), V3(sx * 0.085, 0.3, sz * 0.085), 0.022, 0.022, "Cedar", bevel=0.003)
+    for sz in (-1, 1):
+        box((0.0, 0.27, sz * 0.088), (0.2, 0.03, 0.016), "CedarDark", bevel=0.002)
+        box((sz * 0.088, 0.27, 0.0), (0.016, 0.03, 0.2), "CedarDark", bevel=0.002)
+    box((0.0, 0.31, 0.0), (0.24, 0.02, 0.24), "CedarH", bevel=0.004)
+    tlathe([(0.075, 0.0), (0.09, 0.0), (0.09, 0.008), (0.075, 0.008)], V3(0, 0.32, 0), Y, "Bamboo", segs=16,
+           smooth=False)
+    # fallen petals scattered on the step (pale pink)
+    for _ in range(14):
+        a = rng.uniform(0, math.tau)
+        r = rng.uniform(0.12, 0.27)
+        c = V3(math.cos(a) * r, 0.0815 if r < 0.23 else 0.0515, math.sin(a) * r)
+        rot = rng.uniform(0, math.tau)
+        u = V3(math.cos(rot), 0, math.sin(rot))
+        poly([c + u * 0.012, c + u.cross(Y) * 0.007, c - u * 0.01, c - u.cross(Y) * 0.007],
+             rng.choice(["PetalA", "PetalB"]), want=Y)
+    # plaque on a short post, front-left, facing +z
+    px, pz = -0.36, 0.1
+    box((px, 0.2, pz), (0.03, 0.4, 0.03), "Cedar", bevel=0.004)
+    box((px, 0.42, pz + 0.005), (0.3, 0.13, 0.02), "CedarH", bevel=0.004)
+    box((px, 0.42, pz + 0.016), (0.27, 0.1, 0.002), "BoardWhite")
+    box((px, 0.495, pz), (0.34, 0.016, 0.06), "CedarDark", bevel=0.003)
+    text_mesh("LENTERA HARAPAN", V3(px, 0.448, pz + 0.0175), X, Y, Z, 0.022, 0.0, "Inscr")
+    text_mesh("menuju lembaran baru", V3(px, 0.422, pz + 0.0175), X, Y, Z, 0.015, 0.0, "Inscr")
+    text_mesh("#WhenThePetalsFall", V3(px, 0.393, pz + 0.0175), X, Y, Z, 0.017, 0.0, "PetalInk")
+    for _ in range(5):
+        moss(rng, [(rng.uniform(-0.25, 0.25), 0.05, rng.choice((-0.26, 0.26)), rng.uniform(0.012, 0.022))])
+
+
 PROPS = [(f"PatokKM{n}", patok(n), k * 1.0, 0.0) for k, n in enumerate((100, 200, 300, 400))]
-PROPS += [("PapanPoster", papan_poster, 5.0, 0.0), ("PapanJadwal", papan_jadwal, 6.5, 0.0)]
+PROPS += [("PapanPoster", papan_poster, 5.0, 0.0), ("PapanJadwal", papan_jadwal, 6.5, 0.0),
+          ("DaiLentera", dai_lentera, 8.0, 0.0)]
 build_bake_export(PROPS, "penanda", OUT, RES, SAMPLES, scene, stats=bool(arg("--stats", "")), unit=0.6,
                   ao_distance=0.3, ao_strength=0.8, normal_res=1024)

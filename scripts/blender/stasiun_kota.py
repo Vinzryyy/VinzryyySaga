@@ -273,4 +273,4 @@ def stasiun(rng):
 
 PROPS = [("StasiunKota", stasiun, 0.0, 0.0)]
 build_bake_export(PROPS, "stasiun-kota", OUT, RES, SAMPLES, scene, stats=bool(arg("--stats", "")), unit=1.0,
-                  ao_distance=0.4, ao_strength=0.8, normal_res=2048)
+                  ao_distance=0.4, ao_strength=0.8, normal_res=1024)  # 1024: hemat GPU, relief 0,6 tak terlihat beda

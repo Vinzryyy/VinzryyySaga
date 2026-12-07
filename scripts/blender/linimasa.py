@@ -434,4 +434,4 @@ def rak_ema(rng):
 PROPS = [("TerasLantai", teras_lantai, 11.0, 0.0), ("BangkuSenja", bangku_senja, 15.0, 0.0),
           ("PrasastiLulus", prasasti_lulus, 16.5, 0.0), ("RakEma", rak_ema, 18.0, 0.0)]
 build_bake_export(PROPS, "linimasa", OUT, RES, SAMPLES, scene, stats=bool(arg("--stats", "")), unit=0.6,
-                  ao_distance=0.3, ao_strength=0.8, normal_res=1536)
+                  ao_distance=0.3, ao_strength=0.8, normal_res=1024)  # 1024: hemat GPU

@@ -60,7 +60,7 @@ const getAccessToken = async (sa) => {
 const databaseBase = () => (process.env.FIREBASE_DATABASE_URL || process.env.VITE_FIREBASE_DATABASE_URL || '').replace(/\/+$/, '');
 
 /** path '' = database root (used for atomic multi-path PATCH). */
-const db = async (method, path, body) => {
+export const db = async (method, path, body) => {
   const sa = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT);
   const token = await getAccessToken(sa);
   const r = await fetch(`${databaseBase()}/${path}.json`, {
@@ -72,7 +72,7 @@ const db = async (method, path, body) => {
   return r.json();
 };
 
-const isConfigured = () => {
+export const isConfigured = () => {
   try {
     JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT || 'null').private_key.trim();
     return Boolean(databaseBase());
@@ -81,7 +81,7 @@ const isConfigured = () => {
   }
 };
 
-const adminHashes = () => {
+export const adminHashes = () => {
   try {
     return JSON.parse(process.env.ADMIN_PASSWORD_HASHES || 'null');
   } catch {
@@ -91,7 +91,7 @@ const adminHashes = () => {
 
 // ── Best-effort per-IP brakes (per serverless instance, memory only) ──
 
-const makeLimiter = (windowMs, max) => {
+export const makeLimiter = (windowMs, max) => {
   const hits = new Map();
   return {
     hit(ip) {
@@ -142,7 +142,7 @@ const readQuery = (req, key) =>
 // is some other site is turned away. Scripts send no Origin and still meet
 // the rate limits.
 const ORIGINS = ['https://armeniaca.online', 'https://www.armeniaca.online'];
-const foreignOrigin = (req) => {
+export const foreignOrigin = (req) => {
   const origin = String(req.headers?.origin || '').toLowerCase();
   if (!origin || ORIGINS.includes(origin)) return false;
   return !(process.env.NODE_ENV !== 'production' && /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin));

@@ -736,6 +736,58 @@ export const ARME_DIALOGS = [
     ],
   },
   {
+    id: 'jalan-lentera',
+    category: 'jalan',
+    label: 'Mendekati Lentera Harapan di teras Senja',
+    trigger: { type: 'event', event: 'walk-near-lentera-harapan', once: true },
+    lines: [
+      'Itu Lentera Harapan. Bukan lentera pohon, ya, yang ini beda.',
+      'Tulis harapanmu untuk lembaran baru Eli, lalu lepaskan ke langit senja.',
+    ],
+  },
+  {
+    id: 'lentera-baru',
+    category: 'jalan',
+    label: 'Lentera Harapan baru didapat (tiap 20 kartu dibaca)',
+    trigger: { type: 'event', event: 'lentera-baru', once: true },
+    lines: [
+      'Kamu baca banyak sekali kartu hari ini.',
+      'Ada satu lentera baru menunggu di Terminal Senja. Tulis harapanmu di situ, ya.',
+    ],
+  },
+  {
+    id: 'lentera-lepas',
+    category: 'jalan',
+    label: 'Melepas Lentera Harapan (#WhenThePetalsFall)',
+    trigger: { type: 'event', event: 'lentera-lepas', once: true },
+    lines: [
+      'Lihat, kelopaknya ikut gugur.',
+      'Kelopak gugur bukan karena cahayanya padam.',
+      'Bunga yang sudah mekar penuh cuma siap melanjutkan perjalanan, dalam bentuk lain.',
+      'Lenteramu bakal tetap di sana, tiap kali kamu balik ke sini.',
+    ],
+  },
+  {
+    id: 'cap-pertama',
+    category: 'jalan',
+    label: 'Cap stasiun pertama tercetak',
+    trigger: { type: 'event', event: 'cap-pertama', once: true },
+    lines: [
+      'Dug! Itu cap stasiun pertamamu.',
+      'Tiap stasiun punya capnya sendiri. Bukunya ada di kiri atas, atau tekan B, buka kapan aja.',
+    ],
+  },
+  {
+    id: 'cap-lengkap',
+    category: 'jalan',
+    label: 'Keenam cap stasiun lengkap',
+    trigger: { type: 'event', event: 'cap-lengkap', once: true },
+    lines: [
+      'Enam cap. Kamu sudah singgah di semua stasiun, dari Kota sampai Senja.',
+      'Bukan hadiah apa-apa, sih. Cuma bukti kamu sudah menempuh seluruh perjalanannya.',
+    ],
+  },
+  {
     id: 'jalan-pohon',
     category: 'jalan',
     label: 'Mendekati Pohon Terakhir',

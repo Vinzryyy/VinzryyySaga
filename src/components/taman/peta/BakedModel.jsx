@@ -69,12 +69,19 @@ export function useBakedModel(name, tex = name) {
  */
 export function useBakedNormal(name) {
   const tex = useLoader(THREE.TextureLoader, modelUrl(`${name}-n`, 'webp'));
-  useMemo(() => {
-    tex.flipY = false;
-    tex.colorSpace = THREE.NoColorSpace;
-    tex.anisotropy = 8;
-    tex.needsUpdate = true;
-  }, [tex]);
+  useMemo(() => prepNormal(tex), [tex]);
+  return tex;
+}
+
+const normalReady = new WeakSet();
+/** Siapkan tekstur relief sekali (lihat useBakedNormal); kembalikan teksturnya. */
+export function prepNormal(tex) {
+  if (normalReady.has(tex)) return tex;
+  normalReady.add(tex);
+  tex.flipY = false;
+  tex.colorSpace = THREE.NoColorSpace;
+  tex.anisotropy = 8;
+  tex.needsUpdate = true;
   return tex;
 }
 

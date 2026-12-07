@@ -628,4 +628,4 @@ PROPS = [("Lokomotif", lokomotif, 0.0, 0.0), ("Gerbong", gerbong, 4.0, 0.0),
          ("AsGerbong", as_gerbong, 9.0, 0.15), ("PintuGerbong", pintu_gerbong, 10.0, 0.0),
          ("PapanKepala", papan_kepala, 11.0, 0.25)]
 build_bake_export(PROPS, "kereta", OUT, RES, SAMPLES, scene, stats=bool(arg("--stats", "")), unit=0.6,
-                  ao_distance=0.3, ao_strength=0.8, normal_res=2048)
+                  ao_distance=0.3, ao_strength=0.8, normal_res=1024)  # 1024: hemat GPU

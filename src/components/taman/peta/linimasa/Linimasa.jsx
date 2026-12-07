@@ -11,13 +11,15 @@
  * Tampil saat kota pulih; selama tampil, tanah dan batas berdiri mode
  * jalan kaki ikut menyertakannya (setLinimasaActive).
  */
-import React, { useEffect, useLayoutEffect, useMemo, useRef, useSyncExternalStore } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { BakedPiece, BakedPropsProvider, useBakedPiece } from '../../kit/BakedProps';
 import { getKisahRead, subscribeKisahRead } from './kisahRead';
 import { JADWAL, POSTER, fontsReady, inkTexture } from './papanTeks';
-import { getIslandLoad, makeIslandLoader, resetIslandLoad, subscribeIslandLoad } from './islandLoad';
+import { getIslandLoad, getIslandNear, makeIslandLoader, resetIslandLoad, subscribeIslandLoad } from './islandLoad';
+import { availableOf, getLentera, subscribeLentera } from './lenteraHarapan';
+import { isMotionOff } from '../../../../lib/motionPref';
 import { playTrainSfx, trainSfxSpace } from '../../../../lib/trainSfx';
 import { townMaterial } from '../../kit/materials';
 import { withNatureDetail } from '../../kit/natureDetail';
@@ -35,6 +37,7 @@ import {
   RAIL,
   RAIL_LENGTH,
   STATIONS,
+  SUN,
   TERRACE,
   TERRACE_ITEMS,
   hillY,
@@ -1120,29 +1123,38 @@ function Glow({ position, r = 0.04 }) {
 // tanpa tekstur relief; model per pulau baru dimuat saat gilirannya
 // (islandLoad.js).
 const MobileCtx = React.createContext(false);
-function Model({ name, island, children }) {
+function Model({ name, island, lod = island, children }) {
   const mobile = React.useContext(MobileCtx);
   const load = useSyncExternalStore(subscribeIslandLoad, getIslandLoad);
+  const near = useSyncExternalStore(subscribeIslandLoad, getIslandNear);
+  // HP: selalu tekstur kecil. Desktop: pulau jauh juga (LOD), dekat penuh.
+  const small = mobile || (!!lod && !near.has(lod));
   return (
     <BakedPropsProvider
       name={name}
-      tex={mobile ? `${name}-m` : undefined}
-      normal={!mobile}
+      tex={small ? `${name}-m` : undefined}
+      normal={!small}
       enabled={!island || load.has(island)}
       relief={0.6}
+      freeOld={!mobile}
     >
       {children}
     </BakedPropsProvider>
   );
 }
 
+// Radius LOD tekstur dari pusat pulau. Pulau berjarak ~13 satu sama lain;
+// dari ≥ 9 m bangunan selebar 4 m mengisi < 300 px layar, sementara tekstur
+// setengah resolusi masih memberinya ~500 texel, jadi tidak terlihat bedanya.
+const LOD = { in: 9, out: 12 };
+
 function IslandLoadDriver() {
   const mobile = React.useContext(MobileCtx);
-  const tick = useMemo(() => makeIslandLoader(mobile ? { near: 14, first: 3, gap: 5 } : {}), [mobile]);
+  const tick = useMemo(() => makeIslandLoader(mobile ? { near: 14, first: 3, gap: 5 } : { lod: LOD }), [mobile]);
   useEffect(() => () => resetIslandLoad(), []);
-  useFrame(({ camera, clock, gl }) => {
+  useFrame(({ camera, clock, gl, scene }) => {
     tick(camera.position.x, camera.position.z, clock.elapsedTime);
-    if (import.meta.env.DEV) window.__lini = { load: [...getIslandLoad()], mem: gl.info.memory, calls: gl.info.render.calls, tris: gl.info.render.triangles };
+    if (import.meta.env.DEV) window.__lini = { gl, scene, load: [...getIslandLoad()], near: [...getIslandNear()], mem: gl.info.memory, calls: gl.info.render.calls, tris: gl.info.render.triangles };
   });
   return null;
 }
@@ -1207,6 +1219,301 @@ function Penanda() {
   );
 }
 
+// --- Lentera Harapan · #WhenThePetalsFall (lenteraHarapan.js): lentera langit
+// kertas merah muda bermotif kelopak di dai teras Senja. Dilepas, ia naik
+// pelan lalu hanyut ke arah matahari terbenam sambil menggugurkan kelopak
+// aprikot (Prunus armeniaca, motif #WhenThePetalsFall), dan menetap menyala di langit di atas laut. Lenteranya dari kode
+// (kertas menyala = tanpa bayangan), dai dan papannya dari penanda.py.
+const LT = TERRACE_ITEMS.lantern;
+const LT_REST = new THREE.Vector3(LT.x, 0.02 + 0.335, LT.z);
+// Agak ke samping matahari supaya tidak tenggelam dalam silaunya.
+const LT_SKY = new THREE.Vector3(LT.x + SUN.x * 12 - SUN.z * 4.5, 5.4, LT.z + SUN.z * 12 + SUN.x * 4.5);
+const LT_RISE = 22; // detik dari dai sampai tempatnya di langit
+const LANTERN_GEO = (() => {
+  const pts = [
+    [0.068, 0],
+    [0.09, 0.05],
+    [0.108, 0.12],
+    [0.112, 0.18],
+    [0.104, 0.235],
+    [0.07, 0.258],
+    [0.0, 0.264],
+  ].map(([r, y]) => new THREE.Vector2(r, y));
+  return new THREE.LatheGeometry(pts, 24);
+})();
+const RING_GEO = new THREE.TorusGeometry(0.068, 0.004, 5, 24).rotateX(Math.PI / 2);
+
+function lanternPaper() {
+  // Washi merah muda aprikot, makin hangat ke bawah (api, lembayung), kelopak aprikot dan tagar melingkar.
+  const c = document.createElement('canvas');
+  c.width = 512;
+  c.height = 256;
+  const g = c.getContext('2d');
+  const grd = g.createLinearGradient(0, 0, 0, 256);
+  grd.addColorStop(0, '#f2b4c2');
+  grd.addColorStop(0.55, '#fbd9dc');
+  grd.addColorStop(0.85, '#ffd2a8');
+  grd.addColorStop(1, '#f6a77e');
+  g.fillStyle = grd;
+  g.fillRect(0, 0, 512, 256);
+  const rng = makeRng(2026);
+  const petal = (x, y, s, a) => {
+    g.save();
+    g.translate(x, y);
+    g.rotate(a);
+    g.fillStyle = 'rgba(214, 112, 142, 0.55)';
+    for (let k = 0; k < 5; k++) {
+      g.rotate((Math.PI * 2) / 5);
+      g.beginPath();
+      g.ellipse(0, -s * 0.55, s * 0.32, s * 0.55, 0, 0, Math.PI * 2);
+      g.fill();
+    }
+    g.fillStyle = 'rgba(176, 74, 104, 0.7)';
+    g.beginPath();
+    g.arc(0, 0, s * 0.14, 0, Math.PI * 2);
+    g.fill();
+    g.restore();
+  };
+  for (let i = 0; i < 22; i++) petal(rng() * 512, 20 + rng() * 120, 9 + rng() * 9, rng() * 6.3);
+  g.fillStyle = 'rgba(150, 56, 86, 0.85)';
+  g.font = '600 24px "Fraunces Variable", Georgia, serif';
+  g.textAlign = 'center';
+  g.fillText('#WhenThePetalsFall', 128, 200);
+  g.fillText('#WhenThePetalsFall', 384, 200);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = THREE.RepeatWrapping;
+  return t;
+}
+
+const HALO_TEX = (() => {
+  if (typeof document === 'undefined') return null;
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const g = c.getContext('2d');
+  const r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  r.addColorStop(0, 'rgba(255,200,170,0.9)');
+  r.addColorStop(0.35, 'rgba(255,170,160,0.35)');
+  r.addColorStop(1, 'rgba(255,160,160,0)');
+  g.fillStyle = r;
+  g.fillRect(0, 0, 64, 64);
+  return new THREE.CanvasTexture(c);
+})();
+
+const PETAL_N = 48;
+const PETAL_GEO = (() => {
+  const g = new THREE.CircleGeometry(0.018, 6);
+  g.scale(1, 0.6, 1);
+  return g;
+})();
+
+// Lentera di langit: satu tempat per lentera yang sudah dilepas, menyebar
+// berkelompok di atas laut ke arah senja (sudut emas, deterministik).
+const SKY_MAX = 30;
+const LT_SLOT = (i) => {
+  const a = i * 2.39996;
+  const r = 0.6 + 0.55 * Math.sqrt(i);
+  return new THREE.Vector3(
+    LT_SKY.x + Math.cos(a) * r,
+    LT_SKY.y + (((i * 0.618034) % 1) - 0.5) * 1.8,
+    LT_SKY.z + Math.sin(a) * r,
+  );
+};
+const SKY_SCALE = 2.4;
+
+function SkyLantern({ i, mat, paused }) {
+  const g = useRef();
+  const home = useMemo(() => LT_SLOT(i), [i]);
+  useFrame(({ clock }) => {
+    if (!g.current) return;
+    const t = paused() ? 0 : clock.elapsedTime + i * 1.7;
+    g.current.position.set(home.x, home.y + Math.sin(t * 0.5) * 0.08, home.z);
+    g.current.rotation.z = Math.sin(t * 0.7) * 0.05;
+  });
+  return (
+    <group ref={g} position={home} scale={SKY_SCALE}>
+      <mesh geometry={LANTERN_GEO} material={mat} userData={INK_UD} />
+      <sprite position={[0, 0.13, 0]} scale={0.6} userData={INK_UD}>
+        <spriteMaterial map={HALO_TEX} transparent depthWrite={false} blending={THREE.AdditiveBlending} toneMapped={false} opacity={0.8} />
+      </sprite>
+    </group>
+  );
+}
+
+function LenteraHarapan() {
+  const state = useSyncExternalStore(subscribeLentera, getLentera);
+  const n = state.lanterns.length;
+  const avail = availableOf(state);
+  const lamp = useRef();
+  const flame = useRef();
+  const petals = useRef();
+  const halo = useRef();
+  const beacon = useRef();
+  // Kertas menyala: tanpa kabut, supaya dari pulau lain tetap hangat, bukan pucat.
+  const mat = useMemo(() => new THREE.MeshBasicMaterial({ toneMapped: false, side: THREE.DoubleSide, fog: false }), []);
+  const petalMat = useMemo(
+    () => new THREE.MeshStandardMaterial({ color: '#f3c2cc', side: THREE.DoubleSide, roughness: 0.7 }),
+    [],
+  );
+  useEffect(() => {
+    let live = true;
+    fontsReady.then(() => {
+      if (!live) return;
+      mat.map = lanternPaper();
+      mat.needsUpdate = true;
+    });
+    return () => {
+      live = false;
+      mat.map?.dispose();
+      mat.dispose();
+      petalMat.dispose();
+    };
+  }, [mat, petalMat]);
+  // knownN: lentera yang sudah ada saat halaman dibuka langsung di langit;
+  // yang dilepas sesudahnya diterbangkan dari dai ke tempatnya.
+  const sim = useRef({ knownN: n, fly: null, t0: 0, appear: 1, emit: 0, P: [] });
+  const [flying, setFlying] = useState(null);
+  const dummy = useMemo(() => new THREE.Object3D(), []);
+  const paused = isMotionOff;
+  useFrame(({ clock, camera }, dt) => {
+    const S = sim.current;
+    const still = isMotionOff(); // "Jeda animasi": langsung di langit, tanpa goyang/kelopak
+    const t = still ? 0 : clock.elapsedTime;
+    const L = lamp.current;
+    if (!L) return;
+    if (n > S.knownN) {
+      S.knownN = n;
+      if (!still) {
+        S.fly = n - 1;
+        S.t0 = clock.elapsedTime;
+        setFlying(n - 1);
+      }
+    }
+    let k = 0;
+    if (S.fly !== null) {
+      k = Math.min(1, (clock.elapsedTime - S.t0) / LT_RISE);
+      if (k >= 1) {
+        S.fly = null;
+        S.appear = 0;
+        setFlying(null);
+      }
+    }
+    const target = S.fly !== null ? LT_SLOT(S.fly) : LT_SKY;
+    const rise = Math.min(1, k / 0.25); // naik tegak dulu
+    const drift = k <= 0.25 ? 0 : (k - 0.25) / 0.75;
+    const e = drift * drift * (3 - 2 * drift);
+    L.position.set(
+      THREE.MathUtils.lerp(LT_REST.x, target.x, e),
+      LT_REST.y + rise * 1.4 + e * (target.y - LT_REST.y - 1.4) + Math.sin(t * 0.7) * 0.05 * k,
+      THREE.MathUtils.lerp(LT_REST.z, target.z, e),
+    );
+    L.rotation.z = Math.sin(t * 0.9) * 0.05 * k;
+    L.rotation.x = Math.sin(t * 0.6 + 1) * 0.04 * k;
+    // Lentera di dai: tampil bila masih ada yang menunggu (muncul pelan
+    // sesudah yang sebelumnya terbang); saat terbang selalu tampil.
+    S.appear = Math.min(1, S.appear + dt / 1.2);
+    const show = S.fly !== null ? 1 : avail > 0 ? (still ? 1 : S.appear) : 0;
+    L.visible = show > 0.01;
+    const f = 0.82 + 0.18 * Math.sin(t * 9.1) * Math.sin(t * 3.7);
+    mat.color.setRGB(f * 1.0, f * 0.86, f * 0.8);
+    L.scale.setScalar(show * (1 + (SKY_SCALE - 1) * e));
+    if (halo.current) {
+      halo.current.material.opacity = 0.25 + 0.6 * k;
+      halo.current.scale.setScalar(0.5 + 0.25 * f);
+    }
+    // Dari pulau lain lentera-lentera tetap terlihat: titik hangat seukuran
+    // bintang di tengah kelompoknya (ukuran layar tetap, tanpa kabut).
+    const B = beacon.current;
+    if (B) {
+      const d = camera.position.distanceTo(LT_SKY);
+      B.position.copy(camera.position).sub(LT_SKY).setLength(1.2).add(LT_SKY);
+      const far = THREE.MathUtils.smoothstep(d, 9, 22);
+      B.material.opacity = n > 0 ? far * (0.5 + 0.15 * f) : 0;
+      B.visible = B.material.opacity > 0.01;
+    }
+    if (flame.current) flame.current.scale.setScalar(0.02 * (0.9 + 0.2 * f));
+    // Kelopak aprikot: deras dari lentera yang terbang, sesekali dari langit.
+    S.emit -= dt;
+    if ((S.fly !== null || n > 0) && S.emit <= 0 && !still) {
+      S.emit = S.fly !== null ? 0.18 : 1.6;
+      const from = S.fly !== null ? L.position : LT_SLOT(Math.floor(Math.random() * Math.min(n, SKY_MAX)));
+      const q = S.P.length < PETAL_N ? {} : S.P.find((p) => p.life <= 0);
+      if (q) {
+        if (S.P.length < PETAL_N && !S.P.includes(q)) S.P.push(q);
+        Object.assign(q, {
+          x: from.x + (Math.random() - 0.5) * 0.15,
+          y: from.y,
+          z: from.z + (Math.random() - 0.5) * 0.15,
+          vx: (Math.random() - 0.5) * 0.12,
+          vz: (Math.random() - 0.5) * 0.12,
+          life: 9,
+          ph: Math.random() * 6.3,
+        });
+      }
+    }
+    const M = petals.current;
+    if (!M) return;
+    S.P.forEach((p, i) => {
+      if (p.life > 0) {
+        p.life -= dt;
+        p.x += (p.vx + Math.sin(t * 1.3 + p.ph) * 0.08) * dt;
+        p.z += (p.vz + Math.cos(t * 1.1 + p.ph) * 0.08) * dt;
+        p.y -= 0.16 * dt;
+      }
+      dummy.position.set(p.x, p.y, p.z);
+      dummy.rotation.set(t * 1.7 + p.ph, t * 1.1 + p.ph * 2, t * 0.6);
+      dummy.scale.setScalar(p.life > 0 ? Math.min(1, p.life / 1.5) : 0);
+      dummy.updateMatrix();
+      M.setMatrixAt(i, dummy.matrix);
+    });
+    for (let i = S.P.length; i < PETAL_N; i++) {
+      dummy.scale.setScalar(0);
+      dummy.updateMatrix();
+      M.setMatrixAt(i, dummy.matrix);
+    }
+    M.instanceMatrix.needsUpdate = true;
+  });
+  // Yang terbaru di langit (paling banyak SKY_MAX), kecuali yang sedang terbang.
+  const sky = [];
+  for (let i = Math.max(0, n - SKY_MAX); i < n; i++) if (i !== flying) sky.push(i);
+  return (
+    <>
+      <group position={[LT.x, 0.02, LT.z]} rotation={[0, LT.rotY, 0]}>
+        <BakedPiece name="DaiLentera" />
+      </group>
+      {sky.map((i) => (
+        <SkyLantern key={i} i={i} mat={mat} paused={paused} />
+      ))}
+      <group ref={lamp} position={LT_REST} visible={avail > 0}>
+        <mesh geometry={LANTERN_GEO} material={mat} userData={INK_UD} />
+        <mesh geometry={RING_GEO} userData={INK_UD}>
+          <meshStandardMaterial color="#8a6a42" roughness={0.8} />
+        </mesh>
+        <mesh ref={flame} geometry={GLOW_GEO} position={[0, 0.03, 0]} scale={0.02} userData={INK_UD}>
+          <meshBasicMaterial color="#ffb060" toneMapped={false} />
+        </mesh>
+        <sprite ref={halo} position={[0, 0.13, 0]} scale={0.5} userData={INK_UD}>
+          <spriteMaterial map={HALO_TEX} transparent depthWrite={false} blending={THREE.AdditiveBlending} toneMapped={false} />
+        </sprite>
+      </group>
+      {/* Langit senja sudah terang: titik dibuat jingga pekat (bukan aditif) supaya kontras. */}
+      <sprite ref={beacon} scale={0.05} visible={false} userData={INK_UD}>
+        <spriteMaterial
+          map={HALO_TEX}
+          color="#ff5a1a"
+          transparent
+          depthWrite={false}
+          toneMapped={false}
+          fog={false}
+          sizeAttenuation={false}
+          opacity={0}
+        />
+      </sprite>
+      <instancedMesh ref={petals} args={[PETAL_GEO, petalMat, PETAL_N]} frustumCulled={false} userData={INK_UD} />
+    </>
+  );
+}
+
 function LinimasaProps() {
   return (
     <>
@@ -1260,7 +1567,7 @@ function StationFallback({ S }) {
 function StasiunKota() {
   return (
     <group position={[KOTA.x, 0, KOTA.z]} rotation={[0, KOTA.rotY, 0]}>
-      <Model name="stasiun-kota">
+      <Model name="stasiun-kota" lod="kota">
         <BakedPiece name="StasiunKota">
           <StationFallback S={KOTA} />
         </BakedPiece>
@@ -1473,6 +1780,9 @@ export default function Linimasa({ isMobile = false }) {
         <Penanda />
         <Model name="linimasa">
           <LinimasaProps />
+        </Model>
+        <Model name="penanda">
+          <LenteraHarapan />
         </Model>
         <IslandLoadDriver />
       </group>

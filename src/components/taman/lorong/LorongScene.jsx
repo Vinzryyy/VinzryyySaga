@@ -25,7 +25,8 @@ import LorongAtmosphere from './Atmosphere';
 import LorongControls from './LorongControls';
 import { BakedPropsProvider } from '../kit/BakedProps';
 import { WIND_TIME } from './materials';
-import { ARCH_A, ARCH_B, ARCH_HALF, BENCH, BIG_TREE, GARDEN_TREES, MONUMENT, MOON_DIR, STONE_LANTERNS, SWING } from './layout';
+import WargaLorong from './WargaLorong.jsx';
+import { ANAK, ARCH_A, ARCH_B, ARCH_HALF, BENCH, BIG_TREE, GARDEN_TREES, MONUMENT, MOON_DIR, PENDONGENG, STONE_LANTERNS, SWING } from './layout';
 
 export const LORONG_FOG = { color: SKY_COLORS.fog, near: 10, far: 72 };
 const MOON_TARGET = new THREE.Vector3(0, 0, -16);
@@ -44,6 +45,7 @@ function buildObstacles() {
   o.push({ x: MONUMENT.x - 0.42, z: MONUMENT.z, r: 0.48 }, { x: MONUMENT.x + 0.42, z: MONUMENT.z, r: 0.48 });
   o.push({ x: BIG_TREE.x, z: BIG_TREE.z, r: 1.5 });
   o.push({ x: SWING.pivot[0], z: SWING.pivot[2], r: 0.3 });
+  o.push({ x: PENDONGENG.x, z: PENDONGENG.z, r: 0.32 }, { x: ANAK.x, z: ANAK.z, r: 0.26 });
   return o;
 }
 
@@ -138,6 +140,7 @@ export default function LorongScene({
         onReturnTrigger={onReturnTrigger}
       />
       </BakedPropsProvider>
+      <WargaLorong />
       <LorongAtmosphere isMobile={isMobile} fog={LORONG_FOG} />
       {/* key: FallingLeaves memakai ulang buffer-nya; jumlah daun berubah saat
           ponsel diputar (mode ponsel ↔ desktop), jadi pasang ulang. */}

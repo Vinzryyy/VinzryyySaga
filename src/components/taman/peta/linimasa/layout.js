@@ -16,6 +16,7 @@
  * jalan kaki (batas berdiri), komponen Linimasa dan tes.
  */
 import { ELI_TIMELINE } from '../../../../data/eliProfile';
+import { availableOf } from './lenteraHarapan';
 import { ERA_DEFS, ERA_LOOKUP } from '../../r1/era';
 
 const DEG = Math.PI / 180;
@@ -528,11 +529,15 @@ export const TERRACE_ITEMS = (() => {
   const facing = (p) => Math.atan2(TERRACE.x - p.x, TERRACE.z - p.z);
   const stele = at(entry + 0.7, 1.6);
   const ema = at(entry - 0.7, 1.65);
+  // Lentera Harapan (#WhenThePetalsFall): di depan bangku, dekat pagar laut;
+  // muka dai menghadap ke tengah teras, lenteranya terbang ke arah senja.
+  const lantern = at(yaw, 1.85);
   return {
     floor: { x: TERRACE.x, z: TERRACE.z, rotY: yaw },
     bench: { ...at(yaw, 0.9), rotY: yaw },
     stele: { ...stele, rotY: Math.atan2(RAIL_END.x - stele.x, RAIL_END.z - stele.z) },
     ema: { ...ema, rotY: facing(ema) },
+    lantern: { ...lantern, rotY: yaw + Math.PI },
   };
 })();
 
@@ -741,7 +746,17 @@ export const LINIMASA_LANDMARKS = [
     radius: L.r + 0.45,
     lini: true,
   })),
-  { id: 'kisah-jalan', label: `Baca: ${KISAH.jalan.name}`, x: TERRACE_ITEMS.bench.x, z: TERRACE_ITEMS.bench.z, radius: 1.6, lini: true },
+  { id: 'kisah-jalan', label: `Baca: ${KISAH.jalan.name}`, x: TERRACE_ITEMS.bench.x, z: TERRACE_ITEMS.bench.z, radius: 1.3, lini: true },
+  {
+    id: 'lentera-harapan',
+    get label() {
+      return availableOf() > 0 ? 'Tulis harapan di lentera' : 'Lihat Lentera Harapan';
+    },
+    x: TERRACE_ITEMS.lantern.x,
+    z: TERRACE_ITEMS.lantern.z,
+    radius: 1.3,
+    lini: true,
+  },
   ...LINIMASA.moments.map((m) => ({ id: `lini:${m.id}`, label: `Baca: ${m.entry.title}`, x: m.x, z: m.z, radius: 1.1, lini: true })),
   ...(LINIMASA.grad
     ? [

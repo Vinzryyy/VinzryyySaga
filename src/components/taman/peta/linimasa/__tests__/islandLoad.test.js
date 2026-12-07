@@ -26,3 +26,23 @@ describe('islandLoad', () => {
     expect(order.length).toBe(LOAD_ISLANDS.length);
   });
 });
+
+describe('LOD tekstur pulau', () => {
+  it('penuh di dalam lod.in, turun lagi hanya setelah lewat lod.out', async () => {
+    const { getIslandNear, makeIslandLoader, resetIslandLoad } = await import('../islandLoad');
+    const { ISLANDS } = await import('../layout');
+    resetIslandLoad();
+    const T = ISLANDS.find((I) => I.id === 'tunas');
+    const tick = makeIslandLoader({ lod: { in: 9, out: 12 } });
+    tick(T.x + 5, T.z, 0);
+    expect(getIslandNear().has('tunas')).toBe(true);
+    tick(T.x + 10.5, T.z, 1); // di antara in dan out: tetap penuh
+    expect(getIslandNear().has('tunas')).toBe(true);
+    tick(T.x + 13, T.z, 2);
+    expect(getIslandNear().has('tunas')).toBe(false);
+    const H = makeIslandLoader(); // HP: tanpa LOD
+    resetIslandLoad();
+    H(T.x, T.z, 0);
+    expect(getIslandNear().size).toBe(0);
+  });
+});

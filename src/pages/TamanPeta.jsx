@@ -56,6 +56,10 @@ import { playSfx } from '../lib/townSfx';
 import { omikujiStatus } from '../lib/omikuji';
 import { BAB, KISAH, LINIMASA, STORY } from '../components/taman/peta/linimasa/layout';
 import { markKisahRead } from '../components/taman/peta/linimasa/kisahRead';
+import { availableOf, lenteraCard, recordRead, releaseLentera } from '../components/taman/peta/linimasa/lenteraHarapan';
+import LenteraForm from '../components/taman/peta/linimasa/LenteraForm';
+import { CAPS, capForPrompt, getCaps, stampCap } from '../components/taman/peta/linimasa/capStasiun';
+import CapBook from '../components/taman/peta/linimasa/CapBook';
 
 // Momen Jalan Linimasa per id (termasuk kelulusan di teras).
 const LINIMASA_BY_ID = new Map(
@@ -156,6 +160,37 @@ const TamanPetaPage = () => {
   }, [walkPhase]);
   const walking = walkPhase !== 'off';
   const [walkPrompt, setWalkPrompt] = useState(null);
+  // Buku cap stasiun terbuka: menjeda mode jalan seperti kartu lain.
+  const [capBookOpen, setCapBookOpen] = useState(false);
+  const openCapBook = useCallback(() => {
+    if (Object.keys(getCaps()).length) setCapBookOpen(true);
+  }, []);
+  const closeCapBook = useCallback(() => setCapBookOpen(false), []);
+  // Naik setelah Lentera Harapan dilepas, supaya label tombol E ikut berganti.
+  const [, setLenteraTick] = useState(0);
+  // Pop-up menulis harapan, dan kabar "lentera baru" (tiap 20 kartu dibaca).
+  const [lenteraForm, setLenteraForm] = useState(false);
+  const [lenteraNews, setLenteraNews] = useState(false);
+  useEffect(() => {
+    if (!lenteraNews) return undefined;
+    const t = setTimeout(() => setLenteraNews(false), 4500);
+    return () => clearTimeout(t);
+  }, [lenteraNews]);
+  // Kartu Kereta Kenangan yang dibaca dihitung untuk lentera berikutnya.
+  const countRead = (id) => {
+    if (!recordRead(id)) return;
+    setLenteraTick((n) => n + 1);
+    setLenteraNews(true);
+    window.dispatchEvent(new CustomEvent('arme:trigger', { detail: 'lentera-baru' }));
+  };
+  const releaseWish = useCallback((msg, opts) => {
+    if (!releaseLentera(msg, new Date(), opts)) return;
+    setLenteraForm(false);
+    playSfx('chime');
+    setLenteraTick((n) => n + 1);
+    window.dispatchEvent(new CustomEvent('arme:trigger', { detail: 'lentera-lepas' }));
+  }, []);
+  const closeLenteraForm = useCallback(() => setLenteraForm(false), []);
   const [walkLocked, setWalkLocked] = useState(false);
   // Browser menolak kunci kursor → menoleh dengan seret, klik benda langsung.
   const [walkDragLook, setWalkDragLook] = useState(false);
@@ -781,6 +816,14 @@ const TamanPetaPage = () => {
   };
   const handleWalkPrompt = (id) => {
     setWalkPrompt(id);
+    // Tiba di stasiun Kereta Kenangan → cap tintanya tercetak ke buku.
+    const cap = capForPrompt(id);
+    if (cap && stampCap(cap)) {
+      playSfx('stamp');
+      const n = Object.keys(getCaps()).length;
+      const ev = n === CAPS.length ? 'cap-lengkap' : n === 1 ? 'cap-pertama' : null;
+      if (ev) window.dispatchEvent(new CustomEvent('arme:trigger', { detail: ev }));
+    }
     if (id && !walkNearSeen.current.has(id)) {
       walkNearSeen.current.add(id);
       window.dispatchEvent(new CustomEvent('arme:trigger', { detail: `walk-near-${id}` }));
@@ -792,6 +835,7 @@ const TamanPetaPage = () => {
     if (id === 'stasiun' || id.startsWith('pulau-')) {
       const st = STORY[id === 'stasiun' ? 'kota' : id.slice(6)];
       if (!st) return;
+      countRead(id);
       playSfx('paperSlide');
       setPetakPreview({ id, ...st, statusOnly: true });
       return;
@@ -799,14 +843,28 @@ const TamanPetaPage = () => {
     if (id.startsWith('bab-')) {
       const b = BAB[id.slice(4)];
       if (!b) return;
+      countRead(id);
       playSfx('paperSlide');
       setPetakPreview({ id, ...b, statusOnly: true });
+      return;
+    }
+    // Lentera Harapan · #WhenThePetalsFall: selama masih ada lentera, E membuka
+    // form harapan (bisa ikut dikirim ke petal book); sesudahnya E membuka kartunya.
+    if (id === 'lentera-harapan') {
+      if (availableOf() > 0) {
+        playSfx('paperSlide');
+        setLenteraForm(true);
+        return;
+      }
+      playSfx('paperSlide');
+      setPetakPreview({ id, ...lenteraCard(), statusOnly: true });
       return;
     }
     if (id.startsWith('kisah-')) {
       const k = KISAH[id.slice(6)];
       if (!k) return;
       markKisahRead(id);
+      countRead(id);
       playSfx('paperSlide');
       setPetakPreview({ id, ...k, statusOnly: true });
       return;
@@ -814,6 +872,7 @@ const TamanPetaPage = () => {
     if (id.startsWith('lini:')) {
       const m = LINIMASA_BY_ID.get(id.slice(5));
       if (!m) return;
+      countRead(id);
       playSfx('paperSlide');
       setPetakPreview({
         id,
@@ -887,9 +946,21 @@ const TamanPetaPage = () => {
   });
 
   const walkPaused = Boolean(
-    selectedPetak || petakPreview || revealed || showCompletion || milestoneReveal || fadingOut,
+    selectedPetak || petakPreview || revealed || showCompletion || milestoneReveal || fadingOut || capBookOpen || lenteraForm,
   );
   const walkSceneKey = `${armeniacaLoaded ? armeniacaCount : -1}:${discovered.size}`;
+
+  // Tombol B di mode jalan: buka buku cap (tutupnya diurus CapBook sendiri).
+  useEffect(() => {
+    if (walkPhase !== 'on' || walkPaused) return undefined;
+    const onKey = (e) => {
+      const t = e.target;
+      if (e.code !== 'KeyB' || e.repeat || (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable))) return;
+      openCapBook();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [walkPhase, walkPaused, openCapBook]);
 
   return (
     <>
@@ -1128,6 +1199,19 @@ const TamanPetaPage = () => {
             onExit={exitWalk}
             onActivate={handleWalkActivate}
           />
+          {lenteraForm && <LenteraForm onRelease={releaseWish} onClose={closeLenteraForm} />}
+          {lenteraNews && walkPhase === 'on' && !walkPaused && (
+            <div
+              role="status"
+              className="pointer-events-none absolute z-20 left-1/2 -translate-x-1/2 top-20 rounded-full bg-[#fbe9ec]/95 px-5 py-2 text-sm text-[#4a2a34] shadow-lg ring-1 ring-black/10"
+            >
+              <i className="ri-fire-line mr-1.5 text-[#b04a68]" />
+              Lentera baru menunggu di Terminal Senja
+            </div>
+          )}
+          {walkPhase === 'on' && (!walkPaused || capBookOpen) && (
+            <CapBook isMobile={isMobile} open={capBookOpen} onOpen={openCapBook} onClose={closeCapBook} />
+          )}
           </Suspense>
         )}
         {!flyInActive && !petakPreview && !walking && (

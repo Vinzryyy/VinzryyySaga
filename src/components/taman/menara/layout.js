@@ -57,6 +57,8 @@ export const TSUKUBAI = { x: 4.3, z: 8.4 };
 export const SHISHI = { x: 5.25, z: 7.7, yaw: -0.65 };
 /** Bangku kayu menghadap menara, ada yang meninggalkan payung kertas. */
 export const BENCH = { x: -4.5, z: 9.4, yaw: 0.42 };
+/** Mantan penjaga menara berdiri di depan yagura berlonceng (WargaMenara). */
+export const PENJAGA = { x: -3.3, z: 4.4 };
 /** Rak omikuji: kertas ramalan yang diikat pengunjung. */
 export const OMIKUJI = { x: 3.95, z: 3.9, yaw: -0.55 };
 /** Pulau batu di tengah kerikil: garukan melingkari tiap pulau. */
@@ -148,6 +150,7 @@ export function buildObstacles() {
   obs.push({ x: SHISHI.x, z: SHISHI.z, r: 0.35 });
   obs.push({ x: BENCH.x, z: BENCH.z, r: 0.85 });
   obs.push({ x: OMIKUJI.x, z: OMIKUJI.z, r: 0.75 });
+  obs.push({ x: PENJAGA.x, z: PENJAGA.z, r: 0.35 });
   for (const t of APRICOTS) obs.push({ x: t.x, z: t.z, r: 0.45 });
   for (const r of ROCK_ISLANDS) obs.push({ x: r.x, z: r.z, r: r.r * 0.8 });
   return obs;

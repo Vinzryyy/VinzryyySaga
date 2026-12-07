@@ -49,6 +49,75 @@ import '../components/taman/kit/register';
 import RoomShadows from '../components/taman/kit/RoomShadows';
 import { BakedShell, ModelBoundary } from '../components/taman/peta/BakedModel';
 import { BakedPropsProvider, useBakedProps } from '../components/taman/kit/BakedProps';
+import WargaBicara, { JedaPutarSaatBicara } from '../components/taman/kit/WargaBicara';
+import { loadShowLog, musisiLines, penontonLines, veteranLines } from '../components/taman/panggung/wargaPanggung';
+
+// Warga r5 (spec musisi sama dengan di Peta, ReturningResidents.jsx).
+const MUSISI = {
+  body: 'medium',
+  outfit: 'happi',
+  top: '#2f4f7a',
+  bottom: '#2e2a2a',
+  collar: '#f2ece0',
+  obi: '#c8423a',
+  gear: ['case', 'headband'],
+  skin: '#e0c0a0',
+  hair: '#2a1f1a',
+  hairStyle: 'pony',
+  hairPin: '#c8423a',
+};
+const PENONTON_LAMA = {
+  body: 'elder',
+  outfit: 'shirt',
+  top: '#3f5a52',
+  bottom: '#3a3430',
+  gear: ['glasses'],
+  skin: '#d8b89a',
+  hair: '#c8c0b8',
+  hairStyle: 'cropped',
+};
+const PENONTON_BARU = {
+  body: 'short',
+  outfit: 'shirt',
+  top: '#e88aa0',
+  bottom: '#3e4a5e',
+  gear: ['scarf'],
+  scarf: '#f4efe4',
+  skin: '#e8c8a8',
+  hair: '#2a1f1a',
+  hairStyle: 'twin',
+};
+// Dudukan kursi beludru Blender (sorotan_isi.py theatre_chair): ~0,47 m.
+// Kursi di x = ±(0,72 + k·langkah) per baris, sama dengan seats().
+const SEAT_TOP = 0.47;
+
+/** Musisi selalu ada; dua penonton baru duduk setelah panggung pulih. */
+const WargaPanggung = ({ restored }) => {
+  const shows = useRef([]);
+  useEffect(() => {
+    let live = true;
+    loadShowLog().then((list) => {
+      if (live) shows.current = list;
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
+  const musisi = useCallback(() => musisiLines(restored, shows.current), [restored]);
+  const lama = useCallback(() => veteranLines(shows.current), []);
+  const baru = useCallback(() => penontonLines(shows.current), []);
+  return (
+    <>
+      <WargaBicara name="Musisi orkes" spec={MUSISI} at={[-4.4, -2.5]} face={[0, 3]} height={1.62} idle="behind" lines={musisi} />
+      {restored && (
+        <>
+          <WargaBicara name="Penonton lama" spec={PENONTON_LAMA} at={[-0.72, -0.2]} face={[-0.72, -10]} height={1.56} idle="sit" seat={SEAT_TOP} lines={lama} />
+          <WargaBicara name="Penonton baru" spec={PENONTON_BARU} at={[2.46, 1.1]} face={[2.46, -10]} height={1.48} idle="sit" seat={SEAT_TOP} lines={baru} />
+        </>
+      )}
+    </>
+  );
+};
 
 // ============================================================
 // Constants & helpers
@@ -3233,6 +3302,7 @@ const Scene = ({
       <VolumetricBeams restored={restored} />
       {restored && <StageDustMotes count={isMobile ? 12 : 24} />}
       <AudienceKursi restored={restored} />
+      <WargaPanggung restored={restored} />
       <ViewingBench restored={restored} z={2.8} showBooks={true} />
       <ViewingBench restored={restored} z={4.2} showBooks={false} />
       {posterSlots.map((slotEntries, j) => (
@@ -3274,6 +3344,7 @@ const Scene = ({
         autoRotate={autoRotate && !flyInActive}
         autoRotateSpeed={0.3}
       />
+      <JedaPutarSaatBicara controlsRef={controlsRef} />
     </BakedIsi.Provider>
   );
 };
@@ -3556,7 +3627,8 @@ const Header = ({ restored }) => (
     >
       <span aria-hidden="true">←</span> Balik ke peta
     </Link>
-    <div className="text-right pointer-events-none">
+    {/* mt-12: di bawah slider suara (AmbientAudio top-right), bukan di belakangnya. */}
+    <div className="text-right pointer-events-none mt-12">
       <div
         className="text-[10px] uppercase tracking-[0.3em]"
         style={{ color: restored ? '#f4d8a0' : '#c8a060' }}
@@ -3576,13 +3648,16 @@ const Header = ({ restored }) => (
   </div>
 );
 
+// Di atas PetakQuickNav (fixed bottom-5), supaya tidak bertumpuk.
 const FooterHint = ({ entriesCount, restored }) => (
-  <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-10 max-w-[92vw] pointer-events-none">
+  <div className="absolute bottom-[4.5rem] left-1/2 -translate-x-1/2 z-10 max-w-[92vw] pointer-events-none">
     <div className="flex items-center gap-2 px-4 py-2 rounded-full bg-black/45 backdrop-blur-sm border border-white/10 text-[10px] uppercase tracking-[0.3em] text-white/55">
       <i className="ri-image-line text-amber-200/65" />
       <span>{entriesCount} sorotan</span>
       <span className="opacity-40">·</span>
       <span>Klik poster untuk detail</span>
+      <span className="opacity-40">·</span>
+      <span>Sapa warga</span>
       {!restored && (
         <>
           <span className="opacity-40">·</span>

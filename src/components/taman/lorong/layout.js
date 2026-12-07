@@ -51,6 +51,9 @@ export const BENCH = { x: 3.0, z: -15, rot: -Math.PI / 2 + 0.32 };
 export const SWING = { pivot: [1.3, 2.75, -18.67] };
 export const CHIME = { pivot: [-1.45, 2.95, -8.67] };
 export const MONUMENT = { x: 0, z: -32 };
+/** Warga (WargaLorong): pendongeng di samping bangku (bangkunya tetap kosong), anak di dekat ayunan. */
+export const PENDONGENG = { x: 2.15, z: -16.2 };
+export const ANAK = { x: 2.15, z: -19.1 };
 export const BIG_TREE = { x: 0, z: -37.6 };
 
 /**

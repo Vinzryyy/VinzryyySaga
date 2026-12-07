@@ -9,6 +9,7 @@
  * merah; teratai harapan mekar di depan, lentera kertas hanyut pelan.
  * Seluruh tepi bisa dijelajahi lewat jalan setapak.
  */
+import WargaTelaga from './WargaTelaga';
 import React, { useEffect, useMemo } from 'react';
 import * as THREE from 'three';
 import { useFrame, useThree } from '@react-three/fiber';
@@ -122,6 +123,7 @@ export default function TelagaScene({
         />
       ))}
       <TelagaLife isMobile={isMobile} anchors={anchors} />
+      <WargaTelaga pads={pads} />
 
       <EyeLevelControls
         viewMode={viewMode}

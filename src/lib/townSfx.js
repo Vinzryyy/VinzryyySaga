@@ -167,8 +167,16 @@ const playPageTurn = (ctx) => {
   playNoiseBurst(ctx, 0.28, 0.035, 1600, 1.2);
 };
 
+// Cap stasiun: hentakan karet di kertas (dum rendah + gesekan pendek).
+const playStamp = (ctx) => {
+  playToneEnvelope(ctx, 120, 0.09, 0.002, 0.12);
+  playToneEnvelope(ctx, 70, 0.06, 0.002, 0.16, 'triangle');
+  playNoiseBurst(ctx, 0.07, 0.04, 900, 0.8);
+};
+
 const RECIPES = {
   chime: playChime,
+  stamp: playStamp,
   tap: playTap,
   paperSlide: playPaperSlide,
   splash: playSplash,

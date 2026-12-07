@@ -26,7 +26,7 @@
  * r4 MenaraJam structure) saat scope expand.
  */
 
-import React, { Suspense, createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { Link } from 'react-router-dom';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls, Stats, Text } from '@react-three/drei';
@@ -48,6 +48,11 @@ import '../components/taman/look/townShaders';
 import '../components/taman/kit/register';
 import RoomShadows from '../components/taman/kit/RoomShadows';
 import { BakedShell, ModelBoundary } from '../components/taman/peta/BakedModel';
+import AulaWarga from '../components/taman/kit/WargaBicara';
+import DindingInteraktif from '../components/taman/aula/DindingInteraktif';
+import { CertPanel, NotePanel } from '../components/taman/aula/AulaPanel';
+import { countNotes, getNotes, removeNote, subscribeNotes, writeNote } from '../components/taman/aula/aulaKebaikan';
+import { pelukisLines, pengunjungLines, topiLines } from '../components/taman/aula/wargaAula';
 
 // ============================================================
 // Constants — pavilion dimensions
@@ -86,6 +91,45 @@ const STICKY = {
     '#d4c4e8', // lavender
     '#c8a8d8', // soft purple
   ],
+};
+
+// Warna kertas di sel i (rumus yang sama dengan StickyNoteGrid).
+const noteColor = (i) => {
+  const r = Math.floor(i / STICKY.cols);
+  const c = i % STICKY.cols;
+  return STICKY.palette[(r * 13 + c * 7 + r * c * 3) % STICKY.palette.length];
+};
+
+// Warga Aula (spec sama dengan di Peta, ReturningResidents.jsx). Pelukis
+// menggambar ruangan di buku sketsanya; pengunjung membaca sertifikat.
+const PELUKIS = {
+  body: 'tall',
+  outfit: 'shirt',
+  top: '#ebe4d2',
+  bottom: '#3e4a5e',
+  gear: ['beret', 'scarf', 'book'],
+  book: '#2e3a4a',
+  hatColor: '#7a3d52',
+  scarf: '#d8a03a',
+  skin: '#e0c0a0',
+  hair: '#5a4030',
+  hairStyle: 'bob',
+  shoes: '#2e2620',
+};
+const PENGUNJUNG = {
+  body: 'medium',
+  outfit: 'robe',
+  top: '#3f5f8a',
+  pattern: 'flowers',
+  accent: '#e4ecf2',
+  obi: '#e0a040',
+  collar: '#f2ece0',
+  skin: '#e8c8a8',
+  hair: '#2a1f1a',
+  hairStyle: 'bun',
+  hairPin: '#e05a6a',
+  feet: 'geta',
+  socks: '#f5f1e8',
 };
 
 // Pavilion palette
@@ -904,9 +948,16 @@ const IsiModel = ({ onReady }) => {
 
 const ORBIT_TARGET = [0, 3, 0];
 
-const Scene = ({ isMobile }) => {
+const Scene = ({ isMobile, notes, onNote, onCert }) => {
   // Pull 8 entries untuk certificate walls (4 left + 4 right).
   const certEntries = useMemo(() => KEBAIKAN_ENTRIES.slice(0, 8), []);
+  const visitTurn = useRef(0);
+  const pelukis = useCallback(() => pelukisLines(countNotes()), []);
+  const pengunjung = useCallback(() => pengunjungLines(visitTurn.current), []);
+  const topi = useCallback(() => topiLines(countNotes()), []);
+  const nextVisit = useCallback(() => {
+    visitTurn.current += 1;
+  }, []);
   const [isiReady, setIsiReady] = useState(false);
   const controlsRef = useRef(null);
   const camera = useThree((st) => st.camera);
@@ -959,6 +1010,20 @@ const Scene = ({ isMobile }) => {
       <GlassBowl />
       <PlaceholderMascot />
       <FloralBorder isMobile={isMobile} />
+      <DindingInteraktif notes={notes} entries={certEntries} onNote={onNote} onCert={onCert} />
+      <AulaWarga name="Pelukis Helismiley" spec={PELUKIS} at={[-2.7, -3.15]} face={[0.4, 0.6]} height={1.68} idle="read" lines={pelukis} />
+      <AulaWarga
+        name="Pengunjung tetap"
+        spec={PENGUNJUNG}
+        at={[4.35, -0.9]}
+        face={[6, -0.9]}
+        height={1.56}
+        idle="behind"
+        lines={pengunjung}
+        onDone={nextVisit}
+      />
+      {/* Maskot meja tengah (badannya dari model Blender / PlaceholderMascot). */}
+      <AulaWarga name="Si Topi" at={[0.4, 1.0]} face={[0.4, 6]} base={1.1} height={1.2} radius={0.22} lines={topi} />
       <OrbitControls
         ref={controlsRef}
         target={ORBIT_TARGET}
@@ -1010,13 +1075,13 @@ const Header = () => (
 );
 
 const FooterHint = () => (
-  <div className="pointer-events-none absolute bottom-6 left-1/2 -translate-x-1/2 z-10 max-w-[min(92vw,400px)]">
+  <div className="pointer-events-none absolute bottom-6 left-1/2 -translate-x-1/2 z-10 max-w-[min(92vw,480px)]">
     <div className="px-4 py-2 rounded-full bg-black/55 backdrop-blur-sm border border-white/15 shadow-lg">
       <p
         className="text-white/70 text-xs sm:text-[11px] italic text-center tracking-wide"
         style={{ fontFamily: '"Fraunces Variable", serif' }}
       >
-        Replika venue offline · sticky notes hidup di event fisik
+        Klik kertas tempel untuk menulis · sapa warga · klik sertifikat
       </p>
     </div>
   </div>
@@ -1034,6 +1099,11 @@ const SceneFallback = () => (
 
 const TamanAulaPage = () => {
   const isMobile = useIsMobile();
+  const notesState = useSyncExternalStore(subscribeNotes, getNotes);
+  const [panel, setPanel] = useState(null); // { kind: 'note', cell } | { kind: 'cert', entry }
+  const closePanel = useCallback(() => setPanel(null), []);
+  const onNote = useCallback((cell) => setPanel({ kind: 'note', cell }), []);
+  const onCert = useCallback((entry) => setPanel({ kind: 'cert', entry }), []);
   return (
     <>
       <Seo {...PAGES.townR6} />
@@ -1054,7 +1124,7 @@ const TamanAulaPage = () => {
           >
             {/* Revamp: bayangan lembut otomatis (desktop). */}
             {!isMobile && <RoomShadows intensity={0.5} maxCasterSize={3} />}
-            <Scene isMobile={isMobile} />
+            <Scene isMobile={isMobile} notes={notesState.notes} onNote={onNote} onCert={onCert} />
             {!isMobile && (
               <EffectComposer multisampling={4}>
                 {/* Revamp: AO kontak supaya benda menapak. */}
@@ -1074,6 +1144,24 @@ const TamanAulaPage = () => {
         </Suspense>
         <Header />
         <FooterHint />
+        {panel?.kind === 'note' && (
+          <NotePanel
+            key={panel.cell}
+            cell={panel.cell}
+            note={notesState.notes[panel.cell]}
+            color={noteColor(panel.cell)}
+            onSave={(cell, text) => {
+              writeNote(cell, text);
+              closePanel();
+            }}
+            onRemove={(cell) => {
+              removeNote(cell);
+              closePanel();
+            }}
+            onClose={closePanel}
+          />
+        )}
+        {panel?.kind === 'cert' && <CertPanel entry={panel.entry} onClose={closePanel} />}
       </div>
     </>
   );

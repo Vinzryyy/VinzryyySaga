@@ -10,6 +10,9 @@
  * normal={false}: model tanpa tekstur relief <name>-n.webp.
  * enabled={false}: belum dimuat (mis. Peta sebelum kota pulih).
  * tex="<name>-m": pakai tekstur warna lain (versi HP setengah resolusi).
+ * tex/normal boleh berganti saat hidup (LOD tekstur): material lama tetap
+ * tampil sampai tekstur baru siap; dengan freeOld tekstur lama dilepas dari
+ * GPU sesudahnya (cache loader tetap memegang gambarnya untuk dipakai lagi).
  *
  * <BakedPiece name="Torii">{kit}</BakedPiece>: mesh Blender bila sudah ada,
  * selain itu anak-anaknya (versi kode). Keduanya lepas dari StaticBatch,
@@ -17,9 +20,10 @@
  * bersarang: BakedPiece mencari namanya dari provider terdekat ke atas,
  * jadi model dalam tidak menutupi mesh model luar.
  */
-import React, { Suspense, createContext, useContext, useEffect, useMemo, useState } from 'react';
+import React, { Suspense, createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { useLoader } from '@react-three/fiber';
 import * as THREE from 'three';
-import { ModelBoundary, useBakedModel, useBakedNormal } from '../peta/BakedModel';
+import { ModelBoundary, modelUrl, prepNormal, useBakedModel } from '../peta/BakedModel';
 
 const BakedPropsContext = createContext(null);
 const BakedChainContext = createContext([]);
@@ -33,13 +37,24 @@ export function useBakedPiece(name) {
   return null;
 }
 
-function NormalLoader({ name, ...props }) {
-  const normalMap = useBakedNormal(name);
-  return <Loader name={name} normalMap={normalMap} {...props} />;
-}
-
-function Loader({ name, tex, roughness, relief, normalMap = null, onReady }) {
+function Loader({ name, tex, normal, roughness, relief, freeOld, onReady }) {
   const { geo, map } = useBakedModel(name, tex || name);
+  // Tanpa relief: pinjam URL tekstur warna (sudah di cache) supaya hook tetap
+  // satu dan pergantian normal ↔ tanpa-normal tidak memasang ulang Loader.
+  const nTex = useLoader(THREE.TextureLoader, normal ? modelUrl(`${name}-n`, 'webp') : modelUrl(tex || name, 'webp'));
+  const normalMap = normal ? prepNormal(nTex) : null;
+  const prev = useRef(null);
+  useEffect(() => {
+    const old = prev.current;
+    prev.current = { map, normalMap };
+    if (!freeOld || !old) return undefined;
+    // Lepas tekstur yang tidak dipakai lagi sesudah material baru tampil.
+    const t = setTimeout(() => {
+      if (old.map !== map) old.map.dispose();
+      if (old.normalMap && old.normalMap !== normalMap) old.normalMap.dispose();
+    }, 800);
+    return () => clearTimeout(t);
+  }, [map, normalMap, freeOld]);
   useEffect(() => {
     const material = new THREE.MeshStandardMaterial({
       map,
@@ -66,8 +81,16 @@ export function subscribeBaked(fn) {
 }
 export const getBakedVersion = () => bakedVersion;
 
-export function BakedPropsProvider({ name, tex, roughness = 0.88, relief = 1, normal = true, enabled = true, children }) {
-  const L = normal ? NormalLoader : Loader;
+export function BakedPropsProvider({
+  name,
+  tex,
+  roughness = 0.88,
+  relief = 1,
+  normal = true,
+  enabled = true,
+  freeOld = false,
+  children,
+}) {
   const [value, setValue] = useState(null);
   useEffect(() => {
     if (!value) return;
@@ -81,7 +104,15 @@ export function BakedPropsProvider({ name, tex, roughness = 0.88, relief = 1, no
       {enabled && (
         <ModelBoundary name={name} fallback={null}>
           <Suspense fallback={null}>
-            <L name={name} tex={tex} roughness={roughness} relief={relief} onReady={setValue} />
+            <Loader
+              name={name}
+              tex={tex}
+              normal={normal}
+              roughness={roughness}
+              relief={relief}
+              freeOld={freeOld}
+              onReady={setValue}
+            />
           </Suspense>
         </ModelBoundary>
       )}

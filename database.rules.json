@@ -152,6 +152,16 @@
       ".read": false,
       ".write": false
     },
+    "lentera_pending": {
+      // Lentera Harapan wishes sent for the petal book, waiting for review. Never public; only /api/lentera-harapan touches it.
+      ".read": false,
+      ".write": false
+    },
+    "lentera_book": {
+      // Approved Lentera Harapan wishes, to be bound into the petal book for Eli. Not public either; read by admins via /api/lentera-harapan.
+      ".read": false,
+      ".write": false
+    },
     "eli_schedule": {
       // Eli schedule entries from /admin/jadwal. Public read (the site reads via REST). No client writes: /api/admin-schedule checks the daily password and writes as the service account, which bypasses these rules.
       ".read": true,
