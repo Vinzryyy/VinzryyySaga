@@ -34,6 +34,12 @@ export const LEMARI_IN_HUB = false;
 export const ASSET_BASE = '/minigames/lemari';
 export const fullSrc = (file) => `${ASSET_BASE}/full/${file}.webp`;
 export const thumbSrc = (file) => `${ASSET_BASE}/thumb/${file}.webp`;
+/**
+ * A background's wide version for the dressing room (`wide: true` on the
+ * item): as tall as the canvas and centred on it, so drawn at the figure's
+ * height and centre its floor meets the feet (scripts/lemari-wide/).
+ */
+export const wideSrc = (file) => `${ASSET_BASE}/wide/${file}.webp`;
 
 /** Width / height of the shared canvas (manifest.json `canvas`; a test checks they agree). */
 export const CANVAS_ASPECT = 1240 / 1754;
@@ -46,6 +52,7 @@ export const SLOTS = [
   { key: 'top', label: 'Atasan', icon: 'ri-t-shirt-line' },
   { key: 'bottom', label: 'Bawahan', icon: 'ri-layout-bottom-line' },
   { key: 'outer', label: 'Luaran', icon: 'ri-shirt-line' },
+  { key: 'legs', label: 'Kaus Kaki', icon: 'ri-walk-line' },
   { key: 'shoes', label: 'Sepatu', icon: 'ri-footprint-line' },
   { key: 'accHead', label: 'Aksesori Kepala', icon: 'ri-vip-crown-2-line' },
   { key: 'accNeck', label: 'Aksesori Leher', icon: 'ri-heart-3-line' },
@@ -55,11 +62,11 @@ export const SLOTS = [
 
 /**
  * Bottom → top. 'body' is the base layer; the illustrated base keeps all of
- * the hair behind the shoulders, so clothes never cover it. A bracelet sits
- * on the skin, under sleeves, gloves and the skirts drawn in front of the
- * hands.
+ * the hair behind the shoulders, so clothes never cover it. Socks and tights
+ * ('legs') are on the skin, under everything else. A bracelet sits on the
+ * skin, under sleeves, gloves and the skirts drawn in front of the hands.
  */
-export const LAYER_ORDER = ['bg', 'body', 'accHand', 'bottom', 'top', 'dress', 'outer', 'shoes', 'accHead', 'accNeck'];
+export const LAYER_ORDER = ['bg', 'body', 'legs', 'accHand', 'bottom', 'top', 'dress', 'outer', 'shoes', 'accHead', 'accNeck'];
 
 /**
  * Slots whose item can go on either side. A hand accessory is drawn on the
@@ -135,6 +142,14 @@ export const BASE_CREDIT = ILLUSTRATION;
 const stage = { credit: ILLUSTRATION, tags: ['panggung'], unlock: null, draft: false };
 
 /**
+ * Everyday clothes from the same commission, drawn piece by piece (tops,
+ * bottoms, socks, shoes) so they mix. Not costumes Eli wore, so they belong
+ * to no Set Panggung. Drawn on a 3072 × 4096 canvas and moved onto
+ * base_body's (scale 1 / 1.283, see docs/lemari-eli.md).
+ */
+const daily = { credit: ILLUSTRATION, unlock: null, draft: false, added: '2026-12-07' };
+
+/**
  * Clothes and accessories from VRoid Studio's preset items (pixiv's own;
  * free to use, also commercially), recoloured, posed to the base and
  * rendered by Armeniaca. Only the render is in this repo, never the mesh
@@ -155,7 +170,7 @@ export const LEMARI_ITEMS = [
   // Backgrounds: simple vector scenes by Armeniaca, each after a place in
   // Eli's archive; `note` is shown when it is picked.
   { id: 'bg-studio', slot: 'bg', name: 'Studio Krem', file: 'bg_studio', credit: 'Armeniaca', tags: ['santai'], unlock: null, draft: false },
-  { id: 'bg-teater', slot: 'bg', name: 'Panggung Teater', file: 'bg_teater', credit: 'Armeniaca', tags: ['panggung'], unlock: null, draft: false, note: 'Theater JKT48 di fX Sudirman, Jakarta: panggung sebagian besar show Eli.' },
+  { id: 'bg-teater', slot: 'bg', name: 'Panggung Teater', file: 'bg_teater', credit: 'Armeniaca', tags: ['panggung'], unlock: null, draft: false, wide: true, note: 'Theater JKT48 di fX Sudirman, Jakarta: panggung sebagian besar show Eli.' },
   { id: 'bg-teater-sementara', slot: 'bg', name: 'Teater Sementara', file: 'bg_teater-sementara', credit: 'Armeniaca', tags: ['panggung'], unlock: null, draft: false, note: 'Teater Sementara di Surabaya dan Yogyakarta. Show ke-300 Eli digelar di Teater Sementara Surabaya, 7 Juli 2024.' },
   { id: 'bg-konser', slot: 'bg', name: 'Panggung Konser', file: 'bg_konser', credit: 'Armeniaca', tags: ['panggung', 'konser'], unlock: null, draft: false, note: 'Panggung besar seperti Konser Raya Indosiar, Musikaria, dan Request Hour.' },
   { id: 'bg-festival-prambanan', slot: 'bg', name: 'Festival Prambanan', file: 'bg_festival-prambanan', credit: 'Armeniaca', tags: ['panggung', 'festival', 'hujan'], unlock: null, draft: false, note: 'Eli tampil di Prambanan Jazz (6 Juli 2025) dan Electriczone Prambanan (6 Desember 2025).' },
@@ -187,8 +202,31 @@ export const LEMARI_ITEMS = [
   { ...vroid, id: 'dress-yukata-biru', slot: 'dress', name: 'Yukata Biru Muda', file: 'dress_yukata-biru', tags: ['festival', 'manis'], added: '2026-11-30' },
   { ...vroid, id: 'dress-kardigan-peach', slot: 'dress', name: 'Seragam Kardigan Peach', file: 'dress_kardigan-peach', tags: ['santai'], added: '2026-11-30' },
   { ...vroid, id: 'dress-jaket-lavender', slot: 'dress', name: 'Jaket Bertudung Lavender', file: 'dress_jaket-lavender', tags: ['santai'], added: '2026-11-30' },
+  { ...daily, id: 'dress-rajut-cokelat', slot: 'dress', name: 'Gaun Rajut Cokelat', file: 'dress_rajut-cokelat', tags: ['santai', 'manis'] },
+  { ...daily, id: 'dress-pinafore-hitam', slot: 'dress', name: 'Pinafore Hitam & Blus', file: 'dress_pinafore-hitam', tags: ['formal', 'manis'] },
 
   { ...stage, id: 'top-kaos-hitam', slot: 'top', name: 'Kaos Hitam', file: 'top_kaos-hitam', tags: ['santai'] },
+  { ...daily, id: 'top-blus-biru-muda', slot: 'top', name: 'Blus Biru Muda', file: 'top_blus-biru-muda', tags: ['manis'] },
+  { ...daily, id: 'top-blus-sifon-putih', slot: 'top', name: 'Blus Sifon Putih', file: 'top_blus-sifon-putih', tags: ['manis', 'santai'] },
+  { ...daily, id: 'top-kamisol-putih', slot: 'top', name: 'Kamisol Putih', file: 'top_kamisol-putih', tags: ['santai'] },
+  { ...daily, id: 'top-kamisol-abu', slot: 'top', name: 'Kamisol Abu', file: 'top_kamisol-abu', tags: ['santai'] },
+  { ...daily, id: 'top-rib-krem', slot: 'top', name: 'Atasan Rib Krem', file: 'top_rib-krem', tags: ['santai'] },
+  { ...daily, id: 'top-sweater-lilac', slot: 'top', name: 'Sweater Off-Shoulder Lilac', file: 'top_sweater-lilac', tags: ['santai', 'manis'] },
+  { ...daily, id: 'top-sweater-garis-navy', slot: 'top', name: 'Sweater Garis Navy', file: 'top_sweater-garis-navy', tags: ['santai'] },
+
+  { ...daily, id: 'bottom-rok-lipit-hitam', slot: 'bottom', name: 'Rok Lipit Hitam', file: 'bottom_rok-lipit-hitam', tags: ['manis'] },
+  { ...daily, id: 'bottom-rok-tali-lilac', slot: 'bottom', name: 'Rok Mini Lilac', file: 'bottom_rok-tali-lilac', tags: ['santai', 'manis'] },
+  { ...daily, id: 'bottom-jins-cutbray', slot: 'bottom', name: 'Jins Cutbray', file: 'bottom_jins-cutbray', tags: ['santai'] },
+  { ...daily, id: 'bottom-jogger-abu', slot: 'bottom', name: 'Celana Jogger Abu', file: 'bottom_jogger-abu', tags: ['santai'] },
+  { ...daily, id: 'bottom-kargo-krem', slot: 'bottom', name: 'Celana Kargo Krem', file: 'bottom_kargo-krem', tags: ['santai', 'festival'] },
+  { ...daily, id: 'bottom-celana-pendek-hitam', slot: 'bottom', name: 'Celana Pendek Hitam', file: 'bottom_celana-pendek-hitam', tags: ['santai'] },
+
+  { ...daily, id: 'outer-kardigan-krem', slot: 'outer', name: 'Kardigan Krem', file: 'outer_kardigan-krem', tags: ['santai', 'manis'] },
+
+  { ...daily, id: 'legs-kaus-kaki-putih', slot: 'legs', name: 'Kaus Kaki Putih', file: 'legs_kaus-kaki-putih', tags: ['santai'] },
+  { ...daily, id: 'legs-kaus-kaki-kerut', slot: 'legs', name: 'Kaus Kaki Kerut', file: 'legs_kaus-kaki-kerut', tags: ['manis', 'santai'] },
+  { ...daily, id: 'legs-kaus-kaki-renda', slot: 'legs', name: 'Kaus Kaki Renda', file: 'legs_kaus-kaki-renda', tags: ['manis'] },
+  { ...daily, id: 'legs-stoking-hitam', slot: 'legs', name: 'Stoking Hitam Tipis', file: 'legs_stoking-hitam', tags: ['formal', 'panggung'] },
 
   { ...stage, id: 'shoes-boots-hitam', slot: 'shoes', name: 'Ankle Boots Hitam', file: 'shoes_boots-hitam', setId: 'ntmu-isshou', tags: ['panggung', 'hujan'] },
   { ...stage, id: 'shoes-boots-tali-hitam', slot: 'shoes', name: 'Boots Tali Hitam', file: 'shoes_boots-tali-hitam', setId: 'ame-no-pianist' },
@@ -210,6 +248,10 @@ export const LEMARI_ITEMS = [
   { ...vroid, id: 'shoes-geta-pink', slot: 'shoes', name: 'Geta Tali Pink', file: 'shoes_geta-pink', tags: ['festival'], added: '2026-11-30' },
   { ...vroid, id: 'shoes-loafer-cokelat', slot: 'shoes', name: 'Loafer Cokelat', file: 'shoes_loafer-cokelat', tags: ['santai'], added: '2026-11-30' },
   { ...vroid, id: 'shoes-bot-lavender', slot: 'shoes', name: 'Sepatu Bot Lavender', file: 'shoes_bot-lavender', tags: ['santai', 'hujan'], added: '2026-11-30' },
+  { ...daily, id: 'shoes-sneakers-hightop', slot: 'shoes', name: 'Sneakers High-Top', file: 'shoes_sneakers-hightop', tags: ['santai', 'festival'] },
+  { ...daily, id: 'shoes-boots-selutut-hitam', slot: 'shoes', name: 'Boots Selutut Hitam', file: 'shoes_boots-selutut-hitam', tags: ['formal', 'hujan'] },
+  { ...daily, id: 'shoes-loafer-hitam', slot: 'shoes', name: 'Loafer Hitam', file: 'shoes_loafer-hitam', tags: ['santai', 'manis'] },
+  { ...daily, id: 'shoes-flat-pita-hitam', slot: 'shoes', name: 'Flat Pita Hitam', file: 'shoes_flat-pita-hitam', tags: ['manis'] },
 
   // Simple vector accessories by Armeniaca, after things that belong to Eli
   // and her fans; `note` is shown when one is worn.
@@ -229,6 +271,7 @@ export const LEMARI_ITEMS = [
   { id: 'acc-telinga-kelinci', slot: 'accHead', name: 'Bando Telinga Kelinci', file: 'acc-head_telinga-kelinci', credit: 'Armeniaca', tags: ['manis', 'santai'], unlock: null, draft: false },
   { id: 'acc-baret', slot: 'accHead', name: 'Baret Burgundy', file: 'acc-head_baret', credit: 'Armeniaca', tags: ['santai', 'formal'], unlock: null, draft: false, note: 'Baret burgundy, warna utama Armeniaca.' },
   { id: 'acc-topi-pesta', slot: 'accHead', name: 'Topi Pesta', file: 'acc-head_topi-pesta', credit: 'Armeniaca', tags: ['seitansai', 'manis'], unlock: null, draft: false, note: 'Topi pesta untuk seitansai Eli, 15 Juni.' },
+  { ...daily, id: 'acc-bando-cokelat', slot: 'accHead', name: 'Bando Cokelat', file: 'acc-head_bando-cokelat', tags: ['santai', 'manis'] },
   { id: 'acc-kalung-aprikot', slot: 'accNeck', name: 'Kalung Bunga Aprikot', file: 'acc-neck_kalung-aprikot', credit: 'Armeniaca', tags: ['manis', 'formal'], unlock: null, draft: false, note: 'Bunga aprikot, asal nama Armeniaca (Prunus armeniaca).' },
   { id: 'acc-kalung-lembayung', slot: 'accNeck', name: 'Kalung Lembayung Senja', file: 'acc-neck_kalung-lembayung', credit: 'Armeniaca', tags: ['formal'], unlock: null, draft: false, note: 'Liontin warna senja, dari kiasan lembayung senja di catchphrase Eli.' },
   { id: 'acc-kalung-mutiara', slot: 'accNeck', name: 'Kalung Mutiara Laut', file: 'acc-neck_kalung-mutiara', credit: 'Armeniaca', tags: ['mermaid', 'formal'], unlock: null, draft: false, note: 'Untaian mutiara dengan kerang kecil, untuk Eli si mermaid.' },
@@ -271,7 +314,8 @@ export const LEMARI_ITEMS = [
  *
  * `listen` plays a 30-second preview of the song's official JKT48
  * release (not always Eli's voice): Apple's own preview file, played only
- * on tap, with a link to the song on Apple Music. Never put song files in
+ * on tap (its play button, or tapping the set when the "Masuk Panggung"
+ * cutscene plays it), with a link to the song on Apple Music. Never put song files in
  * this repo: it is public, and the recordings belong to JKT48. `by` names
  * the recording when it isn't JKT48's own.
  *

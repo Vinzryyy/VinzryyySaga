@@ -986,3 +986,21 @@ html[data-motion="off"] .animate-hero-slide-in {
   from { opacity: 0; transform: translateY(4px); }
   to { opacity: 1; transform: none; }
 }
+
+/* Lemari Eli: cutscene "Masuk Panggung" (components/lemari/SetCutscene.jsx). */
+@keyframes lc-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes lc-curtain-left { from { transform: translateX(-96%); } to { transform: translateX(0); } }
+@keyframes lc-curtain-right { from { transform: translateX(96%); } to { transform: translateX(0); } }
+@keyframes lc-bar-top { from { transform: translateY(-100%); } to { transform: none; } }
+@keyframes lc-bar-bottom { from { transform: translateY(100%); } to { transform: none; } }
+/* Lemari Eli, ruang ganti: kilau saat ganti kostum. */
+@keyframes lm-spark {
+  0% { transform: translate(-50%, -50%) scale(0.2) rotate(0deg); opacity: 0; }
+  25% { opacity: 1; }
+  100% { transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(1) rotate(90deg); opacity: 0; }
+}
+@keyframes lc-mote {
+  0%, 100% { transform: translateY(0); opacity: 0; }
+  40% { opacity: 0.9; }
+  100% { transform: translateY(-46px); }
+}

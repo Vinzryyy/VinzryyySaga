@@ -310,6 +310,16 @@ describe('real wardrobe data', () => {
     expect(ids.has(DEFAULT_BG)).toBe(true);
   });
 
+  it('every wide background is built, and only backgrounds are wide', () => {
+    const wide = LEMARI_ITEMS.filter((i) => i.wide);
+    expect(wide.length).toBeGreaterThan(0);
+    for (const item of wide) {
+      expect(item.slot, item.id).toBe('bg');
+      expect(manifest.wide?.[item.file], item.file).toBeTruthy();
+      expect(existsSync(resolve(cwd(), 'public/minigames/lemari/wide', `${item.file}.webp`)), item.file).toBe(true);
+    }
+  });
+
   it('every colourway item lists known colours and has a built file in each', () => {
     expect(COLORWAYS[0].id).toBe('asli');
     const known = new Set(COLORWAYS.map((c) => c.id));

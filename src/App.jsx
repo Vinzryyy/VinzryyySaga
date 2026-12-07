@@ -36,7 +36,7 @@ import Footer from './components/layout/Footer';
 // cuma bikin halaman bisa digulir, jadi disembunyikan di sana.
 function SiteFooter() {
   const { pathname } = useLocation();
-  if (pathname.startsWith('/armeniacaTown')) return null;
+  if (pathname.startsWith('/armeniacaTown') || pathname === '/mini-games/lemari') return null;
   return <Footer />;
 }
 import PageBlossomTransition from './components/layout/PageBlossomTransition';

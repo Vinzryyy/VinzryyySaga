@@ -25,20 +25,57 @@ keep their preview. To list it, turn `LEMARI_IN_HUB` on, drop `noindex` and
 add the URL to the sitemap. A test checks that the hub card and `noindex`
 agree, and that a hidden game stays out of the sitemap.
 
+## Ruang ganti (tata letak)
+
+Halaman ini layar penuh seperti fashion game, bukan halaman web biasa:
+
+- **Header sendiri**: kembali, judul dengan nama set yang sedang dipakai, Acak, Urungkan, Reset, Salin link, Cerita kostum, Jeda animasi, dan Simpan kartu. Di ponsel, Reset dan Salin link pindah ke lembar kartu.
+- **Panggung**: lampu sorot dan debu cahaya, dengan tepi digelapkan. Figur Eli setinggi ruang yang tersisa, dengan tepi kanvas memudar.
+- **Latar lebar**: latar yang punya versi lebar (`wide: true` di data, saat ini baru Panggung Teater) digambar tajam memenuhi panggung, setinggi bingkai figur dan di tengah yang sama, jadi lantainya pas di bawah kaki. Sumbernya `assets/lemari/wide/bg_<id>.svg`, dibuat oleh `scripts/lemari-wide/<id>.mjs` dalam satuan kanvas latar aslinya (2480×3507, sumbu figur x 1166, kaki di y 3296), selebar 3,2× tingginya. `scripts/build-lemari-assets.mjs` merendernya ke `public/minigames/lemari/wide/` (tinggi 1400 px) dan mencatatnya di `manifest.wide`. Latar tanpa versi lebar tetap memakai cara lama: kanvas potret dengan tepi memudar dan latar kabur di sekelilingnya. Kartu dan thumbnail tetap memakai versi potret. Cutscene juga memakai versi lebar kalau ada.
+- **Tirai depan** di tepi layar (komponen `Drape`) dengan tali emas dan rumbai, di atas latar dan di bawah laci serta header. Tirai tidak digambar di latar lebar, supaya selalu terlihat di layar sempit maupun lebar.
+- **Laci** di bawah: kategori berupa ikon (di layar lebar jadi rel di kiri panggung), baris konteks (warna, tangan, sakelar cutscene), dan barisan item berupa ikon besar dengan nama satu baris. Roda mouse menggulir laci ke samping.
+- **Cerita kostum**: kartu di kanan panggung di layar lebar, lembar dari bawah di ponsel.
+- **Kartu**: lembar "Simpan kartu" dengan pratinjau, bentuk, nama, dan tombol simpan.
+- Setiap ganti item memunculkan kilau bintang emas dan figur yang sesaat lebih terang. Keduanya mati saat "Jeda animasi" atau reduced motion aktif.
+- Navbar situs disembunyikan selama di Lemari dan kembali seperti semula saat keluar. Footer dan tombol "Jeda animasi" global juga tidak tampil, karena header ruang ganti punya tombol jedanya sendiri.
+
+## Cutscene "Masuk Panggung"
+
+Wearing a Set Panggung (that isn't already worn) plays a short cutscene
+(`src/components/lemari/SetCutscene.jsx`, rendered into `<body>` through a
+portal): letterbox bars, the red curtain closes with a title card (set name
++ `about`), the new costume loads behind it, then the curtain opens under a
+spotlight, about 5 seconds in all. It reuses the stage's own layers (no new art
+of Eli). Click, Esc or "Lewati" skips it. It never plays with reduced motion or
+the site's "Jeda animasi", and the switch above the sets turns it off
+(`armeniaca.lemariCutscene` in localStorage).
+
+Song (at the site owner's request): when the set has an official Apple preview
+(`listen.preview`) and the "dengan lagu" switch is on
+(`armeniaca.lemariCutsceneSong`, on by default), the preview starts as the
+curtain closes and fades out when the cutscene ends or is skipped. Tapping the
+set is the tap that loads it: the `Audio` is created inside that click handler
+(`startCutsceneSong`) so browsers allow it. The bottom bar credits the song with
+a link to Apple Music. Sets whose song only exists as a YouTube fan upload
+(Manazashi Sayonara, Usotsuki na Dachou) play their cutscene without a song:
+a YouTube player can't be hidden or played as audio only.
+
 ## Layers (bottom → top)
 
 1. `bg_*`: background
 2. `base_body`: Eli in a black tube top and shorts (shown when a slot is empty).
    All of her hair falls behind the shoulders, so clothes never cover it.
-3. `acc-hand_*`: a bracelet sits on the skin, so sleeves, gloves and the skirts
+3. `legs_*`: socks and tights (tab "Kaus Kaki"), on the skin under everything
+   else; the sheer tights are drawn half transparent, so the legs show through
+4. `acc-hand_*`: a bracelet sits on the skin, so sleeves, gloves and the skirts
    drawn in front of the hands cover it. It is drawn on the right wrist as
    seen on screen; `acc-hand_*-kiri` is the same item on the left wrist (see
    **Sisi tangan**)
-4. `bottom_*`: skirt, trousers
-5. `top_*` / `dress_*`: a dress replaces top and bottom
-6. `outer_*`: jacket, cardigan
-7. `shoes_*`
-8. `acc-head_*`, `acc-neck_*`: accessories
+5. `bottom_*`: skirt, trousers
+6. `top_*` / `dress_*`: a dress replaces top and bottom
+7. `outer_*`: jacket, cardigan
+8. `shoes_*`
+9. `acc-head_*`, `acc-neck_*`: accessories
 
 ## Colours, cards, undo
 
@@ -85,7 +122,8 @@ agree, and that a hidden game stays out of the sitemap.
   tabs stick right under it).
 - **Cuplikan lagu** (`listen` on a set): a play button for the 30-second
   preview of the song's official JKT48 release, which is Apple's own file
-  (iTunes Search API `previewUrl`), loaded only on tap, with a link to the song
+  (iTunes Search API `previewUrl`), loaded only on tap (the play button, or
+  tapping the set when the cutscene plays it), with a link to the song
   on Apple Music. Never add song files to this repo: it is public and the
   recordings belong to JKT48 (a test checks no audio file is here). The Ramune
   setlist has no official JKT48 release: at the site owner's request, Usotsuki
@@ -160,6 +198,15 @@ a layer on the wrong canvas can't slip in.
   share one pair of boots (the files are identical). The originals came as
   `comms @Vinzryyy (armeniaca)`; the SVGs below are drawn in their
   2480 × 3507 units.
+- **Everyday clothes from the same commission** (added 7 December 2026, same
+  credit, `daily` in the data): two dresses (brown knit, black pinafore with
+  blouse), seven tops, six bottoms, a cream cardigan, three pairs of socks,
+  sheer black tights, four pairs of shoes and a brown headband. They are
+  drawn piece by piece so they mix, and belong to no Set Panggung. The
+  illustrator drew them on a **3072 × 4096** canvas around the same base; on
+  base_body's canvas a piece is scaled by 1 / 1.283 and placed at
+  (−31, 159), found by fitting the tights to the base's legs. The repo keeps
+  only the web-size result; the originals stay in the admin's Drive folder.
 - **Simple vector drawings by Armeniaca** in `assets/lemari/*.svg`: thirty-one
   accessories, drawn in the 342 × 730 draft base's units and moved onto the
   illustrated base with one transform (both bases have the same proportions).

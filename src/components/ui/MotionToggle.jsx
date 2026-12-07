@@ -5,6 +5,7 @@
  */
 
 import React, { useEffect, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { useTownLockActive } from '../../lib/townLock';
 import { isMotionOff, setMotionOff, subscribeMotion } from '../../lib/motionPref';
 
@@ -18,7 +19,9 @@ const MotionToggle = () => {
   const off = useMotionOff();
   // Di kota versi HP tombol jeda milik MobileTownLock; jangan ada dua "jeda".
   const townLock = useTownLockActive();
-  if (townLock) return null;
+  // Lemari Eli punya tombol jeda sendiri di header ruang gantinya.
+  const { pathname } = useLocation();
+  if (townLock || pathname === '/mini-games/lemari') return null;
   const label = off ? 'Putar animasi' : 'Jeda animasi';
   return (
     <button

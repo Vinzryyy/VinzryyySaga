@@ -196,7 +196,7 @@ export const randomOutfit = (items = LEMARI_ITEMS, rng = Math.random) => {
     outfit = wearItem(outfit, pick('top'));
     outfit = wearItem(outfit, pick('bottom'));
   }
-  for (const slot of ['shoes', 'outer', 'accHead', 'accNeck', 'accHand']) {
+  for (const slot of ['shoes', 'legs', 'outer', 'accHead', 'accNeck', 'accHand']) {
     // Shoes most of the time; extras now and then.
     if (rng() < (slot === 'shoes' ? 0.85 : 0.4)) outfit = wearItem(outfit, pick(slot));
   }

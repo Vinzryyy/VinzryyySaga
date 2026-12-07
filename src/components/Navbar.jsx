@@ -66,6 +66,22 @@ function Navbar() {
     }
     prevWasTownRef.current = isArmeniacaTownRoute;
   }, [isArmeniacaTownRoute]);
+  // Lemari Eli = ruang ganti layar penuh dengan header sendiri: nav
+  // disembunyikan selama di sana, lalu kembali seperti semula saat keluar.
+  const isLemariRoute = location.pathname === '/mini-games/lemari';
+  const navBeforeLemariRef = useRef(null);
+  useEffect(() => {
+    if (isLemariRoute) {
+      setHidden((v) => {
+        // Hanya keadaan sebelum masuk yang dicatat (efek bisa jalan dua kali).
+        if (navBeforeLemariRef.current === null) navBeforeLemariRef.current = v;
+        return true;
+      });
+    } else if (navBeforeLemariRef.current !== null) {
+      setHidden(navBeforeLemariRef.current);
+      navBeforeLemariRef.current = null;
+    }
+  }, [isLemariRoute]);
   const activeHash = useMemo(
     () => hrefToActiveId(location.pathname, location.hash),
     [location.pathname, location.hash]

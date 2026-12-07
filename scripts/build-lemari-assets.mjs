@@ -20,7 +20,11 @@
  *     whose mirror image would read wrong (the watch face) comes with its
  *     own <name>-kiri file, which is used instead;
  *   - deletes built files whose source is gone;
- *   - writes manifest.json ({ canvas, files }) which tests check data
+ *   - writes wide/<name>.webp from assets/lemari/wide/<name>.svg: a
+ *     background's wide version for the dressing room, as tall as that
+ *     background in source units and centred on it (so its floor meets the
+ *     figure's feet), rendered WIDE_HEIGHT px tall;
+ *   - writes manifest.json ({ canvas, files, wide }) which tests check data
  *     against.
  *
  * Naming: <slot>_<id>.png, e.g. dress_ntmu-isshou.png, shoes_boots-hitam.png,
@@ -29,7 +33,7 @@
  * scripts/split-lemari-look.mjs. See docs/lemari-eli.md.
  */
 
-import { mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, dirname, extname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
@@ -48,6 +52,9 @@ const MIRRORED = /^acc-hand_/;
 const SIDE_SUFFIX = '-kiri';
 const FIGURE_AXIS = 1166 / 2480;
 const CLEAR = { r: 0, g: 0, b: 0, alpha: 0 };
+// Wide backgrounds: the room's stage is at most ~700 px tall, so 1400 px is sharp on 2x screens.
+const WIDE_SRC = resolve(SRC, 'wide');
+const WIDE_HEIGHT = 1400;
 
 const files = readdirSync(SRC).filter((f) => /\.(png|svg)$/i.test(f)).sort();
 if (!files.includes('base_body.png')) {
@@ -113,6 +120,44 @@ if (errors.length) {
   process.exit(1);
 }
 
+// Wide backgrounds (assets/lemari/wide/bg_*.svg), checked against the base canvas height.
+const wide = {};
+mkdirSync(resolve(OUT, 'wide'), { recursive: true });
+const wideFiles = existsSync(WIDE_SRC) ? readdirSync(WIDE_SRC).filter((f) => /^bg_.*\.svg$/i.test(f)).sort() : [];
+for (const file of wideFiles) {
+  const name = basename(file, extname(file));
+  const meta = await sharp(resolve(WIDE_SRC, file)).metadata();
+  const narrow = files.find((f) => basename(f, extname(f)) === name);
+  if (!narrow || !manifest[name]) {
+    errors.push(`wide/${file}: no ${name} background to widen.`);
+    continue;
+  }
+  // Same units as the background it widens, or the floor misses the feet.
+  const units = (await sharp(resolve(SRC, narrow)).metadata()).height;
+  if (meta.height !== units) {
+    errors.push(`wide/${file}: ${meta.height} units tall, ${narrow} is ${units}.`);
+    continue;
+  }
+  const density = (72 * WIDE_HEIGHT) / meta.height;
+  const width = Math.round((meta.width * WIDE_HEIGHT) / meta.height);
+  await sharp(resolve(WIDE_SRC, file), { density })
+    .resize(width, WIDE_HEIGHT, { fit: 'fill' })
+    .webp({ quality: 84 })
+    .toFile(resolve(OUT, 'wide', `${name}.webp`));
+  wide[name] = { width, height: WIDE_HEIGHT };
+  console.log(`  wide/${name}  ${meta.width}×${meta.height} → ${width}×${WIDE_HEIGHT}`);
+}
+if (errors.length) {
+  console.error(`\n${errors.length} file(s) rejected:\n  ${errors.join('\n  ')}`);
+  process.exit(1);
+}
+for (const f of readdirSync(resolve(OUT, 'wide'))) {
+  if (f.endsWith('.webp') && !wide[basename(f, '.webp')]) {
+    rmSync(resolve(OUT, 'wide', f));
+    console.log(`  removed wide/${f}`);
+  }
+}
+
 // Built files whose source was removed or renamed would otherwise stay in public/.
 for (const dir of ['full', 'thumb']) {
   for (const f of readdirSync(resolve(OUT, dir))) {
@@ -123,5 +168,5 @@ for (const dir of ['full', 'thumb']) {
   }
 }
 
-writeFileSync(resolve(OUT, 'manifest.json'), `${JSON.stringify({ canvas, files: manifest }, null, 2)}\n`);
+writeFileSync(resolve(OUT, 'manifest.json'), `${JSON.stringify({ canvas, files: manifest, wide }, null, 2)}\n`);
 console.log(`Wrote ${Object.keys(manifest).length} layer(s) to public/minigames/lemari/.`);

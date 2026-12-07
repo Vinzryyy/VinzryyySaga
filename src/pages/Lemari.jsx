@@ -12,9 +12,10 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom';
 import Seo from '../components/Seo';
 import { PAGES } from '../lib/pageMeta';
+import SetCutscene, { readCutscenePref, readSongPref, shouldPlayCutscene, startCutsceneSong, writeCutscenePref, writeSongPref } from '../components/lemari/SetCutscene';
 import { countPlay } from '../lib/playCounter';
 import { claimGameBuah } from '../lib/gameRewards';
-import { CANVAS_ASPECT, LEMARI_ITEMS, LEMARI_SETS, SIDES, SIDE_SLOTS, SLOTS, fullSrc, thumbSrc } from '../data/lemari';
+import { CANVAS_ASPECT, LEMARI_ITEMS, LEMARI_SETS, SIDES, SIDE_SLOTS, SLOTS, fullSrc, thumbSrc, wideSrc } from '../data/lemari';
 import {
   NAME_MAX,
   applySet,
@@ -45,6 +46,8 @@ import {
   writeSaved,
 } from '../lib/lemari';
 import { btnGhost, btnPrimary } from '../components/minigames/shared';
+import { useMotionOff } from '../components/ui/MotionToggle';
+import { isMotionOff, setMotionOff } from '../lib/motionPref';
 
 const PATH = '/mini-games/lemari';
 const SITE = 'armeniaca.online';
@@ -67,13 +70,104 @@ const initialOutfit = (params) => {
   return openingOutfit(readSaved()?.outfit);
 };
 
-/** The stage sticks this far from the top on phones (Tailwind top-16). */
-const PHONE_STAGE_TOP = 64;
+/** Round glass buttons in the dressing room's header. */
+const ICON_LOOK =
+  'h-9 w-9 sm:h-10 sm:w-10 flex-shrink-0 items-center justify-center rounded-full border border-white/15 bg-black/30 text-[#f6ece2] backdrop-blur transition-colors hover:border-[#e3bd6a]/60 hover:text-[#f0cf83] disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:border-white/15 disabled:hover:text-[#f6ece2]';
+const ICON_BTN = `inline-flex ${ICON_LOOK}`;
+/** Only from 640px up (phones get these in the card sheet). */
+const ICON_BTN_SM = `hidden sm:inline-flex ${ICON_LOOK}`;
+/**
+ * A velvet drape at the screen's edge, gathered by a gold rope. Drawn
+ * stretched to the room's height; the rope and tassel keep their shape.
+ */
+const Drape = ({ side }) => {
+  const id = `drape-${side}`;
+  return (
+    <div className={`absolute inset-y-0 w-[11vw] min-w-[38px] max-w-[170px] ${side === 'left' ? 'left-0' : 'right-0 -scale-x-100'}`}>
+      <svg viewBox="0 0 100 1000" preserveAspectRatio="none" className="h-full w-full drop-shadow-[8px_0_18px_rgba(0,0,0,0.55)]">
+        <defs>
+          <linearGradient id={`${id}-fold`} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="19" y2="0" spreadMethod="repeat">
+            <stop offset="0" stopColor="#3e0910" />
+            <stop offset="0.42" stopColor="#a32a36" />
+            <stop offset="0.6" stopColor="#7c1924" />
+            <stop offset="1" stopColor="#3e0910" />
+          </linearGradient>
+          <linearGradient id={`${id}-shade`} x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stopColor="#000" stopOpacity="0.35" />
+            <stop offset="0.55" stopColor="#000" stopOpacity="0" />
+            <stop offset="1" stopColor="#000" stopOpacity="0.55" />
+          </linearGradient>
+          <linearGradient id={`${id}-top`} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#000" stopOpacity="0.55" />
+            <stop offset="0.18" stopColor="#000" stopOpacity="0" />
+            <stop offset="0.85" stopColor="#000" stopOpacity="0" />
+            <stop offset="1" stopColor="#000" stopOpacity="0.5" />
+          </linearGradient>
+        </defs>
+        <path d="M0 0 H100 C94 280 74 500 50 636 C66 760 90 900 98 1000 H0 Z" fill={`url(#${id}-fold)`} />
+        <path d="M0 0 H100 C94 280 74 500 50 636 C66 760 90 900 98 1000 H0 Z" fill={`url(#${id}-shade)`} />
+        <path d="M0 0 H100 C94 280 74 500 50 636 C66 760 90 900 98 1000 H0 Z" fill={`url(#${id}-top)`} />
+      </svg>
+      {/* Tali emas + rumbai. */}
+      <div className="absolute left-0 top-[61.5%] h-3.5 w-[62%] -translate-y-1/2 rounded-full bg-gradient-to-b from-[#f6dc9a] via-[#c9a24a] to-[#6e4f18] shadow-[0_3px_8px_rgba(0,0,0,0.5)]" />
+      <div className="absolute left-[54%] top-[61.5%] flex -translate-x-1/2 flex-col items-center">
+        <span className="h-4 w-4 rounded-full bg-gradient-to-b from-[#f6dc9a] to-[#a8802c] shadow" />
+        <span className="-mt-0.5 h-9 w-3 rounded-b-md bg-[repeating-linear-gradient(90deg,#e8c56c_0_2px,#9c7424_2px_3px)] shadow-[0_4px_8px_rgba(0,0,0,0.45)]" />
+      </div>
+    </div>
+  );
+};
 
-/** The stacked figure. `animate` fades a layer in when it changes. */
-const Stage = ({ outfit, className = '', animate = true }) => (
+/** A narrow (portrait) background's edges fade into the room. */
+const NARROW_MASK = {
+  maskImage: 'linear-gradient(to right, transparent 0%, #000 13%, #000 87%, transparent 100%), linear-gradient(to bottom, transparent 0%, #000 8%, #000 90%, transparent 100%)',
+  WebkitMaskImage: 'linear-gradient(to right, transparent 0%, #000 13%, #000 87%, transparent 100%), linear-gradient(to bottom, transparent 0%, #000 8%, #000 90%, transparent 100%)',
+  maskComposite: 'intersect',
+  WebkitMaskComposite: 'source-in',
+};
+/** Item tiles in the drawer: worn = gold ring. */
+const TILE_ON = 'bg-[#e3bd6a]/15 ring-2 ring-[#e3bd6a] shadow-[0_6px_22px_rgba(227,189,106,0.28)]';
+const TILE_OFF = 'bg-white/[0.06] ring-1 ring-white/10 hover:bg-white/10 hover:ring-white/25';
+/** "Aksesori Kepala" → "Kepala", "Set Panggung" → "Set": fits under an icon. */
+const shortLabel = (label) => label.replace(/^Aksesori\s+/, '').replace(/^Set Panggung$/, 'Set');
+
+/** A burst of gold four-point stars around the figure after a change. */
+const SPARK_CLIP = 'polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%)';
+const Sparkles = ({ seed }) => (
+  <div aria-hidden="true" className="pointer-events-none absolute inset-0 motion-reduce:hidden">
+    {Array.from({ length: 14 }, (_, i) => {
+      const a = (i / 14) * Math.PI * 2 + seed * 0.7;
+      const r = 70 + ((i * 47 + seed * 13) % 90);
+      const size = 11 + ((i * 29 + seed) % 15);
+      return (
+        <span
+          key={i}
+          className="absolute opacity-0 animate-[lm-spark_900ms_cubic-bezier(.2,.8,.2,1)_forwards]"
+          style={{
+            left: '50%',
+            top: `${38 + ((i * 17) % 30)}%`,
+            width: size,
+            height: size,
+            clipPath: SPARK_CLIP,
+            filter: 'drop-shadow(0 0 6px rgba(255, 221, 150, 0.95))',
+            background: i % 3 ? '#f6dc9a' : '#fffaf0',
+            '--dx': `${Math.cos(a) * r}px`,
+            '--dy': `${Math.sin(a) * r * 0.9}px`,
+            animationDelay: `${(i % 5) * 35}ms`,
+          }}
+        />
+      );
+    })}
+  </div>
+);
+
+/**
+ * The stacked figure. `animate` fades a layer in when it changes; `skip`
+ * leaves one layer out (the background, when the room draws it wide).
+ */
+const Stage = ({ outfit, className = '', animate = true, skip = null }) => (
   <div className={`relative ${className}`} style={{ aspectRatio: CANVAS_ASPECT }}>
-    {layersFor(outfit).map(({ file, filter }) => (
+    {layersFor(outfit).filter((l) => l.file !== skip).map(({ file, filter }) => (
       <img
         key={file}
         src={fullSrc(file)}
@@ -349,20 +443,48 @@ const Lemari = () => {
   const [tab, setTab] = useState(TABS[0]?.key);
   const [status, setStatus] = useState('idle'); // card: idle | capturing | done | error
   const [copied, setCopied] = useState(false);
-  const [storyOpen, setStoryOpen] = useState(false); // phones: the story opens under the stage
+  const [panelOpen, setPanelOpen] = useState(true); // wide screens: the story card beside the stage
+  const [sheet, setSheet] = useState(null); // 'card' | 'info' (phones) | null
+  const [sparkTick, setSparkTick] = useState(0); // bumps on every change: sparkle + "pop"
   const cardRef = useRef(null);
   const tabRefs = useRef([]);
-  const stageRef = useRef(null);
-  const [stageH, setStageH] = useState(0);
-
-  // Phones: the tabs stick right under the stage, whatever its height.
+  const figureRef = useRef(null);
+  const stageAreaRef = useRef(null);
+  // The figure's frame: as tall as the stage, unless the stage is too narrow.
+  // The wide background is drawn at the same height and centre, so its floor
+  // meets the feet.
+  const [frame, setFrame] = useState(null); // { w, h }
   useEffect(() => {
-    const el = stageRef.current;
+    const el = stageAreaRef.current;
     if (!el || typeof ResizeObserver === 'undefined') return undefined;
-    const ro = new ResizeObserver(() => setStageH(el.offsetHeight));
+    const ro = new ResizeObserver(() => {
+      const h = Math.min(el.clientHeight, el.clientWidth / CANVAS_ASPECT);
+      setFrame({ w: Math.round(h * CANVAS_ASPECT), h: Math.round(h) });
+    });
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
+
+  // Esc closes the open sheet.
+  useEffect(() => {
+    if (!sheet) return undefined;
+    const onKey = (e) => e.key === 'Escape' && setSheet(null);
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [sheet]);
+
+  // The figure brightens and settles for a moment after each change.
+  useEffect(() => {
+    if (!sparkTick || isMotionOff() || !figureRef.current?.animate) return;
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    figureRef.current.animate(
+      [
+        { transform: 'scale(1.02)', filter: 'brightness(1.22)' },
+        { transform: 'scale(1)', filter: 'brightness(1)' },
+      ],
+      { duration: 520, easing: 'cubic-bezier(.2,.8,.2,1)' },
+    );
+  }, [sparkTick]);
 
   const match = useMemo(() => matchSet(outfit), [outfit]);
   const alt = useMemo(() => describeOutfit(outfit), [outfit]);
@@ -370,11 +492,32 @@ const Lemari = () => {
   const setLabel = match ? `${match.set.name}${match.modified ? ' (modifikasi)' : ''}` : null;
   const encoded = encodeOutfit(outfit);
   const bgFile = itemById.get(outfit.bg)?.file;
+  const wideBg = Boolean(itemById.get(outfit.bg)?.wide);
 
   // Remember the look and keep the address shareable.
   useEffect(() => {
     writeSaved(outfit, name, template);
   }, [outfit, name, template]);
+
+  // Cutscene "Masuk Panggung" saat memakai Set Panggung (bisa dimatikan).
+  const [cutscene, setCutscene] = useState(null); // { set, outfit }
+  const [cutscenePref, setCutscenePref] = useState(readCutscenePref);
+  const [songPref, setSongPref] = useState(readSongPref);
+  const wearSet = (set) => {
+    const next = applySet(outfit, set);
+    const already = sameLook(next, outfit);
+    change(() => next);
+    if (!already && shouldPlayCutscene(cutscenePref)) {
+      // Lagu dimulai di sini, di dalam klik, supaya browser mengizinkannya.
+      let audio = null;
+      if (songPref) {
+        playingPreview?.pause();
+        audio = startCutsceneSong(set);
+      }
+      setCutscene({ set, outfit: next, audio });
+    }
+  };
+  const endCutscene = useCallback(() => setCutscene(null), []);
 
   /** Every change goes through here so it can be undone. */
   const change = (fn) => {
@@ -383,6 +526,7 @@ const Lemari = () => {
     countPlay('lemari');
     setHistory((h) => pushHistory(h, outfit));
     setOutfit(next);
+    setSparkTick((t) => t + 1);
   };
   const undo = useCallback(() => {
     setHistory((h) => {
@@ -515,174 +659,345 @@ const Lemari = () => {
     </div>
   );
 
-  return (
-    <div className="min-h-screen bg-[color:var(--retro-bg-primary)] pb-28 lg:pb-20 pt-24 sm:pt-28 px-4 sm:px-6">
-      <Seo {...PAGES.lemari} />
-      <div className="max-w-6xl mx-auto">
-        <Link to="/mini-games" className="inline-flex items-center gap-1 text-xs font-black uppercase tracking-[0.2em] text-[color:var(--retro-burgundy)]">
-          <i className="ri-arrow-left-line" /> Mini games
-        </Link>
-        <div className="mt-3 flex flex-wrap items-end gap-x-4 gap-y-1">
-          <h1 className="font-header text-3xl sm:text-5xl font-black tracking-tight text-[color:var(--retro-text-primary)]">Lemari Eli</h1>
-          <span className="mb-1 rounded-full bg-[color:var(--retro-gold)]/25 px-2.5 py-1 text-[10px] font-black uppercase tracking-[0.2em] text-[color:var(--retro-burgundy)]">Beta</span>
-        </div>
-        <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[color:var(--retro-text-secondary)]">
-          Pilih kostum untuk Eli, atau pakai satu Set Panggung sekaligus. Setiap set punya cerita tentang kapan Eli memakainya.
+  const motionOff = useMotionOff();
+  const infoBody = (
+    <>
+      {match ? (
+        <CostumeStory set={match.set} />
+      ) : (
+        <p className="rounded-2xl border border-[#d4a574]/30 bg-[#fdf6ee] p-4 text-sm leading-relaxed text-[#6b4a35]">
+          <i className="ri-sparkling-2-line text-[color:var(--retro-burgundy)]" aria-hidden="true" /> Pakai satu <b>Set Panggung</b> untuk membaca cerita kostumnya: lagu apa, dan kapan Eli memakainya.
         </p>
+      )}
+      {tab !== 'sets' && itemById.get(outfit[tab])?.note && (
+        <p className="mt-3 flex gap-1.5 rounded-2xl bg-black/30 p-3 text-xs leading-relaxed text-white/80">
+          <i className={`${tab === 'bg' ? 'ri-map-pin-2-line' : 'ri-sparkling-line'} mt-0.5 text-[#e3bd6a]`} aria-hidden="true" />
+          <span>
+            <b className="text-white">{itemById.get(outfit[tab]).name}.</b> {itemById.get(outfit[tab]).note}
+          </span>
+        </p>
+      )}
+      {wornDraft && <p className="mt-3 text-[11px] text-white/55">Sebagian gambar masih draft; versi rapi dari ilustrator menyusul.</p>}
+      {COMING.length > 0 && <p className="mt-2 text-[11px] text-white/55">Segera hadir: {COMING.join(', ')}.</p>}
+    </>
+  );
+  const activeTab = TABS.find((t) => t.key === tab);
+  const tabColours = tab !== 'sets' ? coloursOf(itemById.get(outfit[tab])) : [];
 
-        <div className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-start">
-          {/* STAGE — sticky so the look stays in view while choosing; the
-              costume's story sits right under it (on phones, behind a button
-              so the stage stays short). */}
-          <div
-            ref={stageRef}
-            className="sticky top-16 z-10 -mx-4 bg-[color:var(--retro-bg-primary)]/95 px-4 pb-2 pt-2 backdrop-blur sm:mx-0 sm:px-0 lg:top-28 lg:max-h-[calc(100svh-8rem)] lg:overflow-y-auto lg:bg-transparent lg:p-0 lg:backdrop-blur-none [scrollbar-width:thin]"
+  return (
+    <div className="relative flex h-[100dvh] w-full select-none flex-col overflow-hidden bg-[#170c0e] text-[#f6ece2]" style={{ fontFamily: SANS }}>
+      <Seo {...PAGES.lemari} />
+
+      {/* RUANGAN — latar kostum diperbesar dan dikaburkan, digelapkan ke tepi,
+          dengan tirai beludru di kedua sisi. */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0">
+        {bgFile && !wideBg && <img src={fullSrc(bgFile)} alt="" className="absolute inset-0 h-full w-full scale-110 object-cover opacity-60 blur-2xl transition-opacity duration-500" />}
+        <div className="absolute inset-0" style={{ background: 'radial-gradient(ellipse 70% 75% at 50% 42%, rgba(23,12,14,0) 0%, rgba(23,12,14,0.55) 55%, rgba(14,6,8,0.96) 100%)' }} />
+        <div className="absolute inset-x-0 top-0 h-[4.75rem] sm:h-16" style={{ background: 'repeating-radial-gradient(circle at 50% -60%, #5a0f17 0 14px, #86202b 14px 24px)', boxShadow: '0 8px 24px rgba(0,0,0,0.55)', borderBottom: '2px solid rgba(201,162,74,0.7)' }} />
+      </div>
+
+      {/* HEADER */}
+      <header className="relative z-30 flex h-[4.75rem] flex-shrink-0 items-center gap-1.5 px-2.5 pt-4 sm:h-16 sm:gap-2 sm:px-5 sm:pt-0">
+        <Link to="/mini-games" aria-label="Kembali ke Mini games" title="Mini games" className={ICON_BTN}>
+          <i className="ri-arrow-left-s-line text-xl" aria-hidden="true" />
+        </Link>
+        <div className="min-w-0">
+          <h1 className="flex items-center gap-1.5 whitespace-nowrap font-header text-lg font-black leading-none tracking-tight text-[#fbeee0] sm:text-2xl">
+            Lemari Eli
+            <span className="hidden rounded-full bg-[#e3bd6a]/20 px-1.5 py-0.5 font-sans text-[9px] sm:inline font-black uppercase tracking-[0.2em] text-[#e3bd6a]">Beta</span>
+          </h1>
+          <p className="mt-1 truncate text-[11px] text-white/65 sm:text-xs">
+            {setLabel ? (
+              <>
+                <i className="ri-sparkling-2-line text-[#e3bd6a]" aria-hidden="true" /> {setLabel}
+              </>
+            ) : (
+              'Gaya pilihanmu'
+            )}
+          </p>
+        </div>
+        <div className="ml-auto flex flex-shrink-0 items-center gap-1 sm:gap-1.5">
+          <button type="button" className={ICON_BTN} onClick={() => change(() => randomOutfit())} aria-label="Acak" title="Acak">
+            <i className="ri-shuffle-line text-lg" aria-hidden="true" />
+          </button>
+          <button type="button" className={ICON_BTN} onClick={undo} disabled={!history.length} aria-label="Urungkan" title="Urungkan (Ctrl/⌘ Z)" aria-keyshortcuts="Control+Z Meta+Z">
+            <i className="ri-arrow-go-back-line text-lg" aria-hidden="true" />
+          </button>
+          <button type="button" className={ICON_BTN_SM} onClick={() => change(() => startingOutfit())} aria-label="Reset" title="Reset">
+            <i className="ri-refresh-line text-lg" aria-hidden="true" />
+          </button>
+          <button type="button" className={ICON_BTN_SM} onClick={copyLink} aria-label={copied ? 'Link tersalin' : 'Salin link'} title={copied ? 'Link tersalin' : 'Salin link'}>
+            <i className={`${copied ? 'ri-check-line text-[#e3bd6a]' : 'ri-link'} text-lg`} aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            className={`${ICON_BTN} ${panelOpen ? 'lg:border-[#e3bd6a]/60 lg:text-[#e3bd6a]' : ''}`}
+            onClick={() => (window.matchMedia?.('(min-width: 1024px)').matches ? setPanelOpen((o) => !o) : setSheet('info'))}
+            aria-label="Cerita kostum"
+            title="Cerita kostum"
           >
-            <figure className="relative rounded-3xl border border-[color:var(--retro-burgundy)]/15 bg-[#efe2cf] overflow-hidden flex justify-center">
-              {/* The background, blurred, fills the space beside the figure. */}
-              {bgFile && (
-                <img src={fullSrc(bgFile)} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full scale-110 object-cover opacity-80 blur-xl" />
-              )}
-              <div role="img" aria-label={alt} className="relative h-[34svh] sm:h-[44svh] lg:h-[46svh] max-h-[680px]">
-                <Stage outfit={outfit} className="h-full" />
+            <i className="ri-history-line text-lg" aria-hidden="true" />
+          </button>
+          <button type="button" className={ICON_BTN} onClick={() => setMotionOff(!motionOff)} aria-pressed={motionOff} aria-label={motionOff ? 'Putar animasi' : 'Jeda animasi'} title={motionOff ? 'Putar animasi' : 'Jeda animasi'}>
+            <i className={`${motionOff ? 'ri-play-circle-line' : 'ri-pause-circle-line'} text-lg`} aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            onClick={() => setSheet('card')}
+            className="ml-0.5 inline-flex h-9 flex-shrink-0 items-center gap-1.5 rounded-full sm:h-10 bg-gradient-to-b from-[#f0cf83] to-[#c8952a] px-3 text-xs font-black text-[#2a1416] shadow-[0_4px_18px_rgba(227,189,106,0.35)] transition-transform hover:-translate-y-px active:scale-95 sm:px-4"
+            aria-label="Simpan kartu"
+          >
+            <i className="ri-image-add-line text-base" aria-hidden="true" />
+            <span className="hidden sm:inline">Simpan kartu</span>
+          </button>
+        </div>
+      </header>
+
+      {/* PANGGUNG */}
+      <main ref={stageAreaRef} className="relative z-10 min-h-0 flex-1">
+        {/* Latar lebar: setinggi bingkai figur, di tengah yang sama. */}
+        {wideBg && frame && (
+          <>
+            <img
+              src={wideSrc(bgFile)}
+              alt=""
+              aria-hidden="true"
+              draggable="false"
+              className="pointer-events-none absolute bottom-0 left-1/2 max-w-none -translate-x-1/2 select-none"
+              style={{ height: frame.h, width: 'auto' }}
+            />
+            <div aria-hidden="true" className="pointer-events-none absolute inset-0" style={{ background: 'radial-gradient(ellipse 75% 85% at 50% 55%, rgba(14,6,8,0) 55%, rgba(14,6,8,0.75) 100%)' }} />
+          </>
+        )}
+        {/* Lampu sorot + lingkar cahaya di lantai. */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0"
+          style={{ background: 'conic-gradient(from 180deg at 50% -12%, transparent 0deg 158deg, rgba(255,236,196,0.16) 170deg, rgba(255,244,220,0.24) 180deg, rgba(255,236,196,0.16) 190deg, transparent 202deg 360deg)' }}
+        />
+        <div className="absolute inset-0 flex items-end justify-center">
+          <div
+            ref={figureRef}
+            role="img"
+            aria-label={alt}
+            className="relative h-full max-w-full"
+            style={{
+              aspectRatio: CANVAS_ASPECT,
+              ...(frame ? { width: frame.w, height: frame.h } : null),
+              ...(wideBg ? null : NARROW_MASK),
+            }}
+          >
+            <Stage outfit={outfit} className="h-full w-full" skip={wideBg ? bgFile : null} />
+          </div>
+        </div>
+        {!wideBg && <div
+          aria-hidden="true"
+          className="pointer-events-none absolute bottom-[1%] left-1/2 h-[9%] w-[min(52vh,80vw)] -translate-x-1/2 rounded-[50%]"
+          style={{ background: 'radial-gradient(closest-side, rgba(255,232,190,0.28), transparent)' }}
+        />}
+        {!motionOff && (
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0 motion-reduce:hidden">
+            {Array.from({ length: 12 }, (_, i) => (
+              <span
+                key={i}
+                className="absolute h-1 w-1 rounded-full bg-amber-100/70 animate-[lc-mote_4.2s_ease-in-out_infinite]"
+                style={{ left: `${43 + ((i * 37) % 15)}%`, top: `${14 + ((i * 53) % 70)}%`, animationDelay: `${(i * 0.37) % 3.6}s` }}
+              />
+            ))}
+          </div>
+        )}
+        {sparkTick > 0 && !motionOff && <Sparkles key={sparkTick} seed={sparkTick} />}
+
+        {/* Cerita kostum (layar lebar): kartu program di sisi kanan panggung. */}
+        {panelOpen && (
+          <aside aria-label="Cerita kostum" className="absolute top-2 hidden max-h-[calc(100%-1rem)] w-[340px] overflow-y-auto rounded-3xl border border-white/10 bg-[#1c1012]/75 p-3 shadow-2xl backdrop-blur-md [scrollbar-width:thin] lg:right-[calc(min(11vw,170px)+0.5rem)] lg:block">
+            {infoBody}
+          </aside>
+        )}
+      </main>
+
+      {/* Tirai depan di tepi layar (di atas latar, di bawah laci dan header). */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 top-[4.75rem] z-[15] sm:top-16">
+        <Drape side="left" />
+        <Drape side="right" />
+      </div>
+
+      {/* LACI — kategori (di layar lebar jadi rel di kiri panggung) + barisan item. */}
+      <section className="relative z-20 flex-shrink-0 border-t border-[#e3bd6a]/20 bg-gradient-to-t from-[#100709] via-[#1a0d10]/95 to-[#1d0f12]/85 pb-[env(safe-area-inset-bottom)] backdrop-blur-md">
+        <div
+          role="tablist"
+          aria-label="Lemari"
+          aria-orientation="horizontal"
+          className="flex gap-1.5 overflow-x-auto px-3 pt-2.5 sm:px-5 lg:absolute lg:bottom-[calc(100%+0.75rem)] lg:max-h-[calc(100dvh-4rem-100%-1.5rem)] lg:flex-col lg:gap-1 lg:overflow-y-auto lg:rounded-3xl lg:border lg:border-white/10 lg:bg-[#1c1012]/75 lg:p-1.5 lg:shadow-2xl lg:backdrop-blur-md lg:left-[max(1rem,calc(min(11vw,170px)-2rem))] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        >
+          {TABS.map((t, idx) => {
+            const on = tab === t.key;
+            return (
+              <button
+                key={t.key}
+                ref={(el) => (tabRefs.current[idx] = el)}
+                type="button"
+                role="tab"
+                id={`lemari-tab-${t.key}`}
+                aria-selected={on}
+                aria-controls="lemari-panel"
+                aria-label={t.label}
+                title={t.label}
+                tabIndex={on ? 0 : -1}
+                onClick={() => setTab(t.key)}
+                onKeyDown={(e) => onTabKey(e, idx)}
+                className={`flex h-14 w-[3.9rem] flex-shrink-0 flex-col items-center justify-center gap-0.5 rounded-2xl text-[10px] font-bold transition-all lg:h-12 ${
+                  on ? 'bg-gradient-to-b from-[#f0cf83] to-[#c8952a] text-[#2a1416] shadow-[0_4px_16px_rgba(227,189,106,0.35)]' : 'text-white/70 hover:bg-white/10 hover:text-white'
+                }`}
+              >
+                <i className={`${t.icon} text-xl leading-none`} aria-hidden="true" />
+                <span className="leading-none">{shortLabel(t.label)}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        <div id="lemari-panel" role="tabpanel" aria-labelledby={`lemari-tab-${tab}`}>
+          {/* Baris konteks: nama laci, tangan, warna, cutscene. */}
+          <div className="flex min-h-11 items-center gap-x-4 gap-y-1.5 overflow-x-auto px-3 pt-2 sm:px-5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            <p className="flex-shrink-0 text-[10px] font-black uppercase tracking-[0.28em] text-[#e3bd6a]">{activeTab?.label}</p>
+            {tab === 'sets' && (
+              <label className="inline-flex flex-shrink-0 cursor-pointer items-center gap-2 text-[11px] text-white/70">
+                <input
+                  type="checkbox"
+                  role="switch"
+                  checked={cutscenePref}
+                  onChange={(e) => {
+                    setCutscenePref(e.target.checked);
+                    writeCutscenePref(e.target.checked);
+                  }}
+                  className="peer sr-only"
+                />
+                <span aria-hidden="true" className="relative h-4 w-7 rounded-full bg-white/20 transition-colors after:absolute after:left-0.5 after:top-0.5 after:h-3 after:w-3 after:rounded-full after:bg-white after:transition-transform peer-checked:bg-[#c8952a] peer-checked:after:translate-x-3 peer-focus-visible:ring-2 peer-focus-visible:ring-[#e3bd6a]" />
+                <span>
+                  <i className="ri-film-line" aria-hidden="true" /> Cutscene <b className="hidden text-white/90 sm:inline">Masuk Panggung</b>
+                </span>
+              </label>
+            )}
+            {tab === 'sets' && cutscenePref && (
+              <label className="inline-flex flex-shrink-0 cursor-pointer items-center gap-2 text-[11px] text-white/70" title="Cuplikan resmi lagu set diputar saat tirai menutup (set yang lagunya hanya ada di YouTube tetap tanpa lagu)">
+                <input
+                  type="checkbox"
+                  role="switch"
+                  checked={songPref}
+                  onChange={(e) => {
+                    setSongPref(e.target.checked);
+                    writeSongPref(e.target.checked);
+                  }}
+                  className="peer sr-only"
+                />
+                <span aria-hidden="true" className="relative h-4 w-7 rounded-full bg-white/20 transition-colors after:absolute after:left-0.5 after:top-0.5 after:h-3 after:w-3 after:rounded-full after:bg-white after:transition-transform peer-checked:bg-[#c8952a] peer-checked:after:translate-x-3 peer-focus-visible:ring-2 peer-focus-visible:ring-[#e3bd6a]" />
+                <span>
+                  <i className="ri-music-2-line" aria-hidden="true" /> <span className="sm:hidden">Lagu</span><span className="hidden sm:inline">dengan lagu</span>
+                </span>
+              </label>
+            )}
+            {SIDE_SLOTS.includes(tab) && (
+              <div
+                role="radiogroup"
+                aria-label="Pakai di tangan kiri atau kanan, dilihat dari layar"
+                title={outfit[tab] ? 'Tangan, dilihat dari layar' : 'Pilih aksesori dulu'}
+                className={`inline-flex flex-shrink-0 rounded-full border border-white/15 bg-black/25 p-0.5 ${outfit[tab] ? '' : 'opacity-40'}`}
+              >
+                {SIDES.map((sd) => {
+                  const on = sideOf(outfit, tab) === sd.id;
+                  return (
+                    <button
+                      key={sd.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={on}
+                      disabled={!outfit[tab]}
+                      onClick={() => change((o) => setSide(o, tab, sd.id))}
+                      className={`inline-flex items-center gap-0.5 rounded-full px-2.5 py-0.5 text-[11px] font-bold transition-colors disabled:cursor-not-allowed ${on ? 'bg-[#e3bd6a] text-[#2a1416]' : 'text-white/75 enabled:hover:text-white'}`}
+                    >
+                      {sd.id === 'kiri' && <i className={`${sd.icon} text-sm`} aria-hidden="true" />}
+                      {sd.label}
+                      {sd.id !== 'kiri' && <i className={`${sd.icon} text-sm`} aria-hidden="true" />}
+                    </button>
+                  );
+                })}
               </div>
-            </figure>
-            <div className="mt-2 flex min-h-6 items-center justify-between gap-2 text-xs">
-              <span className="min-w-0 truncate font-bold text-[color:var(--retro-text-primary)]">
-                {setLabel ? <><i className="ri-sparkling-2-line text-[color:var(--retro-burgundy)]" /> {setLabel}</> : 'Gaya pilihanmu'}
-              </span>
-              <span className="flex flex-shrink-0 items-center gap-2">
-                {wornDraft && (
-                  <span className="rounded-full bg-[color:var(--retro-brown-dark)]/[0.07] px-2 py-0.5 text-[10px] font-bold text-[color:var(--retro-text-muted)]" title="Gambar sementara, versi rapi dari ilustrator menyusul">
-                    Gambar draft
-                  </span>
-                )}
-                {match && (
-                  <button
-                    type="button"
-                    onClick={() => setStoryOpen((o) => !o)}
-                    aria-expanded={storyOpen}
-                    aria-controls="lemari-story-phone"
-                    className="inline-flex items-center gap-1 rounded-full border border-[#d4a574]/60 bg-[#fdf6ee] px-2.5 py-1 text-[11px] font-bold text-[#9a5b4a] lg:hidden"
-                  >
-                    <i className={storyOpen ? 'ri-close-line' : 'ri-history-line'} aria-hidden="true" /> {storyOpen ? 'Tutup cerita' : 'Cerita kostum'}
-                  </button>
-                )}
-              </span>
-            </div>
-            {match && storyOpen && <CostumeStory id="lemari-story-phone" set={match.set} className="mt-2 max-h-[38svh] overflow-y-auto lg:hidden" />}
-            {/* What's left of the screen under the stage (46svh) and its fixed
-                parts (~11rem); a long story scrolls inside, the stage stays whole. */}
-            {match && <CostumeStory set={match.set} className="mt-3 hidden lg:block lg:max-h-[calc(54svh-11rem)] lg:overflow-y-auto" />}
+            )}
+            {tabColours.length > 0 && (
+              <div role="radiogroup" aria-label={`Warna ${itemById.get(outfit[tab]).name}`} className="flex flex-shrink-0 items-center gap-1.5">
+                <i className="ri-palette-line text-sm text-white/60" aria-hidden="true" />
+                {tabColours.map((t) => {
+                  const on = tintOf(outfit, tab).id === t.id;
+                  return (
+                    <button
+                      key={t.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={on}
+                      aria-label={t.label}
+                      title={t.label}
+                      onClick={() => change((o) => setTint(o, tab, t.id))}
+                      className={`h-6 w-6 rounded-full border-2 transition-transform hover:scale-110 ${on ? 'border-[#e3bd6a] ring-2 ring-[#e3bd6a]/40' : 'border-white/25'}`}
+                      style={{ background: t.swatch }}
+                    />
+                  );
+                })}
+              </div>
+            )}
           </div>
 
-          {/* WARDROBE */}
-          <div className="min-w-0">
-            <div
-              role="tablist"
-              aria-label="Lemari"
-              style={{ top: PHONE_STAGE_TOP + stageH }}
-              className="sticky z-[9] -mx-4 flex gap-2 overflow-x-auto bg-[color:var(--retro-bg-primary)]/95 px-4 py-2 backdrop-blur sm:mx-0 sm:flex-wrap sm:px-0 lg:static lg:bg-transparent lg:py-0 lg:pb-1 lg:backdrop-blur-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-            >
-              {TABS.map((t, idx) => (
-                <button
-                  key={t.key}
-                  ref={(el) => (tabRefs.current[idx] = el)}
-                  type="button"
-                  role="tab"
-                  id={`lemari-tab-${t.key}`}
-                  aria-selected={tab === t.key}
-                  aria-controls="lemari-panel"
-                  tabIndex={tab === t.key ? 0 : -1}
-                  onClick={() => setTab(t.key)}
-                  onKeyDown={(e) => onTabKey(e, idx)}
-                  className={`inline-flex flex-shrink-0 items-center gap-1.5 rounded-full border px-4 py-2 text-xs font-bold transition-colors ${
-                    tab === t.key
-                      ? 'border-[color:var(--retro-burgundy)] bg-[color:var(--retro-burgundy)] text-[color:var(--retro-cream)]'
-                      : 'border-[color:var(--retro-burgundy)]/15 bg-white/70 text-[color:var(--retro-text-primary)] hover:border-[color:var(--retro-burgundy)]/40'
-                  }`}
-                >
-                  <i className={`${t.icon} text-sm`} aria-hidden="true" /> {t.label}
-                </button>
-              ))}
-            </div>
-
-            <div id="lemari-panel" role="tabpanel" aria-labelledby={`lemari-tab-${tab}`} className="mt-4">
-              {tab === 'sets' ? (
-                <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
-                  {LEMARI_SETS.map((set) => {
-                    const active = match?.set.id === set.id && !match.modified;
-                    return (
-                      <li key={set.id}>
-                        <button
-                          type="button"
-                          aria-pressed={active}
-                          onClick={() => change((o) => applySet(o, set))}
-                          className={`h-full w-full rounded-2xl border p-3 text-left transition-colors ${
-                            active ? 'border-[color:var(--retro-burgundy)] bg-[color:var(--retro-burgundy)]/[0.06]' : 'border-[color:var(--retro-brown-dark)]/12 bg-white/70 hover:border-[color:var(--retro-burgundy)]/40'
-                          }`}
-                        >
-                          <span className="flex gap-1.5">
-                            {set.items.map((id) => (
-                              <img key={id} src={thumbSrc(itemById.get(id)?.file)} alt="" loading="lazy" className="h-12 w-12 rounded-lg bg-[#efe2cf] object-contain p-0.5" />
+          {/* Barisan item: ikon besar, nama satu baris. */}
+          <ul
+            onWheel={(e) => {
+              // Mouse wheel scrolls the drawer sideways.
+              if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) e.currentTarget.scrollLeft += e.deltaY;
+            }}
+            className="flex h-[9.75rem] snap-x scroll-px-3 items-start gap-2.5 overflow-x-auto px-3 pb-3 pt-2 sm:h-[10.5rem] sm:scroll-px-5 sm:px-5 lg:gap-3 [scrollbar-width:thin] [scrollbar-color:rgba(227,189,106,0.35)_transparent]"
+          >
+            {tab === 'sets'
+              ? LEMARI_SETS.map((set) => {
+                  const active = match?.set.id === set.id && !match.modified;
+                  const [main, ...rest] = set.items;
+                  return (
+                    <li key={set.id} className="flex-shrink-0 snap-start">
+                      <button
+                        type="button"
+                        aria-pressed={active}
+                        aria-label={`${set.name}: ${set.items.map((id) => itemById.get(id)?.name).join(', ')}`}
+                        title={set.name}
+                        onClick={() => wearSet(set)}
+                        className={`group flex w-[6.25rem] flex-col rounded-2xl p-1.5 text-left transition-all hover:-translate-y-0.5 sm:w-[6.75rem] ${active ? TILE_ON : TILE_OFF}`}
+                      >
+                        <span className="relative block aspect-square overflow-hidden rounded-xl bg-gradient-to-b from-[#f6e7d2] to-[#e2c9a8]">
+                          <img src={thumbSrc(itemById.get(main)?.file)} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-contain p-1 transition-transform duration-300 group-hover:scale-105" />
+                          <span className="absolute bottom-1 right-1 flex gap-0.5">
+                            {rest.map((id) => (
+                              <img key={id} src={thumbSrc(itemById.get(id)?.file)} alt="" loading="lazy" className="h-6 w-6 rounded-md bg-white/85 object-contain p-0.5 shadow" />
                             ))}
                           </span>
-                          <span className="mt-2 block font-header text-sm font-black leading-tight text-[color:var(--retro-text-primary)]">{set.name}</span>
-                          <span className="mt-1 hidden text-[11px] leading-snug text-[color:var(--retro-text-muted)] sm:line-clamp-2">
-                            {set.items.map((id) => itemById.get(id)?.name).join(' · ')}
-                          </span>
-                        </button>
-                      </li>
-                    );
-                  })}
-                </ul>
-              ) : (
+                          {active && <i className="ri-check-line absolute left-1 top-1 rounded-full bg-[#e3bd6a] px-1 text-xs text-[#2a1416]" aria-hidden="true" />}
+                        </span>
+                        <span className="mt-1.5 line-clamp-2 px-0.5 font-header text-[12.5px] font-black leading-tight text-[#fbeee0]">{set.name}</span>
+                      </button>
+                    </li>
+                  );
+                })
+              : (
                 <>
-                {/* Which wrist, as seen on screen: some costumes have their own piece on the right one. */}
-                {SIDE_SLOTS.includes(tab) && (
-                  <div className="mb-3 flex flex-wrap items-center gap-2">
-                    <span className="text-[10px] font-black uppercase tracking-[0.2em] text-[color:var(--retro-text-muted)]">Pakai di tangan</span>
-                    <div
-                      role="radiogroup"
-                      aria-label="Pakai di tangan kiri atau kanan, dilihat dari layar"
-                      title={outfit[tab] ? undefined : 'Pilih aksesori dulu'}
-                      className={`inline-flex rounded-full border border-[color:var(--retro-brown-dark)]/12 bg-white/70 p-0.5 ${outfit[tab] ? '' : 'opacity-50'}`}
-                    >
-                      {SIDES.map((s) => {
-                        const on = sideOf(outfit, tab) === s.id;
-                        return (
-                          <button
-                            key={s.id}
-                            type="button"
-                            role="radio"
-                            aria-checked={on}
-                            disabled={!outfit[tab]}
-                            onClick={() => change((o) => setSide(o, tab, s.id))}
-                            className={`inline-flex items-center gap-0.5 rounded-full px-3 py-1 text-[11px] font-bold transition-colors disabled:cursor-not-allowed ${
-                              on ? 'bg-[color:var(--retro-burgundy)] text-[color:var(--retro-cream)]' : 'text-[color:var(--retro-text-primary)] enabled:hover:text-[color:var(--retro-burgundy)]'
-                            }`}
-                          >
-                            {s.id === 'kiri' && <i className={`${s.icon} text-sm`} aria-hidden="true" />}
-                            {s.label}
-                            {s.id !== 'kiri' && <i className={`${s.icon} text-sm`} aria-hidden="true" />}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                )}
-                <ul className="grid grid-cols-3 gap-3 sm:grid-cols-4">
                   {tab !== 'bg' && (
-                    <li>
+                    <li className="flex-shrink-0 snap-start">
                       <button
                         type="button"
                         aria-pressed={!outfit[tab]}
+                        aria-label={`Tanpa ${activeTab?.label || ''}`.trim()}
                         onClick={() => change((o) => clearSlot(o, tab))}
-                        className={`flex aspect-square w-full flex-col items-center justify-center gap-1 rounded-2xl border text-[11px] font-bold transition-colors ${
-                          !outfit[tab] ? 'border-[color:var(--retro-burgundy)] bg-[color:var(--retro-burgundy)]/[0.06] text-[color:var(--retro-burgundy)]' : 'border-dashed border-[color:var(--retro-brown-dark)]/20 text-[color:var(--retro-text-muted)] hover:border-[color:var(--retro-burgundy)]/40'
-                        }`}
+                        className={`flex w-[5.25rem] flex-col rounded-2xl p-1.5 transition-all hover:-translate-y-0.5 sm:w-24 ${!outfit[tab] ? TILE_ON : TILE_OFF}`}
                       >
-                        <i className="ri-close-circle-line text-xl" aria-hidden="true" /> Tanpa
+                        <span className="flex aspect-square items-center justify-center rounded-xl border border-dashed border-white/25 text-white/55">
+                          <i className="ri-close-circle-line text-2xl" aria-hidden="true" />
+                        </span>
+                        <span className="mt-1 truncate text-center text-[10.5px] font-bold text-white/70">Tanpa</span>
                       </button>
                     </li>
                   )}
@@ -690,100 +1005,87 @@ const Lemari = () => {
                     const worn = outfit[item.slot] === item.id;
                     const fresh = isNewItem(item, today);
                     return (
-                      <li key={item.id}>
+                      <li key={item.id} className="flex-shrink-0 snap-start">
                         <button
                           type="button"
                           aria-pressed={worn}
+                          aria-label={item.name}
+                          title={item.name}
                           onClick={() => change((o) => toggleItem(o, item))}
-                          className={`group relative flex w-full flex-col rounded-2xl border p-2 text-left transition-colors ${
-                            worn ? 'border-[color:var(--retro-burgundy)] bg-[color:var(--retro-burgundy)]/[0.06]' : 'border-[color:var(--retro-brown-dark)]/12 bg-white/70 hover:border-[color:var(--retro-burgundy)]/40'
-                          }`}
+                          className={`group relative flex w-[5.25rem] flex-col rounded-2xl p-1.5 transition-all hover:-translate-y-0.5 sm:w-24 ${worn ? TILE_ON : TILE_OFF}`}
                         >
-                          <img src={thumbSrc(worn ? colourFile(item, outfit.tints?.[item.slot]) : item.file)} alt="" loading="lazy" className="aspect-square w-full rounded-xl bg-[#efe2cf] object-contain p-1" />
-                          <span className="mt-1.5 line-clamp-2 text-[11px] font-bold leading-tight text-[color:var(--retro-text-primary)]">{item.name}</span>
-                          {(fresh || item.draft) && (
-                            <span className="absolute right-3 top-3 flex gap-1">
-                              {fresh && <span className="rounded-full bg-[#f3c969] px-1.5 py-0.5 text-[9px] font-black uppercase tracking-[0.12em] text-[#3a2818] shadow-sm">Baru</span>}
-                              {item.draft && <span className="rounded-full bg-white/90 px-1.5 text-[9px] font-bold text-[color:var(--retro-text-muted)]">draft</span>}
-                            </span>
-                          )}
-                          {worn && <i className="ri-check-line absolute left-3 top-3 rounded-full bg-[color:var(--retro-burgundy)] px-1 text-xs text-[color:var(--retro-cream)]" aria-hidden="true" />}
+                          <span className="relative block aspect-square overflow-hidden rounded-xl bg-gradient-to-b from-[#f6e7d2] to-[#e2c9a8]">
+                            <img
+                              src={thumbSrc(worn ? colourFile(item, outfit.tints?.[item.slot]) : item.file)}
+                              alt=""
+                              loading="lazy"
+                              className="absolute inset-0 h-full w-full object-contain p-1 transition-transform duration-300 group-hover:scale-105"
+                            />
+                            {worn && <i className="ri-check-line absolute left-1 top-1 rounded-full bg-[#e3bd6a] px-1 text-xs text-[#2a1416]" aria-hidden="true" />}
+                            {(fresh || item.draft) && (
+                              <span className="absolute right-1 top-1 flex gap-0.5">
+                                {fresh && <span className="rounded-full bg-[#f3c969] px-1.5 py-0.5 text-[8.5px] font-black uppercase tracking-[0.1em] text-[#3a2818] shadow-sm">Baru</span>}
+                                {item.draft && <span className="rounded-full bg-white/90 px-1 text-[8.5px] font-bold text-[#6b4a35]">draft</span>}
+                              </span>
+                            )}
+                          </span>
+                          <span className={`mt-1 truncate px-0.5 text-center text-[10.5px] font-bold ${worn ? 'text-[#f0cf83]' : 'text-white/75'}`}>{item.name}</span>
                         </button>
                       </li>
                     );
                   })}
-                </ul>
                 </>
               )}
-              {/* Where the background or accessory worn in this tab comes from. */}
-              {tab !== 'sets' && itemById.get(outfit[tab])?.note && (
-                <p className="mt-3 flex gap-1.5 text-xs leading-relaxed text-[color:var(--retro-text-secondary)]">
-                  <i className={`${tab === 'bg' ? 'ri-map-pin-2-line' : 'ri-sparkling-line'} mt-0.5 text-[color:var(--retro-burgundy)]`} aria-hidden="true" />
-                  <span>
-                    <b className="text-[color:var(--retro-text-primary)]">{itemById.get(outfit[tab]).name}.</b> {itemById.get(outfit[tab]).note}
-                  </span>
-                </p>
-              )}
-              {tab !== 'sets' && coloursOf(itemById.get(outfit[tab])).length > 0 && (
-                <div className="mt-4">
-                  <p className="text-[10px] font-black uppercase tracking-[0.2em] text-[color:var(--retro-text-muted)] inline-flex items-center gap-1.5">
-                    <i className="ri-palette-line text-sm" aria-hidden="true" /> Warna {itemById.get(outfit[tab]).name}
-                  </p>
-                  <div role="radiogroup" aria-label="Warna" className="mt-2 flex flex-wrap gap-2">
-                    {coloursOf(itemById.get(outfit[tab])).map((t) => {
-                      const on = tintOf(outfit, tab).id === t.id;
-                      return (
-                        <button
-                          key={t.id}
-                          type="button"
-                          role="radio"
-                          aria-checked={on}
-                          onClick={() => change((o) => setTint(o, tab, t.id))}
-                          className={`inline-flex items-center gap-2 rounded-full border py-1 pl-1 pr-3 text-[11px] font-bold transition-colors ${
-                            on ? 'border-[color:var(--retro-burgundy)] bg-[color:var(--retro-burgundy)]/[0.06] text-[color:var(--retro-burgundy)]' : 'border-[color:var(--retro-brown-dark)]/12 bg-white/70 text-[color:var(--retro-text-primary)] hover:border-[color:var(--retro-burgundy)]/40'
-                          }`}
-                        >
-                          <span className="h-5 w-5 rounded-full border border-black/10" style={{ background: t.swatch }} aria-hidden="true" />
-                          {t.label}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
-              {COMING.length > 0 && (
-                <p className="mt-3 text-[11px] text-[color:var(--retro-text-muted)]">
-                  Segera hadir: {COMING.join(', ')}.
-                </p>
-              )}
-            </div>
+          </ul>
+        </div>
+      </section>
 
-            {/* ACTIONS */}
-            <div className="mt-5 rounded-2xl border border-[color:var(--retro-brown-dark)]/10 bg-white/60 p-4">
-              <div className="flex flex-wrap gap-2">
-                <button type="button" className={btnGhost} onClick={() => change(() => randomOutfit())}>
-                  <i className="ri-shuffle-line" aria-hidden="true" /> Acak
-                </button>
-                <button type="button" className={btnGhost} onClick={undo} disabled={!history.length} aria-keyshortcuts="Control+Z Meta+Z">
-                  <i className="ri-arrow-go-back-line" aria-hidden="true" /> Urungkan
-                </button>
-                <button type="button" className={btnGhost} onClick={() => change(() => startingOutfit())}>
-                  <i className="ri-refresh-line" aria-hidden="true" /> Reset
-                </button>
-                <button type="button" className={btnGhost} onClick={copyLink}>
-                  <i className={copied ? 'ri-check-line' : 'ri-link'} aria-hidden="true" /> {copied ? 'Link tersalin' : 'Salin link'}
-                </button>
-              </div>
-              {/* Wide screens: the card sits here, beside the stage. */}
-              <div className="mt-4 hidden lg:block">{cardSection}</div>
+      {/* LEMBAR: kartu (semua layar) dan cerita kostum (ponsel). */}
+      {sheet && (
+        <div
+          className="absolute inset-0 z-40 flex items-end justify-center bg-black/60 backdrop-blur-[2px] sm:items-center motion-safe:animate-[lc-fade_200ms_ease-out]"
+          onClick={() => setSheet(null)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={sheet === 'card' ? 'Simpan kartu' : 'Cerita kostum'}
+            onClick={(e) => e.stopPropagation()}
+            className={`max-h-[88dvh] w-full overflow-y-auto rounded-t-3xl p-4 shadow-2xl sm:max-w-2xl sm:rounded-3xl sm:p-5 ${sheet === 'card' ? 'bg-[color:var(--retro-bg-primary)] text-[color:var(--retro-text-primary)]' : 'bg-[#1c1012] text-[#f6ece2]'}`}
+          >
+            <div className="mb-3 flex items-center justify-between">
+              <p className={`text-[10px] font-black uppercase tracking-[0.28em] ${sheet === 'card' ? 'text-[color:var(--retro-burgundy)]' : 'text-[#e3bd6a]'}`}>
+                {sheet === 'card' ? 'Simpan kartu' : 'Cerita kostum'}
+              </p>
+              <button type="button" autoFocus onClick={() => setSheet(null)} aria-label="Tutup" className="flex h-8 w-8 items-center justify-center rounded-full hover:bg-black/10">
+                <i className="ri-close-line text-lg" aria-hidden="true" />
+              </button>
             </div>
+            {sheet === 'card' ? (
+              <>
+                {cardSection}
+                <div className="mt-4 flex flex-wrap gap-2 border-t border-[color:var(--retro-brown-dark)]/10 pt-4 sm:hidden">
+                  <button type="button" className={btnGhost} onClick={copyLink}>
+                    <i className={copied ? 'ri-check-line' : 'ri-link'} aria-hidden="true" /> {copied ? 'Link tersalin' : 'Salin link'}
+                  </button>
+                  <button
+                    type="button"
+                    className={btnGhost}
+                    onClick={() => {
+                      change(() => startingOutfit());
+                      setSheet(null);
+                    }}
+                  >
+                    <i className="ri-refresh-line" aria-hidden="true" /> Reset gaya
+                  </button>
+                </div>
+              </>
+            ) : (
+              infoBody
+            )}
           </div>
         </div>
-
-        {/* Phones: the card comes after the wardrobe, once the stage has
-            scrolled away, so the sticky stage never covers it. */}
-        <div className="mt-5 rounded-2xl border border-[color:var(--retro-brown-dark)]/10 bg-white/60 p-4 lg:hidden">{cardSection}</div>
-      </div>
+      )}
 
       {/* Off-screen card for "Simpan kartu" (capture the inner board, not the moved holder). */}
       <div aria-hidden="true" style={{ position: 'fixed', left: -10000, top: 0, pointerEvents: 'none' }}>
@@ -791,6 +1093,18 @@ const Lemari = () => {
           <CardBoard template={template} outfit={outfit} setLabel={setLabel} about={match?.set.about} name={cleanName(name)} />
         </div>
       </div>
+
+      {cutscene && (
+        <SetCutscene
+          key={cutscene.set.id + cutscene.outfit.bg}
+          set={cutscene.set}
+          audio={cutscene.audio}
+          bgSrc={itemById.get(cutscene.outfit.bg)?.file ? fullSrc(itemById.get(cutscene.outfit.bg).file) : null}
+          wideBgSrc={itemById.get(cutscene.outfit.bg)?.wide ? wideSrc(itemById.get(cutscene.outfit.bg).file) : null}
+          stage={<Stage outfit={cutscene.outfit} animate={false} className="h-full" skip={itemById.get(cutscene.outfit.bg)?.wide ? itemById.get(cutscene.outfit.bg).file : null} />}
+          onDone={endCutscene}
+        />
+      )}
     </div>
   );
 };

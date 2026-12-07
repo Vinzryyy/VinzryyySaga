@@ -68,6 +68,10 @@
       "width": 1240,
       "height": 1754
     },
+    "acc-head_bando-cokelat": {
+      "width": 1240,
+      "height": 1754
+    },
     "acc-head_bando-emas": {
       "width": 1240,
       "height": 1754
@@ -356,6 +360,30 @@
       "width": 1240,
       "height": 1754
     },
+    "bottom_celana-pendek-hitam": {
+      "width": 1240,
+      "height": 1754
+    },
+    "bottom_jins-cutbray": {
+      "width": 1240,
+      "height": 1754
+    },
+    "bottom_jogger-abu": {
+      "width": 1240,
+      "height": 1754
+    },
+    "bottom_kargo-krem": {
+      "width": 1240,
+      "height": 1754
+    },
+    "bottom_rok-lipit-hitam": {
+      "width": 1240,
+      "height": 1754
+    },
+    "bottom_rok-tali-lilac": {
+      "width": 1240,
+      "height": 1754
+    },
     "dress_ame-no-pianist": {
       "width": 1240,
       "height": 1754
@@ -540,6 +568,14 @@
       "width": 1240,
       "height": 1754
     },
+    "dress_pinafore-hitam": {
+      "width": 1240,
+      "height": 1754
+    },
+    "dress_rajut-cokelat": {
+      "width": 1240,
+      "height": 1754
+    },
     "dress_rkj": {
       "width": 1240,
       "height": 1754
@@ -560,11 +596,35 @@
       "width": 1240,
       "height": 1754
     },
+    "legs_kaus-kaki-kerut": {
+      "width": 1240,
+      "height": 1754
+    },
+    "legs_kaus-kaki-putih": {
+      "width": 1240,
+      "height": 1754
+    },
+    "legs_kaus-kaki-renda": {
+      "width": 1240,
+      "height": 1754
+    },
+    "legs_stoking-hitam": {
+      "width": 1240,
+      "height": 1754
+    },
+    "outer_kardigan-krem": {
+      "width": 1240,
+      "height": 1754
+    },
     "shoes_ankle-boots-putih": {
       "width": 1240,
       "height": 1754
     },
     "shoes_boots-hitam": {
+      "width": 1240,
+      "height": 1754
+    },
+    "shoes_boots-selutut-hitam": {
       "width": 1240,
       "height": 1754
     },
@@ -605,6 +665,10 @@
       "height": 1754
     },
     "shoes_bot-lavender": {
+      "width": 1240,
+      "height": 1754
+    },
+    "shoes_flat-pita-hitam": {
       "width": 1240,
       "height": 1754
     },
@@ -664,6 +728,10 @@
       "width": 1240,
       "height": 1754
     },
+    "shoes_loafer-hitam": {
+      "width": 1240,
+      "height": 1754
+    },
     "shoes_mary-jane-hitam": {
       "width": 1240,
       "height": 1754
@@ -693,6 +761,10 @@
       "height": 1754
     },
     "shoes_sandal-t-strap": {
+      "width": 1240,
+      "height": 1754
+    },
+    "shoes_sneakers-hightop": {
       "width": 1240,
       "height": 1754
     },
@@ -728,9 +800,43 @@
       "width": 1240,
       "height": 1754
     },
+    "top_blus-biru-muda": {
+      "width": 1240,
+      "height": 1754
+    },
+    "top_blus-sifon-putih": {
+      "width": 1240,
+      "height": 1754
+    },
+    "top_kamisol-abu": {
+      "width": 1240,
+      "height": 1754
+    },
+    "top_kamisol-putih": {
+      "width": 1240,
+      "height": 1754
+    },
     "top_kaos-hitam": {
       "width": 1240,
       "height": 1754
+    },
+    "top_rib-krem": {
+      "width": 1240,
+      "height": 1754
+    },
+    "top_sweater-garis-navy": {
+      "width": 1240,
+      "height": 1754
+    },
+    "top_sweater-lilac": {
+      "width": 1240,
+      "height": 1754
+    }
+  },
+  "wide": {
+    "bg_teater": {
+      "width": 4480,
+      "height": 1400
     }
   }
 }
