@@ -2,7 +2,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { cwd } from 'node:process';
 import { describe, expect, it } from 'vitest';
-import { ABOUT_MAX, BASE_CREDIT, BASE_LAYERS, CANVAS_ASPECT, COLORWAYS, DEFAULT_BG, DEFAULT_SET, LEMARI_IN_HUB, LEMARI_ITEMS, LEMARI_SETS, NEW_DAYS, SIDE_SLOTS, SIDE_SUFFIX, SLOTS, TINTS } from '../../data/lemari';
+import { ABOUT_MAX, BASE_CREDIT, BASE_LAYERS, CANVAS_ASPECT, COLORWAYS, DEFAULT_BG, DEFAULT_SET, LAYER_ORDER, LEMARI_IN_HUB, LEMARI_ITEMS, LEMARI_SETS, NEW_DAYS, SIDE_SLOTS, SIDE_SUFFIX, SLOTS, TINTS } from '../../data/lemari';
 import { PAGES } from '../pageMeta';
 import {
   applySet,
@@ -15,6 +15,7 @@ import {
   describeOutfit,
   encodeOutfit,
   isNewItem,
+  layerOrder,
   layersFor,
   matchSet,
   openingOutfit,
@@ -38,6 +39,9 @@ const items = [
   { id: 'top-a', slot: 'top', name: 'Atasan A', file: 'top_a', credit: 'Ilus 2' },
   { id: 'bottom-a', slot: 'bottom', name: 'Rok A', file: 'bottom_a', credit: 'Ilus 2' },
   { id: 'shoes-a', slot: 'shoes', name: 'Sepatu A', file: 'shoes_a', credit: 'Ilus 1' },
+  { id: 'shoes-geta', slot: 'shoes', name: 'Geta', file: 'shoes_geta', credit: 'Ilus 1' },
+  { id: 'dress-yukata', slot: 'dress', name: 'Yukata', file: 'dress_yukata', credit: 'Ilus 1', onlyShoes: ['shoes-geta'] },
+  { id: 'dress-long', slot: 'dress', name: 'Gaun Panjang', file: 'dress_long', credit: 'Ilus 1', shoesUnder: true },
   { id: 'acc-locked', slot: 'accHead', name: 'Pita', file: 'acc_pita', credit: 'Ilus 1', unlock: 'tema-7' },
 ];
 const find = (id) => items.find((i) => i.id === id);
@@ -50,6 +54,18 @@ describe('outfit rules', () => {
     expect(o).toEqual({ bg: 'bg-a', dress: 'dress-a' });
     o = wearItem(o, find('top-a'));
     expect(o).toEqual({ bg: 'bg-a', top: 'top-a' });
+  });
+
+  it('a dress worn only with some shoes takes other shoes off and keeps its own; other shoes take it off', () => {
+    const shod = wearItem({ bg: 'bg-a' }, find('shoes-a'), items);
+    expect(wearItem(shod, find('dress-a'), items)).toEqual({ bg: 'bg-a', dress: 'dress-a', shoes: 'shoes-a' });
+    const yukata = wearItem(shod, find('dress-yukata'), items);
+    expect(yukata).toEqual({ bg: 'bg-a', dress: 'dress-yukata' });
+    const withGeta = { bg: 'bg-a', dress: 'dress-yukata', shoes: 'shoes-geta' };
+    expect(wearItem(yukata, find('shoes-geta'), items)).toEqual(withGeta);
+    expect(wearItem(wearItem({ bg: 'bg-a' }, find('shoes-geta'), items), find('dress-yukata'), items)).toEqual(withGeta);
+    expect(toggleItem(yukata, find('shoes-a'), items)).toEqual({ bg: 'bg-a', shoes: 'shoes-a' });
+    expect(toggleItem(withGeta, find('shoes-a'), items)).toEqual({ bg: 'bg-a', shoes: 'shoes-a' });
   });
 
   it('tapping a worn item takes it off, but never the background', () => {
@@ -77,12 +93,16 @@ describe('randomOutfit', () => {
   it('is always valid and skips locked items', () => {
     let seed = 1;
     const rng = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    const yukata = [];
     for (let n = 0; n < 200; n += 1) {
       const o = randomOutfit(items, rng);
       expect(o.bg).toBeTruthy();
       expect(o.dress && (o.top || o.bottom)).toBeFalsy();
       expect(o.accHead).toBeUndefined();
+      if (o.dress === 'dress-yukata') yukata.push(o.shoes);
     }
+    // The yukata only ever with its geta, or barefoot; both happen.
+    expect(new Set(yukata)).toEqual(new Set([undefined, 'shoes-geta']));
   });
 });
 
@@ -98,12 +118,32 @@ describe('share link', () => {
     expect(decodeOutfit('top-a.dress-a', items)).toEqual({ ...defaultOutfit(), dress: 'dress-a' });
     expect(decodeOutfit(undefined, items)).toEqual(defaultOutfit());
   });
+
+  it('a link that pairs a dress with shoes it is not worn with keeps the dress', () => {
+    expect(decodeOutfit('bg-a.dress-yukata.shoes-a', items)).toEqual({ bg: 'bg-a', dress: 'dress-yukata' });
+    expect(decodeOutfit('bg-a.shoes-a.dress-yukata', items)).toEqual({ bg: 'bg-a', dress: 'dress-yukata' });
+    expect(decodeOutfit('bg-a.dress-yukata.shoes-geta', items)).toEqual({ bg: 'bg-a', dress: 'dress-yukata', shoes: 'shoes-geta' });
+  });
 });
 
 describe('layers, text, credits', () => {
   it('stacks bottom to top', () => {
     expect(layersFor({ bg: 'bg-a', dress: 'dress-a', shoes: 'shoes-a' }, items).map((l) => l.file)).toEqual([
       'bg_a', BASE_LAYERS.body, 'dress_a', 'shoes_a',
+    ]);
+  });
+
+  it('puts shoes under a dress whose skirt falls over them, over any other dress', () => {
+    expect(layersFor({ bg: 'bg-a', dress: 'dress-long', shoes: 'shoes-a' }, items).map((l) => l.file)).toEqual([
+      'bg_a', BASE_LAYERS.body, 'shoes_a', 'dress_long',
+    ]);
+    expect(layerOrder({ dress: 'dress-a', shoes: 'shoes-a' }, items)).toBe(LAYER_ORDER);
+    expect(LAYER_ORDER.filter((slot) => slot !== 'shoes')).toEqual(layerOrder({ dress: 'dress-long' }, items).filter((slot) => slot !== 'shoes'));
+  });
+
+  it('puts shoes under trousers and tops, so trousers fall over boots', () => {
+    expect(layersFor({ bg: 'bg-a', top: 'top-a', bottom: 'bottom-a', shoes: 'shoes-a' }, items).map((l) => l.file)).toEqual([
+      'bg_a', BASE_LAYERS.body, 'shoes_a', 'bottom_a', 'top_a',
     ]);
   });
 
@@ -352,6 +392,17 @@ describe('real wardrobe data', () => {
 
   it('the page and the built art use the same canvas', () => {
     expect(CANVAS_ASPECT).toBeCloseTo(manifest.canvas.width / manifest.canvas.height, 4);
+  });
+
+  it('only dresses limit their shoes or wear them under the skirt, and every set can be worn whole', () => {
+    const byId = new Map(LEMARI_ITEMS.map((i) => [i.id, i]));
+    expect(byId.get('dress-yukata-biru').onlyShoes).toEqual(['shoes-geta-pink']);
+    expect(LEMARI_ITEMS.filter((i) => i.shoesUnder).map((i) => i.id)).toEqual(expect.arrayContaining(['dress-kinjirareta', 'dress-sahabat-atau-cinta']));
+    for (const item of LEMARI_ITEMS.filter((i) => i.onlyShoes || i.shoesUnder)) {
+      expect(item.slot, item.id).toBe('dress');
+      for (const id of item.onlyShoes || []) expect(byId.get(id)?.slot, `${item.id}: ${id}`).toBe('shoes');
+    }
+    for (const set of LEMARI_SETS) expect(matchSet(applySet(defaultOutfit(), set)), set.id).toEqual({ set, modified: false });
   });
 
   it('every set points at existing items', () => {

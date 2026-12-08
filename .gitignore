@@ -41,3 +41,6 @@ uber-apk-signer.jar
 # Blender script caches
 __pycache__/
 *.pyc
+
+# Lemari Eli check report (npm run check-lemari)
+/.lemari-check/

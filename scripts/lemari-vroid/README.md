@@ -26,6 +26,7 @@ Needs Blender 5 with the VRM add-on (`BLENDER`, default the macOS app) and
 VROID_DIR=/path/to/template_outfits node scripts/lemari-vroid/dresses.cjs render ws10
 node scripts/lemari-vroid/dresses.cjs compose ws10    # writes <tag>_overlay.png previews in WORK
 node scripts/lemari-vroid/dresses.cjs install ws10
+node scripts/lemari-neck.mjs                          # Eli's neck in front of the collar's back
 npm run build-lemari
 ```
 

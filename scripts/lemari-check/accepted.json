@@ -1,0 +1,147 @@
+{
+  "cracks:dress-jaket-lavender": {
+    "status": "ok",
+    "why": "Celah di antara tali dan lengan jaket: memang desainnya."
+  },
+  "cracks:shoes-sandal-hak-hitam": {
+    "status": "ok",
+    "why": "Celah di antara dua tali pergelangan: memang desainnya."
+  },
+  "cracks:top-blus-sifon-putih": {
+    "status": "ok",
+    "why": "Celah di antara dua tali serut: memang desainnya."
+  },
+  "neck:dress-ame-no-pianist": {
+    "status": "ok",
+    "why": "Choker hitam bagian kostum, di depan leher.",
+    "hash": "e4a74afb71cf"
+  },
+  "neck:dress-celemek-renda": {
+    "status": "ok",
+    "why": "Kerah bulat dengan bros di depan. Bagian dalam kerahnya sudah dipotong (scripts/lemari-neck.mjs, 8 Des 2026).",
+    "hash": "35654af603a1"
+  },
+  "neck:dress-gothic-kelelawar": {
+    "status": "ok",
+    "why": "Choker renda hitam dan tali silang, bagian depan kostum.",
+    "hash": "cc340844aa1e"
+  },
+  "neck:dress-jaket-lavender": {
+    "status": "ok",
+    "why": "Kerah kemeja dalam dan tudung di bahu. Bagian dalam kerahnya sudah dipotong (scripts/lemari-neck.mjs, 8 Des 2026).",
+    "hash": "6455bbdfb8d8"
+  },
+  "neck:dress-kardigan-peach": {
+    "status": "ok",
+    "why": "Kerah kemeja dan dasi pita. Bagian dalam kerahnya sudah dipotong (scripts/lemari-neck.mjs, 8 Des 2026).",
+    "hash": "64bc81743e23"
+  },
+  "neck:dress-lolita-cheongsam": {
+    "status": "ok",
+    "why": "Kerah mandarin, tepi depannya saja yang tersisa. Bagian dalam kerahnya sudah dipotong (scripts/lemari-neck.mjs, 8 Des 2026).",
+    "hash": "a241ee168e98"
+  },
+  "neck:dress-lolita-kue": {
+    "status": "ok",
+    "why": "Depan blus dengan pita dan kancing; leher bebas.",
+    "hash": "5d031fd68dad"
+  },
+  "neck:dress-maid": {
+    "status": "ok",
+    "why": "Kerah renda dan pita di depan leher.",
+    "hash": "39de6bbf6967"
+  },
+  "neck:dress-manazashi-sayonara": {
+    "status": "ok",
+    "why": "Choker biru bagian kostum, di depan leher.",
+    "hash": "42f88cf96435"
+  },
+  "neck:dress-mawar-mutiara-pink": {
+    "status": "ok",
+    "why": "Kerah renda tinggi dengan pita mawar, bagian depan.",
+    "hash": "b6a7b7aa1ed8"
+  },
+  "neck:dress-ntmu-isshou": {
+    "status": "ok",
+    "why": "Jaket terbuka: leher dan dada atas bebas, yang tertutup hanya tepi atas dalaman.",
+    "hash": "b7151f1df26c"
+  },
+  "neck:dress-off-shoulder": {
+    "status": "ok",
+    "why": "Kalung mutiara; leher bebas.",
+    "hash": "17dd430effeb"
+  },
+  "neck:dress-pesta-bordir": {
+    "status": "ok",
+    "why": "Kalung; leher bebas.",
+    "hash": "26c52e17bb2e"
+  },
+  "neck:dress-pinafore-hitam": {
+    "status": "ok",
+    "why": "Kerah blus dengan bukaan V. Bagian dalam kerahnya sudah dipotong (scripts/lemari-neck.mjs, 8 Des 2026).",
+    "hash": "635453c49f67"
+  },
+  "neck:dress-sahabat-atau-cinta": {
+    "status": "ok",
+    "why": "Kerah tinggi (halter) merah, bagian depan kostum.",
+    "hash": "172823a148e8"
+  },
+  "neck:dress-usotsuki-na-dachou": {
+    "status": "ok",
+    "why": "Pita leher dan kerah kecil bagian depan kostum.",
+    "hash": "bb3545ad910a"
+  },
+  "neck:dress-wimbledon": {
+    "status": "ok",
+    "why": "Kalung bunga; leher bebas.",
+    "hash": "74a01bb28c4d"
+  },
+  "neck:dress-yukata-biru": {
+    "status": "ok",
+    "why": "Kerah silang yukata. Bagian dalam kerahnya sudah dipotong (scripts/lemari-neck.mjs, 8 Des 2026).",
+    "hash": "28ddc46a19ac"
+  },
+  "neck:outer-kardigan-krem": {
+    "status": "ok",
+    "why": "Kerah kardigan dengan kerah bulat kaos hitam di dalamnya (8 Des 2026).",
+    "hash": "29ce6b44de18"
+  },
+  "neck:top-blus-biru-muda": {
+    "status": "ok",
+    "why": "Kerah kotak dengan renda.",
+    "hash": "a920d9464f07"
+  },
+  "neck:top-blus-sifon-putih": {
+    "status": "ok",
+    "why": "Kerah bulat kaos hitam di balik sifon.",
+    "hash": "d981813722bb"
+  },
+  "neck:top-kaos-hitam": {
+    "status": "ok",
+    "why": "Kerah bulat kaos.",
+    "hash": "cc099749bc35"
+  },
+  "neck:top-rib-krem": {
+    "status": "ok",
+    "why": "Kerah kotak. Bagian dalam kerahnya sudah dipotong (scripts/lemari-neck.mjs, 8 Des 2026).",
+    "hash": "1c1a7d8a67e2"
+  },
+  "neck:top-sweater-garis-navy": {
+    "status": "ok",
+    "why": "Kerah kemeja runcing; isi abu di antaranya sudah dihapus (7 Des 2026).",
+    "hash": "8bbc5d212861"
+  },
+  "neck:top-sweater-lilac": {
+    "status": "ok",
+    "why": "Sweater satu bahu; leher bebas.",
+    "hash": "709666f473ce"
+  },
+  "socks:legs-kaus-kaki-kerut": {
+    "status": "ok",
+    "why": "Kaus kaki kerut memang lebih lebar dari kaki."
+  },
+  "tube:dress-manazashi-sayonara": {
+    "status": "ok",
+    "why": "Di tengah kerah terlihat tube top gelap. Terbaca seperti dalaman dan menyatu dengan renda hitam; ganti ke todo kalau ingin ditutup."
+  }
+}

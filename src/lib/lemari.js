@@ -6,6 +6,10 @@
  * shows (black tube top and shorts), so a look is never "bare". Rules:
  *   - a dress replaces top and bottom; wearing a top or bottom takes the
  *     dress off;
+ *   - a dress worn only with some shoes (`onlyShoes`: the yukata, with its
+ *     geta or barefoot) takes other shoes off, and putting other shoes on
+ *     takes it off; a random look never pairs them, and a share link that
+ *     does (saved before the rule) keeps the dress;
  *   - there is always a background;
  *   - a colour (tint) belongs to the item in its slot: changing or
  *     removing the item drops it, and an item takes only its own colours
@@ -16,7 +20,7 @@
  *     link only while something is worn there.
  */
 
-import { BASE_CREDIT, BASE_LAYERS, COLORWAYS, DEFAULT_BG, DEFAULT_SET, DEFAULT_SIDE, LAYER_ORDER, LEMARI_ITEMS, LEMARI_SETS, NEW_DAYS, SIDES, SIDE_SLOTS, SIDE_SUFFIX, TINTS } from '../data/lemari';
+import { BASE_CREDIT, BASE_LAYERS, COLORWAYS, DEFAULT_BG, DEFAULT_SET, DEFAULT_SIDE, LAYER_ORDER, LEMARI_ITEMS, LEMARI_SETS, NEW_DAYS, SIDES, SIDE_SLOTS, SIDE_SUFFIX, TINTS } from '../data/lemari.js';
 
 export const NAME_MAX = 24;
 
@@ -76,13 +80,22 @@ const removeSlot = (outfit, slot) => {
   return next;
 };
 
+/** Whether `shoes` go with the dress worn (`onlyShoes`: the yukata takes its geta or none). */
+const shoesFit = (outfit, shoes, items) => {
+  const only = outfit.dress && items.find((i) => i.id === outfit.dress)?.onlyShoes;
+  return !only || only.includes(shoes.id);
+};
+
 /** Put `item` on (no toggling). Returns a new outfit. */
-export const wearItem = (outfit, item) => {
+export const wearItem = (outfit, item, items = LEMARI_ITEMS) => {
   if (!item) return outfit;
   let next = outfit[item.slot] === item.id ? { ...outfit } : { ...dropTint(outfit, item.slot), [item.slot]: item.id };
   if (item.slot === 'dress') {
     next = removeSlot(removeSlot(next, 'top'), 'bottom');
+    if (item.onlyShoes && next.shoes && !item.onlyShoes.includes(next.shoes)) next = removeSlot(next, 'shoes');
   } else if (item.slot === 'top' || item.slot === 'bottom') {
+    next = removeSlot(next, 'dress');
+  } else if (item.slot === 'shoes' && !shoesFit(outfit, item, items)) {
     next = removeSlot(next, 'dress');
   }
   return next;
@@ -92,9 +105,9 @@ export const wearItem = (outfit, item) => {
 export const clearSlot = (outfit, slot) => (slot === 'bg' || !outfit[slot] ? outfit : removeSlot(outfit, slot));
 
 /** Tap on an item: put it on, or take it off if already worn (background stays). */
-export const toggleItem = (outfit, item) => {
+export const toggleItem = (outfit, item, items = LEMARI_ITEMS) => {
   if (!item) return outfit;
-  if (outfit[item.slot] !== item.id) return wearItem(outfit, item);
+  if (outfit[item.slot] !== item.id) return wearItem(outfit, item, items);
   return clearSlot(outfit, item.slot);
 };
 
@@ -132,7 +145,7 @@ export const applySet = (outfit, set, items = LEMARI_ITEMS) => {
   const map = byId(items);
   let next = { bg: set.bg || outfit.bg || DEFAULT_BG };
   if (outfit.sides) next.sides = { ...outfit.sides };
-  for (const id of set.items) next = wearItem(next, map.get(id));
+  for (const id of set.items) next = wearItem(next, map.get(id), items);
   return next;
 };
 
@@ -183,24 +196,25 @@ export const matchSet = (outfit, sets = LEMARI_SETS) => {
 
 /** A random valid look: always a background, a dress or top/bottom, sometimes extras and a colour. */
 export const randomOutfit = (items = LEMARI_ITEMS, rng = Math.random) => {
+  const map = byId(items);
   const open = items.filter((i) => !i.unlock);
-  const pick = (slot) => {
-    const pool = open.filter((i) => i.slot === slot);
+  const pick = (slot, only) => {
+    const pool = open.filter((i) => i.slot === slot && (!only || only.includes(i.id)));
     return pool.length ? pool[Math.floor(rng() * pool.length)] : null;
   };
   let outfit = { bg: (pick('bg') || { id: DEFAULT_BG }).id };
   const hasDress = open.some((i) => i.slot === 'dress');
   const hasSeparates = open.some((i) => i.slot === 'top' || i.slot === 'bottom');
-  if (hasDress && (!hasSeparates || rng() < 0.5)) outfit = wearItem(outfit, pick('dress'));
+  if (hasDress && (!hasSeparates || rng() < 0.5)) outfit = wearItem(outfit, pick('dress'), items);
   else {
-    outfit = wearItem(outfit, pick('top'));
-    outfit = wearItem(outfit, pick('bottom'));
+    outfit = wearItem(outfit, pick('top'), items);
+    outfit = wearItem(outfit, pick('bottom'), items);
   }
+  // Shoes most of the time (only those the dress goes with); extras now and then.
+  const onlyShoes = map.get(outfit.dress)?.onlyShoes;
   for (const slot of ['shoes', 'legs', 'outer', 'accHead', 'accNeck', 'accHand']) {
-    // Shoes most of the time; extras now and then.
-    if (rng() < (slot === 'shoes' ? 0.85 : 0.4)) outfit = wearItem(outfit, pick(slot));
+    if (rng() < (slot === 'shoes' ? 0.85 : 0.4)) outfit = wearItem(outfit, pick(slot, slot === 'shoes' ? onlyShoes : null), items);
   }
-  const map = byId(items);
   for (const [slot, id] of wornEntries(outfit)) {
     const colours = coloursOf(map.get(id));
     if (colours.length && rng() < 0.5) outfit = setTint(outfit, slot, colours[Math.floor(rng() * colours.length)].id, items);
@@ -231,7 +245,9 @@ export const decodeOutfit = (value, items = LEMARI_ITEMS) => {
       const [id, ...mods] = token.trim().split('~');
       const item = map.get(id);
       if (!item || item.unlock) return;
-      outfit = wearItem(outfit, item);
+      // A look saved before the yukata's rule keeps the yukata, not the shoes.
+      if (item.slot === 'shoes' && !shoesFit(outfit, item, items)) return;
+      outfit = wearItem(outfit, item, items);
       for (const mod of mods.slice(0, 2)) {
         outfit = SIDES.some((s) => s.id === mod) ? setSide(outfit, item.slot, mod) : setTint(outfit, item.slot, mod, items);
       }
@@ -240,12 +256,25 @@ export const decodeOutfit = (value, items = LEMARI_ITEMS) => {
 };
 
 /**
- * Layers to stack, bottom → top: [{ file, filter }]. A colourway uses its
- * own file, and an item on its other side its mirrored file.
+ * The slots bottom → top for `outfit`: LAYER_ORDER, except that shoes go
+ * under a dress whose skirt falls over them (`shoesUnder`), so the skirt
+ * covers the tops of tall boots.
+ */
+export const layerOrder = (outfit, items = LEMARI_ITEMS) => {
+  if (!items.find((i) => i.id === outfit.dress)?.shoesUnder) return LAYER_ORDER;
+  const order = LAYER_ORDER.filter((slot) => slot !== 'shoes');
+  order.splice(order.indexOf('dress'), 0, 'shoes');
+  return order;
+};
+
+/**
+ * Layers to stack, bottom → top (layerOrder): [{ file, filter }]. A
+ * colourway uses its own file, and an item on its other side its mirrored
+ * file.
  */
 export const layersFor = (outfit, items = LEMARI_ITEMS) => {
   const map = byId(items);
-  return LAYER_ORDER.map((slot) => {
+  return layerOrder(outfit, items).map((slot) => {
     if (slot === 'body') return { file: BASE_LAYERS.body, filter: null };
     const item = map.get(outfit[slot]);
     if (!item) return null;

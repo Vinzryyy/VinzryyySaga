@@ -15,6 +15,8 @@ where Eli wore it, so the game leads back to real moments.
 | Build script | `npm run build-lemari` (`scripts/build-lemari-assets.mjs`) |
 | Look splitter | `scripts/split-lemari-look.mjs` (one full look → dress + shoes) |
 | VRoid renders | `scripts/lemari-vroid/` (Blender fit, compose, colours; see **VRoid renders**) |
+| Neck fix | `scripts/lemari-neck.mjs` (see **Leher**) |
+| Art check | `npm run check-lemari` (`scripts/check-lemari.mjs`, `scripts/lemari-check/`; see **Pemeriksaan**) |
 | Hub card | `LEMARI_IN_HUB` in `src/data/lemari.js`: off, the game is link-only for now (see below) |
 
 **Link-only for now.** At the site owner's request the game is hidden from the
@@ -71,11 +73,22 @@ a YouTube player can't be hidden or played as audio only.
    drawn in front of the hands cover it. It is drawn on the right wrist as
    seen on screen; `acc-hand_*-kiri` is the same item on the left wrist (see
    **Sisi tangan**)
-5. `bottom_*`: skirt, trousers
-6. `top_*` / `dress_*`: a dress replaces top and bottom
-7. `outer_*`: jacket, cardigan
-8. `shoes_*`
-9. `acc-head_*`, `acc-neck_*`: accessories
+5. `dress_*`: a dress replaces top and bottom
+6. `shoes_*`: over a dress, because the VRoid dresses carry their own tights
+   and socks down to the toes, but under trousers, skirts and tops, so
+   trousers fall over tall boots (since 8 December 2026; before, shoes were
+   drawn over everything). A dress is never worn with a top or bottom, so
+   shoes can sit between them. A dress with `shoesUnder: true` has the
+   shoes under it, so its skirt falls over tall boots: Kinjirareta and
+   Sahabat atau Cinta, long skirts with no tights painted on (`layerOrder`
+   in `src/lib/lemari.js`). The yukata is worn only with its geta or
+   barefoot (`onlyShoes: ['shoes-geta-pink']`): putting it on takes other
+   shoes off and putting other shoes on takes it off; a random look never
+   pairs them, and an older share link that does keeps the yukata
+7. `bottom_*`: skirt, trousers
+8. `top_*`
+9. `outer_*`: jacket, cardigan
+10. `acc-head_*`, `acc-neck_*`: accessories
 
 ## Colours, cards, undo
 
@@ -152,6 +165,21 @@ a YouTube player can't be hidden or played as audio only.
 - **Name files** `<slot>_<id>.png`: `dress_ntmu-isshou.png`,
   `shoes_boots-hitam.png`, `acc-head_pita-merah.png`, `bg_teater.png`.
 - Same pose as the base for every item. No logos of official brands.
+- **Neck and collars:** draw what is seen from the front, so Eli's neck goes
+  into the collar. Never draw the inside of the back of a collar or neckline
+  across her neck or chest (a flat panel or band where her skin should show).
+  A high collar, a choker or a bow in front of the neck is fine.
+- **Cover the base:** a top or dress covers her black tube top, and a bottom
+  or dress her black shorts, unless the design means them to show.
+- **Shoes and boots** are drawn whole, up to the top of the shaft: the game
+  puts trousers, skirts and tops over shoes, and shoes over a dress. Say so
+  when a dress's skirt comes down past the knee, and whether tights or socks
+  are drawn on it: a long skirt with none gets the shoes under it
+  (`shoesUnder`, like Kinjirareta); otherwise it is worn only with some
+  shoes or barefoot (`onlyShoes`, like the yukata with its geta).
+- **Clean files:** a transparent background with no leftover haze, no stray
+  pixels, no hairline gaps where two parts meet, and every colour of an item
+  the very same drawing (same outline).
 - **Hand accessories** go on the right wrist as seen on screen (Eli's left
   hand). The game mirrors them onto the other wrist. If a piece has text or a
   dial that would read backwards in a mirror, also send it drawn on the left
@@ -183,6 +211,10 @@ a layer on the wrong canvas can't slip in.
    `about`: one line on what the song tells, in our own words (never a lyric
    line), at most `ABOUT_MAX` characters so it fits the card.
 4. `npm run test:run`: the data test checks every file exists in the manifest.
+5. `npm run check-lemari -- --only <id>,<id>` and its report (see
+   **Pemeriksaan**): fix what it finds or record a decision, and commit
+   `scripts/lemari-check/accepted.json` with the art. CI fails while a
+   finding is undecided.
 
 ## Current art
 
@@ -280,12 +312,95 @@ add-on, `VROID_DIR` pointing at the VRoid files).
    a holdout pushed 2 mm inside its skin (so the chains and lace VRoid paints
    on the body suit win), then halved. Chains end where they turn in over the
    shoulder.
-5. `npm run build-lemari`, then add the items with their `colorways`.
+5. `node scripts/lemari-neck.mjs` (see **Leher**), `npm run build-lemari`,
+   then add the items with their `colorways`.
 
 The first five dresses (Gaun Mawar Mutiara, Yukata Biru Muda, Seragam
 Kardigan Peach, Jaket Bertudung Lavender, and the cheongsam lolita in mint)
 are VRoid's pastel versions. All eleven are in `dresses.cjs`, so one
 `render`, `compose` and `install` remakes every dress.
+
+## Leher
+
+A garment drawn or rendered without a body shows the inside of its own back
+through the neckline: a flat panel or collar band across Eli's neck, as if
+the clothes didn't go round it. `node scripts/lemari-neck.mjs` cuts that
+part out of the layer along the collar's own front edges (traced in
+base_body's pixels), so her neck and chest show and the neck goes into the
+collar. Since 8 December 2026 it covers the pinafore's blouse, the cream rib
+top, the yukata, the peach cardigan uniform, the lavender hooded jacket, the
+apron dress and the cheongsam lolita (every colour of each), and the cream
+cardigan, whose opening now shows the Kaos Hitam's crew neck (`fill`). It
+edits `assets/lemari/*.png` in place and skips a file already done. Run it
+again after re-rendering a VRoid set or replacing one of those drawings,
+then `npm run build-lemari`, and check the neck at 1:1. A new garment with
+the same fault gets its own cut in the script.
+
+## Pemeriksaan
+
+`npm run check-lemari` checks every item's built layer against Eli's base and
+against every item it can be worn with, and writes a report with pictures to
+`.lemari-check/index.html` (not committed; add `--open` to open it). Magenta
+marks what was found. CI runs it with `--ci` and fails on any finding nobody
+has decided on. It reads the built files, so run `npm run build-lemari`
+first. The checks are in `scripts/lemari-check/core.mjs` (tested in
+`src/lib/__tests__/lemariCheck.test.js`), tuned on the wardrobe of
+8 December 2026; the command and report in `scripts/check-lemari.mjs`.
+
+| Key | What it finds |
+|---|---|
+| `neck` | A dress, top or cardigan over Eli's neck and upper chest. A script can't tell the front of a collar (fine: a high collar, a choker, a bow) from the inside of its back drawn across her neck (wrong, see **Leher**), so a person looks at the neck, drawn and enlarged, every time. |
+| `tube`, `shorts` | Her black tube top or shorts showing under a top, bottom or dress, or through it. |
+| `skirt` | Shoes drawn over a dress's skirt (shoes sit over dresses). The yukata had this with tall boots, and Kinjirareta and Sahabat atau Cinta until they got `shoesUnder`. |
+| `peek` | A boot shaft wider than the trousers over it, showing beside them. A foot under the hem is fine. |
+| `hidden` | Shoes under a dress (`shoesUnder`) hidden below its hem, by tights or socks painted on the dress. Its skirt may cover the tops of boots. |
+| `over` | Only if `LAYER_ORDER` changes: shoes drawn over trousers. |
+| `foot` | A shoe off Eli's foot, ending above her sole (her toes show) or far below it. |
+| `socks` | Socks off her legs. |
+| `colour` | A colour of an item whose outline differs from its first colour. |
+| `specks`, `haze`, `cracks` | Stray pixels; a leftover background or soft brush; a hairline gap inside a garment. |
+| `centre` | A garment off Eli's centre line (an asymmetric design is fine: record it). |
+
+Pairs follow the game's own rules (`wearItem`) and layer order: items that
+can't be worn together, like the yukata and shoes, aren't checked together,
+and a new rule or order is checked as it is.
+
+**Deciding.** A finding stays open until the drawing is fixed or it is
+recorded in `scripts/lemari-check/accepted.json` with a reason:
+
+- `npm run check-lemari -- --ok <key> "<why>"`: a person looked; right as drawn.
+- `npm run check-lemari -- --todo <key> "<why>"`: a known problem, to fix
+  later. It is listed on every run and doesn't fail CI.
+
+A `neck` record keeps a fingerprint of the pixels looked at: when the drawing
+changes there, the neck is looked at again. A key ending in `+*` covers every
+pair of that item (`skirt:dress-kinjirareta+*`). Records that no longer match
+a finding are listed, to be removed. `--json` prints the findings for tools,
+and `--dir <folder>` checks layers built elsewhere.
+
+**New items.** After `npm run build-lemari`, run
+`npm run check-lemari -- --only <id>,<id>`: it checks those items against
+everything, pairs included, and adds a preview of each (alone, with a few
+partners, and the neck enlarged). Look at it at full size before deciding.
+
+**If the base changes,** the check stops: it finds Eli's tube top, shorts,
+neck and feet in base_body's own pixels and compares their sizes with the
+current base's, so retune `baseRegions` in `core.mjs`.
+
+**Baseline, 8 December 2026.** 30 findings were looked at and recorded as
+ok:
+- 25 necks;
+- the gaps between straps on the lavender jacket, the chiffon blouse and the
+  heeled sandals;
+- the ruched socks, which are wider than the leg;
+- the tube top in Manazashi Sayonara's neckline, which reads as a dark inner
+  top.
+
+It found tall boots drawn over the skirts of Kinjirareta and Sahabat atau
+Cinta: those two dresses now have the shoes under them (`shoesUnder`), so
+the skirt falls over the boots. Stray pixels in the cream cardigan, the
+flared jeans and the joggers were removed. The yukata can be worn with its
+geta (`onlyShoes`): the geta stays clear of its hem.
 
 ## Phase 2 hooks (not used yet)
 

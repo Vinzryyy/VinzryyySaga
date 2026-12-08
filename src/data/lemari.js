@@ -21,6 +21,11 @@
  *            the first is `file` itself
  *   added?   'YYYY-MM-DD' it joined the wardrobe: for NEW_DAYS days it is
  *            labelled "Baru" and comes first in its tab
+ *   onlyShoes? the only shoes a dress is worn with, else barefoot (the
+ *            yukata: its geta or none): putting it on takes other shoes
+ *            off, and putting other shoes on takes it off
+ *   shoesUnder? true = a dress whose skirt falls over tall boots: shoes are
+ *            drawn under it, not over it (see LAYER_ORDER)
  */
 
 /**
@@ -65,8 +70,14 @@ export const SLOTS = [
  * the hair behind the shoulders, so clothes never cover it. Socks and tights
  * ('legs') are on the skin, under everything else. A bracelet sits on the
  * skin, under sleeves, gloves and the skirts drawn in front of the hands.
+ * Shoes go under trousers, skirts and tops, so trousers fall over tall
+ * boots, but over a dress: the VRoid dresses carry their own tights and
+ * socks down to the toes. A dress with `shoesUnder` (a long skirt, no
+ * tights) has them under it instead, so its skirt falls over tall boots:
+ * layerOrder in src/lib/lemari.js. A dress is never worn with a top or
+ * bottom, so shoes can sit between the two.
  */
-export const LAYER_ORDER = ['bg', 'body', 'legs', 'accHand', 'bottom', 'top', 'dress', 'outer', 'shoes', 'accHead', 'accNeck'];
+export const LAYER_ORDER = ['bg', 'body', 'legs', 'accHand', 'dress', 'shoes', 'bottom', 'top', 'outer', 'accHead', 'accNeck'];
 
 /**
  * Slots whose item can go on either side. A hand accessory is drawn on the
@@ -182,11 +193,11 @@ export const LEMARI_ITEMS = [
   // into its dress and its shoes (scripts/split-lemari-look.mjs).
   { ...stage, id: 'dress-ntmu-isshou', slot: 'dress', name: 'Dress Nice To Meet You', file: 'dress_ntmu-isshou', setId: 'ntmu-isshou', tags: ['panggung', 'formal'], tintable: true },
   { ...stage, id: 'dress-ame-no-pianist', slot: 'dress', name: 'Dress Ame no Pianist', file: 'dress_ame-no-pianist', setId: 'ame-no-pianist' },
-  { ...stage, id: 'dress-kinjirareta', slot: 'dress', name: 'Dress Kinjirareta', file: 'dress_kinjirareta', setId: 'kinjirareta', tintable: true },
+  { ...stage, id: 'dress-kinjirareta', slot: 'dress', name: 'Dress Kinjirareta', file: 'dress_kinjirareta', setId: 'kinjirareta', tintable: true, shoesUnder: true },
   { ...stage, id: 'dress-manatsu', slot: 'dress', name: 'Dress Manatsu', file: 'dress_manatsu', setId: 'manatsu' },
   { ...stage, id: 'dress-manazashi-sayonara', slot: 'dress', name: 'Dress Manazashi Sayonara', file: 'dress_manazashi-sayonara', setId: 'manazashi-sayonara' },
   { ...stage, id: 'dress-rkj', slot: 'dress', name: 'Dress RKJ', file: 'dress_rkj', setId: 'rkj' },
-  { ...stage, id: 'dress-sahabat-atau-cinta', slot: 'dress', name: 'Dress Sahabat atau Cinta', file: 'dress_sahabat-atau-cinta', setId: 'sahabat-atau-cinta' },
+  { ...stage, id: 'dress-sahabat-atau-cinta', slot: 'dress', name: 'Dress Sahabat atau Cinta', file: 'dress_sahabat-atau-cinta', setId: 'sahabat-atau-cinta', shoesUnder: true },
   { ...stage, id: 'dress-usotsuki-na-dachou', slot: 'dress', name: 'Dress Usotsuki na Dachou', file: 'dress_usotsuki-na-dachou', setId: 'usotsuki-na-dachou' },
   { ...stage, id: 'dress-wimbledon', slot: 'dress', name: 'Dress Wimbledon', file: 'dress_wimbledon', setId: 'wimbledon' },
   // VRoid dresses. Tights, stockings and socks are Eli's own legs from the
@@ -199,7 +210,7 @@ export const LEMARI_ITEMS = [
   { ...vroid, id: 'dress-maid', slot: 'dress', name: 'Gaun Maid', file: 'dress_maid', tags: ['manis'], colorways: PASTEL_NOT_PINK, added: '2026-11-30' },
   { ...vroid, id: 'dress-lolita-cheongsam', slot: 'dress', name: 'Gaun Lolita Cheongsam', file: 'dress_lolita-cheongsam', tags: ['manis', 'formal'], colorways: LOLITA, added: '2026-11-30' },
   { ...vroid, id: 'dress-mawar-mutiara-pink', slot: 'dress', name: 'Gaun Mawar Mutiara', file: 'dress_mawar-mutiara-pink', tags: ['manis', 'formal'], added: '2026-11-30' },
-  { ...vroid, id: 'dress-yukata-biru', slot: 'dress', name: 'Yukata Biru Muda', file: 'dress_yukata-biru', tags: ['festival', 'manis'], added: '2026-11-30' },
+  { ...vroid, id: 'dress-yukata-biru', slot: 'dress', name: 'Yukata Biru Muda', file: 'dress_yukata-biru', tags: ['festival', 'manis'], added: '2026-11-30', onlyShoes: ['shoes-geta-pink'] },
   { ...vroid, id: 'dress-kardigan-peach', slot: 'dress', name: 'Seragam Kardigan Peach', file: 'dress_kardigan-peach', tags: ['santai'], added: '2026-11-30' },
   { ...vroid, id: 'dress-jaket-lavender', slot: 'dress', name: 'Jaket Bertudung Lavender', file: 'dress_jaket-lavender', tags: ['santai'], added: '2026-11-30' },
   { ...daily, id: 'dress-rajut-cokelat', slot: 'dress', name: 'Gaun Rajut Cokelat', file: 'dress_rajut-cokelat', tags: ['santai', 'manis'] },

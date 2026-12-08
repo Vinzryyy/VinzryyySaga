@@ -22,7 +22,8 @@
     "generate-petikan-pool": "node scripts/generate-petikan-pool.js",
     "build-memory-pool": "node scripts/build-memory-pool.js",
     "build-lemari": "node scripts/build-lemari-assets.mjs",
-    "add-x-photos": "node scripts/add-x-photos.js"
+    "add-x-photos": "node scripts/add-x-photos.js",
+    "check-lemari": "node scripts/check-lemari.mjs"
   },
   "dependencies": {
     "@fontsource-variable/fraunces": "^5.2.9",

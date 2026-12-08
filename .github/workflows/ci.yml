@@ -1,4 +1,4 @@
-# Lint, tests and a production build on every push and pull request.
+# Lint, tests, the Lemari Eli art check and a production build on every push and pull request.
 #
 # Vercel builds and deploys on its own; this catches a broken test, a lint
 # error or a failing build before anyone notices on the live site. Several
@@ -31,4 +31,6 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npx vitest run
+      # Lemari Eli clothes against Eli's base and each other (docs/lemari-eli.md, Pemeriksaan)
+      - run: npm run check-lemari -- --ci
       - run: npm run build
