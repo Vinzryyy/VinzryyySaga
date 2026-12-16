@@ -2,7 +2,8 @@
  * ArmeChatWidget — floating AI chat with Arme persona.
  *
  * Floating button bottom-right (ELI_1_a.png avatar). Click → opens panel
- * with message history. Backend POST /api/arme-chat proxies OpenRouter
+ * with message history. Replies come from keyword rules in src/lib/armeReplies.js
+ * (no AI since Dec 2026). Before that, POST /api/arme-chat proxied OpenRouter
  * (Kimi K2.6 free) — API key stays server-side.
  *
  * Auto-hidden on /armeniacaTown/peta to avoid colliding with ArmeMascot
@@ -16,6 +17,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useTownLockActive } from '../lib/townLock';
 import { getQuoteOfTheDay, getRandomQuote } from '../lib/quoteOfTheDay';
+import { armeReply } from '../lib/armeReplies';
 
 const STORAGE_KEY = 'armeniaca-arme-chat-v1';
 // Two-pose set — matches ArmeMascot's idle/talk asset convention.
@@ -421,86 +423,24 @@ const ArmeChatWidget = () => {
       const controller = new AbortController();
       abortRef.current = controller;
       let accumulated = '';
-      let serverError = null;
 
       try {
-        const res = await fetch('/api/arme-chat', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
-          body: JSON.stringify({
-            messages: next,
-            stream: true,
-            // Page Arme is on — backend uses this to inject "user
-            // sedang di /gallery" etc into the system prompt. Admin paths
-            // carry a secret key, so only "/admin" ever leaves the browser.
-            pathname: pathname.startsWith('/admin') ? '/admin' : pathname,
-          }),
-          signal: controller.signal,
-        });
-
-        const ctype = res.headers.get('content-type') || '';
-        if (!res.ok || !ctype.includes('text/event-stream')) {
-          // Non-stream error fallthrough — backend returned JSON error
-          // body (e.g. 4xx validation) or refused to upgrade. Parse it
-          // the old way so the user still sees a useful message.
-          const data = await res.json().catch(() => ({}));
-          setError(data?.error || 'Arme lagi gak bisa jawab. Coba lagi sebentar.');
-          return;
-        }
-
-        const reader = res.body.getReader();
-        const decoder = new TextDecoder();
-        let buf = '';
-        while (true) {
-          const { done, value } = await reader.read();
-          if (done) break;
-          buf += decoder.decode(value, { stream: true });
-          // Drain complete SSE events (separated by blank lines).
-          let nlIdx;
-          while ((nlIdx = buf.indexOf('\n\n')) >= 0) {
-            const chunk = buf.slice(0, nlIdx);
-            buf = buf.slice(nlIdx + 2);
-            const dataLines = chunk
-              .split('\n')
-              .filter((l) => l.startsWith('data:'))
-              .map((l) => l.slice(5).trimStart());
-            if (!dataLines.length) continue;
-            const payload = dataLines.join('\n');
-            try {
-              const obj = JSON.parse(payload);
-              if (obj.delta) {
-                accumulated += obj.delta;
-                setStreamingContent(accumulated);
-              }
-              if (obj.error) serverError = obj.error;
-              if (obj.done) break;
-            } catch {
-              /* malformed line — ignore */
-            }
-          }
-        }
-      } catch (err) {
-        if (err?.name !== 'AbortError') {
-          setError('Jaringan terputus. Cek koneksi lalu coba lagi.');
-        }
+        // Arme answers from keyword rules in the browser (src/lib/armeReplies.js);
+        // no AI provider is called. A short pause keeps the typing dots visible.
+        await new Promise((resolve) => setTimeout(resolve, 450));
+        if (!controller.signal.aborted) accumulated = armeReply(text);
       } finally {
         abortRef.current = null;
-        // Commit streamed content to history (if any), then clear the
-        // ephemeral streaming bubble.
-        if (accumulated.trim()) {
+        if (accumulated) {
           setMessages((prev) =>
-            [...prev, { role: 'assistant', content: accumulated.trim() }].slice(-MAX_HISTORY),
+            [...prev, { role: 'assistant', content: accumulated }].slice(-MAX_HISTORY),
           );
-        } else if (serverError) {
-          setError(serverError);
-        } else if (!accumulated && !serverError) {
-          setError('Jawaban Arme kosong. Coba tanya lagi.');
         }
         setStreamingContent(null);
         setSending(false);
       }
     },
-    [input, messages, sending, pathname],
+    [input, messages, sending],
   );
 
   const reset = useCallback(() => {
