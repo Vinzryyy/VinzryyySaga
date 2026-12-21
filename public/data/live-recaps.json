@@ -1,6 +1,78 @@
 {
   "recaps": [
     {
+      "id": "2026-12-21-idn",
+      "date": "2026-12-21",
+      "platform": "idn",
+      "title": "Annyeong",
+      "startedAt": "2026-12-21T07:02:23.768Z",
+      "durationSec": 118,
+      "comments": 4,
+      "commenters": 4,
+      "peak": {
+        "minute": 1,
+        "count": 2
+      },
+      "perMinute": [
+        1,
+        2
+      ],
+      "moments": [],
+      "chatWords": [],
+      "chatEmoji": [],
+      "talkWords": [
+        [
+          "kaki",
+          5
+        ],
+        [
+          "langsung",
+          5
+        ],
+        [
+          "makan",
+          5
+        ],
+        [
+          "pulang",
+          5
+        ],
+        [
+          "akan",
+          4
+        ],
+        [
+          "mana-mana",
+          4
+        ],
+        [
+          "wkwk",
+          4
+        ],
+        [
+          "aduh",
+          3
+        ],
+        [
+          "aneh",
+          3
+        ],
+        [
+          "boleh",
+          3
+        ],
+        [
+          "jakarta",
+          3
+        ],
+        [
+          "nyampe",
+          3
+        ]
+      ],
+      "publishedAt": "2026-12-21T07:06:14.594Z"
+    },
+    {
       "id": "2026-12-07-idn-2",
       "date": "2026-12-07",
       "platform": "idn",
