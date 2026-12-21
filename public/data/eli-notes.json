@@ -1,6 +1,20 @@
 {
   "notes": [
     {
+      "id": "2026-12-21-idn-0",
+      "status": "published",
+      "date": "2026-12-21",
+      "platform": "idn",
+      "liveTitle": "Annyeong",
+      "at": 0,
+      "quote": "Selamat makan, kita makan baso.",
+      "story": "Live langsung dibuka dengan suasana makan. Budhe bilang selamat makan dan ngajak kita makan baso bareng-bareng. Santai banget, kayak lagi makan bareng teman.",
+      "mood": "lifestyle",
+      "startedAt": "2026-12-21T07:02:23.768Z",
+      "createdAt": "2026-12-21T07:06:26.321Z",
+      "updatedAt": "2026-12-21T07:06:26.321Z"
+    },
+    {
       "id": "2026-12-07-idn-3300",
       "status": "published",
       "date": "2026-12-07",
