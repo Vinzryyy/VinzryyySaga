@@ -1,6 +1,216 @@
 {
   "recaps": [
     {
+      "id": "2026-12-21-idn-2",
+      "date": "2026-12-21",
+      "platform": "idn",
+      "title": "Annyeong",
+      "startedAt": "2026-12-21T07:06:18.486Z",
+      "durationSec": 2595,
+      "comments": 176,
+      "commenters": 99,
+      "peak": {
+        "minute": 1,
+        "count": 16
+      },
+      "perMinute": [
+        2,
+        16,
+        5,
+        8,
+        9,
+        9,
+        6,
+        6,
+        10,
+        13,
+        12,
+        14,
+        5,
+        1,
+        2,
+        5,
+        4,
+        2,
+        0,
+        6,
+        3,
+        1,
+        1,
+        2,
+        2,
+        4,
+        4,
+        1,
+        1,
+        4,
+        4,
+        4,
+        5,
+        1,
+        0,
+        1,
+        0,
+        0,
+        1,
+        0,
+        2,
+        0,
+        0,
+        0
+      ],
+      "moments": [
+        {
+          "t": 587.5,
+          "reasons": [
+            "chat 6.0× lebih ramai"
+          ],
+          "commentCount": 9
+        },
+        {
+          "t": 657.5,
+          "reasons": [
+            "chat 6.0× lebih ramai"
+          ],
+          "commentCount": 11
+        },
+        {
+          "t": 1557.5,
+          "reasons": [
+            "chat 6.0× lebih ramai"
+          ],
+          "commentCount": 4
+        }
+      ],
+      "chatWords": [
+        [
+          "elii",
+          18
+        ],
+        [
+          "ceu",
+          14
+        ],
+        [
+          "ceuu",
+          11
+        ],
+        [
+          "wkwk",
+          9
+        ],
+        [
+          "cel",
+          6
+        ],
+        [
+          "bakso",
+          5
+        ],
+        [
+          "kemana",
+          5
+        ],
+        [
+          "makan",
+          5
+        ],
+        [
+          "icel",
+          4
+        ],
+        [
+          "icell",
+          4
+        ],
+        [
+          "kah",
+          4
+        ],
+        [
+          "kemarin",
+          4
+        ]
+      ],
+      "chatEmoji": [
+        [
+          "😁",
+          1
+        ],
+        [
+          "❤",
+          1
+        ],
+        [
+          "🙃",
+          1
+        ],
+        [
+          "😌",
+          1
+        ],
+        [
+          "💜",
+          1
+        ],
+        [
+          "🥰",
+          1
+        ]
+      ],
+      "talkWords": [
+        [
+          "hanyutnya",
+          12
+        ],
+        [
+          "panjang",
+          7
+        ],
+        [
+          "tommi",
+          7
+        ],
+        [
+          "makasih",
+          6
+        ],
+        [
+          "mengetahuan",
+          4
+        ],
+        [
+          "freak",
+          3
+        ],
+        [
+          "jangan",
+          2
+        ],
+        [
+          "jolah",
+          2
+        ],
+        [
+          "maka",
+          2
+        ],
+        [
+          "masukin",
+          2
+        ],
+        [
+          "tau",
+          2
+        ],
+        [
+          "too",
+          2
+        ]
+      ],
+      "publishedAt": "2026-12-21T07:52:56.531Z"
+    },
+    {
       "id": "2026-12-21-idn",
       "date": "2026-12-21",
       "platform": "idn",
