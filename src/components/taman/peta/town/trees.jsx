@@ -10,6 +10,7 @@ import { kitCrown } from '../../kit/treeParts';
 import { buildLeafyForest, buildRevivedDeadTrees, buildRevivedStumps, disposeTreeSet } from './petaTrees';
 import { BakedPiece, BakedPropsProvider, useBakedPiece } from '../../kit/BakedProps';
 import { petaBarkMaterial, petaCoreMaterial, petaDecoMaterial, petaLeafMaterial } from './petaLeaf';
+import { VineDrape } from './greenery';
 
 // Satu set pohon kit (kulit kayu + daun + hiasan), masing-masing satu mesh.
 const TreeSet = ({ build }) => {
@@ -21,6 +22,9 @@ const TreeSet = ({ build }) => {
       <mesh geometry={set.leaves} material={petaLeafMaterial()} />
       {set.cores && <mesh geometry={set.cores} material={petaCoreMaterial()} />}
       {set.deco && <mesh geometry={set.deco} material={petaDecoMaterial()} />}
+      {set.vines?.map((v, i) => (
+        <VineDrape key={`vine-${i}`} {...v} />
+      ))}
     </group>
   );
 };
@@ -443,26 +447,27 @@ const ProgressiveTree = ({ pos, count, unlockAt, maturityAt, seed = 0 }) => {
 //   Panggung (5,5) r<2.5
 //   AirMancur (-3,3.5) r<1.8
 // Per-tree unlockAt (2300-2700) + maturityAt (6300-6800) staggered.
+// vine: panjang sulur yang menjuntai dari tajuknya setelah kota pulih.
 const PROGRESSIVE_TREE_DEFS = [
   // North-west area (between Menara and Telaga)
-  { pos: [-4, 0, -10], unlockAt: 2300, maturityAt: 6300, seed: 0 },
+  { pos: [-4, 0, -10], unlockAt: 2300, maturityAt: 6300, seed: 0, vine: 0.85 },
   { pos: [-8, 0, -5], unlockAt: 2380, maturityAt: 6360, seed: 1 },
   // West (clear of Telaga -7,-1)
-  { pos: [-10, 0, 2], unlockAt: 2460, maturityAt: 6420, seed: 2 },
+  { pos: [-10, 0, 2], unlockAt: 2460, maturityAt: 6420, seed: 2, vine: 1.15 },
   { pos: [-10, 0, -6], unlockAt: 2540, maturityAt: 6480, seed: 3 },
   // South-west (between Telaga and Gerbang)
-  { pos: [-8, 0, 6], unlockAt: 2620, maturityAt: 6540, seed: 4 },
+  { pos: [-8, 0, 6], unlockAt: 2620, maturityAt: 6540, seed: 4, vine: 1.05 },
   { pos: [-4, 0, 10], unlockAt: 2700, maturityAt: 6600, seed: 5 },
   // South (far, beyond Gerbang z=8)
   { pos: [2, 0, 11.5], unlockAt: 2300, maturityAt: 6660, seed: 6 },
   // South-east (beyond Panggung 5,5)
-  { pos: [9, 0, 8.5], unlockAt: 2380, maturityAt: 6720, seed: 7 },
+  { pos: [9, 0, 8.5], unlockAt: 2380, maturityAt: 6720, seed: 7, vine: 0.8 },
   // East (clear of Arsip 7,-1)
   { pos: [11, 0, 1.5], unlockAt: 2460, maturityAt: 6780, seed: 8 },
-  { pos: [10, 0, -5], unlockAt: 2540, maturityAt: 6300, seed: 9 },
+  { pos: [10, 0, -5], unlockAt: 2540, maturityAt: 6300, seed: 9, vine: 1.2 },
   // North-east (between Arsip and Menara)
   { pos: [5, 0, -10], unlockAt: 2620, maturityAt: 6360, seed: 10 },
-  { pos: [3, 0, -11], unlockAt: 2700, maturityAt: 6420, seed: 11 },
+  { pos: [3, 0, -11], unlockAt: 2700, maturityAt: 6420, seed: 11, vine: 0.95 },
 ];
 // Kota pulih: semua pohon sudah dewasa, jadi dibangun sekali sebagai pohon
 // berdaun kit (dulu batang silinder + bola daun). Sebelum pulih, pohon

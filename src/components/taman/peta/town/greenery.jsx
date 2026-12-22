@@ -339,11 +339,9 @@ export const MossyBoulders = ({ isMobile = false }) => {
   );
 };
 
-// VineDrape — hanging vines + small leaves attached ke target position.
-// Cluster 3-4 vertical thin strands dgn leaf nodes scattered. Pakai di
-// CityRuins + Perpustakaan corners — "kehidupan literally merangkak
-// balik" via tanaman creep.
-const VineDrape = ({ pos, length = 0.8, leafCount = 4 }) => {
+// VineDrape — satu sulur menjuntai: dua untai tipis dengan daun kecil. `pos`
+// adalah ujung atasnya, di dalam tajuk pohon kota (vineAnchor, petaTrees.js).
+export const VineDrape = ({ pos, length = 0.8, leafCount = 4 }) => {
   const leaves = useMemo(() => {
     const arr = [];
     for (let i = 0; i < leafCount; i++) {
@@ -387,28 +385,6 @@ const VineDrape = ({ pos, length = 0.8, leafCount = 4 }) => {
     </group>
   );
 };
-// VineCreeps — 6 vine drapes scattered di tepi CityRuins (yg ada di
-// luar hex ring). Deterministic pos dari outer radius 14-18.
-const VINE_CREEP_DEFS = (() => {
-  const arr = [];
-  for (let i = 0; i < 6; i++) {
-    const angle = (i / 6) * Math.PI * 2 + ((i * 19) % 7) * 0.13;
-    const r = 13 + ((i * 11) % 5);
-    arr.push({
-      pos: [Math.cos(angle) * r, 1.6 + ((i * 13) % 4) * 0.3, Math.sin(angle) * r],
-      length: 0.7 + ((i * 17) % 5) * 0.12,
-      leafCount: 3 + (i % 3),
-    });
-  }
-  return arr;
-})();
-export const VineCreeps = () => (
-  <>
-    {VINE_CREEP_DEFS.map((v, i) => (
-      <VineDrape key={`vine-${i}`} {...v} />
-    ))}
-  </>
-);
 
 // WildflowerBush — shrub-shape (rounded foliage sphere) dgn cluster
 // petal blooms densely packed di atas. Beda dari FlowerCluster (single

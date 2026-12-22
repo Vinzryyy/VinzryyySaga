@@ -402,17 +402,32 @@ def prasasti_lulus(rng):
 
 def rak_ema(rng):
     rng = random.Random(291)
-    for sx in (-1, 1):
-        tbox(V(sx * 0.42, 0.33, 0), X, Y, Z, (0.05, 0.66, 0.05), "Beam", bevel=0.008)
     for y in (0.42, 0.62):
         beam(V(-0.48, y, 0), V(0.48, y, 0), 0.03, 0.03, "Beam", bevel=0.004)
+    # Roof of lapped boards, solid from every side (visitors stand below it) and
+    # carried by the posts: tie beam, two rafters and a ridge purlin.
+    eave_y, ridge_y, half = 0.7, 0.79, 0.165  # underside of the boards
+    for sx in (-1, 1):
+        tbox(V(sx * 0.42, 0.38, 0), X, Y, Z, (0.05, 0.76, 0.05), "Beam", bevel=0.008)
+        beam(V(sx * 0.42, 0.69, -0.13), V(sx * 0.42, 0.69, 0.13), 0.03, 0.028, "Beam", bevel=0.004)
+    beam(V(-0.53, ridge_y - 0.02, 0), V(0.53, ridge_y - 0.02, 0), 0.03, 0.03, "Beam", bevel=0.004)
     for sz in (-1, 1):
-        poly([V(-0.55, 0.68, sz * 0.14), V(0.55, 0.68, sz * 0.14), V(0.55, 0.76, 0), V(-0.55, 0.76, 0)], "Beam",
-             want=V(0, 1, sz))
-    # Many little wishing plaques (abstract scribbles, no names), both rails.
+        eave, ridge = V(0, eave_y, sz * half), V(0, ridge_y, 0)
+        run = ridge - eave
+        up, out = run.normalized(), V(0, half, sz * (ridge_y - eave_y)).normalized()
+        for sx in (-1, 1):
+            tbox(V(sx * 0.42, 0, 0) + eave + run / 2 - out * 0.009, X, up, out, (0.034 - 0.003 * (1 - sz), run.length, 0.022),
+                 "Beam")
+        for k in range(3):  # each board laps over the one below it; no two ends are flush
+            d = run.length * (k + 0.5) / 3 - 0.006
+            tbox(eave + up * d + out * (0.006 + 0.005 * k), X, up, out,
+                 (1.12 - 0.012 * k + 0.006 * sz, run.length / 3 + 0.016, 0.012), "DeckAlt" if k % 2 else "Deck")
+    tbox(V(0, ridge_y + 0.021, 0), X, Y, Z, (1.14, 0.018, 0.05), "Beam", bevel=0.004)
+    # Many little wishing plaques (abstract scribbles, no names), both rails,
+    # between the posts.
     for y in (0.42, 0.62):
-        x = -0.4
-        while x < 0.4:
+        x = -0.385
+        while x < 0.315:
             w = rng.uniform(0.06, 0.075)
             tilt = rng.uniform(-0.12, 0.12)
             z = rng.choice((-0.02, 0.02))
@@ -421,8 +436,8 @@ def rak_ema(rng):
                  "Ema")
             sgn = 1 if z > 0 else -1
             for j in range(2):
-                tbox(c + V(0, 0.01 - j * 0.017, sgn * 0.0045), V(math.cos(tilt), math.sin(tilt), 0),
-                     V(-math.sin(tilt), math.cos(tilt), 0), Z, (w * rng.uniform(0.4, 0.7), 0.004, 0.001), "Scrib")
+                tbox(c + V(0, 0.01 - j * 0.017, sgn * 0.005), V(math.cos(tilt), math.sin(tilt), 0),
+                     V(-math.sin(tilt), math.cos(tilt), 0), Z, (w * rng.uniform(0.4, 0.7), 0.004, 0.005), "Scrib")
             polytube([c + V(0, 0.03, 0), V(c.x, y, 0)], 0.002, "Ribbon", segs=3)
             x += w + 0.008
 

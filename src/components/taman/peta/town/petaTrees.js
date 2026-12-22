@@ -7,7 +7,7 @@
  *   di ujung cabang. Akar menjalar rendah (di bawah 0,1) supaya jejak
  *   tabrakannya tetap sebesar batang.
  * - buildLeafyForest: 12 pohon kota (dulu bola daun), sebagian berbuah
- *   aprikot, sebagian bersarang, daun gugur di kakinya.
+ *   aprikot, sebagian bersarang, enam bersulur, daun gugur di kakinya.
  * - buildRevivedDeadTrees: pohon mati yang hidup lagi. Batang hangus dan
  *   cabang patahnya tetap (luka kota tidak dihapus), tapi tunas baru
  *   tumbuh di sepanjang batang, di ujung cabang dan di pangkal, dengan
@@ -212,11 +212,22 @@ const TREE_PALETTES = [
 ];
 
 /** defs: PROGRESSIVE_TREE_DEFS (pos, seed). Semua dewasa (kota pulih). */
+/**
+ * Pangkal sulur yang menjuntai dari tajuk: di dalam gumpalan daun di tepi
+ * tajuk yang menghadap pusat kota (0, 0), supaya ujung atasnya tertutup daun.
+ */
+function vineAnchor(x, z, clumps) {
+  const rim = clumps.filter((cl) => cl.r > 0.34 && Math.hypot(cl.c.x - x, cl.c.z - z) > 0.5);
+  const near = (rim.length ? rim : clumps).reduce((a, b) => (Math.hypot(b.c.x, b.c.z) < Math.hypot(a.c.x, a.c.z) ? b : a));
+  return [near.c.x, near.c.y - 0.35 * near.r, near.c.z];
+}
+
 export function buildLeafyForest(defs) {
   const bark = [];
   const leaves = [];
   const cores = [];
   const deco = [];
+  const vines = []; // { pos, length }: digambar TreeSet (trees.jsx)
   for (const d of defs) {
     const [x, , z] = d.pos;
     const hs = 0.85 + ((d.seed * 13) % 30) / 100;
@@ -230,12 +241,14 @@ export function buildLeafyForest(defs) {
     const rng = makeRng(d.seed * 11 + 1);
     if (d.seed % 2 === 0) fruits(deco, t.clumps, rng);
     if (d.seed % 4 === 2) nest(deco, t.fork.clone().add(V(0, 0.03, 0)));
+    if (d.vine) vines.push({ pos: vineAnchor(x, z, t.clumps), length: d.vine });
   }
   return {
     bark: merge(bark, KEEP),
     leaves: merge(leaves, KEEP_UV),
     cores: merge(cores, KEEP),
     deco: deco.length ? merge(deco, KEEP) : null,
+    vines,
   };
 }
 

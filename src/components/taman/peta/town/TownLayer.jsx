@@ -22,7 +22,6 @@ import {
   MossyBoulders,
   MushroomClusters,
   SaplingCluster,
-  VineCreeps,
   WildflowerBushes,
 } from './greenery';
 import { DeadTreeRevival, ProgressiveTrees } from './trees';
@@ -172,11 +171,9 @@ export const PetaTownLayer = React.memo(function PetaTownLayer({
         relief={0.6}
         enabled={purified || armeniacaCount >= MAP_THRESHOLDS.r1Restore}
       >
-      {/* m4 — Lorong restored + Telaga unlock; bunga liar + vines
-              reclaiming ruins. */}
+      {/* m4 — Lorong restored + Telaga unlock; bunga liar. */}
       <TierReveal unlocked={purified || armeniacaCount >= MAP_THRESHOLDS.r1Restore}>
         <WildflowerBushes isMobile={isMobile} />
-        <VineCreeps />
         <MossyRimStones />
       </TierReveal>
       {/* m5 — Menara restored + Perpustakaan unlock; paths + light

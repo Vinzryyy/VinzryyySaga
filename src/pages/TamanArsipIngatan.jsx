@@ -66,6 +66,7 @@ import '../components/taman/kit/register';
 import RoomShadows from '../components/taman/kit/RoomShadows';
 import { BakedPropsProvider } from '../components/taman/kit/BakedProps';
 import { BakedBook, BakedStackBase } from '../components/taman/r2/BakedBook';
+import { softGlowTexture } from '../components/taman/lorong/glow';
 import {
   BOOK_BASE,
   EXTRA_SHELVES,
@@ -466,19 +467,19 @@ const ReadingTableJsx = ({ baked, onClickOpenBook, hoveredOpenBook, onHoverOpenB
             toneMapped={false}
           />
         </mesh>
-        {/* Halo glow — large soft sphere additive, kerasa "cahaya
-            mengembun di udara sekitar lentera." Toneless + low opacity. */}
-        <mesh position={[0, 0.2, 0]}>
-          <sphereGeometry args={[0.55, 14, 10]} />
-          <meshBasicMaterial
+        {/* Halo — "cahaya mengembun di udara sekitar lentera": sprite yang
+            memudar ke tepi (dulu bola, tepinya kelihatan). */}
+        <sprite position={[0, 0.2, 0]} scale={1.7}>
+          <spriteMaterial
+            map={softGlowTexture()}
             color="#f4a060"
             transparent
-            opacity={0.08}
+            opacity={0.3}
             blending={THREE.AdditiveBlending}
             depthWrite={false}
             toneMapped={false}
           />
-        </mesh>
+        </sprite>
         <LenternaFlame />
       </group>
 
