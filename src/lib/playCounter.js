@@ -1,6 +1,6 @@
 /**
  * Daily players per game, so the owner can see which games actually get
- * played (the site has no analytics).
+ * played (Vercel Web Analytics only counts page views).
  *
  *   plays/{game}/{YYYY-MM-DD} = visitors who played that game that WIB day (public read)
  *   play_by/{uid}/{game}      = server time the visitor was last counted for it
