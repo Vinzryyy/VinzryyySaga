@@ -5,7 +5,9 @@
  * ditaruh di 0,6, setinggi mata warga. Gerbang 4,4 unit terasa megah
  * dari bawah, sama seperti kota yang dilihat dari jalan.
  */
+import { KERETA_LANDMARKS } from '../linimasa/jadwalKereta';
 import { LINIMASA_LANDMARKS } from '../linimasa/layout';
+import { NAMA_LANDMARKS } from '../linimasa/namaStasiun';
 export const WALK = {
   eye: 0.6,
   radius: 0.17,
@@ -54,6 +56,10 @@ export const WALK_SPAWNS = [
 export const WALK_LANDMARKS = [
   // Momen Jalan Linimasa (aktif hanya saat tampil; lihat linimasa/layout.js).
   ...LINIMASA_LANDMARKS,
+  // Papan nama Eli di stasiun yang punya kartu Kisah.
+  ...NAMA_LANDMARKS,
+  // Naik dan turun Kereta Kenangan.
+  ...KERETA_LANDMARKS,
   { id: 'pohon', label: 'Hampiri Pohon Terakhir', x: 0, z: 0, radius: 3.3 },
   { id: 'gerbang', label: 'Lewati Gerbang', x: 0, z: 8.2, radius: 2.3 },
   { id: 'lorong', label: 'Masuki Konstelasi Perjalanan', seg: [0, 2.7, 0, 6.6], radius: 0.9 },
@@ -77,9 +83,11 @@ export function createWalkBus() {
     pose: null,
     orbitPose: null,
     interactAt: null,
+    // Naik/turun Kereta Kenangan (diisi pengendali): (id ajakan 'kereta-…') => void
+    kereta: null,
     // Kunci kursor pernah ditolak di halaman ini → mode seret.
     lockFailed: false,
-    hud: { cross: null, crossLabel: null },
+    hud: { cross: null, crossLabel: null, gelap: null, ruas: null },
   };
 }
 

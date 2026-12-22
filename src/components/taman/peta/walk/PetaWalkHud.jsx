@@ -7,6 +7,7 @@
  * tombol masuknya ada di WalkStartButton.jsx.
  */
 import React, { useEffect, useRef, useState } from 'react';
+import { KALIMAT, NAMA_ELI } from '../linimasa/namaStasiun';
 import { WALK_LANDMARKS } from './config';
 import { pill } from './hudStyle';
 
@@ -23,6 +24,12 @@ const HUD_CSS = `
 .pw-cross[data-aim="1"] .pw-label{opacity:1}
 @keyframes pw-in{from{opacity:0;transform:translate(-50%,6px)}to{opacity:1;transform:translate(-50%,0)}}
 .pw-rise{animation:pw-in .22s ease-out both}
+@keyframes pw-ruas{0%{opacity:0}14%{opacity:1}84%{opacity:1}100%{opacity:0}}
+@keyframes pw-nama{from{opacity:0}to{opacity:1}}
+@keyframes pw-lepas{0%,45%{opacity:1;filter:blur(0)}100%{opacity:0;filter:blur(6px)}}
+@keyframes pw-jadi{from{opacity:0;filter:blur(6px)}to{opacity:1;filter:blur(0)}}
+.pw-ruas{padding:22px 40px;text-shadow:0 1px 8px rgba(18,12,16,.8);
+  background:radial-gradient(closest-side,rgba(18,12,16,.72),rgba(18,12,16,.5) 55%,rgba(18,12,16,0))}
 `;
 
 const keycap =
@@ -153,6 +160,57 @@ function TouchControls({ bus, enabled }) {
   );
 }
 
+/** Selama naik kereta: satu kalimat Eli di antara stasiun, namanya di tiap stasiun. */
+function TeksKereta({ bus, isMobile, hidden }) {
+  const [r, setR] = useState(null);
+  useEffect(() => {
+    // `lalu`: ruas sebelumnya, supaya nama lama bisa memudar menjadi yang baru.
+    bus.hud.ruas = (next) => setR((prev) => next && { ...next, lalu: prev?.ruas });
+    return () => {
+      bus.hud.ruas = null;
+    };
+  }, [bus]);
+  if (!r || hidden) return null;
+  const nama = r.ruas[0] === '@' ? NAMA_ELI[r.ruas.slice(1)] : null;
+  const k = KALIMAT[r.ruas];
+  const lama = nama && NAMA_ELI[r.lalu?.split('>')[0]]?.nama;
+  const ganti = lama && lama !== nama.nama;
+  if (!nama && !k) return null;
+  return (
+    <div
+      key={r.ruas}
+      aria-live="polite"
+      className={`pw-ruas pointer-events-none absolute left-1/2 -translate-x-1/2 z-20 w-[min(86vw,620px)] text-center text-[#fff6e8] ${
+        isMobile ? 'top-[14%]' : 'top-[10%]'
+      }`}
+      style={{ animation: nama ? 'pw-nama .7s ease-out both' : `pw-ruas ${Math.min(14, r.dur).toFixed(2)}s ease-in-out both` }}
+    >
+      {nama ? (
+        <>
+          <p className="text-xs md:text-sm text-white/80">{nama.bab}</p>
+          <p className="font-header mt-1 grid justify-items-center text-3xl md:text-5xl">
+            {ganti && (
+              <span aria-hidden="true" className="[grid-area:1/1]" style={{ animation: 'pw-lepas 2.2s ease-in-out both' }}>
+                {lama}
+              </span>
+            )}
+            <span className="[grid-area:1/1]" style={ganti ? { animation: 'pw-jadi 1.5s 1.7s ease-out both' } : undefined}>
+              {nama.nama}
+            </span>
+          </p>
+        </>
+      ) : (
+        <>
+          <p className="font-header text-xl md:text-3xl leading-snug" style={{ textWrap: 'balance' }}>
+            “{k.teks}”
+          </p>
+          <p className="mt-2 text-xs md:text-sm text-white/90">@H_EliJKT48 · {k.tanggal}</p>
+        </>
+      )}
+    </div>
+  );
+}
+
 export default function PetaWalkHud({
   phase,
   isMobile,
@@ -186,6 +244,18 @@ export default function PetaWalkHud({
   return (
     <>
       <style>{HUD_CSS}</style>
+
+      {/* Layar menggelap sebentar saat naik/turun kereta */}
+      <div
+        ref={(el) => {
+          bus.hud.gelap = el;
+        }}
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 z-[15] bg-[#120c10]"
+        style={{ opacity: 0 }}
+      />
+
+      {on && <TeksKereta bus={bus} isMobile={isMobile} hidden={paused} />}
 
       {isMobile && on && <TouchControls bus={bus} enabled={live} />}
 
@@ -243,7 +313,7 @@ export default function PetaWalkHud({
           style={{ transform: 'translateX(-50%)' }}
         >
           {!isMobile && <span className={keycap}>E</span>}
-          {isMobile && <i className="ri-door-open-line text-base text-amber-200/90" />}
+          {isMobile && <i className={`${prompt.id.startsWith('kereta-') ? 'ri-train-line' : 'ri-door-open-line'} text-base text-amber-200/90`} />}
           <span className="whitespace-nowrap">{prompt.label}</span>
         </button>
       )}

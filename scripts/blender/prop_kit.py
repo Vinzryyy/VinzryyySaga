@@ -334,15 +334,17 @@ def build_bake_export(props, stem, out, res, samples, scene, stats=False, unwrap
     rng = rng or random.Random(1)
     for idx, (name, fn, sx_, sy_) in enumerate(props):
         K.OFF[0], K.OFF[1] = sx_, 0.0
-        n0, v0 = len(bm.faces), len(bm.verts)
+        n0 = len(bm.faces)
+        # By identity, not index: bevels free and reuse slots, so new faces are not always last.
+        old_f, old_v = set(bm.faces), set(bm.verts)
         fn(rng)
-        bm.verts.ensure_lookup_table()
         if sy_:
-            for i in range(v0, len(bm.verts)):
-                bm.verts[i].co.z += sy_
-        bm.faces.ensure_lookup_table()
-        for i in range(n0, len(bm.faces)):
-            bm.faces[i][K.HOUSE] = idx
+            for v in bm.verts:
+                if v not in old_v:
+                    v.co.z += sy_
+        for f in bm.faces:
+            if f not in old_f:
+                f[K.HOUSE] = idx
         print("@@PIECE@@", name, len(bm.faces) - n0, "faces")
     K.OFF[0] = K.OFF[1] = 0.0
     me = bpy.data.meshes.new("Props")

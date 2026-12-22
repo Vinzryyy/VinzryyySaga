@@ -18,7 +18,9 @@ import * as THREE from 'three';
 import { useFrame, useThree } from '@react-three/fiber';
 import { getBakedVersion, subscribeBaked } from '../../kit/BakedProps';
 import { islandGroundY, islandWalkLimit } from '../PetaIsland';
-import { linimasaActive, linimasaStand } from '../linimasa/layout';
+import { CAR_BOGIE, placeOnRail } from '../linimasa/badanRel';
+import { PERON, jalanPenumpang, jamKereta, panggilKereta, setPenumpang, trainS } from '../linimasa/jadwalKereta';
+import { STATIONS, linimasaActive, linimasaStand, railAt, stationToWorld } from '../linimasa/layout';
 import { WALK, WALK_LANDMARKS, WALK_SPAWNS } from './config';
 import { avoidActors, buildWalkGrid, createWalkGrid, findFreeSpot, moveInGrid, sampleSdf } from './walkGrid';
 
@@ -146,6 +148,22 @@ function canStand(x, z) {
   return Math.hypot(x, z) <= islandWalkLimit(x, z, 0) - 0.1 || linimasaStand(x, z);
 }
 
+// ------------------------------------------------------- naik kereta
+// Tempat duduk di gerbong (bingkai gerbong, scripts/blender/kereta.py): di
+// tepi lorong dekat jendela; mata sedikit di atas mata duduk supaya
+// pemandangan mengisi jendela.
+const KURSI = { x: 0.17, y: 0.79, z: 0.62 };
+const GELAP = 0.45; // detik layar menggelap / terang lagi
+const _car = new THREE.Object3D();
+const _seat = new THREE.Vector3();
+const _ypr = new THREE.Euler(0, 0, 0, 'YXZ');
+
+/** Sisi gerbong (+1 = x lokal positif) yang menghadap peron stasiun S. */
+function sisiPeron(S) {
+  const p = railAt(S.s);
+  return (S.x - p.x) * Math.cos(p.yaw) - (S.z - p.z) * Math.sin(p.yaw) >= 0 ? 1 : -1;
+}
+
 /** Tempat terdekat yang cukup dekat dan (kecuali sangat dekat) ada di depan. */
 function nearestLandmark(x, z, fx, fz) {
   let best = null;
@@ -226,6 +244,7 @@ export default function PetaWalkController(props) {
       drag: null,
       suppressClick: false,
       fogW: 0,
+      ride: null,
     };
   }
 
@@ -329,6 +348,17 @@ export default function PetaWalkController(props) {
       const L = latest.current;
       if (L.phase !== 'on' || L.paused) return;
       dispatchAt(ndcX, ndcY);
+    };
+
+    bus.kereta = (id) => {
+      const L = latest.current;
+      if (L.phase !== 'on' || L.paused || !s.grid.ready) return;
+      if (id === 'kereta-turun') {
+        if (s.ride && s.ride.fase === 'jalan' && s.ride.turun) Object.assign(s.ride, { fase: 'turun', t: 0, ke: s.ride.turun });
+      } else if (!s.ride) {
+        const S = STATIONS.find((q) => `kereta-${q.id}` === id);
+        if (S) s.ride = { fase: 'naik', t: 0, S, yaw: 0, sisi: 1, turun: null };
+      }
     };
 
     const interact = () => {
@@ -508,6 +538,8 @@ export default function PetaWalkController(props) {
       get().setEvents({ compute: prevCompute, filter: prevFilter });
       raycaster.far = Infinity;
       bus.interactAt = null;
+      bus.kereta = null;
+      if (s.ride) setPenumpang(null);
       const f = scene.fog;
       const o = latest.current.orbitFog;
       if (f && o) {
@@ -530,6 +562,12 @@ export default function PetaWalkController(props) {
     if (phase !== 'exit') return;
     const s = st.current;
     const bus = latest.current.bus;
+    if (s.ride) {
+      s.ride = null;
+      setPenumpang(null);
+      bus.hud.ruas?.(null);
+    }
+    if (bus.hud.gelap) bus.hud.gelap.style.opacity = 0;
     if (document.pointerLockElement === gl.domElement) document.exitPointerLock?.();
     const o = bus.orbitPose;
     const p1 = o ? o.p.clone() : ORBIT_DEFAULT_POS.clone();
@@ -657,11 +695,87 @@ export default function PetaWalkController(props) {
     look.dx = 0;
     look.dy = 0;
 
+    // 3b. Naik kereta: gelap → duduk → terang; turun dengan urutan yang sama.
+    if (s.ride) {
+      const R = s.ride;
+      const el = state.clock.elapsedTime;
+      R.t += dt;
+      const gelap = bus.hud.gelap;
+      if (R.fase === 'naik' && R.t >= GELAP) {
+        panggilKereta(el, R.S.id);
+        setPenumpang(R.S.id);
+        placeOnRail(_car, trainS(jamKereta(el)).s, CAR_BOGIE, 1);
+        // Duduk di sisi peron tujuan berikutnya, menghadap jendela.
+        const i = STATIONS.indexOf(R.S);
+        R.sisi = sisiPeron(STATIONS[i + 1] ?? STATIONS[i - 1]);
+        R.yaw = _car.rotation.y;
+        const cx = Math.cos(R.yaw) * R.sisi;
+        const cz = -Math.sin(R.yaw) * R.sisi;
+        s.yaw = Math.atan2(-cx, -cz);
+        s.pitch = 0;
+        s.vx = 0;
+        s.vz = 0;
+        R.fase = 'jalan';
+        R.t = 0;
+      } else if (R.fase === 'turun' && R.t >= GELAP) {
+        const S = STATIONS.find((q) => q.id === R.ke);
+        const w = stationToWorld(S, 0, PERON.z);
+        const f = findFreeSpot(s.grid, w.x, w.z, WALK.radius, 1.5, canStand);
+        s.x = f.x;
+        s.z = f.z;
+        s.y = islandGroundY(f.x, f.z) + WALK.eye;
+        // Di tengah peron, membelakangi rel (di Bandung: lorong ke panggung tari).
+        const to = stationToWorld(S, 0, -3);
+        s.yaw = Math.atan2(-(to.x - f.x), -(to.z - f.z));
+        s.pitch = 0;
+        setPenumpang(null);
+        s.ride = null;
+        bus.hud.ruas?.(null);
+        s.terang = GELAP;
+      }
+      if (gelap) gelap.style.opacity = R.fase === 'jalan' ? Math.max(0, 1 - R.t / GELAP) : Math.min(1, R.t / GELAP);
+      if (R.fase !== 'naik' && s.ride) {
+        const k = jalanPenumpang(el, dt);
+        placeOnRail(_car, k.s, CAR_BOGIE, 1);
+        _car.updateMatrixWorld();
+        // Pandangan ikut berbelok bersama gerbong.
+        _ypr.setFromQuaternion(_car.quaternion, 'YXZ');
+        const dy = _ypr.y - R.yaw;
+        s.yaw += Math.atan2(Math.sin(dy), Math.cos(dy));
+        R.yaw = _ypr.y;
+        R.turun = R.fase === 'jalan' ? k.turun : null;
+        // Kalimat Eli dan nama stasiun di layar (PetaWalkHud), hanya saat berganti.
+        const ruas = k.dir === 0 ? `@${k.at}` : `${k.dari}>${k.ke}`;
+        if (ruas !== R.ruas) {
+          R.ruas = ruas;
+          bus.hud.ruas?.({ ruas, dur: k.dur ?? 0 });
+        }
+        const goyang = k.dir === 0 ? 0 : 0.0035 * Math.sin(el * 7.1) * Math.sin(el * 2.3);
+        _car.localToWorld(_seat.set(KURSI.x * R.sisi, KURSI.y + goyang, KURSI.z));
+        camera.position.copy(_seat);
+        camera.quaternion.copy(poseQuat(s.yaw, s.pitch, _q));
+        s.x = _seat.x;
+        s.z = _seat.z;
+        s.y = _seat.y;
+        const id = active && R.turun ? 'kereta-turun' : null;
+        if (id !== s.promptId) {
+          s.promptId = id;
+          P.onPrompt?.(id);
+        }
+        s.aimHit = false;
+        if (bus.hud.cross && bus.hud.cross.dataset.aim !== '0') bus.hud.cross.dataset.aim = '0';
+        return;
+      }
+    } else if (s.terang > 0) {
+      s.terang -= dt;
+      if (bus.hud.gelap) bus.hud.gelap.style.opacity = Math.max(0, s.terang / GELAP);
+    }
+
     // 4. Melangkah.
     let ix = 0;
     let iz = 0;
     let speed = 0;
-    if (active && s.grid.ready) {
+    if (active && s.grid.ready && !s.ride) {
       const k = s.keys;
       iz = (k.f ? 1 : 0) - (k.b ? 1 : 0);
       ix = (k.r ? 1 : 0) - (k.l ? 1 : 0);
@@ -698,8 +812,21 @@ export default function PetaWalkController(props) {
           if (linimasaStand(nx, s.z)) nz = s.z;
           else if (linimasaStand(s.x, nz)) nx = s.x;
           else {
+            // Tepi miring (jembatan bambu, tangga batu): coba belok sedikit.
+            const mx = nx - s.x;
+            const mz = nz - s.z;
             nx = s.x;
             nz = s.z;
+            for (const a of [0.5, -0.5, 1, -1]) {
+              const c = Math.cos(a) * Math.cos(a);
+              const e = Math.sin(a) * Math.cos(a);
+              const tx = s.x + mx * c - mz * e;
+              const tz = s.z + mx * e + mz * c;
+              if (!linimasaStand(tx, tz)) continue;
+              nx = tx;
+              nz = tz;
+              break;
+            }
           }
         } else {
           nx *= lim / r;

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { bandungInset, worldToBandung } from '../bandung';
 import { ELI_TIMELINE } from '../../../../../data/eliProfile';
 import {
   BAB,
@@ -33,6 +34,12 @@ import {
   setLinimasaActive,
 } from '../layout';
 
+/** Seperti linimasaSdf, termasuk Pulau Bandung (daratannya sendiri). */
+const landSdf = (x, z) => {
+  const b = worldToBandung(x, z);
+  return Math.min(linimasaSdf(x, z), -bandungInset(b.x, b.z));
+};
+
 describe('Kepulauan Kereta Kenangan layout', () => {
   it('menempatkan semua momen kecuali kelulusan di pulau eranya, urut tanggal per pulau', () => {
     expect(LINIMASA.moments.length).toBe(ELI_TIMELINE.length - 1);
@@ -63,8 +70,8 @@ describe('Kepulauan Kereta Kenangan layout', () => {
   });
 
   it('punya stasiun kota, satu per pulau, dan terminal; bangunan bab di dataran', () => {
-    expect(STATIONS.map((S) => S.id)).toEqual(['kota', 'tunas', 'sorot', 'langit', 'mimpi', 'senja']);
-    for (const S of STATIONS.slice(1)) expect(linimasaSdf(S.x, S.z)).toBeLessThan(-1);
+    expect(STATIONS.map((S) => S.id)).toEqual(['kota', 'bandung', 'tunas', 'sorot', 'langit', 'mimpi', 'senja']);
+    for (const S of STATIONS.slice(1)) expect(landSdf(S.x, S.z)).toBeLessThan(-1);
     for (const L of LANDMARKS) expect(linimasaSdf(L.x, L.z)).toBeLessThan(-L.r * 0.6);
     for (const I of ISLANDS) expect(STORY[I.id]?.longDesc).toBeTruthy();
     expect(linimasaSdf(TERRACE_ITEMS.bench.x, TERRACE_ITEMS.bench.z)).toBeLessThan(-0.5);
@@ -119,7 +126,7 @@ describe('Kepulauan Kereta Kenangan layout', () => {
         for (let lx = x0; lx <= x1 + 1e-6; lx += 0.1) {
           for (let lz = z0; lz <= z1 + 1e-6; lz += 0.1) {
             const p = stationToWorld(S, lx, lz);
-            expect(linimasaSdf(p.x, p.z)).toBeLessThan(-0.2);
+            expect(landSdf(p.x, p.z)).toBeLessThan(-0.2);
             expect(hillY(p.x, p.z)).toBeLessThan(0.05);
             for (const L of LANDMARKS) if (!L.on) expect(Math.hypot(p.x - L.x, p.z - L.z)).toBeGreaterThan(L.r);
           }

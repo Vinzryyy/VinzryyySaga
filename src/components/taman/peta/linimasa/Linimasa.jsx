@@ -16,10 +16,18 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { BakedPiece, BakedPropsProvider, useBakedPiece } from '../../kit/BakedProps';
 import { getKisahRead, subscribeKisahRead } from './kisahRead';
+import { NAMA_LANDMARKS } from './namaStasiun';
+import PapanNama from './PapanNama';
 import { JADWAL, POSTER, fontsReady, inkTexture } from './papanTeks';
 import { getIslandLoad, getIslandNear, makeIslandLoader, resetIslandLoad, subscribeIslandLoad } from './islandLoad';
 import { availableOf, getLentera, subscribeLentera } from './lenteraHarapan';
+import { BANDUNG } from './bandung';
+import { CAR_OFF, SPEED, jamKereta, trainS } from './jadwalKereta';
+import { CAR_BOGIE, placeOnRail, railBaseY } from './badanRel';
 import KembangApi from './KembangApi';
+import PulauBandung from './PulauBandung';
+import TamanPulau from './TamanPulau';
+import { setapakDist } from './letakTaman';
 import { isMotionOff } from '../../../../lib/motionPref';
 import { playTrainSfx, trainSfxSpace } from '../../../../lib/trainSfx';
 import { townMaterial } from '../../kit/materials';
@@ -31,7 +39,6 @@ import {
   DECK_Y,
   ISLANDS,
   ISLAND_PATH,
-  KOTA_STOP,
   LANDMARKS,
   LINIMASA,
   LINI_REACH,
@@ -76,11 +83,6 @@ const smooth = (a, b, x) => {
 };
 const wave = (x, z) => Math.sin(x * 0.53 + 1.3) * Math.cos(z * 0.47 - 0.6) * 0.6 + Math.sin(x * 1.3 - z * 1.1 + 2) * 0.4;
 
-/** Tinggi dasar rel di titik p (dek jembatan di atas air, tanah di darat). */
-function railBaseY(p) {
-  return railOverWater(p) ? DECK_Y + 0.04 : Math.max(0, landY(p.x, p.z) ?? 0) + 0.01;
-}
-
 // ------------------------------------------------------------ daratan
 
 function landColor(x, z, d, y, out) {
@@ -91,6 +93,9 @@ function landColor(x, z, d, y, out) {
     // Badan rel: kerikil.
     const k = 1 - smooth(0.62, 0.86, railDist(x, z));
     if (k > 0) out.lerp(C.ballast.clone().lerp(C.ballast2, 0.5 + 0.5 * Math.sin(x * 11.3 + z * 9.7)), k);
+    // Jalan setapak dari stasiun ke tempat-tempat di pulau.
+    const s = d < -0.2 ? 1 - smooth(0.16, 0.34, setapakDist(x, z)) : 0;
+    if (s > 0) out.lerp(C.pathMid.clone().lerp(C.pathWorn, 0.5 + 0.5 * Math.sin(x * 7.1 + z * 5.3)), s * 0.9);
     out.multiplyScalar(1 - 0.12 * smooth(-0.9, 0, d));
     return out;
   }
@@ -658,10 +663,7 @@ function buildTrainCar(loco) {
 }
 
 // Model Blender (scripts/blender/kereta.py): asal di puncak rel, depan +z.
-const RAIL_TOP = 0.085; // puncak besi rel di atas railBaseY (lihat buildRail)
 const LOCO_AXLES = [-0.55, -0.05, 0.45];
-const CAR_OFF = 2.98; // jarak pusat lokomotif → pusat gerbong
-const CAR_BOGIE = 0.85;
 const CAR_AXLES = [-1.07, -0.63, 0.63, 1.07];
 const ROD_R = 0.075;
 const DOOR_OPEN = 0.31;
@@ -670,44 +672,7 @@ const DOOR_OPEN = 0.31;
 // buntu dan pendek, jadi di sana gerbong yang menempel ke penahan rel dan
 // perjalanan pulang didorong lokomotif tangki dari belakang (cara jalur cabang
 // zaman dulu). Jadwal memakai s pusat gerbong.
-const LOCO_HALF = 1.3;
-const CAR_HALF = 1.75;
-const stopC = (S) =>
-  Math.min(RAIL_LENGTH - CAR_OFF - LOCO_HALF, Math.max(CAR_HALF, S.id === 'kota' ? KOTA_STOP : S.s));
-const SPEED = 0.85;
-const LEGS = (() => {
-  const legs = [];
-  const wait = (S) => (S.terminal ? 18 : S.id === 'kota' ? 8 : 4);
-  const name = (S) => S.island || S.id;
-  for (const path of [STATIONS, [...STATIONS].reverse()]) {
-    for (let i = 0; i < path.length; i++) {
-      const here = stopC(path[i]);
-      const nextSt = path[i + 1] ?? path[i - 1];
-      legs.push({ hold: here, dur: wait(path[i]), next: name(nextSt) });
-      if (i < path.length - 1) {
-        const there = stopC(path[i + 1]);
-        const dur = Math.abs(there - here) / SPEED;
-        if (dur > 1e-3) legs.push({ from: here, to: there, dur, next: name(path[i + 1]) });
-      }
-    }
-  }
-  return legs;
-})();
-const LOOP = LEGS.reduce((a, l) => a + l.dur, 0);
-
-/** Jadwal bolak-balik: s pusat gerbong, arah gerak, dan pulau tujuan berikutnya pada waktu t. */
-function trainS(t) {
-  let r = t % LOOP;
-  for (const l of LEGS) {
-    if (r <= l.dur) {
-      if (l.hold !== undefined) return { s: l.hold, dir: 0, next: l.next, rem: l.dur - r };
-      const f = r / l.dur;
-      return { s: l.from + (l.to - l.from) * f * f * (3 - 2 * f), dir: Math.sign(l.to - l.from), next: l.next };
-    }
-    r -= l.dur;
-  }
-  return { s: LEGS[0].hold, dir: 0, next: 'tunas', rem: 0 };
-}
+// (Jadwalnya di jadwalKereta.js.)
 
 // --- Hidupnya kereta: asap, lampu, tungku, suara (bingkai lokal kereta.py).
 const CHIMNEY = new THREE.Vector3(0, 1.22, 1.06); // puncak cerobong lokomotif
@@ -824,20 +789,7 @@ const FIRE_GEO = new THREE.PlaneGeometry(0.11, 0.022);
 const _w = new THREE.Vector3();
 const _v = new THREE.Vector3();
 
-const ISLAND_COLOR = Object.fromEntries(ISLANDS.map((I) => [I.id, I.color]));
-const _a = new THREE.Vector3();
-const _b = new THREE.Vector3();
-
-/** Letakkan badan sepanjang rel dari dua titik tumpu (as/bogie) supaya pas di tikungan. */
-function placeOnRail(o, s, half, f) {
-  const pa = railAt(s + half * f);
-  const pb = railAt(s - half * f);
-  _a.set(pa.x, railBaseY(pa) + RAIL_TOP, pa.z);
-  _b.set(pb.x, railBaseY(pb) + RAIL_TOP, pb.z);
-  o.position.copy(_a).add(_b).multiplyScalar(0.5);
-  o.rotation.set(0, Math.atan2(_a.x - _b.x, _a.z - _b.z), 0);
-  o.rotateX(-Math.atan2(_a.y - _b.y, Math.hypot(_a.x - _b.x, _a.z - _b.z)));
-}
+const ISLAND_COLOR = { bandung: BANDUNG.color, ...Object.fromEntries(ISLANDS.map((I) => [I.id, I.color])) };
 
 function TrainModel({ pieces }) {
   const { Lokomotif, Gerbong, AsLoko, BatangLoko, AsGerbong, PintuGerbong, PapanKepala, material } = pieces;
@@ -867,7 +819,7 @@ function TrainModel({ pieces }) {
   useFrame(({ clock, camera, size, gl }, dt) => {
     // Dev: window.__keretaDT memajukan jadwal (memotret kedatangan/keberangkatan).
     const dev = import.meta.env.DEV ? window.__keretaDT || 0 : 0;
-    const { s, dir, next, rem } = trainS(clock.elapsedTime + 5 + dev);
+    const { s, dir, next, rem } = trainS(jamKereta(clock.elapsedTime) + dev);
     const S = st.current;
     // Jarak bertanda: roda berputar mundur saat kereta didorong pulang.
     const ds = S.prev !== null ? s - S.prev : 0;
@@ -956,7 +908,7 @@ function TrainModel({ pieces }) {
     }
     smoke.mat.uniforms.uScale.value = size.height * gl.getPixelRatio() * 0.5 * camera.projectionMatrix.elements[5];
     smoke.step(dt);
-    if (import.meta.env.DEV) window.__kereta = { loco: loco.current, car: car.current, s, dir, t: clock.elapsedTime + 5, trainS };
+    if (import.meta.env.DEV) window.__kereta = { loco: loco.current, car: car.current, s, dir, t: jamKereta(clock.elapsedTime), trainS };
   });
   const ud = { walkIgnore: true };
   return (
@@ -1017,7 +969,7 @@ function TrainBlockout() {
     [loco, car, mat],
   );
   useFrame(({ clock }) => {
-    const { s } = trainS(clock.elapsedTime + 5);
+    const { s } = trainS(jamKereta(clock.elapsedTime));
     [
       [locoRef.current, 1.15],
       [carRef.current, 0],
@@ -1081,6 +1033,7 @@ function sampleGrass(rng) {
   if (linimasaSdf(x, z) > -0.08) return null;
   if (railDist(x, z) < 0.9) return null;
   if (stationUnder(x, z, 0.12)) return null;
+  if (setapakDist(x, z) < 0.24) return null;
   for (const [mx, mz, rr] of MARK_PTS) if ((x - mx) ** 2 + (z - mz) ** 2 < rr * rr) return null;
   return [x, z];
 }
@@ -1725,6 +1678,7 @@ const KISAH_MOTES = [
     return { id: L.id, x: L.x, y: L.y + up, z: L.z };
   }),
   { id: 'kisah-jalan', x: TERRACE_ITEMS.bench.x, y: 0.75, z: TERRACE_ITEMS.bench.z },
+  ...NAMA_LANDMARKS.map((L) => ({ id: L.id, x: L.x, y: 1.05, z: L.z })),
 ];
 function KisahMotes() {
   const read = useSyncExternalStore(subscribeKisahRead, getKisahRead);
@@ -1779,12 +1733,17 @@ export default function Linimasa({ isMobile = false }) {
           <Train />
         </Model>
         <Penanda />
+        <Model name="penanda">
+          <PapanNama />
+        </Model>
         <Model name="linimasa">
           <LinimasaProps />
         </Model>
         <Model name="penanda">
           <LenteraHarapan />
         </Model>
+        <PulauBandung Model={Model} lite={lite} />
+        <TamanPulau lite={lite} />
         <KembangApi lite={lite} />
         <IslandLoadDriver />
       </group>

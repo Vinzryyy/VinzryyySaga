@@ -27,6 +27,17 @@ function Mark({ mark }) {
           ))}
         </g>
       );
+    case 'bandung': // kipas tari dan dua ujung selendang
+      return (
+        <g>
+          <path d="M50 58 L24 40 A32 32 0 0 1 76 40 Z" opacity="0.4" />
+          {[-52, -26, 0, 26, 52].map((a) => (
+            <path key={a} d="M50 58 V27" transform={`rotate(${a} 50 58)`} fill="none" strokeWidth="2.5" />
+          ))}
+          <circle cx="50" cy="59" r="4" />
+          <path d="M46 62 C38 66 36 72 26 72 M54 62 C62 66 64 72 74 72" fill="none" strokeWidth="3.5" />
+        </g>
+      );
     case 'tunas': // tunas dua daun
       return (
         <g>

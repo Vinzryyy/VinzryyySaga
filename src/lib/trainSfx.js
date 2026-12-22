@@ -7,8 +7,9 @@
  * nyaris tak terdengar. Halus seperti SFX lain (puncak ≈ 0,02–0,05) dan
  * ikut mati bila suara kota dimatikan.
  *
- *   playTrainSfx(name, level, pan)
- *   name ∈ chuff | clack | whistle | hiss | bell | door | boom
+ *   playTrainSfx(name, level, pan, note)
+ *   name ∈ chuff | clack | whistle | hiss | bell | door | boom | angklung | klakson | kendang | gong
+ *   note: frekuensi (Hz) angklung, atau pukulan kendang (dang | dut | pak)
  *   level 0..1 (sudah termasuk jarak), pan -1..1
  */
 import { readEnabled } from './townAudioBus';
@@ -131,9 +132,49 @@ const RECIPES = {
     burst(ctx, d, t, 0.8, 0.05 * l, 'lowpass', 240, 0.6, 0.01);
     for (let i = 0; i < 7; i++) burst(ctx, d, t + 0.35 + Math.random() * 1.1, 0.05, 0.006 * l, 'highpass', 3000, 0.5, 0.002);
   },
+  // Angklung digoyang: tabung bambu dipukul berulang cepat, nada dan oktafnya.
+  angklung: (ctx, d, l, f = 523.25) => {
+    const t = ctx.currentTime;
+    for (let i = 0; i < 11; i++) {
+      const at = t + i * 0.075 + Math.random() * 0.012;
+      const a = l * Math.sin((Math.PI * (i + 1.5)) / 13);
+      tone(ctx, d, at, f, 0.022 * a, 0.004, 0.3);
+      tone(ctx, d, at + 0.018, f * 2, 0.012 * a, 0.003, 0.27);
+      burst(ctx, d, at, 0.03, 0.007 * a, 'bandpass', f * 3.2, 3, 0.002);
+    }
+  },
+  // Kendang Sunda: kulit besar (dang, nadanya ditekan naik), dut, dan tepak tinggi.
+  kendang: (ctx, d, l, hit = 'dang') => {
+    const t = ctx.currentTime;
+    if (hit === 'pak') {
+      tone(ctx, d, t, 410, 0.02 * l, 0.002, 0.27, 'triangle', 1.25);
+      burst(ctx, d, t, 0.05, 0.03 * l, 'bandpass', 1900, 1.2, 0.001);
+      return;
+    }
+    const f = hit === 'dut' ? 82 : 128;
+    tone(ctx, d, t, f, 0.06 * l, 0.004, hit === 'dut' ? 0.42 : 0.34, 'sine', hit === 'dut' ? 1.5 : 0.72);
+    burst(ctx, d, t, 0.04, 0.014 * l, 'lowpass', 700, 0.7, 0.002);
+  },
+  gong: (ctx, d, l) => {
+    const t = ctx.currentTime;
+    tone(ctx, d, t, 65, 0.05 * l, 0.02, 2.6);
+    tone(ctx, d, t, 131.5, 0.02 * l, 0.02, 1.8);
+    strike(ctx, d, t, 196, 0.012 * l);
+  },
+  // Klakson angkot: dua kali pendek.
+  klakson: (ctx, d, l) => {
+    const t = ctx.currentTime;
+    for (const [at, dur] of [
+      [0, 0.32],
+      [0.38, 0.42],
+    ]) {
+      tone(ctx, d, t + at, 392, 0.014 * l, 0.012, dur, 'triangle');
+      tone(ctx, d, t + at, 494, 0.012 * l, 0.012, dur, 'triangle');
+    }
+  },
 };
 
-export function playTrainSfx(name, level, pan = 0) {
+export function playTrainSfx(name, level, pan = 0, note = undefined) {
   if (level < 0.01 || !readEnabled()) return;
   if (typeof document !== 'undefined' && document.hidden) return;
   const recipe = RECIPES[name];
@@ -141,7 +182,7 @@ export function playTrainSfx(name, level, pan = 0) {
   const ctx = sfxContext();
   if (!ctx || ctx.state !== 'running') return;
   try {
-    recipe(ctx, out(ctx, pan), Math.min(1, level));
+    recipe(ctx, out(ctx, pan), Math.min(1, level), note);
   } catch {
     /* Web Audio gagal: diam saja */
   }

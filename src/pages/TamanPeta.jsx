@@ -55,7 +55,9 @@ import { gsap } from 'gsap';
 import { playSfx } from '../lib/townSfx';
 import { omikujiStatus } from '../lib/omikuji';
 import { BAB, KISAH, LINIMASA, STORY } from '../components/taman/peta/linimasa/layout';
+import { PAPAN_STORY, TARI_STORY } from '../components/taman/peta/linimasa/bandung';
 import { markKisahRead } from '../components/taman/peta/linimasa/kisahRead';
+import { KISAH_NAMA } from '../components/taman/peta/linimasa/namaStasiun';
 import { availableOf, lenteraCard, recordRead, releaseLentera } from '../components/taman/peta/linimasa/lenteraHarapan';
 import LenteraForm from '../components/taman/peta/linimasa/LenteraForm';
 import { CAPS, capForPrompt, getCaps, stampCap } from '../components/taman/peta/linimasa/capStasiun';
@@ -744,6 +746,10 @@ const TamanPetaPage = () => {
     }
   };
   const handleWalkActivate = (id) => {
+    if (id.startsWith('kereta-')) {
+      walkBus.kereta?.(id);
+      return;
+    }
     // Jalan Linimasa: kartu momen perjalanan Eli (baca saja, tanpa pindah halaman).
     // Kepulauan Kereta Kenangan: papan Stasiun Kota dan papan bab tiap pulau.
     if (id === 'stasiun' || id.startsWith('pulau-')) {
@@ -752,6 +758,17 @@ const TamanPetaPage = () => {
       countRead(id);
       playSfx('paperSlide');
       setPetakPreview({ id, ...st, statusOnly: true });
+      return;
+    }
+    if (id === 'bandung-papan') {
+      playSfx('paperSlide');
+      setPetakPreview({ id, ...PAPAN_STORY, statusOnly: true });
+      return;
+    }
+    // Angklung, klakson angkot, dan kendang panggung tari: dibunyikan oleh PulauBandung.jsx.
+    if (id.startsWith('bandung-')) {
+      window.dispatchEvent(new CustomEvent('arme:bandung', { detail: id.slice(8) }));
+      if (id === 'bandung-tari') setPetakPreview({ id, ...TARI_STORY, statusOnly: true });
       return;
     }
     if (id.startsWith('bab-')) {
@@ -775,7 +792,7 @@ const TamanPetaPage = () => {
       return;
     }
     if (id.startsWith('kisah-')) {
-      const k = KISAH[id.slice(6)];
+      const k = KISAH[id.slice(6)] ?? KISAH_NAMA[id.slice(6)];
       if (!k) return;
       markKisahRead(id);
       countRead(id);

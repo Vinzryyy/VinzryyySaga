@@ -4,6 +4,7 @@
  * dihubungkan satu rel kereta kecil lewat jembatan:
  *
  *   Stasiun Kota (selatan pulau utama, ujung jalan Gerbang)
+ *   → Pulau Bandung     (Prolog: kota asal, mimpi masa kecil; bandung.js)
  *   → Pulau Tunas       (Awal: Trainee + Theater, 2018–2019)
  *   → Pulau Sorot       (Bersinar: Senbatsu + New Era, 2019–2021)
  *   → Pulau Langit Biru (Dewasa: Mature + Variety, 2023–2025)
@@ -16,6 +17,18 @@
  * jalan kaki (batas berdiri), komponen Linimasa dan tes.
  */
 import { ELI_TIMELINE } from '../../../../data/eliProfile';
+import {
+  BANDUNG,
+  BANDUNG_LANDMARKS,
+  BANDUNG_STORY,
+  REL_Z,
+  TARI,
+  bandungGroundY,
+  bandungInset,
+  bandungStand,
+  bandungToWorld,
+  worldToBandung,
+} from './bandung';
 import { availableOf } from './lenteraHarapan';
 import { ERA_DEFS, ERA_LOOKUP } from '../../r1/era';
 
@@ -116,11 +129,22 @@ const MIMPI_DIR = (() => {
 })();
 const RAIL_END = { x: MIMPI_IN.x + MIMPI_DIR.x * 5.1, z: MIMPI_IN.z + MIMPI_DIR.z * 5.1 };
 
-// Titik kendali rel: stasiun kota → sisi dalam tiap pulau → terminal.
+// Titik kendali rel: stasiun kota → menyusuri laut dan melingkar masuk Pulau
+// Bandung (lurus di depan stasiunnya) → sisi dalam tiap pulau → terminal.
 const RAIL_CTRL = [
   polar(TOWN_STATION_TH, 13.6),
-  polar(TOWN_STATION_TH + 1, 17.0),
-  polar(TOWN_STATION_TH + 4, 24.0),
+  polar(TOWN_STATION_TH, 17.0),
+  { x: 1.5, z: 20.5 },
+  { x: 5.9, z: 20.3 },
+  { x: 10.4, z: 17.3 },
+  { x: 15.0, z: 13.8 },
+  { x: 18.8, z: 11.7 },
+  { x: 21.9, z: 13.0 },
+  { x: 21.4, z: 16.3 },
+  bandungToWorld(6.0, REL_Z),
+  bandungToWorld(1.2, REL_Z),
+  bandungToWorld(TARI.x, REL_Z),
+  bandungToWorld(-7.0, REL_Z),
   inner(ISLANDS[0], 1.9),
   inner(ISLANDS[1], 2.1),
   inner(ISLANDS[2], 2.1),
@@ -266,7 +290,9 @@ export function landY(x, z) {
  */
 export function linimasaGroundY(x, z) {
   if (!active) return null;
-  const g = landY(x, z);
+  let g = landY(x, z);
+  const b = bandungGroundY(x, z);
+  if (b !== null) g = Math.max(g ?? -Infinity, b);
   if (railDist(x, z) <= RAIL_HALF + 0.06) return Math.max(g ?? -Infinity, DECK_Y);
   return g;
 }
@@ -274,13 +300,29 @@ export function linimasaGroundY(x, z) {
 /** Boleh berdiri di sini (dataran pulau atau dek rel/jembatan)? */
 export function linimasaStand(x, z) {
   if (!active) return false;
-  return linimasaSdf(x, z) <= -0.12 || railDist(x, z) <= RAIL_HALF - 0.08;
+  return linimasaSdf(x, z) <= -0.12 || railDist(x, z) <= RAIL_HALF - 0.08 || bandungStand(x, z);
 }
 
 /** Titik rel ini di atas air (bagian jembatan)? */
 export function railOverWater(p) {
   if (Math.hypot(p.x, p.z) < 17.3) return false;
-  return linimasaSdf(p.x, p.z) > -0.25;
+  const b = worldToBandung(p.x, p.z);
+  return linimasaSdf(p.x, p.z) > -0.25 && bandungInset(b.x, b.z) < 0.3;
+}
+
+/** Jarak rel (s) titik di rel yang paling dekat dengan (x, z). */
+function railNear(x, z) {
+  let best = 0;
+  let d = Infinity;
+  for (let s = 0; s <= RAIL_LENGTH; s += 0.02) {
+    const p = railAt(s);
+    const q = Math.hypot(p.x - x, p.z - z);
+    if (q < d) {
+      d = q;
+      best = s;
+    }
+  }
+  return best;
 }
 
 // ------------------------------------------------------------ stasiun & bangunan
@@ -324,9 +366,10 @@ const KOTA_S = 1.75;
 const SENJA_S = RAIL_LENGTH - 4.35; // lokomotif (sisi +s) masih di rel
 export const STATION_SPEC = {
   kota: { s: KOTA_S, feet: [[-1.95, 1.95, -0.35, 0.55], [-1.28, 1.28, -1.95, -0.35]] },
-  tunas: { s: 19.0, feet: [[-1.3, 1.3, -0.55, 0.55]], exit: 0.85 }, // tangga belakang di samping bangku
-  sorot: { s: 32.0, feet: [[-1.9, 1.9, -0.35, 0.55], [-1.05, 1.05, -1.6, -0.35]] },
-  langit: { s: 41.0, feet: [[-1.9, 1.9, -0.35, 0.55], [-1.05, 1.05, -1.6, -0.35]] },
+  bandung: { s: railNear(...Object.values(bandungToWorld(TARI.x, REL_Z))), feet: [[-1.95, 1.95, -0.35, 0.55], [-1.72, 1.72, -1.6, -0.35], [-0.6, 0.6, -1.74, -1.6]] },
+  tunas: { s: railNear(-7.64, 28.578), feet: [[-1.3, 1.3, -0.55, 0.55]], exit: 0.85 }, // tangga belakang di samping bangku
+  sorot: { s: railNear(-19.635, 24.002), feet: [[-1.9, 1.9, -0.35, 0.55], [-1.05, 1.05, -1.6, -0.35]] },
+  langit: { s: railNear(-25.628, 17.343), feet: [[-1.9, 1.9, -0.35, 0.55], [-1.05, 1.05, -1.6, -0.35]] },
   // Peron Mimpi menyambung ke peron terminal (x 2,3 = x −2,0 terminal).
   mimpi: { s: SENJA_S - 4.3, feet: [[-2.0, 2.3, -0.35, 0.55], [-1.65, 1.65, -2.1, -0.35]] },
   senja: { s: SENJA_S, feet: [[-2.0, 2.0, -0.35, 0.55]] },
@@ -334,6 +377,8 @@ export const STATION_SPEC = {
 
 export const STATIONS = (() => {
   const out = [stationAt('kota', 'Stasiun Kota', KOTA_S, sideToward(KOTA_S, 1, 0))];
+  const sB = STATION_SPEC.bandung.s;
+  out.push(stationAt('bandung', 'Stasiun Bandung', sB, sideToward(sB, Math.cos(65 * DEG), Math.sin(65 * DEG)), { island: 'bandung', color: BANDUNG.color }));
   for (const I of ISLANDS) {
     if (I.terminal) continue;
     const { s } = STATION_SPEC[I.id];
@@ -587,11 +632,12 @@ export function islandPathDist(x, z) {
 // ------------------------------------------------------------ cerita (kartu)
 
 export const STORY = {
+  bandung: BANDUNG_STORY,
   kota: {
     name: 'Stasiun Kota',
     eyebrow: 'Kereta Kenangan Helisma · stasiun yang hidup lagi',
     longDesc:
-      'Stasiun kayu tua ini sudah lama diam. Atapnya melengkung, pintunya dipaku, lonceng peronnya jatuh, dan relnya tertutup rumput kering, sampai tidak ada yang ingat stasiun ini pernah ada.\n\nSetelah Armeniaca pulih, gentengnya ditambal, noren baru dipasang, dan loncengnya digantung lagi. Kini kereta kenangan berangkat lagi dari sini: menyeberang selat dan singgah di empat pulau, dari hari pertama di 2018 sampai senja di 2026.\n\nNaik, atau berjalan saja di sampingnya. Tiap pulau menyimpan satu bab.',
+      'Stasiun kayu tua ini sudah lama diam. Atapnya melengkung, pintunya dipaku, lonceng peronnya jatuh, dan relnya tertutup rumput kering, sampai tidak ada yang ingat stasiun ini pernah ada.\n\nSetelah Armeniaca pulih, gentengnya ditambal, noren baru dipasang, dan loncengnya digantung lagi. Kini kereta kenangan berangkat lagi dari sini: menyeberang selat, singgah dulu di Bandung tempat semuanya bermula, lalu di empat pulau bab, dari hari pertama di 2018 sampai senja di 2026.\n\nNaik, atau berjalan saja di sampingnya. Tiap pulau menyimpan satu bab.',
     accent: '#f4c890',
   },
   tunas: {
@@ -730,6 +776,7 @@ export const LINIMASA_LANDMARKS = [
     radius: 1.8,
     lini: true,
   })),
+  ...BANDUNG_LANDMARKS,
   ...LANDMARKS.filter((L) => L.kisah).map((L) => ({
     id: L.id,
     label: `Baca: ${KISAH[L.kisah].name}`,

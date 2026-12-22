@@ -9,13 +9,23 @@
  * berganti ke tekstur penuh dan baru turun lagi setelah melewati lod.out.
  * Dari jauh mipmap memang memilih tingkat yang lebih kecil, jadi tidak
  * terlihat bedanya, tapi memori GPU tidak menampung semua tekstur penuh.
+ *
+ * Pulau Bandung dua bagian: 'bandung-jauh' (tanah, pohon) menyusul paling akhir
+ * supaya siluetnya terlihat; 'bandung' (toko dan isinya, paling berat) hanya
+ * dimuat saat didekati, tidak pernah di latar.
  */
+import { BANDUNG } from './bandung';
 import { ISLANDS, STATIONS } from './layout';
 
-export const LOAD_ISLANDS = ['tunas', 'sorot', 'langit', 'mimpi'];
+export const LOAD_ISLANDS = ['tunas', 'sorot', 'langit', 'mimpi', 'bandung-jauh'];
 const CENTER = Object.fromEntries(ISLANDS.filter((I) => LOAD_ISLANDS.includes(I.id)).map((I) => [I.id, I]));
+CENTER['bandung-jauh'] = BANDUNG;
+/** Radius muat 'bandung': sampai peron Stasiun Kota (22), tidak sampai tengah kota (33). */
+export const BANDUNG_NEAR = 24;
 // LOD tekstur juga untuk Stasiun Kota (tekstur 3072, selalu dimuat).
-const LOD_CENTER = { ...CENTER, kota: STATIONS.find((S) => S.id === 'kota') };
+const LOD_CENTER = { ...CENTER, kota: STATIONS.find((S) => S.id === 'kota'), bandung: BANDUNG };
+// Pulau Bandung lebih lebar dari pulau lain.
+const LOD_PAD = { bandung: 5 };
 
 let enabled = new Set();
 let near = new Set();
@@ -62,14 +72,15 @@ export function makeIslandLoader({ near: nearR = 16, first = 2, gap = 3, lod = n
     if (lod) {
       for (const [id, C] of Object.entries(LOD_CENTER)) {
         if (!C) continue;
-        const d = Math.hypot(C.x - x, C.z - z);
+        const d = Math.hypot(C.x - x, C.z - z) - (LOD_PAD[id] || 0);
         if (d < lod.in) setNear(id, true);
         else if (d > lod.out) setNear(id, false);
       }
     }
+    if (!enabled.has('bandung') && Math.hypot(BANDUNG.x - x, BANDUNG.z - z) < BANDUNG_NEAR) enable('bandung');
     const rest = LOAD_ISLANDS.filter((id) => !enabled.has(id) && CENTER[id])
       .map((id) => ({ id, d: Math.hypot(CENTER[id].x - x, CENTER[id].z - z) }))
-      .sort((a, b) => a.d - b.d);
+      .sort((a, b) => (a.id === 'bandung-jauh') - (b.id === 'bandung-jauh') || a.d - b.d);
     if (!rest.length) return;
     for (const r of rest) if (r.d < nearR) enable(r.id);
     if (t - t0 > first && t - last > gap && !enabled.has(rest[0].id)) {

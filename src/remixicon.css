@@ -98,7 +98,6 @@
 .ri-fire-fill:before { content: "\ed32"; }
 .ri-fire-line:before { content: "\ed33"; }
 .ri-flag-2-line:before { content: "\ed39"; }
-.ri-flag-fill:before { content: "\ed3a"; }
 .ri-flag-line:before { content: "\ed3b"; }
 .ri-flashlight-fill:before { content: "\ed3c"; }
 .ri-flashlight-line:before { content: "\ed3d"; }
@@ -230,6 +229,7 @@
 .ri-tiktok-line:before { content: "\f373"; }
 .ri-time-line:before { content: "\f20f"; }
 .ri-timer-line:before { content: "\f215"; }
+.ri-train-line:before { content: "\f223"; }
 .ri-treasure-map-fill:before { content: "\f22a"; }
 .ri-treasure-map-line:before { content: "\f22b"; }
 .ri-trophy-line:before { content: "\f22f"; }

@@ -214,3 +214,43 @@ export function inkTexture(m, { accent, islandName }) {
   tex.anisotropy = 4;
   return tex;
 }
+
+/** Papan nama stasiun (namaStasiun.js): nama besar di kertas PapanPoster. */
+export function namaTexture({ atas, besar, bawah }) {
+  const W = 320;
+  const H = Math.round((W * POSTER.h) / POSTER.w);
+  const c = canvas(W, H);
+  const ctx = c.getContext('2d');
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'alphabetic';
+  ctx.strokeStyle = INK;
+  ctx.globalAlpha = 0.75;
+  ctx.lineWidth = 3;
+  ctx.strokeRect(16, 16, W - 32, H - 32);
+  ctx.globalAlpha = 1;
+  const A = fit(ctx, atas, (s) => `600 ${s}px ${SANS}`, 24, 16, W - 60, 1);
+  ctx.fillStyle = INK_SOFT;
+  ctx.font = `600 ${A.s}px ${SANS}`;
+  ctx.fillText(atas, W / 2, 66);
+  ctx.strokeStyle = VERMILION;
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(W / 2 - 44, 88);
+  ctx.lineTo(W / 2 + 44, 88);
+  ctx.stroke();
+  const B = fit(ctx, besar, (s) => `600 ${s}px ${SERIF}`, 84, 40, W - 48, 2);
+  ctx.fillStyle = INK;
+  ctx.font = `600 ${B.s}px ${SERIF}`;
+  const lh = B.s * 1.05;
+  const y0 = 196 - ((B.lines.length - 1) * lh) / 2 + B.s * 0.34;
+  B.lines.forEach((l, i) => ctx.fillText(l, W / 2, y0 + i * lh));
+  if (bawah) {
+    ctx.fillStyle = INK_SOFT;
+    ctx.font = `italic 400 24px ${SERIF}`;
+    ctx.fillText(bawah, W / 2, H - 44);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  return tex;
+}

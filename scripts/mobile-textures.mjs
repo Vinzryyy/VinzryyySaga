@@ -19,6 +19,7 @@ const ALL = [
   'penanda',
   ...['tunas', 'sorot', 'langit', 'mimpi'].map((g) => `stasiun-pulau-${g}`),
   ...['tunas', 'sorot', 'langit'].map((g) => `bab-pulau-${g}`),
+  ...['toko', 'isi', 'stasiun', 'alam'].map((g) => `pulau-bandung-${g}`),
 ];
 
 const names = process.argv.slice(2).length ? process.argv.slice(2) : ALL;

@@ -92,8 +92,11 @@ export function BakedPropsProvider({
   children,
 }) {
   const [value, setValue] = useState(null);
+  // Ganti tekstur saja (LOD) tidak mengubah bentuk: peta tabrakan tetap berlaku.
+  const builtGeo = useRef(null);
   useEffect(() => {
-    if (!value) return;
+    if (!value || value.geo === builtGeo.current) return;
+    builtGeo.current = value.geo;
     bakedVersion++;
     for (const fn of bakedListeners) fn();
   }, [value]);

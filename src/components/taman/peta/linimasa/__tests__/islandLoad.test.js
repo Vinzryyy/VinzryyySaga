@@ -19,7 +19,7 @@ describe('islandLoad', () => {
     for (let t = 0; t < 12; t += 0.1) {
       const before = getIslandLoad().size;
       tick(I.x + 3, I.z, t);
-      if (getIslandLoad().size > before) order.push([...getIslandLoad()].at(-1));
+      for (const id of [...getIslandLoad()].slice(before)) if (LOAD_ISLANDS.includes(id)) order.push(id);
     }
     expect(order[0]).toBe('tunas');
     expect(new Set(order)).toEqual(new Set(LOAD_ISLANDS));
