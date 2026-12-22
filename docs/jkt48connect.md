@@ -8,7 +8,7 @@ Eli's theater shows and M&G / 2-Shot / Video Call sessions (with sold-out status
 - Output:
   - `public/data/eli-schedule.jkt48connect.json`: shows + exclusive sessions from the last 30 days and upcoming
   - `public/data/eli-sales.jkt48connect.json`: products on sale where Eli still has a session, per-session sold-out status (shown in "Sedang Dijual" on /schedule)
-- Workflow: `.github/workflows/refresh-jkt48connect.yml`, every 6 hours, commits only when something changes (~5 requests per run, ~620 a month)
+- Workflow: `.github/workflows/refresh-jkt48connect.yml`, every 6 hours, commits when something changes and otherwise once a day (~5 requests per run, ~620 a month)
 - Merge order on the site (`src/lib/scheduleSource.js`): jkt48.com scrape > JKT48Connect > /admin/jadwal > manual JSON
 
 Eli is matched by member key `helisma-putri` (id 112) in shows, and by
@@ -50,6 +50,25 @@ GitHub ran the old hourly schedule only about 3 times a day (the twice-daily bot
 
 With the Fanbase or Starter plan the bot can run hourly again: cron `20 * * * *` and
 `JKT48CONNECT_RUN_HOURS: '1'` in the workflow.
+
+## When the API stops answering
+
+`fetchedAt` in both files is the last time the API answered: the bot moves it when
+something changes, and once a day (20 hours) when nothing does. An old `fetchedAt`
+means the bot is not getting through, not that Eli has no new show.
+
+- Under 48 hours: the run logs a warning and stays green. The site keeps the last data.
+- From 48 hours: the run fails, with the API's own message in the log. GitHub mails
+  the workflow's owner when Actions notifications are on.
+- From 3 days without an answer from any bot: /schedule and the home page say the
+  automatic update has stopped and point to jkt48.com (`botsStopped` in
+  `src/lib/scheduleSource.js`).
+
+Until it recovers, add shows at /admin/jadwal (`docs/admin-jadwal.md`). Once the bot
+sees the same show, its copy wins, so nothing needs cleaning up.
+
+This happened from 10 Dec 2026: every run got HTTP 503 "Validasi API key sementara
+tidak tersedia", and nobody noticed because the bot always ended in success.
 
 ## Endpoints used
 

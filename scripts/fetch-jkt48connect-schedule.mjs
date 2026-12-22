@@ -4,7 +4,8 @@
  *
  *   JKT48CONNECT_API_KEY=… node scripts/fetch-jkt48connect-schedule.mjs
  *
- * Writes, only when the content changes (a quiet run commits nothing):
+ * Writes when the content changes, and once a day when it doesn't, so
+ * fetchedAt is the last time the API answered (most runs commit nothing):
  *   public/data/eli-schedule.jkt48connect.json  theater shows + M&G / 2-Shot /
  *                                               Video Call sessions (last 30 days + upcoming)
  *   public/data/eli-sales.jkt48connect.json     products on sale where Eli still has a
@@ -16,6 +17,9 @@
  * It never spends more than its share of what is left this month
  * (requestBudget). See docs/jkt48connect.md.
  *
+ * When the API fails the old files stay. The run only warns at first, and
+ * fails once the last answer is OUTAGE_HOURS old, so the owner hears of it.
+ *
  * Runs in GitHub Actions (.github/workflows/refresh-jkt48connect.yml).
  * Without a key it exits quietly so the site keeps using the other
  * sources. Locally the key is read from .env.local when it isn't in the
@@ -26,8 +30,8 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  API_BASE, carriedOver, closedProducts, detailsToRead, eliEvents, exclusiveEvents, exclusiveSale,
-  readQuota, requestBudget, salesCarriedOver, toWIB,
+  API_BASE, HEARTBEAT_HOURS, OUTAGE_HOURS, carriedOver, closedProducts, detailsToRead, eliEvents,
+  exclusiveEvents, exclusiveSale, hoursSince, readQuota, requestBudget, salesCarriedOver, toWIB,
 } from '../src/lib/jkt48connect.js';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -61,6 +65,13 @@ if (!key) {
 let quota = null; // from the latest response's headers
 let used = 0;
 
+/** The API's own words for an error, ' (…)', or '' when it sent an HTML page or nothing. */
+const errorText = async (res) => {
+  if (/html/i.test(res.headers.get('content-type') || '')) return '';
+  const text = (await res.text().catch(() => '')).replaceAll(key, '***').replace(/\s+/g, ' ').trim();
+  return text ? ` (${text.slice(0, 160)})` : '';
+};
+
 const get = async (path, params = {}) => {
   const url = new URL(`${API_BASE}/${path}`);
   for (const [name, value] of Object.entries(params)) url.searchParams.set(name, String(value));
@@ -73,7 +84,7 @@ const get = async (path, params = {}) => {
     err.quota = true;
     throw err;
   }
-  if (!res.ok) throw new Error(`${path}: HTTP ${res.status}`);
+  if (!res.ok) throw new Error(`${path}: HTTP ${res.status}${await errorText(res)}`);
   return res.json();
 };
 
@@ -85,11 +96,12 @@ const readJson = (file) => {
   }
 };
 
-/** Write `body` (plus fetchedAt) only if one of `keys` differs from what's on disk. */
-const writeIfChanged = (file, previous, keys, body) => {
-  if (previous && keys.every((k) => JSON.stringify(previous[k] ?? null) === JSON.stringify(body[k] ?? null))) return false;
+/** Write `body` (plus fetchedAt) if one of `keys` differs from what's on disk, or if `restamp`. Returns what it did. */
+const writeIfChanged = (file, previous, keys, body, restamp) => {
+  const same = previous && keys.every((k) => JSON.stringify(previous[k] ?? null) === JSON.stringify(body[k] ?? null));
+  if (same && !restamp) return 'No change';
   writeFileSync(file, `${JSON.stringify({ ...body, fetchedAt: new Date().toISOString() }, null, 2)}\n`);
-  return true;
+  return same ? 'No change, re-stamped' : 'Wrote';
 };
 
 const main = async () => {
@@ -162,24 +174,26 @@ const main = async () => {
     ...salesCarriedOver(previousSales?.sales, read, new Set(closed), now, today),
   ].sort((a, b) => a.soonestSessionDate.localeCompare(b.soonestSessionDate));
 
+  // Both files at once, so the daily re-stamp is one commit.
+  const restamp = [previousSchedule, previousSales].some((f) => f && hoursSince(f.fetchedAt, now) >= HEARTBEAT_HOURS);
   const wroteSchedule = writeIfChanged(SCHEDULE_OUT, previousSchedule, ['events', 'closedProducts'], {
     source: SOURCE,
     sourceNote: `Eli (Helisma Putri): theater shows and M&G / 2-Shot / Video Call sessions from the last ${KEEP_DAYS} days and upcoming. closedProducts: sales over, not read again.`,
     eventCount: events.length,
     events,
     closedProducts: closed,
-  });
+  }, restamp);
   const wroteSales = writeIfChanged(SALES_OUT, previousSales, ['sales'], {
     source: SOURCE,
     sourceNote: 'Exclusive products on sale where Eli still has a session; sold-out status per session.',
     salesCount: sales.length,
     sales,
-  });
+  }, restamp);
 
   console.log(`Checked ${shows.length} shows; ${listed ? listed.length : 0} products listed, ${details.length} read, ${closed.length} closed (not read)${skipped ? `, ${skipped} left for a later run` : ''}.`);
-  console.log(`${wroteSchedule ? 'Wrote' : 'No change'}: ${events.length} Eli event(s).`);
+  console.log(`${wroteSchedule}: ${events.length} Eli event(s).`);
   for (const e of events) console.log(`  ${e.date}  ${e.kind}  ${e.title}${e.kind === 'EXCLUSIVE' ? `  ${e.eli_jalur} ${e.sold_out ? 'SOLD OUT' : 'tersedia'}` : ''}`);
-  console.log(`${wroteSales ? 'Wrote' : 'No change'}: ${sales.length} product(s) on sale with Eli.`);
+  console.log(`${wroteSales}: ${sales.length} product(s) on sale with Eli.`);
   for (const s of sales) console.log(`  ${s.code}  ${s.title}  ${s.eliSessions.map((x) => `${x.sessionDate} ${x.sessionLabel} ${x.jalur} ${x.soldOut ? 'SOLD OUT' : 'tersedia'}`).join('; ')}`);
 
   const left = quota ? ` Quota: ${quota.remaining}${quota.limit ? ` of ${quota.limit}` : ''} left${quota.resetMs ? ` until ${new Date(quota.resetMs).toISOString()}` : ''}.` : '';
@@ -190,7 +204,15 @@ const main = async () => {
 };
 
 main().catch((err) => {
-  // A failing API must not break the workflow; the old files stay.
-  console.log(`::warning::JKT48Connect fetch failed after ${used} request(s): ${err.message}`);
-  process.exit(0);
+  // The old files stay either way. An error turns the run red in Actions,
+  // which is how the owner finds out: 24 runs failed unseen in Dec 2026
+  // because this always ended in success.
+  const reason = `JKT48Connect fetch failed after ${used} request(s): ${err.message}`;
+  const last = readJson(SCHEDULE_OUT)?.fetchedAt;
+  if (hoursSince(last, Date.now()) < OUTAGE_HOURS) {
+    console.log(`::warning::${reason}`);
+    process.exit(0);
+  }
+  console.log(`::error title=Jadwal Eli tidak terbarui::${reason}. Jawaban terakhir dari API: ${last || 'belum pernah'}. Situs memakai data lama; tambahkan show lewat /admin/jadwal.`);
+  process.exit(1);
 });

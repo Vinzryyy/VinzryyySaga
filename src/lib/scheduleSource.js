@@ -23,11 +23,20 @@
  */
 
 import { dayKeyWIB, eventType } from '../utils/calendar.js';
+import { isStale } from '../utils/freshness.js';
 
 export const SCHEDULE_URL = '/data/eli-schedule.json';
 export const MANUAL_SCHEDULE_URL = '/data/eli-schedule.manual.json';
 export const CONNECT_SCHEDULE_URL = '/data/eli-schedule.jkt48connect.json';
 export const ADMIN_SCHEDULE_PATH = 'eli_schedule';
+/** The official schedule, for when ours may be missing shows. */
+export const OFFICIAL_SCHEDULE_URL = 'https://jkt48.com/schedule';
+/**
+ * Days without an answer from an official source before the site says its
+ * schedule may be incomplete. The bots stamp their files at least daily, so
+ * this leaves room for a few late or failed runs.
+ */
+export const BOTS_STOPPED_DAYS = 3;
 
 // import.meta.env is undefined when this module runs in Node (scripts/).
 const databaseUrl = () => import.meta.env?.VITE_FIREBASE_DATABASE_URL?.replace(/\/+$/, '') || null;
@@ -134,7 +143,9 @@ const latestIso = (...values) =>
 
 /**
  * Merge scraped + manual payloads into the shape consumers already use:
- * { events, fetchedAt, ... }. Either side may be null.
+ * { events, fetchedAt, botFetchedAt, ... }. Either side may be null.
+ * fetchedAt is the newest change from any source, hand-written ones too;
+ * botFetchedAt is the last time a bot got an answer (see botsStopped).
  */
 export const mergeSchedules = (scraped, manual, admin = null, connect = null) => {
   const scrapedEvents = Array.isArray(scraped?.events) ? scraped.events : [];
@@ -168,6 +179,7 @@ export const mergeSchedules = (scraped, manual, admin = null, connect = null) =>
     eventCount: events.length,
     connectCount: fromConnect.length,
     manualCount: extra.length,
+    botFetchedAt: latestIso(scraped?.fetchedAt, connect?.fetchedAt),
     fetchedAt: latestIso(
       scraped?.fetchedAt,
       connect?.fetchedAt,
@@ -176,6 +188,14 @@ export const mergeSchedules = (scraped, manual, admin = null, connect = null) =>
     ),
   };
 };
+
+/**
+ * True when no bot has had an answer for BOTS_STOPPED_DAYS: an empty list
+ * then means "we don't know", not "nothing scheduled". False while the
+ * schedule is still loading.
+ */
+export const botsStopped = (schedule, now = Date.now()) =>
+  Boolean(schedule) && isStale(schedule.botFetchedAt, BOTS_STOPPED_DAYS, now);
 
 const fetchJson = (url) =>
   fetch(url, { cache: 'no-cache' }).then((r) =>

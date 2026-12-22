@@ -91,7 +91,7 @@ export const PAGES = {
   schedule: {
     path: '/schedule',
     title: 'Jadwal Eli',
-    description: 'Daftar lengkap show teater dan Personal Meet & Greet Eli JKT48 (Helisma Putri). Auto-refresh setiap 6 jam.',
+    description: 'Jadwal show teater dan Personal Meet & Greet Eli JKT48 (Helisma Putri), dengan cast list resmi dan status tiket M&G.',
   },
   news: {
     path: '/news',

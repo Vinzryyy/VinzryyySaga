@@ -22,7 +22,7 @@ import OnSaleStrip from '../components/schedule/OnSaleStrip';
 import ChekichaStrip from '../components/schedule/ChekichaStrip';
 import MonthCalendar from '../components/schedule/MonthCalendar';
 import { eventKindMatches } from '../utils/calendar';
-import { loadSchedule } from '../lib/scheduleSource';
+import { OFFICIAL_SCHEDULE_URL, botsStopped, loadSchedule } from '../lib/scheduleSource';
 import { SITE_CONFIG } from '../config/siteConfig';
 
 const TEAM_LABEL = {
@@ -106,6 +106,27 @@ const formatRefreshed = (iso) => {
     minute: '2-digit',
   }).format(d);
 };
+
+const longDate = new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Jakarta' });
+
+/** The bots have stopped getting through: say how old the official data is and where to check instead. */
+const StoppedNotice = ({ since }) => (
+  <p className="mb-8 rounded-2xl border border-[color:var(--retro-gold)]/60 bg-[color:var(--retro-gold)]/10 px-4 py-3.5 text-sm leading-relaxed text-[color:var(--retro-text-primary)]">
+    <i className="ri-error-warning-line mr-2 align-[-2px] text-[color:var(--retro-burgundy)]" aria-hidden="true" />
+    <strong>Pembaruan otomatis sedang berhenti.</strong>
+    {since ? ` Data resmi terakhir yang terbaca: ${longDate.format(new Date(since))}.` : ''} Show dan Meet &amp; Greet
+    yang baru bisa belum muncul di sini, jadi cek juga{' '}
+    <a
+      href={OFFICIAL_SCHEDULE_URL}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="font-bold text-[color:var(--retro-burgundy)] underline underline-offset-2"
+    >
+      jkt48.com
+    </a>
+    .
+  </p>
+);
 
 const VIEWS = [
   { id: 'list', label: 'List', icon: 'ri-list-check' },
@@ -333,6 +354,9 @@ const SchedulePage = () => {
   }, []);
 
   const events = useMemo(() => calendar?.events || [], [calendar]);
+  const stopped = botsStopped(calendar);
+  // While the bots are down an empty list only means nothing is on record.
+  const planned = stopped ? 'tercatat' : 'dijadwalkan';
 
   // Counts feed the filter chip pills + the page subtitle.
   const counts = useMemo(() => {
@@ -460,7 +484,7 @@ const SchedulePage = () => {
           </h1>
           <p className="mt-5 sm:mt-6 text-sm sm:text-base md:text-lg text-[color:var(--retro-text-primary)] leading-relaxed max-w-2xl">
             Show teater Team Dream, all-team event, dan Personal Meet &amp; Greet —
-            cast list resmi yang sudah terverifikasi (Eli ada di lineup). Auto-refresh tiap 6 jam.
+            cast list resmi yang sudah terverifikasi (Eli ada di lineup).
           </p>
           <div className="mt-8 h-px bg-gradient-to-r from-[color:var(--retro-burgundy-light)]/40 via-[color:var(--retro-cream)]/15 to-transparent" />
         </div>
@@ -597,6 +621,8 @@ const SchedulePage = () => {
             </div>
           )}
 
+          {stopped && <StoppedNotice since={calendar.botFetchedAt} />}
+
           {!calendar && !calendarError && (
             <div className="space-y-12 md:space-y-16">
               {Array.from({ length: 2 }).map((_, groupIdx) => (
@@ -656,15 +682,15 @@ const SchedulePage = () => {
                 {filter === 'past'
                   ? 'Belum ada riwayat tercatat di sumber ini.'
                   : filter === 'mg'
-                  ? 'Belum ada Meet & Greet Eli yang dijadwalkan.'
+                  ? `Belum ada Meet & Greet Eli yang ${planned}.`
                   : filter === 'vc'
-                  ? 'Belum ada Video Call Eli yang dijadwalkan.'
+                  ? `Belum ada Video Call Eli yang ${planned}.`
                   : filter === 'show'
-                  ? 'Belum ada show teater Eli yang dijadwalkan.'
-                  : 'Belum ada show Eli yang dijadwalkan ke depan.'}
+                  ? `Belum ada show teater Eli yang ${planned}.`
+                  : `Belum ada show Eli yang ${planned} ke depan.`}
               </p>
               <p className="text-sm text-[color:var(--retro-text-muted)] mt-2 max-w-md mx-auto">
-                Auto-refresh tiap 6 jam. Jadwal teater biasanya diumumkan 2–4 minggu sebelumnya.
+                {stopped ? '' : 'Diperbarui otomatis setiap hari. '}Jadwal teater biasanya diumumkan 2–4 minggu sebelumnya.
               </p>
             </div>
           )}
@@ -707,7 +733,7 @@ const SchedulePage = () => {
             <p className="mt-12 pt-6 border-t border-[color:var(--retro-brown-dark)]/10 text-[10px] font-black uppercase tracking-[0.3em] text-[color:var(--retro-text-muted)] flex items-center justify-between gap-2 flex-wrap">
               <span className="inline-flex items-center gap-2">
                 <i className="ri-refresh-line" />
-                Auto-refresh tiap 6 jam
+                {stopped ? 'Pembaruan otomatis sedang berhenti' : 'Diperbarui otomatis setiap hari'}
               </span>
               {calendar.fetchedAt && (
                 <span className="text-[color:var(--retro-text-muted)]/70 normal-case tracking-normal font-bold">

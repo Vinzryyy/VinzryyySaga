@@ -4,8 +4,13 @@ name: Refresh Eli schedule & M&G (JKT48Connect)
 # status from the JKT48Connect API →
 #   public/data/eli-schedule.jkt48connect.json (merged by src/lib/scheduleSource.js)
 #   public/data/eli-sales.jkt48connect.json    (read by OnSaleStrip)
-# The script only rewrites a file when its content changes, so most runs
+# The script rewrites the files when their content changes, and once a day
+# when it doesn't (fetchedAt = the last time the API answered), so most runs
 # commit nothing.
+#
+# When the API fails the old files stay. Short hiccups are a warning; once
+# the last answer is 48 hours old the run fails, so a red run here means the
+# site's schedule is out of date. See docs/jkt48connect.md.
 #
 # Quota: the key is on the Free plan, 1,000 requests a month (reset on the
 # 1st at 00:00 WIB). A run reads only what can have changed (~5 requests)

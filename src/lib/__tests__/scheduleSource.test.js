@@ -1,5 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import {
+  BOTS_STOPPED_DAYS,
+  botsStopped,
   normalizeManualEvent,
   normalizeManualFile,
   mergeSchedules,
@@ -72,6 +74,26 @@ describe('mergeSchedules', () => {
     expect(mergeSchedules(null, { events: [{ title: 'a', date: '2026-11-20' }] }).events).toHaveLength(1);
     expect(mergeSchedules(scraped, null).events).toHaveLength(1);
     expect(mergeSchedules(null, null).events).toEqual([]);
+  });
+});
+
+describe('botsStopped', () => {
+  const now = Date.parse('2026-12-22T00:00:00Z');
+  const daysAgo = (n) => new Date(now - n * 86_400_000).toISOString();
+
+  it('goes by the newest answer any bot got, not by hand-written entries', () => {
+    const scraped = { events: [], fetchedAt: daysAgo(33) };
+    const manual = { events: [], updatedAt: daysAgo(0) };
+    const stopped = mergeSchedules(scraped, manual, null, { events: [], fetchedAt: daysAgo(BOTS_STOPPED_DAYS + 1) });
+    expect(stopped.botFetchedAt).toBe(daysAgo(BOTS_STOPPED_DAYS + 1));
+    expect(stopped.fetchedAt).toBe(daysAgo(0));
+    expect(botsStopped(stopped, now)).toBe(true);
+    expect(botsStopped(mergeSchedules(scraped, manual, null, { events: [], fetchedAt: daysAgo(1) }), now)).toBe(false);
+  });
+
+  it('is true when no bot file loaded, and false while the schedule is loading', () => {
+    expect(botsStopped(mergeSchedules(null, { events: [] }), now)).toBe(true);
+    expect(botsStopped(null, now)).toBe(false);
   });
 });
 

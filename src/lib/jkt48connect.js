@@ -199,6 +199,23 @@ export const requestBudget = (quota, nowMs, runHours, reserve) => {
   return Math.max(0, Math.floor((quota.remaining - reserve) / runsLeft));
 };
 
+// ── Is the API still answering? ───────────────────────────────────────
+// fetchedAt in the bot's files is the last time the API answered. The bot
+// moves it when the content changes and, when nothing does, once a day, so
+// an old one means the bot isn't getting through, not that Eli has no new
+// show. The site says so after a few days (scheduleSource.botsStopped).
+
+/** Re-stamp unchanged files once they are this old: under a day, so a late cron still makes it daily. */
+export const HEARTBEAT_HOURS = 20;
+/** With no answer for this long, a failed run ends in an error instead of a warning. */
+export const OUTAGE_HOURS = 48;
+
+/** Hours from `iso` to `nowMs`; Infinity when there is no valid time. */
+export const hoursSince = (iso, nowMs) => {
+  const t = Date.parse(iso ?? '');
+  return Number.isNaN(t) ? Infinity : (nowMs - t) / 3_600_000;
+};
+
 /** Product of an EXCLUSIVE event code ('EX3B84-2026-12-20-13:30' → 'EX3B84'). */
 export const productOf = (eventCode) => String(eventCode || '').split('-')[0];
 

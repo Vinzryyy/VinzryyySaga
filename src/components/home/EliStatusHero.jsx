@@ -19,8 +19,9 @@
  * Data sources:
  *   - idnLive / showroomLive props (lifted dari Home — hooks tetep di
  *     parent biar polling gak duplikat)
- *   - /data/eli-schedule.json (auto-refreshed via GH Actions tiap 6 jam,
- *     sumber jkt48.com official API; sama dengan yg dipakai /schedule)
+ *   - lib/scheduleSource (bot jkt48.com + JKT48Connect + isian manual;
+ *     sama dengan yg dipakai /schedule). Kalau bot-nya berhenti
+ *     (botsStopped), kartu ini bilang begitu, bukan "belum dijadwalkan".
  */
 
 import React, { useEffect, useMemo, useState } from 'react';
@@ -34,6 +35,7 @@ import {
   deriveLiveState,
   ONGOING_GRACE_MS,
 } from '../../hooks/useEliSchedule';
+import { OFFICIAL_SCHEDULE_URL, botsStopped } from '../../lib/scheduleSource';
 
 const KIND_LABEL = {
   SHOW: 'Theater',
@@ -201,6 +203,7 @@ const EliStatusHero = ({ idnLive, showroomLive }) => {
   );
   const anyLive = isIdnLive || isShowroomLive;
   const diffToNext = nextEvent ? new Date(nextEvent.date).getTime() - now : null;
+  const stopped = botsStopped(schedule, nowMinute);
 
   // Bottom platform strip — always shown. Theater = next SHOW event.
   const nextShow = useMemo(() => {
@@ -252,7 +255,9 @@ const EliStatusHero = ({ idnLive, showroomLive }) => {
         <div className="max-w-7xl mx-auto flex flex-col md:flex-row md:items-center md:justify-between gap-3 rounded-2xl border border-[color:var(--retro-brown-dark)]/12 bg-[color:var(--retro-cream)]/70 px-5 py-3.5">
           <p className="inline-flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.3em] text-[color:var(--retro-burgundy)]">
             <i className="ri-pulse-line text-base" /> Eli sedang offline
-            <span className="hidden sm:inline normal-case tracking-normal font-bold text-[color:var(--retro-text-muted)]">· belum ada jadwal baru</span>
+            <span className="hidden sm:inline normal-case tracking-normal font-bold text-[color:var(--retro-text-muted)]">
+              · {stopped ? 'jadwal terbaru belum terbaca' : 'belum ada jadwal baru'}
+            </span>
           </p>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             <PlatformStrip
@@ -261,9 +266,13 @@ const EliStatusHero = ({ idnLive, showroomLive }) => {
               isShowroomLive={isShowroomLive}
               idnLiveUrl={idnLive?.liveStream?.url}
               nextShow={nextShow}
+              stopped={stopped}
             />
             {schedule?.fetchedAt && (
-              <span className="text-[10px] font-bold text-[color:var(--retro-text-muted)]/80" title="Jadwal dari jkt48.com dan JKT48Connect, diperbarui otomatis">
+              <span
+                className="text-[10px] font-bold text-[color:var(--retro-text-muted)]/80"
+                title={stopped ? 'Pembaruan jadwal otomatis sedang berhenti' : 'Jadwal dari jkt48.com dan JKT48Connect, diperbarui otomatis'}
+              >
                 Update {formatRefreshed(schedule.fetchedAt)}
               </span>
             )}
@@ -339,6 +348,7 @@ const EliStatusHero = ({ idnLive, showroomLive }) => {
         isShowroomLive={isShowroomLive}
         idnLiveUrl={idnLive?.liveStream?.url}
         nextShow={nextShow}
+        stopped={stopped}
       />
 
       {/* Source attribution + arsip CTA. Sumber + last refresh kalau
@@ -347,9 +357,9 @@ const EliStatusHero = ({ idnLive, showroomLive }) => {
         <div className="mt-5 pt-4 border-t border-[color:var(--retro-brown-dark)]/10 flex items-center justify-between gap-3 flex-wrap">
           <p className="text-[10px] font-black uppercase tracking-[0.3em] text-[color:var(--retro-text-muted)] inline-flex items-center gap-2 flex-wrap">
             <i className="ri-refresh-line" />
-            Auto-refresh tiap 6 jam · sumber{' '}
+            {stopped ? 'Pembaruan otomatis sedang berhenti · cek' : 'Diperbarui otomatis · sumber'}{' '}
             <a
-              href="https://jkt48.com/schedule"
+              href={OFFICIAL_SCHEDULE_URL}
               target="_blank"
               rel="noopener noreferrer"
               className="text-[color:var(--retro-burgundy)] hover:underline"
@@ -691,7 +701,21 @@ const IdleSurface = () => {
   );
 };
 
-const PlatformStrip = ({ isIdnLive, isShowroomLive, idnLiveUrl, nextShow, compact = false }) => {
+const PlatformStrip = ({ isIdnLive, isShowroomLive, idnLiveUrl, nextShow, stopped = false, compact = false }) => {
+  let theater = 'Belum dijadwalkan';
+  if (nextShow) theater = formatShortDate(nextShow.date);
+  else if (stopped) {
+    theater = (
+      <a
+        href={OFFICIAL_SCHEDULE_URL}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="underline underline-offset-2 hover:text-[color:var(--retro-burgundy)]"
+      >
+        Cek jkt48.com
+      </a>
+    );
+  }
   return (
     <div className={compact ? 'flex flex-wrap items-center gap-x-5 gap-y-2' : 'mt-4 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 px-2'}>
       <PlatformDot
@@ -714,7 +738,7 @@ const PlatformStrip = ({ isIdnLive, isShowroomLive, idnLiveUrl, nextShow, compac
           Theater
         </span>
         <span className="text-[10px] uppercase tracking-[0.2em] text-[color:var(--retro-brown-dark)]/55">
-          {nextShow ? formatShortDate(nextShow.date) : 'Belum dijadwalkan'}
+          {theater}
         </span>
       </span>
     </div>
