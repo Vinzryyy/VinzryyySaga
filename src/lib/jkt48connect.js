@@ -4,7 +4,7 @@
  *
  * API (free plan: 1,000 requests a month, reset on the 1st at 00:00 WIB;
  * key server-side only, sent as the X-API-Key header):
- *   GET https://api.jkt48connect.com/api/theater?page=N&perpage=M
+ *   GET https://api.jkt48connect.app/api/theater?page=N&perpage=M
  *   → { theater: [Show], page, perpage, total_count }, newest first.
  *   Show = { id: 'SHB149', title, team, start_date, end_date (UTC ISO),
  *            members: [{ id, name, url_key }], seitansai?: [{…}] }
@@ -13,7 +13,7 @@
  * "Elin", "Elina"…).
  */
 
-export const API_BASE = 'https://api.jkt48connect.com/api';
+export const API_BASE = 'https://api.jkt48connect.app/api';
 export const ELI_KEY = 'helisma-putri';
 export const ELI_ID = '112';
 

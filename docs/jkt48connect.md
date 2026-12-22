@@ -24,6 +24,13 @@ bot sends it as the `X-API-Key` header, not in the URL.
   To try it without touching `public/data`, copy the two files to a folder and run with `JKT48CONNECT_OUT_DIR=<folder>`.
 - GitHub: repository secret `JKT48CONNECT_API_KEY`. Without it the workflow does nothing.
 
+## API address
+
+`https://api.jkt48connect.app/api`. Until 22 Dec 2026 the bot used `api.jkt48connect.com`, which
+answered every key, even a made-up one, with 503 "Validasi API key sementara tidak tersedia" from
+about 10 Dec. To tell a bad address from a bad key, send a made-up `X-API-Key`: a working address
+answers 401 "API key tidak valid".
+
 ## Quota
 
 The key is on the Free plan: 1,000 requests a month, reset on the 1st at
