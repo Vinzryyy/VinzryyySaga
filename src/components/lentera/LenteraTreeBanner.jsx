@@ -23,7 +23,7 @@ const LenteraTreeBanner = ({ states, litUp, myLatest }) => {
       <p className="mt-2 text-sm leading-relaxed text-[color:var(--retro-cream)]/85">
         {litUp
           ? `Angka 15-nya sudah menyala: JKT48 genap 15 tahun. Sampai ${DATES.lastDay}, setiap siraman masih menyalakan satu lentera.`
-          : `Sampai ${DATES.lastDay}, setiap siraman menyalakan satu lentera. Setiap ${LENTERA.step} lentera, satu lentera besar menyala dan membuka satu momen perjalanan Eli.`}
+          : `Sampai ${DATES.lastDay}, setiap siraman menyalakan satu lentera. Setiap ${fmtLantern(LENTERA.step)} lentera, satu lentera besar menyala dan membuka satu momen perjalanan Eli.`}
       </p>
       <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1">
         <span className="flex gap-[3px]" aria-hidden="true">

@@ -57,6 +57,7 @@ const TREE_PATH = '/26';
 const DATES = lenteraDates();
 const CARD_DATES = anniversaryLine();
 const TOTAL_MILESTONES = LENTERA.milestones.length;
+const STEP = fmtLantern(LENTERA.step);
 const titleOf = (id) => ELI_TIMELINE.find((e) => e.id === id)?.title ?? null;
 
 const btn = 'inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-bold transition';
@@ -113,7 +114,7 @@ const HeroScene = ({ states, litUp }) => {
 
 const heroLead = (phase, litUp, total) => {
   if (phase === 'before') {
-    return `Mulai ${DATES.starts} sampai ${DATES.lastDay}, setiap siraman di Pohon untuk Eli menyalakan satu lentera. Setiap ${LENTERA.step} lentera, satu lentera besar ikut menyala dan membuka satu momen perjalanan Eli, sampai lima belas lentera besar merangkai angka 15.`;
+    return `Mulai ${DATES.starts} sampai ${DATES.lastDay}, setiap siraman di Pohon untuk Eli menyalakan satu lentera. Setiap ${STEP} lentera, satu lentera besar ikut menyala dan membuka satu momen perjalanan Eli, sampai lima belas lentera besar merangkai angka 15.`;
   }
   if (phase === 'ended') {
     return `Malam Lentera sudah usai. ${total == null ? 'Ribuan' : fmtLantern(total)} lentera menyala untuk ${LENTERA_FRAME}. Terima kasih sudah ikut menyalakannya; halaman ini kami simpan sebagai kenangan.`;
@@ -121,7 +122,7 @@ const heroLead = (phase, litUp, total) => {
   if (litUp) {
     return `Sejak malam ${DATES.lightsUp}, JKT48 genap 15 tahun dan angka 15-nya menyala. Lentera masih bisa dinyalakan sampai ${DATES.lastDay}, malam konser AYO SENYUMLAH.`;
   }
-  return `Setiap siraman di Pohon untuk Eli menyalakan satu lentera. Setiap ${LENTERA.step} lentera, satu lentera besar menyala dan membuka satu momen perjalanan Eli. Lentera besar ke-15 menunggu malam ${DATES.lightsUp}, ulang tahun ke-15 JKT48.`;
+  return `Setiap siraman di Pohon untuk Eli menyalakan satu lentera. Setiap ${STEP} lentera, satu lentera besar menyala dan membuka satu momen perjalanan Eli. Lentera besar ke-15 menunggu malam ${DATES.lightsUp}, ulang tahun ke-15 JKT48.`;
 };
 
 const nextLine = (phase, states, next) => {
@@ -485,7 +486,7 @@ const MalamLentera = () => {
             id="ml-tonggak"
             kicker="Lima belas lentera besar"
             title="Delapan tahun Eli, satu lentera demi satu lentera"
-            lead={`Setiap ${LENTERA.step} lentera, satu lentera besar menyala dan membuka satu momen perjalanan Eli di JKT48, dari audisi 2018 sampai hari ini.`}
+            lead={`Setiap ${STEP} lentera, satu lentera besar menyala dan membuka satu momen perjalanan Eli di JKT48, dari audisi 2018 sampai hari ini.`}
           />
           <MilestoneList items={items} />
           <p className="mt-6 text-sm">
@@ -509,9 +510,12 @@ const MalamLentera = () => {
             Cara kerjanya
           </h2>
           <ul className="mt-3 space-y-2 text-sm text-[color:var(--retro-text-secondary)] leading-relaxed list-disc pl-5">
-            <li>Satu siraman di Pohon untuk Eli adalah satu lentera. Setiap pengunjung bisa menyiram 5 kali sehari (hari WIB).</li>
             <li>
-              Setiap {LENTERA.step} lentera, satu lentera besar menyala. Lentera besar ke-15 menunggu malam {DATES.lightsUp}, ulang tahun ke-15 JKT48.
+              Satu siraman di Pohon untuk Eli adalah satu lentera, dihitung sejak siraman pertama di pohon itu. Setiap pengunjung bisa menyiram 5
+              kali sehari (hari WIB).
+            </li>
+            <li>
+              Setiap {STEP} lentera, satu lentera besar menyala. Lentera besar ke-15 menyala di malam {DATES.lightsUp}, ulang tahun ke-15 JKT48.
             </li>
             <li>Malam Lentera berakhir {DATES.lastDay} pukul 23.59 WIB. Setelah itu angkanya berhenti, dan halaman ini tetap ada sebagai kenangan.</li>
             <li>Kartu dan nomor lenteramu hanya tersimpan di perangkatmu.</li>

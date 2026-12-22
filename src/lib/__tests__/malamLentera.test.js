@@ -96,6 +96,13 @@ describe('the tunables in src/data/malamLentera.js', () => {
     expect(FINAL_COUNT === null || Number.isSafeInteger(FINAL_COUNT)).toBe(true);
   });
 
+  it('has every lantern lit in the keepsake', () => {
+    // 27.824 waterings on 2 Dec 2026, before the event; the total only goes up.
+    const total = lanternTotal(27_824, AFTER);
+    expect(total).toBeGreaterThanOrEqual(27_824);
+    expect(litCount(milestoneStates(total, AFTER))).toBe(15);
+  });
+
   it("plays Arme's recorded line from the dialog catalog, as a file that ships", () => {
     const dialog = ARME_DIALOGS.find((d) => d.id === 'lampu-pertama');
     expect(ARME_LINE.text).toBe(dialog.lines[0]);

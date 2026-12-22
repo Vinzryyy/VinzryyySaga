@@ -37,35 +37,33 @@ export const LENTERA_LIGHTS_UP = '2026-12-17T00:00:00+07:00';
 export const LENTERA_ENDS = '2026-12-20T00:00:00+07:00';
 
 /**
- * The fifteen milestones sit above the count the event starts from, one
- * step apart: START_COUNT + 1 × LANTERN_STEP … START_COUNT + 15 ×
- * LANTERN_STEP, i.e. 28.080, 28.160 … 29.200 with the defaults.
+ * The fifteen milestones sit one step apart above START_COUNT. Since 22 Dec
+ * 2026 they count from the tree's very first watering: 1.850, 3.700 … 27.750.
  *
- * On launch day, set START_COUNT to the live total (rounded down) and
- * LANTERN_STEP to about (waterings expected from launch to 16 Dec) ÷ 15, so
- * lantern 15 is ready for the 17th. Setting START_COUNT one or two steps
- * lower lights one or two lanterns from the first minute instead: the stamp
- * card handed over with stamps already on it (the endowed-progress note).
+ * The event ran with 28.000 and 80, which expected about 100 waterings a
+ * day. There were about 5, so the total never reached the first milestone
+ * and the keepsake stood at "0 dari 15". The tree had 27.824 waterings
+ * before the event began, so all fifteen are now lit whatever FINAL_COUNT is.
  *
- * The defaults assume about 100 waterings a day: about 27.800 on 2 Dec, so
- * about 28.200 at launch. Lanterns 1 and 2 are then already lit on day one,
- * a new one follows roughly every 19 hours, and lantern 15's count arrives
- * around 16 Dec. At 150 a day it arrives about 11 Dec and waits for the
- * anniversary night (notBefore below); under about 75 a day it misses the
- * end, so lower LANTERN_STEP if the first days run slow.
+ * For another event, take START_COUNT from the live total on launch day and
+ * LANTERN_STEP from the waterings of the two weeks before it, not a guess.
  */
-export const START_COUNT = 28_000;
-export const LANTERN_STEP = 80;
+export const START_COUNT = 0;
+export const LANTERN_STEP = 1_850;
 
 /**
- * The lantern total at LENTERA_ENDS, filled in by hand after the event
- * (e.g. 29_512). The tree keeps counting afterwards, and no database path
- * stops at the end, so until this is set the keepsake shows the live total.
- * Exact value: on 20 Dec (WIB), tree_support/total minus the sum of `n` over
- * the tree_support_by entries whose `at` is ≥ 1797699600000 (20 Dec 00:00
- * WIB), i.e. minus the waterings made after the end.
+ * The lantern total the keepsake is frozen at, filled in by hand after the
+ * event. While it is null the page shows the live total, which goes on
+ * counting waterings made after LENTERA_ENDS.
+ *
+ * 27.924 is tree_support/total as read on 22 Dec 2026, 09.05 WIB, so it
+ * holds roughly ten waterings from after the end. The exact number had to be
+ * worked out on 20 Dec: the total minus the sum of `n` over the
+ * tree_support_by entries whose `at` is ≥ 1797699600000 (20 Dec 00:00 WIB).
+ * A record keeps just the visitor's last day, so from the 21st on it can no
+ * longer be known for certain.
  */
-export const FINAL_COUNT = null;
+export const FINAL_COUNT = 27_924;
 
 /** The two dates behind the frame line (the tests check it adds up). */
 export const JKT48_DEBUT = '2011-12-17';

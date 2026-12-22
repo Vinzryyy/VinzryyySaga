@@ -125,6 +125,8 @@ describe('Malam Lentera page', () => {
   it('says thank you after the end', async () => {
     await renderAt(LENTERA.endsAt + DAY, M.at(-1).at + 120);
     expect(screen.getByText(/Malam Lentera sudah usai/)).toBeInTheDocument();
+    expect(screen.getByText(`${M.length} dari ${M.length} lentera besar menyala`)).toBeInTheDocument();
+    expect(screen.getByText('Kelima belas lentera besar sudah menyala')).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /Nyalakan lentera/ })).toBeNull();
   });
 });
