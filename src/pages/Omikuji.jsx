@@ -187,7 +187,7 @@ const Slip = ({ r, ribbon = false, unfold = false, leaving = null, firstOfYear =
         </div>
         {edition && (
           <div className="omk-edition">
-            <span className="omk-stamp" aria-hidden="true">
+            <span className={`omk-stamp${edition.stamp.length > 2 ? ' is-long' : ''}`} aria-hidden="true">
               <b>{edition.stamp}</b>
               <small>{edition.stampSub}</small>
             </span>

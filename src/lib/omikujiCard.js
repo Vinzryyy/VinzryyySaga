@@ -24,6 +24,16 @@ const loadImage = (src) =>
     img.src = src;
   });
 
+/** Sets the largest font, from `size` px down, at which `text` fits in `max` px. */
+const fitFont = (x, text, max, size, font) => {
+  let px = size;
+  x.font = font(px);
+  while (px > 24 && x.measureText(text).width > max) {
+    px -= 2;
+    x.font = font(px);
+  }
+};
+
 /** → HTMLCanvasElement for a draw result (lib/omikuji drawFor). */
 export const drawOmikujiCard = async (r, url) => {
   try {
@@ -95,7 +105,7 @@ export const drawOmikujiCard = async (r, url) => {
   x.font = `800 ${r.tier.kanji.length > 2 ? 140 : 190}px ${KANJI}`;
   x.fillText(r.tier.kanji, W / 2, sy + 300);
   x.fillStyle = '#3a2a2c';
-  x.font = `800 50px ${SERIF}`;
+  fitFont(x, r.tier.name, sw - 140, 50, (px) => `800 ${px}px ${SERIF}`);
   x.fillText(r.tier.name, W / 2, sy + 382);
   rule(sy + 428);
 
