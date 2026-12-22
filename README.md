@@ -26,7 +26,7 @@ Armeniaca doesn't create Eli; it curates and interprets her journey from a fan's
 
 | Layer | Choice | Why |
 |-------|--------|-----|
-| UI | **React 19** + **Vite 7** | React Compiler enabled — zero manual `useMemo`/`useCallback` needed |
+| UI | **React 19** + **Vite 7** | Function components and hooks throughout, with a fast dev server and builds |
 | Styling | **Tailwind CSS v4** | Vite-native plugin (no PostCSS config), CSS-first variable theming |
 | Animation | **GSAP 3.15** + **SplitText** | Chosen over Framer Motion for smaller runtime bundle and finer control over character-level text animation |
 | Database | **Firebase Realtime Database** | Wishes and hearts, tree waterings, presence, the By-U counter and the daily leaderboard. Visitors sign in anonymously and the rules (`database.rules.json`) hold each one to their own limits. RTDB rather than Firestore because it needs no billing on the free plan |

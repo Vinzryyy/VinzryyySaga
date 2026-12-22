@@ -7,11 +7,11 @@ import { pathToFileURL } from "node:url";
 import fs from "node:fs";
 
 // Dev-only plugin: serves api/*.js as if Vercel was hosting them, so
-// /api/arme-chat (and friends) work under `npm run dev` without needing
+// /api/idn-status (and friends) work under `npm run dev` without needing
 // `vercel dev` in a second terminal. Production still goes through
 // real Vercel functions — this plugin is a no-op outside dev.
 //
-// Loads .env.local into process.env so handlers can read OPENROUTER_API_KEY
+// Loads .env.local into process.env so handlers can read FIREBASE_SERVICE_ACCOUNT
 // the same way they do on Vercel (Vite normally only exposes VITE_* to
 // the client via import.meta.env, never to process.env).
 const vercelApiDev = (envFromVite) => ({
@@ -19,7 +19,7 @@ const vercelApiDev = (envFromVite) => ({
   apply: "serve",
   configureServer(server) {
     // Mirror .env.local entries into process.env so api handlers can
-    // read non-VITE_ secrets (OPENROUTER_API_KEY, etc.) without each
+    // read non-VITE_ secrets (ADMIN_PASSWORD_HASHES, etc.) without each
     // handler having to load dotenv. Vercel injects these at runtime
     // in production; we replicate that locally.
     for (const [k, v] of Object.entries(envFromVite || {})) {
@@ -86,7 +86,7 @@ const vercelApiDev = (envFromVite) => ({
 
 export default defineConfig(({ mode }) => {
   // Load all env (no prefix filter) so process.env can pick up
-  // OPENROUTER_API_KEY and other server-side secrets for api/ handlers
+  // FIREBASE_SERVICE_ACCOUNT and other server-side secrets for api/ handlers
   // during local dev.
   const env = loadEnv(mode, process.cwd(), "");
   return {
