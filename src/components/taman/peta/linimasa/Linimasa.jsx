@@ -19,6 +19,7 @@ import { getKisahRead, subscribeKisahRead } from './kisahRead';
 import { JADWAL, POSTER, fontsReady, inkTexture } from './papanTeks';
 import { getIslandLoad, getIslandNear, makeIslandLoader, resetIslandLoad, subscribeIslandLoad } from './islandLoad';
 import { availableOf, getLentera, subscribeLentera } from './lenteraHarapan';
+import KembangApi from './KembangApi';
 import { isMotionOff } from '../../../../lib/motionPref';
 import { playTrainSfx, trainSfxSpace } from '../../../../lib/trainSfx';
 import { townMaterial } from '../../kit/materials';
@@ -1784,6 +1785,7 @@ export default function Linimasa({ isMobile = false }) {
         <Model name="penanda">
           <LenteraHarapan />
         </Model>
+        <KembangApi lite={lite} />
         <IslandLoadDriver />
       </group>
     </MobileCtx.Provider>

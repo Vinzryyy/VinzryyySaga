@@ -77,6 +77,7 @@ import {
   readPetakVisits,
   writePetakVisits,
 } from '../components/taman/peta/constants';
+import { KabarTahunBaru } from '../components/taman/peta/ui/KabarTahunBaru';
 import { useArmeniacaProgress } from '../components/taman/peta/hooks';
 import { useStableHandlers } from '../hooks/useStableHandlers';
 import '../components/taman/look/townShaders';
@@ -1020,6 +1021,7 @@ const TamanPetaPage = () => {
         </Suspense>
 
         <TamanHeader modalOpen={Boolean(petakPreview) || walking} />
+        <KabarTahunBaru hidden={Boolean(petakPreview)} />
         <PetaRestorationIndicator
           count={armeniacaCount}
           loaded={countIsLive}

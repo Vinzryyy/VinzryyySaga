@@ -8,7 +8,7 @@
  * ikut mati bila suara kota dimatikan.
  *
  *   playTrainSfx(name, level, pan)
- *   name ∈ chuff | clack | whistle | hiss | bell | door
+ *   name ∈ chuff | clack | whistle | hiss | bell | door | boom
  *   level 0..1 (sudah termasuk jarak), pan -1..1
  */
 import { readEnabled } from './townAudioBus';
@@ -123,6 +123,13 @@ const RECIPES = {
   // Pintu geser kayu.
   door: (ctx, d, l) => {
     burst(ctx, d, ctx.currentTime, 0.4, 0.018 * l, 'bandpass', 380, 1.1, 0.04);
+  },
+  // Kembang api jauh di atas laut: dentum rendah lalu gemeretak halus.
+  boom: (ctx, d, l) => {
+    const t = ctx.currentTime;
+    tone(ctx, d, t, 52, 0.05 * l, 0.012, 0.7, 'sine', 1.9);
+    burst(ctx, d, t, 0.8, 0.05 * l, 'lowpass', 240, 0.6, 0.01);
+    for (let i = 0; i < 7; i++) burst(ctx, d, t + 0.35 + Math.random() * 1.1, 0.05, 0.006 * l, 'highpass', 3000, 0.5, 0.002);
   },
 };
 
