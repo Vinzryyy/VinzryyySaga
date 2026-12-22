@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isTheaterEntry, liveTheaterTotal, nextMilestone, pickBaseline } from '../showMilestone';
+import { isTheaterEntry, liveTheaterTotal, passedMilestones, pickBaseline } from '../showMilestone';
 
 const careerStats = { theater: 417, asOfDate: '2026-11-15' };
 const show = (date, extra = {}) => ({ kind: 'SHOW', date, set_list: 'Ramune no Nomikata', ...extra });
@@ -43,11 +43,19 @@ describe('liveTheaterTotal', () => {
   });
 });
 
-describe('nextMilestone', () => {
-  it('measures from the last hundred to the next', () => {
-    expect(nextMilestone(417)).toEqual({ from: 400, target: 500, done: 17, left: 83, pct: 17, ticks: [425, 450, 475] });
+describe('passedMilestones', () => {
+  const log = (n) => Array.from({ length: n }, (_, i) => ({ no: i + 1, date: `20${18 + Math.floor(i / 100)}-01-01`, setlist: 'x' }));
+
+  it('places every hundredth show on the way to the live total', () => {
+    expect(passedMilestones(log(417), 400)).toEqual([
+      { no: 100, date: '2018-01-01', pct: 25 },
+      { no: 200, date: '2019-01-01', pct: 50 },
+      { no: 300, date: '2020-01-01', pct: 75 },
+      { no: 400, date: '2021-01-01', pct: 100 },
+    ]);
+    expect(passedMilestones(log(417), 420).at(-1)).toMatchObject({ no: 400 });
   });
-  it('rolls over exactly at a milestone', () => {
-    expect(nextMilestone(500)).toMatchObject({ from: 500, target: 600, left: 100, pct: 0 });
+  it('is empty until the log is loaded', () => {
+    expect(passedMilestones(undefined, 420)).toEqual([]);
   });
 });

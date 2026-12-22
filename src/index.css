@@ -975,7 +975,7 @@ html[data-motion="off"] .animate-hero-slide-in {
   opacity: 1 !important;
 }
 
-/* Arme walking on the "Menuju 500 Show" bar (RoadToShow). */
+/* Arme walking at the end of the show track (RoadToShow). */
 @keyframes arme-walk {
   0%, 100% { transform: translateY(0) rotate(-3deg); }
   50% { transform: translateY(-4px) rotate(3deg); }

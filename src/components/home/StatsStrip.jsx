@@ -8,15 +8,18 @@ import { useCountUp } from '../../hooks/useCountUp';
  * once the strip enters the viewport, then fires the count-up hooks.
  * Falls back to instant-visible on reduced-motion or if GSAP fails.
  */
+// Full years since Eli joined (29 Sep 2018); a plain difference of calendar
+// years would add one every 1 January.
+const YEARS_ACTIVE = Math.floor((Date.now() - Date.parse('2018-09-29')) / (365.25 * 86_400_000));
+
 const StatsStrip = ({ frameCount, theaterCount }) => {
   const stripRef = useRef(null);
   const cardRefs = useRef([]);
   const [triggered, setTriggered] = useState(false);
 
-  const yearsActive = new Date().getFullYear() - 2018;
   const frames  = useCountUp(frameCount   || 0, { duration: 900, start: triggered });
   const theater = useCountUp(theaterCount || 0, { duration: 800, start: triggered });
-  const years   = useCountUp(yearsActive,        { duration: 600,  start: triggered });
+  const years   = useCountUp(YEARS_ACTIVE,      { duration: 600,  start: triggered });
 
   useEffect(() => {
     const el = stripRef.current;

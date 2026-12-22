@@ -32,6 +32,62 @@ export const revoiceUpdate = (projects = ELI_PROJECTS) => {
 
 const WRITTEN = [
   {
+    date: '2026-12-22',
+    title: 'Perjalanan panggung Eli',
+    text: 'Semua show teater Eli sejak debut dalam satu garis, dengan tanda di setiap show ke-100. Angkanya bertambah sendiri setiap kali Eli tampil.',
+    to: '/',
+    icon: 'ri-mic-line',
+  },
+  {
+    date: '2026-12-20',
+    title: 'Malam Lentera usai',
+    text: 'Siraman kalian menyalakan 27.924 lentera, dan kelima belas lentera besarnya menyala. Lima belas momen Eli masih bisa dibuka di sana.',
+    to: '/malam-lentera',
+    icon: 'ri-sparkling-2-line',
+  },
+  {
+    date: '2026-12-17',
+    title: 'Omikuji Lembayung',
+    text: 'Satu kertas semangat sehari dari Arme. Buka kertasmu, temukan lagu unit dan satu fakta Eli dari live-nya, lalu ikat di tali atau simpan.',
+    to: '/mini-games/omikuji',
+    icon: 'ri-file-paper-2-line',
+  },
+  {
+    date: '2026-12-07',
+    title: 'Lentera Harapan',
+    text: 'Tulis harapan untuk lembaran baru Eli di Terminal Senja, ArmeniacaTown. Kalau kamu setuju, harapanmu ikut dikirim untuk petal book Eli.',
+    to: '/armeniacaTown',
+    icon: 'ri-quill-pen-line',
+  },
+  {
+    date: '2026-12-07',
+    title: 'Lemari Eli layar penuh',
+    text: 'Ruang gantinya kini satu layar penuh, dengan 25 baju harian baru.',
+    to: '/mini-games/lemari',
+    icon: 'ri-t-shirt-line',
+  },
+  {
+    date: '2026-12-06',
+    title: 'Kereta Kenangan',
+    text: 'ArmeniacaTown dibangun ulang, dan kini punya stasiun: naik keretanya untuk menyusuri perjalanan Eli dari pulau ke pulau.',
+    to: '/armeniacaTown',
+    icon: 'ri-map-2-line',
+  },
+  {
+    date: '2026-12-03',
+    title: 'Foto Bareng',
+    text: 'Photobox online untuk 2–4 penggemar dari HP masing-masing: gabung pakai kode, hitung mundur bareng, semua dapat strip yang sama.',
+    to: '/photostrip/bareng',
+    icon: 'ri-camera-line',
+  },
+  {
+    date: '2026-12-03',
+    title: 'Kapan Ini? & Top 10 Lagu Eli',
+    text: 'Tebak bulan dan tahun satu foto arsip setiap hari, atau pilih lagu unit satu per satu sampai Top 10 versimu terbentuk.',
+    to: '/mini-games',
+    icon: 'ri-calendar-check-line',
+  },
+  {
     date: '2026-12-03',
     title: 'Kabar kelulusan Eli',
     text: 'Eli mengumumkan kelulusannya di pertunjukan Cara Meminum Ramune, 3 Desember 2026. Ringkasannya ada di Berita, dan momennya sudah masuk Perjalanan Eli.',
@@ -51,13 +107,6 @@ const WRITTEN = [
     text: 'Kalau Eli bilang "kita-kita aja yang tau ya" atau "jangan diklip", bagian live itu dilewati di Eli Notes dan Rekap Live.',
     to: '/eli-notes',
     icon: 'ri-lock-line',
-  },
-  {
-    date: '2026-11-24',
-    title: 'Menuju 500 Show',
-    text: 'Ikuti Arme berjalan menuju show teater ke-500 Eli; maju sendiri setiap kali Eli tampil.',
-    to: '/',
-    icon: 'ri-flag-2-line',
   },
   {
     date: '2026-11-24',

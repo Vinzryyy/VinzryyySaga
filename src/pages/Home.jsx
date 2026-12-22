@@ -19,6 +19,7 @@ import { PAGES } from '../lib/pageMeta';
 import { useShowroomLive } from '../hooks/useShowroomLive';
 import { useIdnLive } from '../hooks/useIdnLive';
 import { useEliSchedule, deriveLiveState } from '../hooks/useEliSchedule';
+import { useTheaterTotal } from '../hooks/useTheaterTotal';
 import EliStatusHero from '../components/home/EliStatusHero';
 import GraduationNotice from '../components/home/GraduationNotice';
 import NewsStrip from '../components/home/NewsStrip';
@@ -317,6 +318,7 @@ const HomePage = () => {
   // promise cache dedupes the request. Drives the hero "Berikutnya" chip
   // for the 'upcoming' state (>24h, ≤30d) where EliStatusHero renders null.
   const eliSchedule = useEliSchedule();
+  const { total: theaterTotal } = useTheaterTotal(eliSchedule?.events);
   const eliStatus = useMemo(
     () => deriveLiveState({
       schedule: eliSchedule,
@@ -756,7 +758,7 @@ const HomePage = () => {
           zone above and the editorial profile sections below. */}
       <StatsStrip
         frameCount={images?.length || 0}
-        theaterCount={eli.careerStats?.theater || 385}
+        theaterCount={theaterTotal}
       />
 
       {/* DATA ELI — editorial spread (portrait left, vertical fact list right) */}

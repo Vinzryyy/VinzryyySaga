@@ -87,7 +87,7 @@ export const DATA_FILES = [
   {
     path: 'public/data/eli-show-log.json', by: 'script', page: '/schedule',
     title: 'Log show teater',
-    what: 'Daftar show teater Eli; dasar penghitung show dan Menuju 500 Show. Dibuat scripts/parse-show-log.py.',
+    what: 'Daftar show teater Eli; dasar penghitung show di beranda dan /schedule. Dibuat scripts/parse-show-log.py.',
   },
   {
     path: 'public/data/eli-setlists.json', by: 'script', page: '/schedule',
