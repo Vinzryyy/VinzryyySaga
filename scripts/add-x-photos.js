@@ -11,7 +11,7 @@
  *   2. Fetch each tweet via the public syndication endpoint for the
  *      caption and ALL its photos.
  *   3. Skip media keys already in the gallery or in gallery-excludes.
- *   4. Download, write public/archive/x/x-KEY.{webp,avif} (1600px) and
+ *   4. Download, write public/archive/x/x-KEY.{webp,avif} (max 1600×2048) and
  *      thumbs/x-KEY.{webp,avif} (400px).
  *   5. Append to data/armeniaca-authentic-archive.json,
  *      public/data/img-archive-mapping.json and src/data/galleryData.js.
@@ -150,10 +150,10 @@ const main = async () => {
     try {
       const base = `x-${key}`;
       const buf = await download(`https://pbs.twimg.com/media/${key}?format=jpg&name=orig`);
-      const full = sharp(buf).rotate().resize({ width: MAX_WIDTH, withoutEnlargement: true });
+      const full = sharp(buf).rotate().resize({ width: MAX_WIDTH, height: 2048, fit: 'inside', withoutEnlargement: true });
       const thumb = sharp(buf).rotate().resize({ width: THUMB_WIDTH, withoutEnlargement: true });
       const [info] = await Promise.all([
-        full.clone().webp({ quality: 82, effort: 5 }).toFile(path.join(OUT_DIR, `${base}.webp`)),
+        full.clone().webp({ quality: 75, effort: 6 }).toFile(path.join(OUT_DIR, `${base}.webp`)),
         full.clone().avif({ quality: 55, effort: 4 }).toFile(path.join(OUT_DIR, `${base}.avif`)),
         thumb.clone().webp({ quality: 72, effort: 5 }).toFile(path.join(THUMB_DIR, `${base}.webp`)),
         thumb.clone().avif({ quality: 50, effort: 4 }).toFile(path.join(THUMB_DIR, `${base}.avif`)),

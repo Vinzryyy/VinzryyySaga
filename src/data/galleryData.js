@@ -432,8 +432,8 @@ const RAW_DATA = [
     "date": "2026-09-29",
     "location": "JKT48 Theater",
     "dimensions": {
-      "width": 1600,
-      "height": 2401
+      "width": 1365,
+      "height": 2048
     },
     "featured": false
   },
@@ -449,8 +449,8 @@ const RAW_DATA = [
     "date": "2026-09-29",
     "location": "JKT48 Theater",
     "dimensions": {
-      "width": 1600,
-      "height": 2401
+      "width": 1365,
+      "height": 2048
     },
     "featured": false
   },
@@ -517,8 +517,8 @@ const RAW_DATA = [
     "date": "2026-07-09",
     "location": "JKT48 Theater",
     "dimensions": {
-      "width": 1600,
-      "height": 2401
+      "width": 1365,
+      "height": 2048
     },
     "featured": false
   },
@@ -534,8 +534,8 @@ const RAW_DATA = [
     "date": "2026-07-09",
     "location": "JKT48 Theater",
     "dimensions": {
-      "width": 1600,
-      "height": 2401
+      "width": 1365,
+      "height": 2048
     },
     "featured": false
   },
@@ -585,8 +585,8 @@ const RAW_DATA = [
     "date": "2026-07-05",
     "location": "JKT48 Theater",
     "dimensions": {
-      "width": 1600,
-      "height": 2400
+      "width": 1365,
+      "height": 2048
     },
     "featured": false
   },
@@ -602,8 +602,8 @@ const RAW_DATA = [
     "date": "2026-07-05",
     "location": "JKT48 Theater",
     "dimensions": {
-      "width": 1600,
-      "height": 2400
+      "width": 1365,
+      "height": 2048
     },
     "featured": false
   },
@@ -738,8 +738,8 @@ const RAW_DATA = [
     "date": "2026-07-02",
     "location": "JKT48 Theater",
     "dimensions": {
-      "width": 1600,
-      "height": 2401
+      "width": 1365,
+      "height": 2048
     },
     "featured": false
   },
@@ -755,8 +755,8 @@ const RAW_DATA = [
     "date": "2026-07-02",
     "location": "JKT48 Theater",
     "dimensions": {
-      "width": 1600,
-      "height": 2401
+      "width": 1365,
+      "height": 2048
     },
     "featured": false
   },
@@ -908,8 +908,8 @@ const RAW_DATA = [
     "date": "2026-06-20",
     "location": "JKT48 Theater",
     "dimensions": {
-      "width": 1179,
-      "height": 2096
+      "width": 1152,
+      "height": 2048
     },
     "featured": false
   },
@@ -942,8 +942,8 @@ const RAW_DATA = [
     "date": "2026-06-27",
     "location": "Bandara Internasional Juanda, Surabaya",
     "dimensions": {
-      "width": 2048,
-      "height": 1365
+      "width": 1600,
+      "height": 1066
     },
     "featured": false
   },
@@ -959,8 +959,8 @@ const RAW_DATA = [
     "date": "2026-06-27",
     "location": "Bandara Internasional Juanda, Surabaya",
     "dimensions": {
-      "width": 2048,
-      "height": 1365
+      "width": 1600,
+      "height": 1066
     },
     "featured": false
   },
@@ -976,8 +976,8 @@ const RAW_DATA = [
     "date": "2026-06-25",
     "location": "Jakarta Fair",
     "dimensions": {
-      "width": 4096,
-      "height": 2730
+      "width": 1600,
+      "height": 1066
     },
     "featured": false
   },
@@ -993,8 +993,8 @@ const RAW_DATA = [
     "date": "2026-06-25",
     "location": "Jakarta Fair",
     "dimensions": {
-      "width": 4096,
-      "height": 2730
+      "width": 1600,
+      "height": 1066
     },
     "featured": false
   },
@@ -1010,8 +1010,8 @@ const RAW_DATA = [
     "date": "2026-06-25",
     "location": "Jakarta Fair",
     "dimensions": {
-      "width": 4096,
-      "height": 2730
+      "width": 1600,
+      "height": 1066
     },
     "featured": false
   },
@@ -1027,8 +1027,8 @@ const RAW_DATA = [
     "date": "2026-06-25",
     "location": "Jakarta Fair",
     "dimensions": {
-      "width": 4096,
-      "height": 2730
+      "width": 1600,
+      "height": 1066
     },
     "featured": false
   },
@@ -1044,8 +1044,8 @@ const RAW_DATA = [
     "date": "2026-06-07",
     "location": "CFD Jakarta",
     "dimensions": {
-      "width": 2403,
-      "height": 3604
+      "width": 1366,
+      "height": 2048
     },
     "featured": false
   },
@@ -1061,8 +1061,8 @@ const RAW_DATA = [
     "date": "2026-06-07",
     "location": "CFD Jakarta",
     "dimensions": {
-      "width": 3193,
-      "height": 2129
+      "width": 1600,
+      "height": 1067
     },
     "featured": false
   },
@@ -1112,8 +1112,8 @@ const RAW_DATA = [
     "date": "2026-06-15",
     "location": "JKT48 Theater",
     "dimensions": {
-      "width": 1179,
-      "height": 2096
+      "width": 1152,
+      "height": 2048
     },
     "featured": false
   },
@@ -1588,8 +1588,8 @@ const RAW_DATA = [
     "date": "2026-05-29",
     "location": "JKT48 Theater",
     "dimensions": {
-      "width": 1600,
-      "height": 2400
+      "width": 1365,
+      "height": 2048
     },
     "featured": false
   },
@@ -1639,8 +1639,8 @@ const RAW_DATA = [
     "date": "2026-05-29",
     "location": "JKT48 Theater",
     "dimensions": {
-      "width": 1600,
-      "height": 2400
+      "width": 1365,
+      "height": 2048
     },
     "featured": false
   },
@@ -1724,8 +1724,8 @@ const RAW_DATA = [
     "date": "2026-05-29",
     "location": "JKT48 Theater",
     "dimensions": {
-      "width": 1600,
-      "height": 2629
+      "width": 1246,
+      "height": 2048
     },
     "featured": false
   },
@@ -1741,8 +1741,8 @@ const RAW_DATA = [
     "date": "2026-05-29",
     "location": "JKT48 Theater",
     "dimensions": {
-      "width": 1600,
-      "height": 2793
+      "width": 1173,
+      "height": 2048
     },
     "featured": false
   },
@@ -1758,8 +1758,8 @@ const RAW_DATA = [
     "date": "2026-05-29",
     "location": "JKT48 Theater",
     "dimensions": {
-      "width": 1600,
-      "height": 2133
+      "width": 1536,
+      "height": 2048
     },
     "featured": false
   },
@@ -1775,8 +1775,8 @@ const RAW_DATA = [
     "date": "2026-05-27",
     "location": "JKT48 Theater",
     "dimensions": {
-      "width": 1587,
-      "height": 2245
+      "width": 1448,
+      "height": 2048
     },
     "featured": false
   },
@@ -1809,8 +1809,8 @@ const RAW_DATA = [
     "date": "2026-05-22",
     "location": "JKT48 Theater",
     "dimensions": {
-      "width": 1290,
-      "height": 2796
+      "width": 945,
+      "height": 2048
     },
     "featured": false
   },
@@ -1826,8 +1826,8 @@ const RAW_DATA = [
     "date": "2026-05-22",
     "location": "JKT48 Theater",
     "dimensions": {
-      "width": 1290,
-      "height": 2168
+      "width": 1219,
+      "height": 2048
     },
     "featured": false
   },
@@ -2115,8 +2115,8 @@ const RAW_DATA = [
     "date": "2026-05-08",
     "location": "JKT48 Theater",
     "dimensions": {
-      "width": 1600,
-      "height": 2686
+      "width": 1220,
+      "height": 2048
     },
     "featured": false
   },
