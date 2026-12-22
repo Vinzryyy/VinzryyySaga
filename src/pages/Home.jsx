@@ -4,7 +4,7 @@
  * Flow: Hero -> Data Eli -> About Eli -> Gallery Eli -> Storyline (X archive) -> Helismiley
  */
 
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useGallery } from '../context';
 import Section from '../components/layout/Section';
@@ -30,6 +30,8 @@ import CareerTimeline from '../components/home/CareerTimeline';
 import ChalkIllustrations from '../components/home/ChalkIllustrations';
 import HomeLatest from '../components/home/HomeLatest';
 import { homeHeroSlides } from '../lib/homeHero';
+
+const OmikujiInvite = lazy(() => import('../components/home/OmikujiInvite'));
 
 // Stagger reveal helpers — same pattern as Profile page so list/grid items
 // cascade in once their container hits the viewport.
@@ -744,6 +746,11 @@ const HomePage = () => {
           live (IDN/SHOWROOM) → imminent (≤24h) → upcoming (≤30d) → idle.
           Hooks polling tetep di sini biar gak duplikat dengan social pills. */}
       <EliStatusHero idnLive={idnLive} showroomLive={showroomLive} />
+
+      {/* OMIKUJI HARI INI — the one daily invitation; the fallback keeps its height. */}
+      <Suspense fallback={<div className="pt-8" aria-hidden="true"><div className="min-h-[13.5rem] sm:min-h-[11rem]" /></div>}>
+        <OmikujiInvite />
+      </Suspense>
 
       {/* TERBARU — latest Rekap Live, Eli Note, Kata Hari Ini and the one
           row of shortcuts (HomeLatest). */}
