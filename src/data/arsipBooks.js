@@ -65,7 +65,7 @@ export const ARSIP_BOOKS = [
         'Konten di sini gak duplikat dengan apa pun di project. Kalau kamu udah baca milestone karier di Konstelasi, di sini kamu akan menemukan apa yang TIDAK ada di sana. Kalau kamu udah lihat fakta profil, di sini kamu temui cerita di balik fakta itu.',
         'Tiap buku interactive punya indicator orb gold mengambang di atasnya — itu tanda buku yang bisa dibuka. Buku yang gak punya indicator hanya visual filler, gak ada cerita di dalamnya. Cari titik cahaya, klik bukunya, baca pelan-pelan.',
         'Ada urutan baca yang disarankan — dari masa kecil ke perjalanan dewasa, lewat persimpangan-persimpangan yang membentuk dia. Tapi gak harus berurutan. Pilih buku yang resonance dengan kamu, baca dengan cara kamu.',
-        'Inilah yang tersisa dari apa yang tidak boleh hilang. Sebagian rak masih berdiri. Sebagian halaman masih bisa dibaca. Silakan.',
+        'Inilah yang selamat dari apa yang tidak boleh hilang. Raknya sudah berdiri lagi. Halamannya bisa dibaca lagi. Silakan.',
         'Yang lebih penting daripada menyelesaikan semua buku adalah menemukan satu yang membuatmu lebih kenal Eli sebagai manusia. Karena pada akhirnya, itulah tujuan Perpustakaan ini ada.',
       ],
     }),

@@ -3601,7 +3601,7 @@ const ArsipIntroTitle = () => {
             letterSpacing: '0.01em',
           }}
         >
-          Sebagian rak masih berdiri.
+          Rak-raknya sudah berdiri lagi.
         </p>
         <div className="mx-auto mb-3 w-10 h-px bg-white/25" />
         <p
@@ -3612,7 +3612,7 @@ const ArsipIntroTitle = () => {
             letterSpacing: '0.02em',
           }}
         >
-          Sebagian halaman masih bisa dibaca.
+          Halaman-halamannya bisa dibaca lagi.
           <br className="hidden sm:inline" />
           {' '}Cari titik cahaya di rak —
           <br className="hidden sm:inline" />

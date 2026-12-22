@@ -43,9 +43,9 @@ export const TelagaIntroTitle = ({ visible }) => (
           letterSpacing: '0.02em',
         }}
       >
-        Sebelum padang kering, di sini ada air.
+        Airnya sudah kembali.
         <br />
-        Setiap teratai adalah harapan yang pernah hidup.
+        Setiap teratai adalah satu harapan untuk Eli.
       </p>
     </div>
   </div>

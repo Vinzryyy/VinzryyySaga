@@ -366,7 +366,7 @@ const ReplayDrawer = ({ heardMap, onClose, onReplay }) => {
                     /* noop */
                   }
                   const next = window.prompt(
-                    'Tanda tanganmu di Monument Legacy (terlihat saat kota mencapai 10.000 kebaikan). Max 20 huruf:',
+                    'Tanda tanganmu di Monument Legacy. Maksimal 20 huruf:',
                     current,
                   );
                   if (next === null) return; // user cancel
@@ -400,7 +400,7 @@ const ReplayDrawer = ({ heardMap, onClose, onReplay }) => {
                     Atur tanda tangan
                   </span>
                   <span className="block text-white/40 text-xs mt-0.5">
-                    Diukir di Monument Legacy pas kota sampai 10.000.
+                    Diukir di Monument Legacy di tengah kota.
                   </span>
                 </span>
               </button>

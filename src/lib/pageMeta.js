@@ -236,7 +236,7 @@ export const PAGES = {
   townR2: {
     path: '/armeniacaTown/r2',
     title: 'Perpustakaan',
-    description: 'Perpustakaan kota yang setengah runtuh — rak yang masih berdiri menyimpan halaman-halaman tentang perjalanan Eli dan Armeniaca.',
+    description: 'Perpustakaan kota yang sudah pulih — rak-raknya berdiri lagi dan menyimpan halaman-halaman tentang perjalanan Eli dan Armeniaca.',
   },
   townR3: {
     path: '/armeniacaTown/r3',

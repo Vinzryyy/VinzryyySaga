@@ -22,7 +22,7 @@ export const PETA_PETAK_INFO = {
     name: 'Gerbang',
     eyebrow: 'Pintu Masuk Kota',
     longDesc:
-      'Gerbang di tepi padang. Dulu, setiap orang yang lewat sini bawa cerita masuk ke kota. Sekarang, cuma angin yang lewat — bawa debu, bawa sisa lagu yang gak selesai dinyanyiin.',
+      'Gerbang di tepi padang. Dulu, setiap orang yang lewat sini bawa cerita masuk ke kota. Sempat lama cuma angin yang lewat. Sekarang orang-orang datang lagi, dan ceritanya ikut masuk.',
     cta: 'Lewati gerbang',
     route: '/armeniacaTown',
     accent: '#f4a060',

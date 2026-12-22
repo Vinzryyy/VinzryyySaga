@@ -209,26 +209,22 @@ const ArmeniacaIntroOverlay = ({ visible, onClose }) => (
         className="text-white/85 text-[13px] sm:text-sm md:text-base leading-relaxed mb-3 sm:mb-4"
         style={{ fontFamily: '"Fraunces Variable", serif' }}
       >
-        Hadiah penggemar untuk Eli JKT48 menjelang ulang tahun ke-26 pada
-        15 Juni 2026. Dunia ini tumbuh dari kepedulian — kota mati yang
-        hanya bisa hidup kembali oleh ribuan tangan yang menyiram bersama.
+        Hadiah penggemar untuk ulang tahun ke-26 Eli JKT48. Dulu ini kota
+        mati yang kering. Sekarang ia hidup lagi, karena ribuan siraman dari
+        kalian.
       </p>
       <p className="text-white/65 text-xs sm:text-xs md:text-sm leading-relaxed mb-3 sm:mb-4">
         Setiap dukungan di Pohon Kebaikan (
         <span className="text-amber-200/85">/26</span>) tersambung
         langsung ke dunia ini.
         <br className="hidden sm:inline" />
-        {' '}Saat{' '}
-        <strong className="text-white/90 font-medium">2.000 siraman</strong>{' '}
-        terkumpul, gerbang terbuka. Saat{' '}
-        <strong className="text-white/90 font-medium">7.000</strong>,
-        kota pulih sepenuhnya.
+        {' '}Gerbangnya sudah terbuka dan semua tempat bisa dimasuki.
       </p>
       <p
         className="hidden sm:block text-white/55 text-xs md:text-sm leading-relaxed mb-7 italic"
         style={{ fontFamily: '"Fraunces Variable", serif' }}
       >
-        Tidak ada yang bisa membukanya sendirian — termasuk kami.
+        Tidak ada yang bisa menghidupkannya sendirian — termasuk kami.
       </p>
       <div className="flex flex-row gap-2 sm:gap-3 justify-center mt-5 sm:mt-0">
         <button

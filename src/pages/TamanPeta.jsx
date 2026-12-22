@@ -644,7 +644,7 @@ const TamanPetaPage = () => {
     const longDesc =
       tier === 0
         ? meta.desc
-        : `${meta.desc}\n\n${countLabel} kebaikan terkumpul · air mancur ${pct}% menuju mekar penuh.`;
+        : `${meta.desc}\n\n${countLabel} kebaikan terkumpul · ${tier === 6 ? 'air mancur sudah mekar penuh' : `air mancur ${pct}% menuju mekar penuh`}.`;
     setPetakPreview({
       id: 'airmancur',
       name: 'Air Mancur Plaza',
