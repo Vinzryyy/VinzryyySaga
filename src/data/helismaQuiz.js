@@ -350,7 +350,7 @@ export const HELISMA_QUIZ_POOL = [
   },
   {
     id: 'rapsodi-rank',
-    question: 'Saat sousenkyo Rapsodi (2020), Helisma menempati peringkat berapa?',
+    question: 'Saat sousenkyo Rapsodi (2019), Helisma menempati peringkat berapa?',
     options: ['13', '14', '15', '16'],
     correctIndex: 2,
     category: 'discography',

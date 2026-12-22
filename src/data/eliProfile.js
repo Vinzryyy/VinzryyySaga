@@ -97,11 +97,11 @@ export const ELI_TIMELINE = [
   },
   {
     id: 'darashinai-aishikata',
-    date: '2021-05-26',
-    period: '26 Mei 2021',
+    date: '2021-03-16',
+    period: '16 Maret 2021',
     title: 'Partisipasi "Darashinai Aishikata"',
     body:
-      'Eli kembali tampil dalam single utama JKT48 "Darashinai Aishikata". Partisipasi ini memperlihatkan konsistensinya dalam line-up rilisan utama JKT48 di era New Era.',
+      'Eli kembali tampil dalam single utama JKT48, "Cara Ceroboh untuk Mencinta" (Darashinai Aishikata). Single ke-22 ini dibawakan bersama oleh seluruh 33 member JKT48 New Era, hanya beberapa hari setelah formasi baru itu dimulai.',
     badge: 'Single',
   },
   {
@@ -125,11 +125,11 @@ export const ELI_TIMELINE = [
   },
   {
     id: 'spv-langit-biru-2024',
-    date: '2024-03-13',
-    period: '13 Maret 2024',
+    date: '2024-03-26',
+    period: '26 Maret 2024',
     title: 'SPV "Langit Biru Cinta Searah"',
     body:
-      'Eli tampil dalam Special Performance Video "Langit Biru Cinta Searah" bersama beberapa member utama JKT48. Performance video ini mendapat perhatian besar dari fans karena konsep visual dan nuansa emosionalnya, sekaligus memperlihatkan perkembangan kualitas performa Eli di atas panggung dan kamera.',
+      'Eli tampil dalam Special Performance Video "Langit Biru Cinta Searah" bersama tujuh member JKT48 lainnya. Performance video ini mendapat perhatian besar dari fans karena konsep visual dan nuansa emosionalnya, sekaligus memperlihatkan perkembangan kualitas performa Eli di atas panggung dan kamera.',
     badge: 'SPV',
   },
   {
@@ -279,10 +279,11 @@ const SOUSENKYO_RAPSODI = [
 ];
 
 // Undergirls JKT48 Sousenkyo 2024 — rank 13–24 (Senbatsu mengisi 1–12).
-// Hasil diumumkan 16 Desember 2024 di press conference pasca konser ulang
-// tahun ke-13 "Wonderland" di The Plaza IDN HQ. Eli (Helisma Putri) di
-// rank 22 dengan 28.925 suara, turun 7 peringkat dari Sousenkyo
-// #KuSangatSuka. Single tied to these results dirilis tahun 2025.
+// Hasil diumumkan 15 Desember 2024 di konser ulang tahun ke-13
+// "Wonderland", Indonesia Arena. Eli (Helisma Putri) di
+// rank 22 dengan 28.925 suara, turun 7 peringkat dari
+// pemilihan member "Rapsodi" (2019). Single hasil pemilihan ini,
+// #KuSangatSuka, dirilis tahun 2025.
 const SOUSENKYO_2024_UNDERGIRLS = [
   { rank: 13, name: 'Indah Cahya', group: 'JKT48', votes: 45716, status: 'NEW', position: 'Undergirls Center' },
   { rank: 14, name: 'Febriola Sinambela', group: 'JKT48', votes: 45028, status: 'NEW' },
@@ -310,42 +311,42 @@ export const ELI_DISCOGRAPHY = [
     members: SOUSENKYO_RAPSODI,
   },
   {
+    title: 'Cara Ceroboh untuk Mencinta (Darashinai Aishikata)',
+    type: 'Single',
+    year: '2021',
+    position: 'Senbatsu',
+    note: 'Single ke-22 JKT48, dirilis 16 Maret 2021. Dibawakan seluruh 33 member JKT48 New Era.',
+  },
+  {
+    title: 'Sayonara Crawl',
+    type: 'Single',
+    year: '2023',
+    position: 'Senbatsu',
+    note: 'Single ke-24 JKT48, dirilis 11 Oktober 2023. Eli termasuk 12 senbatsu yang dipilih langsung oleh Shani.',
+  },
+  {
+    title: 'Langit Biru Cinta Searah',
+    type: 'Rilis Spesial',
+    year: '2024',
+    position: 'Performing Member',
+    note: 'Special Performance Video, bukan single bernomor. Tayang 26 Maret 2024 di YouTube JKT48, dibawakan Eli bersama tujuh member lain.',
+  },
+  {
     title: 'Bibir yang Telah Dicuri (Nusumareta Kuchibiru)',
     type: 'Single',
     year: '2025',
     position: 'Undergirls',
-    note: 'Track Undergirls dari JKT48 Sousenkyo 2024 (#Semangka, hasil diumumkan 16 Desember 2024). Single dirilis tahun 2025. Eli masuk Undergirls di rank 22 dengan 28.925 suara, turun 7 peringkat dari Sousenkyo #KuSangatSuka.',
+    note: 'Track Undergirls dari JKT48 Sousenkyo 2024 (#Semangka, hasil diumumkan 15 Desember 2024), lagu pendamping single ke-26 #KuSangatSuka. Dirilis tahun 2025. Eli masuk Undergirls di rank 22 dengan 28.925 suara, turun 7 peringkat dari pemilihan member "Rapsodi" 2019.',
     campaignTagline: '#Semangka',
     rosterLabel: 'Undergirls Roster',
     members: SOUSENKYO_2024_UNDERGIRLS,
   },
   {
-    title: 'Cara Ceroboh untuk Mencinta (Darashinai Aishikata)',
+    title: 'Ayo Senyumlah',
     type: 'Single',
-    year: '2019',
-    position: 'Under Girls',
-    note: 'Single ke-22 JKT48. Eli masuk formasi Under Girls sebagai member Gen 7 di tahun pertamanya.',
-  },
-  {
-    title: 'Dirimu Melody (Kimi wa Melody)',
-    type: 'Single',
-    year: '2022',
-    position: 'Selected Member',
-    note: 'Single rilisan era pandemi. Eli dipilih ke formasi selected member.',
-  },
-  {
-    title: 'Flying High',
-    type: 'Single',
-    year: '2023',
-    position: 'Selected Member',
-    note: 'Single original JKT48 pasca restrukturisasi. Eli masuk formasi reguler.',
-  },
-  {
-    title: 'Langit Biru Cinta Searah',
-    type: 'Single',
-    year: '2024',
-    position: 'Selected Member',
-    note: 'Single bertepatan dengan era Sousenkyo 2024 (#Semangka). Eli aktif di formasi reguler.',
+    year: '2026',
+    position: 'Senbatsu',
+    note: 'Single ke-28 JKT48 dengan center Jazzlyn Trisha.',
   },
 ];
 
