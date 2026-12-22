@@ -22,7 +22,7 @@ Access notes:
 
 import json
 import time
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 
 import requests
@@ -44,6 +44,22 @@ FETCH_DELAY_S = 0.6
 OUTPUT_PATH = (
     Path(__file__).parent.parent / "public" / "data" / "chekicha-eli.json"
 )
+
+
+# With no new sessions the file would differ only in fetchedAt, and every run
+# would commit it. It is still written this often, to show the scraper runs.
+RESTAMP_AFTER = timedelta(days=7)
+
+
+def only_stamp_changed(payload, now=None):
+    """True when the saved file has the same data and a recent fetchedAt."""
+    try:
+        saved = json.loads(OUTPUT_PATH.read_text(encoding="utf-8"))
+        stamped = datetime.fromisoformat(saved["fetchedAt"].rstrip("Z"))
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return False
+    same = {**saved, "fetchedAt": None} == {**payload, "fetchedAt": None}
+    return same and (now or datetime.utcnow()) - stamped < RESTAMP_AFTER
 
 
 def make_session():
@@ -202,6 +218,9 @@ def main():
             "history": len(history),
         },
     }
+    if only_stamp_changed(payload):
+        print(f"      no change, kept {OUTPUT_PATH.name}")
+        return
     OUTPUT_PATH.parent.mkdir(parents=True, exist_ok=True)
     OUTPUT_PATH.write_text(
         json.dumps(payload, indent=2, ensure_ascii=False) + "\n",

@@ -235,14 +235,18 @@ export const closedProducts = (listed, closedBefore, details) => {
  * Last run's events that this run did not read again, inside the window:
  * shows older than the oldest show fetched now, and the sessions of
  * products whose detail was not read (closed, or no budget left).
+ * Shows may go back further, to `showsSinceMs`: the show counter
+ * (showMilestone.js) adds every show after its baseline, so dropping one
+ * the baseline doesn't include yet would make Eli's total go down.
  */
-export const carriedOver = (previousEvents, shows, readProducts, sinceMs) => {
+export const carriedOver = (previousEvents, shows, readProducts, sinceMs, showsSinceMs = sinceMs) => {
   const starts = (shows || []).map((s) => Date.parse(s?.start_date)).filter(Number.isFinite);
   const oldestFetched = starts.length ? Math.min(...starts) : Infinity;
   return (previousEvents || []).filter((e) => {
     const t = Date.parse(e?.date);
-    if (!Number.isFinite(t) || t < sinceMs) return false;
-    return e.kind === 'EXCLUSIVE' ? !readProducts.has(productOf(e.code)) : t < oldestFetched;
+    if (!Number.isFinite(t)) return false;
+    if (e.kind === 'EXCLUSIVE') return t >= sinceMs && !readProducts.has(productOf(e.code));
+    return t >= showsSinceMs && t < oldestFetched;
   });
 };
 

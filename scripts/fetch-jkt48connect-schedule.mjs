@@ -38,12 +38,13 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const OUT_DIR = resolve(process.env.JKT48CONNECT_OUT_DIR || resolve(ROOT, 'public/data'));
 const SCHEDULE_OUT = resolve(OUT_DIR, 'eli-schedule.jkt48connect.json');
 const SALES_OUT = resolve(OUT_DIR, 'eli-sales.jkt48connect.json');
+const SHOW_LOG = resolve(OUT_DIR, 'eli-show-log.json'); // read only: the counter's baseline
 const SOURCE = 'https://jkt48connect.com';
 const DAY = 86_400_000;
 const PER_PAGE = 20;
 const MAX_PAGES = 10;
-const KEEP_DAYS = 30; // recent past events stay listed for a month
-const REFRESH_DAYS = 2; // shows older than this are taken from the last file
+const KEEP_DAYS = 30; // recent past events stay listed for a month; shows not in the log yet stay longer
+const REFRESH_DAYS = 2; // shows older than this at the last answer are taken from the last file
 const LISTED = 15; // newest products; older ones closed long ago
 const RESERVE = 100; // requests a month left for manual runs
 // Hours between scheduled runs; keep it equal to the workflow's cron.
@@ -110,6 +111,9 @@ const main = async () => {
   const now = Date.now();
   const since = now - KEEP_DAYS * DAY;
   const today = toWIB(new Date(now).toISOString()).day;
+  // The show counter still needs every show the log doesn't have.
+  const logged = Date.parse(readJson(SHOW_LOG)?.asOfDate ?? '');
+  const showsSince = Number.isNaN(logged) ? since : Math.min(since, logged);
 
   // Requests this run may still make after the first one (set once the
   // first response has told us the quota).
@@ -120,9 +124,11 @@ const main = async () => {
     return true;
   };
 
-  // Shows, newest first: back to two days ago, or the whole window when
-  // there is no earlier file to take the older ones from.
-  const refreshFrom = previousSchedule ? now - REFRESH_DAYS * DAY : since;
+  // Shows, newest first: back to two days before the last answer, so the
+  // first run after an outage also reads the shows it missed. The whole
+  // window when there is no earlier file to take the older ones from.
+  const answered = Date.parse(previousSchedule?.fetchedAt ?? '');
+  const refreshFrom = Number.isNaN(answered) ? showsSince : Math.max(showsSince, answered - REFRESH_DAYS * DAY);
   const shows = [];
   for (let page = 1; page <= MAX_PAGES; page += 1) {
     if (page > 1 && !take()) break;
@@ -165,9 +171,9 @@ const main = async () => {
   const closed = listed ? closedProducts(listed, closedBefore, details) : [...closedBefore].sort();
 
   const events = [
-    ...eliEvents(shows, since),
+    ...eliEvents(shows, showsSince),
     ...details.flatMap((d) => exclusiveEvents(d, since)),
-    ...carriedOver(previousSchedule?.events, shows, read, since),
+    ...carriedOver(previousSchedule?.events, shows, read, since, showsSince),
   ].sort((a, b) => new Date(a.date) - new Date(b.date));
   const sales = [
     ...details.map((d) => exclusiveSale(d, today)).filter(Boolean),
@@ -178,7 +184,7 @@ const main = async () => {
   const restamp = [previousSchedule, previousSales].some((f) => f && hoursSince(f.fetchedAt, now) >= HEARTBEAT_HOURS);
   const wroteSchedule = writeIfChanged(SCHEDULE_OUT, previousSchedule, ['events', 'closedProducts'], {
     source: SOURCE,
-    sourceNote: `Eli (Helisma Putri): theater shows and M&G / 2-Shot / Video Call sessions from the last ${KEEP_DAYS} days and upcoming. closedProducts: sales over, not read again.`,
+    sourceNote: `Eli (Helisma Putri): theater shows and M&G / 2-Shot / Video Call sessions from the last ${KEEP_DAYS} days and upcoming, plus older shows not in eli-show-log.json yet. closedProducts: sales over, not read again.`,
     eventCount: events.length,
     events,
     closedProducts: closed,

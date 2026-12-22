@@ -162,6 +162,10 @@ describe('jkt48connect reads only what can have changed', () => {
     // nothing fetched: every show in the window stays
     expect(carriedOver(previous, [], new Set(), since).map((e) => e.code))
       .toEqual(['S1', 'S2', 'EXA-2026-11-14-16:00', 'EXB-2026-12-20-13:30']);
+    // shows the show log doesn't have yet outlive the window, sessions don't
+    const old = [...previous, { kind: 'EXCLUSIVE', code: 'EXC-2026-10-21-13:30', date: '2026-10-21T13:30:00+07:00' }];
+    expect(carriedOver(old, shows, new Set(['EXB']), since, Date.parse('2026-10-15')).map((e) => e.code))
+      .toEqual(['OLD', 'S1', 'EXA-2026-11-14-16:00']);
   });
 
   it('keeps an unread sale only while it runs and Eli has a session left', async () => {

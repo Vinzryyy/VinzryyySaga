@@ -6,7 +6,7 @@ Eli's theater shows and M&G / 2-Shot / Video Call sessions (with sold-out status
 - Script: `scripts/fetch-jkt48connect-schedule.mjs`
 - Logic + tests: `src/lib/jkt48connect.js`, `src/lib/__tests__/jkt48connect.test.js`
 - Output:
-  - `public/data/eli-schedule.jkt48connect.json`: shows + exclusive sessions from the last 30 days and upcoming
+  - `public/data/eli-schedule.jkt48connect.json`: shows + exclusive sessions from the last 30 days and upcoming, plus older shows that `eli-show-log.json` doesn't have yet (the show counter adds them to its baseline)
   - `public/data/eli-sales.jkt48connect.json`: products on sale where Eli still has a session, per-session sold-out status (shown in "Sedang Dijual" on /schedule)
 - Workflow: `.github/workflows/refresh-jkt48connect.yml`, every 6 hours, commits when something changes and otherwise once a day (~5 requests per run, ~620 a month)
 - Merge order on the site (`src/lib/scheduleSource.js`): jkt48.com scrape > JKT48Connect > /admin/jadwal > manual JSON
@@ -34,7 +34,8 @@ approved ("perbaiki data sesuai catatan lalu ajukan lagi"). Starter is
 
 A run reads only what can have changed:
 
-- Shows: the newest page, back to two days ago. Older shows in the window come from the last file.
+- Shows: the newest page, back to two days before the last answer, so the first run after an
+  outage also reads the shows it missed. Older shows come from the last file.
 - Products: the list of the newest 15, then the detail of each product that is not closed. Once
   `sales_status` is `closed` the code goes into `closedProducts` in the schedule file and is not read
   again (sessions and lanes stay as they were; their events carry over from the last file).
