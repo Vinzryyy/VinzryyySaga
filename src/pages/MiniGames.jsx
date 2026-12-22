@@ -41,11 +41,8 @@ import { IRAMA_IN_HUB, IRAMA_SONGS } from '../data/irama';
 import './miniGamesHub.css';
 
 const EM = (f) => `/EmoteLabs/${encodeURI(f)}`;
-const PACK_ART = [
-  EM('Arme_Lightstick 2_2026-05-27-07-49-14.webp'),
-  EM('Arme_Sparkling_2026-05-27-07-52-00.webp'),
-  EM('Arme_Score (10 Point)_2026-05-27-07-50-54.webp'),
-];
+// Small copies for the page itself (scripts/build-omikuji-stickers.mjs).
+const PACK_ART = ['lightstick', 'sparkling', 'score10'].map((n) => `/minigames/arme/${n}.webp`);
 // A coarse mosaic for the Kapan Ini? card (colours only, no photo).
 const KAPAN_TILES = ['#2b211b', '#3d2a2e', '#5e1f26', '#5e1f26', '#3d2a2e', '#2b211b', '#3d2a2e', '#7c2d34', '#e0a3a8', '#dfae42', '#7c2d34', '#3d2a2e', '#5e1f26', '#9e3e4a', '#fdf6e3', '#f0d5a0', '#9e3e4a', '#5e1f26', '#3d2a2e', '#7c2d34', '#e0a3a8', '#c8952a', '#7c2d34', '#3d2a2e'];
 const MEMORY_TILES = ['/archive/img-036.webp', null, '/archive/img-142.webp', null, null, '/archive/img-211.webp'];
@@ -408,7 +405,7 @@ const MiniGames = () => {
                   <rect x="196" y="70" width="6" height="28" fill="#5c4a3a" />
                   <circle cx="199" cy="62" r="16" fill="#4f6b5a" /><circle cx="191" cy="56" r="4" fill="#e0a3a8" /><circle cx="206" cy="64" r="4" fill="#e0a3a8" />
                 </svg>
-                <img src={EM('Arme_Arrive_2026-05-27-07-48-05.webp')} alt="" loading="lazy" />
+                <img src="/minigames/arme/arrive.webp" alt="" loading="lazy" />
               </div>
             }
           />

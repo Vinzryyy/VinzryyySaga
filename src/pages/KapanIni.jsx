@@ -60,15 +60,15 @@ const META = PAGES.kapanIni || {
   description: 'Kapan Ini?: satu foto arsip Eli JKT48 setiap hari, mula-mula berupa mozaik. Tebak bulan dan tahunnya dalam enam kesempatan.',
 };
 
-const EM = (f) => `/EmoteLabs/${encodeURI(f)}`;
+// Small copies (scripts/build-omikuji-stickers.mjs): shown at 56 px.
 const EMOTE = {
-  start: EM('Arme_Noted 1_2026-05-27-07-50-32.webp'),
-  far: EM('Arme_Question_2026-05-27-07-50-37.webp'),
-  near: EM('Arme_Surprise_2026-05-27-07-52-23.webp'),
-  win: EM('Arme_Score (10 Point)_2026-05-27-07-50-54.webp'),
-  lose: EM('Arme_Pat_2026-05-27-07-50-33.webp'),
-  star: EM('Arme_Alert Star_2026-05-27-07-47-57.webp'),
-  oops: EM('Arme_Nervous 1_2026-05-27-07-50-27.webp'),
+  start: '/minigames/arme/noted.webp',
+  far: '/omikuji/arme/question.webp',
+  near: '/minigames/arme/surprise.webp',
+  win: '/minigames/arme/score10.webp',
+  lose: '/omikuji/arme/pat.webp',
+  star: '/minigames/arme/star.webp',
+  oops: '/minigames/arme/nervous.webp',
 };
 
 const dayFmt = new Intl.DateTimeFormat('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
