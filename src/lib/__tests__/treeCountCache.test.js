@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cacheTreeCount, readCachedTreeCount } from '../treeCountCache';
+import { act, renderHook } from '@testing-library/react';
+import { TOWN_COUNT_FLOOR, cacheTreeCount, readCachedTreeCount } from '../treeCountCache';
 
 vi.mock('firebase/database', () => ({
   ref: (_db, path = '') => ({ path }),
@@ -72,5 +73,39 @@ describe('tree count cache', () => {
     expect(seen).toEqual([27824]);
     expect(readCachedTreeCount()).toBe(27824);
     unsubscribe();
+  });
+});
+
+describe('the town count', () => {
+  beforeEach(() => {
+    localStorage.clear();
+  });
+
+  const openTown = async () => {
+    const { onValue } = await import('firebase/database');
+    const { useArmeniacaProgress } = await import('../../components/taman/peta/hooks');
+    const hook = renderHook(() => useArmeniacaProgress());
+    return { hook, land: (n) => act(() => onValue.mock.calls.at(-1)[1]({ val: () => n })) };
+  };
+
+  it('sits above every threshold, so nothing is locked or dry', async () => {
+    const { MAP_THRESHOLDS, MILESTONE_REVEALS } = await import('../../components/taman/peta/constants');
+    for (const [name, n] of Object.entries(MAP_THRESHOLDS)) expect(n, name).toBeLessThan(TOWN_COUNT_FLOOR);
+    for (const m of MILESTONE_REVEALS) expect(m.threshold).toBeLessThan(TOWN_COUNT_FLOOR);
+  });
+
+  it('starts restored on a first visit, before Firebase answers', async () => {
+    const { hook, land } = await openTown();
+    expect(hook.result.current).toEqual({ count: TOWN_COUNT_FLOOR, live: false });
+    land(27_950);
+    expect(hook.result.current).toEqual({ count: 27_950, live: true });
+  });
+
+  it('starts from the last real count, and never drops below the floor', async () => {
+    cacheTreeCount(28_100);
+    const { hook, land } = await openTown();
+    expect(hook.result.current).toEqual({ count: 28_100, live: true });
+    land(0);
+    expect(hook.result.current.count).toBe(TOWN_COUNT_FLOOR);
   });
 });

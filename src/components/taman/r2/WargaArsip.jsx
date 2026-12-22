@@ -41,8 +41,8 @@ const PEMBACA = {
 const KURSI = { x: 6, z: -6.5, rot: -0.7 };
 const KURSI_FACE = [KURSI.x + Math.sin(KURSI.rot) * 4, KURSI.z + Math.cos(KURSI.rot) * 4];
 
-export default function WargaArsip({ books, readIds, restored }) {
-  const penjaga = useCallback(() => penjagaBukuLines({ books, readIds, restored }), [books, readIds, restored]);
+export default function WargaArsip({ books, readIds }) {
+  const penjaga = useCallback(() => penjagaBukuLines({ books, readIds }), [books, readIds]);
   const pembaca = useCallback(() => pembacaLines(), []);
   return (
     <>
@@ -56,8 +56,7 @@ export default function WargaArsip({ books, readIds, restored }) {
         bubble={0}
         lines={penjaga}
       />
-      {restored && (
-        <WargaBicara
+      <WargaBicara
           name="Pembaca"
           spec={PEMBACA}
           at={[KURSI.x, KURSI.z]}
@@ -68,7 +67,6 @@ export default function WargaArsip({ books, readIds, restored }) {
           bubble={0}
           lines={pembaca}
         />
-      )}
     </>
   );
 }

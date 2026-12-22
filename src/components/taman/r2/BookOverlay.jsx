@@ -890,11 +890,11 @@ const buildCrossLinks = (book) => {
   return links;
 };
 
-const CrossLinkFooter = ({ book, onClose, onNavigate, restored }) => {
+const CrossLinkFooter = ({ book, onClose, onNavigate }) => {
   const links = useMemo(() => buildCrossLinks(book), [book]);
   const nextStoryBook = useMemo(
-    () => getNextStoryBook(book.id, restored),
-    [book.id, restored],
+    () => getNextStoryBook(book.id),
+    [book.id],
   );
   if (links.length === 0 && !nextStoryBook) return null;
   return (
@@ -1013,7 +1013,7 @@ const BookBody = ({ body, onPageChange, crossLinkSlot }) => {
 // Main overlay
 // =====================================================================
 
-const BookOverlay = ({ book, restored, onClose, onNavigate, onMarkRead }) => {
+const BookOverlay = ({ book, onClose, onNavigate, onMarkRead }) => {
   const scrollRef = useRef(null);
   const [progress, setProgress] = useState(0);
   // bookId di-extract supaya useEffect deps tracking identity-only,
@@ -1044,8 +1044,8 @@ const BookOverlay = ({ book, restored, onClose, onNavigate, onMarkRead }) => {
   // Compute prev/next within same rak
   const siblings = useMemo(() => {
     if (!book) return { prev: null, next: null, idx: 0, total: 0 };
-    return getRakSiblings(book.id, restored);
-  }, [book, restored]);
+    return getRakSiblings(book.id);
+  }, [book]);
 
   // Keyboard nav — Escape + sibling arrow nav. ArrowLeft/Right untuk
   // page-within-book di-handle oleh PaginatedProseStoryBody via capture
@@ -1319,7 +1319,6 @@ const BookOverlay = ({ book, restored, onClose, onNavigate, onMarkRead }) => {
                     book={book}
                     onClose={onClose}
                     onNavigate={onNavigate}
-                    restored={restored}
                   />
                 ) : null
               }
@@ -1335,7 +1334,6 @@ const BookOverlay = ({ book, restored, onClose, onNavigate, onMarkRead }) => {
               book={book}
               onClose={onClose}
               onNavigate={onNavigate}
-              restored={restored}
             />
           )}
         </div>

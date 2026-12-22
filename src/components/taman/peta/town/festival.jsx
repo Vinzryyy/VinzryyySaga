@@ -444,7 +444,7 @@ export const LegacyMonument = ({ count }) => {
 // pohon + arc upward + fade dlm 1.8s. Visible feedback "tier baru
 // terbuka" buat user yang siram pohon dan crosses threshold.
 // Page load past threshold gak trigger (cuma runtime crossings).
-export const MilestoneBurst = ({ count, loaded }) => {
+export const MilestoneBurst = ({ count }) => {
   const PARTICLE_COUNT = 14;
   const DURATION = 1.8;
   const MAX_RADIUS = 5;
@@ -454,7 +454,6 @@ export const MilestoneBurst = ({ count, loaded }) => {
   const shouldStartRef = useRef(false);
 
   useEffect(() => {
-    if (!loaded) return;
     if (prevCountRef.current === null) {
       prevCountRef.current = count;
       return;
@@ -473,7 +472,7 @@ export const MilestoneBurst = ({ count, loaded }) => {
       shouldStartRef.current = true;
     }
     prevCountRef.current = count;
-  }, [count, loaded]);
+  }, [count]);
 
   useFrame((state) => {
     // Pickup pending trigger di useFrame (clock time akurat di sini)
@@ -541,8 +540,7 @@ export const MilestoneBurst = ({ count, loaded }) => {
 // progressively per milestone. Tied ke armeniacaCount thresholds yang
 // sama dgn TierReveal system, kasih "kebaikan keluar dari pohon" beat
 // pas user cross milestone.
-export const HopeEcho = ({ count, loaded }) => {
-  if (!loaded) return null;
+export const HopeEcho = ({ count }) => {
   return (
     <>
       {/* Always: sprout dekat center tree base (peta unlock = ada hope) */}

@@ -14,7 +14,7 @@ import { PETA_SKY, PETA_SUN_LIGHT_POS } from '../PetaIsland';
 import { PetaWalkContext } from '../walk/context';
 import WalkLighting from '../walk/WalkLighting';
 import { CompassTracker, FlyInCamera, FovTuner, ORBIT_TARGET } from './camera';
-import { HoverHalo, petakStatusLabel, PetakTooltip } from './PetakTooltip';
+import { HoverHalo, PetakTooltip } from './PetakTooltip';
 import { CenterTree } from '../landmarks/CenterTree';
 import { PetaGerbang } from '../landmarks/PetaGerbang';
 import { PetaLorongMasuk } from '../landmarks/PetaLorongMasuk';
@@ -57,14 +57,8 @@ export const TamanScene = ({
   isMobile = false,
   restorationLevel = 0,
   modalOpen = false,
-  telagaState = 'locked',
-  arsipState = 'drought',
-  menaraState = 'locked',
-  panggungState = 'locked',
   airMancurTier = 0,
   armeniacaCount = 0,
-  armeniacaLoaded = false,
-  purified = false,
   purifyProgress = 0,
   postLegacyProgress = 0,
   compassRotateRef,
@@ -380,14 +374,12 @@ export const TamanScene = ({
   // Revamp (pulau diorama jam emas): keadaan pulih = yang dilihat semua
   // pengunjung sekarang. Langit, kabut dan cahaya ikut jam WIB: jam emas
   // sepanjang siang-sore, meredup ke malam ±19.00–21.00.
-  const islandMode = purified;
   const goldenT = Math.min(
     1,
     Math.max(0, (timeOfDayAtmosphere.nightness - 0.42) / (0.88 - 0.42)),
   );
   const golden = 1 - goldenT * goldenT * (3 - 2 * goldenT);
   const sceneAtmo = useMemo(() => {
-    if (!islandMode) return timeOfDayAtmosphere;
     const n = 1 - golden;
     const mixHex = (a, b) =>
       new THREE.Color(a).lerp(new THREE.Color(b), n).getStyle();
@@ -405,7 +397,7 @@ export const TamanScene = ({
       fillColor: mixHex('#a3b5dc', '#4a5580'),
       fillIntensity: timeOfDayAtmosphere.fillIntensity * 0.65,
     };
-  }, [islandMode, golden, timeOfDayAtmosphere]);
+  }, [golden, timeOfDayAtmosphere]);
   // Jarak kabut mode orbit; mode jalan kaki mendekatkannya lalu
   // mengembalikannya saat kamera naik lagi.
   const orbitFog = useMemo(
@@ -429,31 +421,28 @@ export const TamanScene = ({
       {/* Pulau: matahari jam emas dari barat (±32°), bayangan jatuh ke
           timur; isi dari arah berlawanan berwarna langit. */}
       <directionalLight
-        position={islandMode ? PETA_SUN_LIGHT_POS : [8, 12, 6]}
+        position={PETA_SUN_LIGHT_POS}
         intensity={sceneAtmo.keyIntensity}
         color={sceneAtmo.keyColor}
       />
       <directionalLight
-        position={islandMode ? [9, 6, -4] : [-6, 8, -4]}
+        position={[9, 6, -4]}
         intensity={sceneAtmo.fillIntensity}
         color={sceneAtmo.fillColor}
       />
       {/* Mode jalan: sisi benda yang membelakangi matahari tidak hitam. */}
       <WalkLighting
         active={walkPhase === 'enter' || walkPhase === 'on'}
-        golden={islandMode ? golden : 1}
+        golden={golden}
       />
       {/* Fondasi performa: semua isi kota digabung otomatis jadi sedikit
           draw call (lihat kit/StaticBatch.jsx). Lampu, fog, kamera di luar. */}
       <StaticBatch>
       <PetaTownLayer
-        islandMode={islandMode}
         golden={golden}
         isMobile={isMobile}
-        purified={purified}
         purifyProgress={purifyProgress}
         armeniacaCount={armeniacaCount}
-        armeniacaLoaded={armeniacaLoaded}
         omikujiDrawn={omikujiDrawn}
         onOmikujiClick={onOmikujiClick}
       />
@@ -468,18 +457,13 @@ export const TamanScene = ({
       <CompassTracker targetRef={compassRotateRef} />
       <PetaBackdropLayer
         modalOpen={modalOpen}
-        islandMode={islandMode}
         golden={golden}
         isMobile={isMobile}
-        purified={purified}
-        armeniacaCount={armeniacaCount}
-        onOmikujiClick={onOmikujiClick}
       />
       <MemoCenterTree
         hovered={hoveredCenter}
         visited={previewedPetak.has('pohon')}
         isMobile={isMobile}
-        purified={purified}
         purifyProgress={purifyProgress}
         modalOpen={modalOpen}
         onPointerOver={onCenterHover}
@@ -508,7 +492,6 @@ export const TamanScene = ({
         hovered={hoveredTelaga}
         visited={previewedPetak.has('telaga')}
         isMobile={isMobile}
-        petakState={telagaState}
         modalOpen={modalOpen}
         armeniacaCount={armeniacaCount}
         onPointerOver={onTelagaHover}
@@ -519,7 +502,6 @@ export const TamanScene = ({
         hovered={hoveredArsip}
         visited={previewedPetak.has('arsip')}
         isMobile={isMobile}
-        petakState={arsipState}
         golden={golden}
         modalOpen={modalOpen}
         armeniacaCount={armeniacaCount}
@@ -531,7 +513,6 @@ export const TamanScene = ({
         hovered={hoveredMenara}
         visited={previewedPetak.has('menara')}
         isMobile={isMobile}
-        petakState={menaraState}
         golden={golden}
         modalOpen={modalOpen}
         armeniacaCount={armeniacaCount}
@@ -544,7 +525,6 @@ export const TamanScene = ({
         hovered={hoveredPanggung}
         visited={previewedPetak.has('panggung')}
         isMobile={isMobile}
-        petakState={panggungState}
         modalOpen={modalOpen}
         armeniacaCount={armeniacaCount}
         onPointerOver={onPanggungHover}
@@ -562,7 +542,6 @@ export const TamanScene = ({
       />
       <MemoHiddenInteractables
         armeniacaCount={armeniacaCount}
-        armeniacaLoaded={armeniacaLoaded}
         discovered={discovered}
         onDiscover={onDiscover}
       />
@@ -602,7 +581,6 @@ export const TamanScene = ({
           {hoveredTelaga && (
             <PetakTooltip
               name="Telaga Harapan"
-              status={petakStatusLabel(telagaState)}
               lastVisit={formatRelativeVisit(petakVisits.telaga)}
               pos={[-7, 2.2, -1]}
             />
@@ -610,7 +588,6 @@ export const TamanScene = ({
           {hoveredArsip && (
             <PetakTooltip
               name="Perpustakaan"
-              status={petakStatusLabel(arsipState)}
               lastVisit={formatRelativeVisit(petakVisits.arsip)}
               pos={[7, 3.0, -1]}
             />
@@ -618,7 +595,6 @@ export const TamanScene = ({
           {hoveredMenara && (
             <PetakTooltip
               name="Menara Jam"
-              status={petakStatusLabel(menaraState)}
               lastVisit={formatRelativeVisit(petakVisits.menara)}
               pos={[0, 4.5, -8]}
             />
@@ -626,7 +602,6 @@ export const TamanScene = ({
           {hoveredPanggung && (
             <PetakTooltip
               name="Panggung Terbuka"
-              status={petakStatusLabel(panggungState)}
               lastVisit={formatRelativeVisit(petakVisits.panggung)}
               pos={[5, 2.5, 5]}
             />

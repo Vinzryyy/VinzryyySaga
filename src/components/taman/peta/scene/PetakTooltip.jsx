@@ -7,19 +7,11 @@ import { useFrame } from '@react-three/fiber';
 import { Html } from '@react-three/drei';
 import { lerp } from '../mathUtil';
 
-// Petak status label — map state ke copy cerita-rakyat tone
-export const petakStatusLabel = (state) => {
-  if (state === 'restored') return 'sudah pulih';
-  if (state === 'drought') return 'sedang gersang';
-  if (state === 'locked') return 'belum terbuka';
-  return null;
-};
-
 // PetakTooltip — hover pill 3D-anchored via Html. Fade-in 200ms ease-out.
 // Mount/unmount driven oleh parent berdasarkan hovered* state. Mobile
 // gak nampil (pointerOver kurang akurat di touch). Sengaja gak butuh
 // onPointerOver di tooltip itself — purely visual, pointer-events:none.
-export const PetakTooltip = ({ name, status, lastVisit, pos }) => (
+export const PetakTooltip = ({ name, lastVisit, pos }) => (
   <Html wrapperClass="peta-landmark-label"
     position={pos}
     center
@@ -29,7 +21,7 @@ export const PetakTooltip = ({ name, status, lastVisit, pos }) => (
   >
     <div className="petakTooltipPill">
       <span className="petakTooltipName">{name}</span>
-      {status && <span className="petakTooltipStatus">{status}</span>}
+      <span className="petakTooltipStatus">sudah pulih</span>
       {lastVisit && (
         <span className="petakTooltipVisit">terakhir · {lastVisit}</span>
       )}

@@ -504,8 +504,7 @@ const ConfettiDrift = ({ count, isMobile }) => {
 };
 
 // ── Main Export ──────────────────────────────────────────────────────
-const FestivalDecorations = ({ count = 0, loaded = false, isMobile = false }) => {
-  if (!loaded) return null;
+const FestivalDecorations = ({ count = 0, isMobile = false }) => {
   return (
     <>
       <HangingBanners count={count} />

@@ -67,8 +67,7 @@ const Leaf = ({ idx }) => {
   );
 };
 
-const FallingLeaves = ({ loaded = false, isMobile = false }) => {
-  if (!loaded) return null;
+const FallingLeaves = ({ isMobile = false }) => {
   const total = isMobile ? LEAF_COUNT_MOBILE : LEAF_COUNT_DESKTOP;
   return (
     <>

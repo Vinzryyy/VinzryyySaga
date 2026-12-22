@@ -6,35 +6,12 @@ import { useCallback, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Html } from '@react-three/drei';
 import * as THREE from 'three';
-import { kitCrown } from '../../kit/treeParts';
 import LightShaft from '../../kit/LightShaft';
 import TreeAura from '../TreeAura';
 import PohonTerakhir, { CENTER_TREE_SCALE } from '../PohonTerakhir';
 import { lerp } from '../mathUtil';
 import { BakedPiece, BakedPropsProvider } from '../../kit/BakedProps';
 
-// Pohon aprikot: trunk lebih ramping & tinggi, foliage 4 sphere
-// dengan variasi warna hijau (sedikit shift hue per cluster supaya
-// nggak flat), dan 6 fruit sphere oranye-aprikot sebagai tribut ke
-// identitas Armeniaca (= aprikot dalam Latin). Fruit punya emissive
-// tipis supaya kerasa "fresh", dan ke-pickup oleh Bloom di R0 nanti
-// kalau tree dipake di Taman Akhir.
-//
-// Posisi fruit deterministik (di-memo) — bukan acak per render.
-const FOLIAGE_CLUSTERS = [
-  { pos: [0, 1.85, 0], radius: 0.85, color: '#7a9d5e' },
-  { pos: [0.35, 2.15, 0.15], radius: 0.55, color: '#8eb070' },
-  { pos: [-0.3, 2.05, -0.1], radius: 0.6, color: '#86a868' },
-  { pos: [0.05, 2.4, -0.2], radius: 0.45, color: '#94b878' },
-];
-const FRUIT_POSITIONS = [
-  { pos: [0.55, 1.95, 0.3], color: '#e89870' },
-  { pos: [-0.45, 1.7, 0.25], color: '#e8a87c' },
-  { pos: [0.1, 2.35, 0.5], color: '#ed9b6a' },
-  { pos: [-0.55, 2.1, -0.3], color: '#e89870' },
-  { pos: [0.4, 2.45, -0.4], color: '#e8a87c' },
-  { pos: [0.0, 1.6, -0.55], color: '#ed9b6a' },
-];
 
 // CenterTree — pohon aprikot di pusat peta. Naratif baru: "Pohon
 // Terakhir" — satu-satunya pohon yg masih hidup di sisa kota gurun
@@ -100,7 +77,6 @@ export const CenterTree = ({
   hovered,
   visited = false,
   isMobile = false,
-  purified = false,
   purifyProgress = 0,
   modalOpen = false,
   onPointerOver,
@@ -124,15 +100,14 @@ export const CenterTree = ({
 
   useFrame((state, delta) => {
     if (!groupRef.current) return;
-    const t = state.clock.elapsedTime;
     // Pohon aprikot pulau bergoyang lewat shader tajuknya; memutar
     // seluruh pohon akan melepas tanzaku dari dahannya.
-    groupRef.current.rotation.y = purified ? 0 : Math.sin(t * 0.3) * 0.05;
+    groupRef.current.rotation.y = 0;
 
     // Emissive baseline + hover boost. Purified baseline lerp dari
     // 0.12 (di 7000) ke 0.35 (di 10000) — pohon "makin bersinar" sampe
     // legacy phase. Hover state tetep top di 0.45.
-    const purifiedBaseline = purified ? 0.12 + postPurifiedProgress * 0.23 : 0;
+    const purifiedBaseline = 0.12 + postPurifiedProgress * 0.23;
     const targetEm = hovered ? 0.45 : purifiedBaseline;
     const factor = Math.min(delta * 6, 1);
     foliageMatRefs.current.forEach((mat) => {
@@ -183,7 +158,7 @@ export const CenterTree = ({
       )}
       {/* Pohon + umpak versi Blender (scripts/blender/pohon_terakhir.py)
           setelah kota pulih; sebelumnya dan selama memuat = versi kit. */}
-      <BakedPropsProvider name="pohon-terakhir" relief={0.6} enabled={purified}>
+      <BakedPropsProvider name="pohon-terakhir" relief={0.6} enabled>
       {/* Stone pedestal di bawah trunk — kasih grandeur, kerasa
           tree didedikasikan / monumental. */}
       <BakedPiece name="Umpak">
@@ -199,89 +174,16 @@ export const CenterTree = ({
       {/* Mode pulau: pohon aprikot tua yang sedang mekar (kit). Versi
           lama (batang silinder + gumpalan hijau yang tumbuh mengikuti
           purifyProgress) tetap dipakai sebelum kota pulih. */}
-      {purified ? (
-        <PohonTerakhir
+      <PohonTerakhir
           trunkGlow={postPurifiedProgress * 0.15}
           matRef={registerFoliageMat}
         />
-      ) : (
-        <>
-        {/* Trunk — ramping, tinggi 1.4, taper sedikit. Subtle warm
-            emissive di post-purified phase: 0 di 7000, 0.15 di 10000.
-            Pohon "bersinar dari dalam" kayak ada cahaya keluar dari
-            kulit kayu — sinkron sama narasi "mercusuar Armeniaca". */}
-        <mesh position={[0, 0.7, 0]}>
-          <townCylinderGeometry args={[0.1, 0.15, 1.4, 10]} />
-          <meshStandardMaterial
-            color="#5a3e2b"
-            emissive="#d4a574"
-            emissiveIntensity={purified ? postPurifiedProgress * 0.15 : 0}
-            roughness={0.95}
-          />
-        </mesh>
-        {/* Foliage clusters — count progressive: foliage radius + cluster
-            count scale dgn purifyProgress. Cluster 0 (biggest, main)
-            always visible, additional clusters reveal at progress
-            thresholds. Sapling→canopy continuous lerp. */}
-        {FOLIAGE_CLUSTERS.map((c, i) => {
-          // Cluster 0 always shown, 1-3 revealed gradually
-          const revealAt = i === 0 ? 0 : 0.15 + (i - 1) * 0.25;
-          if (purifyProgress < revealAt && !purified) return null;
-          // Scale within cluster — grows from 60% to 100% across progress
-          const localProgress = purified
-            ? 1
-            : Math.min(1, (purifyProgress - revealAt) / 0.3);
-          const sizeScale = 0.6 + localProgress * 0.4;
-          return (
-            <BreathingFoliage
-              key={`foliage-${i}`}
-              position={c.pos}
-              radius={c.radius * sizeScale}
-              color={c.color}
-              phase={i * 1.3}
-              matRefCallback={(el) => {
-                foliageMatRefs.current[i] = el;
-              }}
-            />
-          );
-        })}
-        {/* Fruit aprikot — progressive reveal per count. Fruit 0 visible
-            at progress 0.2, fruit 5 visible at 0.95. Ranum (high emissive
-            intensity) saat mendekati purified. */}
-        {FRUIT_POSITIONS.map((f, i) => {
-          const fruitRevealAt = 0.2 + i * 0.13;
-          if (purifyProgress < fruitRevealAt && !purified) return null;
-          const fruitProgress = purified
-            ? 1
-            : Math.min(1, (purifyProgress - fruitRevealAt) / 0.2);
-          const fruitSize = 0.06 + fruitProgress * 0.05;
-          // Purified: emissive lerp dari 0.3 (di 7000) ke 0.55 (di 10000)
-          // — buah "ranum keemasan" pas legacy phase.
-          const fruitEmissive = purified
-            ? 0.3 + postPurifiedProgress * 0.25
-            : 0.15 + fruitProgress * 0.15;
-          return (
-            <mesh key={`fruit-${i}`} position={f.pos}>
-              <sphereGeometry args={[fruitSize, 12, 10]} />
-              <meshStandardMaterial
-                color={f.color}
-                emissive={f.color}
-                emissiveIntensity={fruitEmissive}
-                roughness={0.55}
-                metalness={0.05}
-              />
-            </mesh>
-          );
-        })}
-        </>
-      )}
       {/* Purified bloom halo — concentric translucent rings di base
           pohon, peach-amber gradient. 3 ring base (revealed di 7000),
           2 ring extra (festivalPrep + legacy phase) bikin pohon makin
           "aura besar" mendekati 10000. Opacity per-ring lerp dengan
           postPurifiedProgress supaya 7000 brightness tipis, 10000 full. */}
-      {purified && (
-        <>
+      <>
           {/* Revamp: aura = satu cakram pendar lembut dengan riak pelan
               (dulu 3–5 cincin pipih tanpa tonemap yang dari atas terbaca
               seperti papan sasaran). Makna lama tetap: melebar di
@@ -347,7 +249,6 @@ export const CenterTree = ({
             </group>
           )}
         </>
-      )}
       </BakedPropsProvider>
       {/* Floating label saat hover — "Pohon Terakhir" + hint klik.
           Pohon aprikot tunggal yg masih hidup di sisa kota gurun, link
@@ -368,31 +269,3 @@ export const CenterTree = ({
   );
 };
 
-// Breathing foliage — center tree foliage clusters subtle scale pulse,
-// kerasa "pohon bernapas" idle. matRefCallback prop di-forward ke
-// material supaya parent (CenterTree) tetap bisa boost emissive on
-// hover.
-const BreathingFoliage = ({ position, radius, color, phase = 0, matRefCallback }) => {
-  const ref = useRef();
-  useFrame((state) => {
-    if (!ref.current) return;
-    const t = state.clock.elapsedTime;
-    const scale = 1 + Math.sin(t * 0.7 + phase) * 0.03;
-    ref.current.scale.set(scale, scale, scale);
-  });
-  return (
-    <mesh
-      ref={ref}
-      position={position}
-      geometry={kitCrown({ radius, seed: 200 + (Math.round(radius * 100) % 7), lobes: 6 })}
-    >
-      <meshStandardMaterial
-        ref={matRefCallback}
-        color={color}
-        emissive={color}
-        emissiveIntensity={0}
-        roughness={0.75}
-      />
-    </mesh>
-  );
-};

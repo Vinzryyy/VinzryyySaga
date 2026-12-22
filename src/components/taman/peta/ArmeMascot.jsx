@@ -413,7 +413,7 @@ const ReplayDrawer = ({ heardMap, onClose, onReplay }) => {
 };
 
 // ── Main Component ─────────────────────────────────────────────────
-const ArmeMascot = ({ armeniacaCount, armeniacaLoaded, flyInActive, modalOpen, isMobile, walkQuiet = false }) => {
+const ArmeMascot = ({ armeniacaCount, flyInActive, modalOpen, isMobile, walkQuiet = false }) => {
   const [queue, setQueue] = useState([]);
   const [activeDialogId, setActiveDialogId] = useState(null);
   const [activeLineIdx, setActiveLineIdx] = useState(0);
@@ -570,7 +570,7 @@ const ArmeMascot = ({ armeniacaCount, armeniacaLoaded, flyInActive, modalOpen, i
 
   // ── Effect: initial mount triggers ───────────────────────────────
   useEffect(() => {
-    if (flyInActive || !armeniacaLoaded) return;
+    if (flyInActive) return;
     if (!initialMountRef.current) return;
     initialMountRef.current = false;
 
@@ -645,7 +645,7 @@ const ArmeMascot = ({ armeniacaCount, armeniacaLoaded, flyInActive, modalOpen, i
     }, welcomeDelay);
 
     return () => clearTimeout(t);
-  }, [flyInActive, armeniacaLoaded, armeniacaCount, enqueueDialog, refreshHeard]);
+  }, [flyInActive, armeniacaCount, enqueueDialog, refreshHeard]);
 
   // ── Effect: count change → new crossings ─────────────────────────
   // Achievement-only: fire dialog cuma kalo user crossed milestone yang
@@ -653,7 +653,7 @@ const ArmeMascot = ({ armeniacaCount, armeniacaLoaded, flyInActive, modalOpen, i
   // kalau lastSeenCount confused tapi heard map masih punya entry —
   // sekarang guarded supaya gak "Arme berdialog sendiri" di re-mount.
   useEffect(() => {
-    if (flyInActive || !armeniacaLoaded) return;
+    if (flyInActive) return;
     if (initialMountRef.current) return;
     const prev = lastProcessedCountRef.current ?? armeniacaCount;
     if (armeniacaCount <= prev) return;
@@ -671,7 +671,7 @@ const ArmeMascot = ({ armeniacaCount, armeniacaLoaded, flyInActive, modalOpen, i
 
     lastProcessedCountRef.current = armeniacaCount;
     saveState({ lastSeenCount: armeniacaCount });
-  }, [armeniacaCount, armeniacaLoaded, flyInActive, enqueueDialog]);
+  }, [armeniacaCount, flyInActive, enqueueDialog]);
 
   // ── Effect: external window events ───────────────────────────────
   // Achievement-based events only — pohon-click, petak-first-pick.

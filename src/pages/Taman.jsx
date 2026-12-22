@@ -67,35 +67,8 @@ import Seo from '../components/Seo';
 import { PAGES } from '../lib/pageMeta';
 import AmbientAudio from '../components/taman/AmbientAudio';
 import RotateRecommendation from '../components/ui/RotateRecommendation';
-import { subscribeToTreeSupports } from '../lib/treeDb';
 import { countPlay } from '../lib/playCounter';
 import { useIsMobile } from '../hooks/useMediaQuery';
-
-// Threshold buka Gerbang = unlock peta /armeniacaTown/peta. Sinkron
-// dengan TamanPetaRouteGuard di App.jsx (jangan diubah cuma di satu
-// tempat — perlu update dua-duanya kalau threshold geser).
-const GATE_UNLOCK_THRESHOLD = 2000;
-
-const useGateUnlock = () => {
-  const [searchParams] = useSearchParams();
-  const [state, setState] = useState({ count: 0, loaded: false });
-  useEffect(() => {
-    const unsubscribe = subscribeToTreeSupports((count) => {
-      setState({ count, loaded: true });
-    });
-    return unsubscribe;
-  }, []);
-  // Dev-only override: ?unlock=1 paksa buka gerbang walau count belum
-  // hit 2000. Di production param diabaikan — gating real count yang
-  // berlaku, user gak bisa bypass dari URL.
-  const force =
-    import.meta.env.DEV && searchParams.get('unlock') === '1';
-  return {
-    unlocked: force || state.count >= GATE_UNLOCK_THRESHOLD,
-    count: state.count,
-    loaded: state.loaded,
-  };
-};
 
 const TRANSITION_DURATION = 3.0; // detik
 
@@ -128,19 +101,14 @@ const lerpHex = (a, b, t) => {
 // trigger transisi (stage='transitioning' atau 'done'). Dipisah dari
 // Canvas (di HTML overlay) supaya sharp di semua DPR + pakai font
 // Fraunces yang udah self-hosted.
-const OpeningText = ({ stage, resetTrigger, unlocked }) => {
+const OpeningText = ({ stage, resetTrigger }) => {
   const [visible, setVisible] = useState(false);
   useEffect(() => {
     setVisible(false);
     const t = setTimeout(() => setVisible(true), 1200);
     return () => clearTimeout(t);
   }, [resetTrigger]);
-  // Poetic intro cuma muncul kalau gerbang udah unlocked — saat locked,
-  // LockedHint yg lebih informatif udah duduk di tengah-bawah dan dua-
-  // duanya kalau dirender stacked overlap visually. Pilih satu sesuai
-  // state.
-  const shouldShow =
-    visible && unlocked && (stage === 'idle' || stage === 'active');
+  const shouldShow = visible && (stage === 'idle' || stage === 'active');
   return (
     <div
       className={`pointer-events-none absolute inset-0 flex items-center justify-center pt-16 sm:pt-20 md:pt-24 transition-opacity duration-[2000ms] ease-out ${
@@ -173,74 +141,6 @@ const OpeningText = ({ stage, resetTrigger, unlocked }) => {
 
 // Hint "tap untuk masuk" dengan pulse subtle + small tap icon. Muncul
 // setelah dolly selesai, hilang saat user click.
-// LockedHint — pengganti TapHint saat count siraman < 2000. Kasih
-// progress bar siraman + copy "gerbang masih terkunci" supaya user
-// ngerti kenapa gak bisa masuk + dorong balik ke /26 buat nyiram lagi.
-const LockedHint = ({ visible, count }) => {
-  const pct = Math.min(100, (count / GATE_UNLOCK_THRESHOLD) * 100);
-  return (
-    <div
-      className={`pointer-events-none absolute bottom-6 sm:bottom-24 left-1/2 -translate-x-1/2 transition-opacity duration-1000 ${
-        visible ? 'opacity-90' : 'opacity-0'
-      }`}
-    >
-      <div className="flex flex-col items-center gap-2 sm:gap-3">
-        <svg
-          width="28"
-          height="28"
-          viewBox="0 0 24 24"
-          fill="none"
-          xmlns="http://www.w3.org/2000/svg"
-          className="text-white/65 sm:w-8 sm:h-8"
-        >
-          <rect
-            x="5"
-            y="11"
-            width="14"
-            height="9"
-            rx="2"
-            stroke="currentColor"
-            strokeWidth="1.3"
-          />
-          <path
-            d="M8 11V7a4 4 0 018 0v4"
-            stroke="currentColor"
-            strokeWidth="1.3"
-            strokeLinecap="round"
-          />
-          <circle cx="12" cy="15.5" r="1" fill="currentColor" />
-        </svg>
-        <div className="text-white/75 text-[10px] sm:text-sm tracking-[0.2em] sm:tracking-[0.3em] uppercase text-center">
-          Gerbang masih terkunci
-        </div>
-        <div className="text-white/55 text-xs sm:text-xs tracking-wider">
-          {count.toLocaleString('id-ID')} / {GATE_UNLOCK_THRESHOLD.toLocaleString('id-ID')} siraman
-        </div>
-        <div className="w-48 sm:w-56 h-px bg-white/15">
-          <div
-            className="h-full bg-amber-200/55 transition-all duration-500"
-            style={{ width: `${pct}%` }}
-          />
-        </div>
-        {/* Quote text di-hide di landscape mobile (ruang vertical tipis).
-            Muncul lagi di sm: keatas (tablet+ + portrait HP). */}
-        <p
-          className="hidden sm:block text-white/45 text-xs mt-1 tracking-wide italic max-w-xs text-center px-4"
-          style={{ fontFamily: '"Fraunces Variable", serif' }}
-        >
-          Setiap siraman di Pohon Kebaikan membuka pintu ini sedikit.
-        </p>
-        <Link
-          to="/26"
-          className="pointer-events-auto mt-1 sm:mt-2 px-3 sm:px-4 py-1 sm:py-1.5 rounded-full border border-white/25 text-white/70 text-xs sm:text-[11px] tracking-wider hover:bg-white/10 transition"
-        >
-          Siram di /26 →
-        </Link>
-      </div>
-    </div>
-  );
-};
-
 // OpeningCeremony — overlay teks "Gerbang terbuka..." selama stage
 // transitioning (3 detik). Bikin user ngerti yg lagi terjadi visual
 // shift = pembukaan ritual, bukan cuma mood transition.
@@ -516,14 +416,13 @@ const SceneFallback = () => (
 const MuseumPage = () => {
   const navigate = useNavigate();
   const isMobile = useIsMobile();
-  const { unlocked, count, loaded: countLoaded } = useGateUnlock();
   // One count a day per visitor for the owner's play stats (playCounter.js).
   useEffect(() => {
     countPlay('town');
   }, []);
   const fadeOverlayRef = useRef(null);
   const [fadingOut, setFadingOut] = useState(false);
-  // ?clean=1 — sembunyiin semua text overlay (LockedHint, TapHint,
+  // ?clean=1 — sembunyiin semua text overlay (TapHint,
   // OpeningText, OpeningCeremony, ExitOverlay, AmbientAudio button,
   // bottom label, RotateRecommendation, dev Stats). Khusus buat
   // screenshot poster dgn 3D scene bersih. Hapus param utk balikin.
@@ -638,9 +537,6 @@ const MuseumPage = () => {
   };
 
   const handleClick = () => {
-    // Block transitioning kalau gerbang masih terkunci (count < 2000).
-    // LockedHint udah jelasin kenapa, jadi gak silent fail.
-    if (!unlocked) return;
     if (stage === 'active') setStage('transitioning');
   };
 
@@ -672,9 +568,7 @@ const MuseumPage = () => {
     <>
       <Seo {...PAGES.town} />
       <div
-        className={`relative w-full h-[100dvh] overflow-hidden select-none ${
-          unlocked ? 'cursor-pointer' : 'cursor-default'
-        }`}
+        className="relative w-full h-[100dvh] overflow-hidden select-none cursor-pointer"
         onClick={handleClick}
         role="button"
         tabIndex={0}
@@ -730,24 +624,9 @@ const MuseumPage = () => {
             <OpeningText
               stage={stage}
               resetTrigger={resetTrigger}
-              unlocked={unlocked}
             />
-            {/* LockedHint vs TapHint mutually exclusive — LockedHint muncul
-                kalau gerbang masih terkunci, TapHint kalau udah unlocked.
-                OpeningCeremony muncul selama 3 detik transitioning sebagai
-                ritual visual pembukaan. */}
-            {/* Locked/Tap hints ditahan sampai countLoaded — tanpa ini,
-                refresh page bikin flicker: brief "0 / 2000 siraman"
-                sebelum live count masuk. */}
-            <LockedHint
-              visible={
-                countLoaded &&
-                !unlocked &&
-                (stage === 'idle' || stage === 'active')
-              }
-              count={count}
-            />
-            <TapHint visible={countLoaded && unlocked && stage === 'active'} />
+            {/* OpeningCeremony: 3 detik ritual pembukaan saat transitioning. */}
+            <TapHint visible={stage === 'active'} />
             <OpeningCeremony visible={stage === 'transitioning'} />
             <ExitOverlay
               visible={stage === 'done'}

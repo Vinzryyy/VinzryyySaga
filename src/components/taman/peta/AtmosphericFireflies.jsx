@@ -95,7 +95,7 @@ const Firefly = ({ def, idx, glow = 1 }) => {
 };
 
 // glow (revamp): kunang-kunang samar di jam emas, terang saat malam.
-const AtmosphericFireflies = ({ count = 0, loaded = false, isMobile = false, glow = 1 }) => {
+const AtmosphericFireflies = ({ count = 0, isMobile = false, glow = 1 }) => {
   // useMemo dipanggil sebelum conditional return supaya hook order
   // konsisten — kalau `loaded` toggles false→true atau isMobile berubah,
   // gak break Rules of Hooks.
@@ -111,7 +111,7 @@ const AtmosphericFireflies = ({ count = 0, loaded = false, isMobile = false, glo
     const totalCount = base + Math.floor(postLegacy * maxExtra);
     return FIREFLY_DEFS.slice(0, totalCount);
   }, [isMobile, count]);
-  if (!loaded || count < 7000) return null;
+  if (count < 7000) return null;
   return (
     <>
       {defs.map((d, i) => (

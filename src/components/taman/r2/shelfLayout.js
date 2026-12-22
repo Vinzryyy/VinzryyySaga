@@ -26,17 +26,15 @@ export const RAK_LAYOUT = {
   // bukunya menghadap ruangan (dulu menghadap dinding).
   nw: { pos: [-4.5, 1.5, 8.5], rot: [0, Math.PI, 0], type: 'shelf-upright' },
   ne: { pos: [4.5, 1.5, 8.5], rot: [0, Math.PI, 0], type: 'shelf-upright' },
-  // W tumbang — bersandar ke dinding -X. Drought: rotated, restored: tegak.
-  w: { pos: [-6.5, 1.5, 2], rotDrought: [0, 0, 0.6], rotRestored: [0, 0, 0], type: 'shelf-tilt-w' },
-  // E miring sedikit — drought: miring, restored: tegak.
-  e: { pos: [6.5, 1.5, -2], rotDrought: [0, 0, -0.18], rotRestored: [0, 0, 0], type: 'shelf-tilt-e' },
+  w: { pos: [-6.5, 1.5, 2], rot: [0, 0, 0], type: 'shelf-tilt-w' },
+  e: { pos: [6.5, 1.5, -2], rot: [0, 0, 0], type: 'shelf-tilt-e' },
   s: { pos: [5, 1.2, -8.5], rot: [0, 0, 0], type: 'shelf-small' },
 };
 
 export const SHELF = { board: 0.04, side: 0.06, back: 0.04, plinth: 0.08 };
 
-// Sampul kulit warna-warni klasik (pulih) dan versi pudar berdebu (kering).
-export const SPINES_RESTORED = [
+// Sampul kulit warna-warni klasik.
+const SPINES = [
   '#8a2030', // deep cranberry
   '#a83040', // burgundy
   '#3a6048', // forest green
@@ -54,17 +52,16 @@ export const SPINES_RESTORED = [
   '#6a4830', // brown leather
   '#7a5840', // light brown
 ];
-export const SPINES_DROUGHT = ['#7a5840', '#5a4030', '#a08068', '#6a4830', '#3a4858'];
 
 /**
  * Tata letak rak terbuka (lokal rak, pusat di titik asal, depan = +z):
  * - papan tiap tingkat (4 tingkat untuk rak tinggi, 3 untuk rak pendek),
  * - buku interaktif di tingkat setinggi mata, maks. 5 per tingkat,
  * - buku dekoratif berdiri rapat bersandar ke panel belakang, dengan
- *   celah sesekali; versi pulih ditambah tumpukan rebah di bawah dan
+ *   celah sesekali, ditambah tumpukan rebah di bawah dan
  *   dua buku miring di tingkat atas.
  */
-export function buildShelfLayout({ w, h, d, books, restored, seedKey }) {
+export function buildShelfLayout({ w, h, d, books, seedKey }) {
   const levels = h >= 2.6 ? 4 : 3;
   const levelH = h / levels;
   const innerW = w - SHELF.side * 2;
@@ -82,8 +79,7 @@ export function buildShelfLayout({ w, h, d, books, restored, seedKey }) {
   const backZ = -d / 2 + SHELF.back + 0.01; // muka belakang buku
   const cursor = Array.from({ length: levels }, () => left);
   const ends = Array.from({ length: levels }, () => right);
-  const palette = restored ? SPINES_RESTORED : SPINES_DROUGHT;
-  const pick = () => palette[Math.floor(rng() * palette.length)];
+  const pick = () => SPINES[Math.floor(rng() * SPINES.length)];
 
   // Buku interaktif: tingkat setinggi mata dulu, lalu satu di bawahnya.
   const slots = books.slice(0, 10).map((book, i) => {
@@ -97,50 +93,48 @@ export function buildShelfLayout({ w, h, d, books, restored, seedKey }) {
 
   const deco = [];
   const bands = [];
-  if (restored) {
-    // Tumpukan rebah di ujung kanan tingkat bawah.
-    ends[0] = right - 0.4;
-    const ry = (rng() - 0.5) * 0.25;
-    for (let i = 0; i < 3; i++) {
-      deco.push({
-        x: right - 0.18 - i * 0.008,
-        y: surface(0) + 0.029 + i * 0.06,
-        z: backZ + 0.14,
-        ry: ry + (rng() - 0.5) * 0.1,
-        rz: 0,
-        sx: 0.3,
-        sy: 0.058,
-        sz: 0.26,
-        color: pick(),
-      });
-    }
-    // Dua buku miring bersandar ke sisi kiri di tingkat atas.
-    const top = levels - 1;
-    let x = left;
-    [
-      [0.11, 0.24],
-      [0.1, 0.15],
-    ].forEach(([bw, theta]) => {
-      const bh = Math.min(0.44, clearance(top) - 0.08);
-      const cx = x + (bw / 2) * Math.cos(theta) + (bh / 2) * Math.sin(theta);
-      deco.push({
-        x: cx,
-        y: surface(top) + (bh / 2) * Math.cos(theta) + (bw / 2) * Math.sin(theta),
-        z: backZ + 0.15,
-        ry: 0,
-        rz: theta,
-        sx: bw,
-        sy: bh,
-        sz: 0.3,
-        color: pick(),
-      });
-      x = cx + (bw / 2) * Math.cos(theta) + 0.01;
+  // Tumpukan rebah di ujung kanan tingkat bawah.
+  ends[0] = right - 0.4;
+  const ry = (rng() - 0.5) * 0.25;
+  for (let i = 0; i < 3; i++) {
+    deco.push({
+      x: right - 0.18 - i * 0.008,
+      y: surface(0) + 0.029 + i * 0.06,
+      z: backZ + 0.14,
+      ry: ry + (rng() - 0.5) * 0.1,
+      rz: 0,
+      sx: 0.3,
+      sy: 0.058,
+      sz: 0.26,
+      color: pick(),
     });
-    cursor[top] = Math.max(cursor[top], x + 0.08);
   }
+  // Dua buku miring bersandar ke sisi kiri di tingkat atas.
+  const top = levels - 1;
+  let x = left;
+  [
+    [0.11, 0.24],
+    [0.1, 0.15],
+  ].forEach(([bw, theta]) => {
+    const bh = Math.min(0.44, clearance(top) - 0.08);
+    const cx = x + (bw / 2) * Math.cos(theta) + (bh / 2) * Math.sin(theta);
+    deco.push({
+      x: cx,
+      y: surface(top) + (bh / 2) * Math.cos(theta) + (bw / 2) * Math.sin(theta),
+      z: backZ + 0.15,
+      ry: 0,
+      rz: theta,
+      sx: bw,
+      sy: bh,
+      sz: 0.3,
+      color: pick(),
+    });
+    x = cx + (bw / 2) * Math.cos(theta) + 0.01;
+  });
+  cursor[top] = Math.max(cursor[top], x + 0.08);
 
   // Buku dekoratif berdiri rapat di tiap tingkat.
-  const gapChance = restored ? 0.06 : 0.18;
+  const gapChance = 0.06;
   for (let k = 0; k < levels; k++) {
     let x = cursor[k] > left ? cursor[k] + 0.05 : cursor[k];
     const maxH = Math.min(0.5, clearance(k) - 0.06);
@@ -149,7 +143,7 @@ export function buildShelfLayout({ w, h, d, books, restored, seedKey }) {
         x += 0.1 + rng() * 0.22;
         continue;
       }
-      const bw = (restored ? 0.06 : 0.08) + rng() * 0.07;
+      const bw = 0.06 + rng() * 0.07;
       if (x + bw > ends[k]) break;
       const bh = Math.max(0.24, maxH * (0.62 + rng() * 0.38));
       const bd = 0.22 + rng() * 0.08;
@@ -164,8 +158,8 @@ export function buildShelfLayout({ w, h, d, books, restored, seedKey }) {
         sz: bd,
         color: pick(),
       });
-      // ~28% buku pulih punya pita judul emas/perak di punggungnya.
-      if (restored && rng() > 0.72) {
+      // ~28% buku punya pita judul emas/perak di punggungnya.
+      if (rng() > 0.72) {
         bands.push({
           x: x + bw / 2,
           y: surface(k) + bh * 0.65,
@@ -204,15 +198,15 @@ export const EXTRA_SHELVES = [
 export const MAIN_SHELVES = [
   { key: 'nw', slot: RAK_SLOTS.NW ?? 'nw', pos: RAK_LAYOUT.nw.pos, rot: RAK_LAYOUT.nw.rot, scaleH: 1 },
   { key: 'ne', slot: RAK_SLOTS.NE ?? 'ne', pos: RAK_LAYOUT.ne.pos, rot: RAK_LAYOUT.ne.rot, scaleH: 1 },
-  { key: 'w', slot: RAK_SLOTS.W ?? 'w', pos: RAK_LAYOUT.w.pos, rot: RAK_LAYOUT.w.rotRestored, scaleH: 1 },
-  { key: 'e', slot: RAK_SLOTS.E ?? 'e', pos: RAK_LAYOUT.e.pos, rot: RAK_LAYOUT.e.rotRestored, scaleH: 1 },
+  { key: 'w', slot: RAK_SLOTS.W ?? 'w', pos: RAK_LAYOUT.w.pos, rot: RAK_LAYOUT.w.rot, scaleH: 1 },
+  { key: 'e', slot: RAK_SLOTS.E ?? 'e', pos: RAK_LAYOUT.e.pos, rot: RAK_LAYOUT.e.rot, scaleH: 1 },
   { key: 's', slot: RAK_SLOTS.S ?? 's', pos: RAK_LAYOUT.s.pos, rot: RAK_LAYOUT.s.rot, scaleH: 0.75 },
 ];
 
 /** Tata letak satu rak, sama seperti yang dihitung komponen Bookshelf. */
-export const layoutFor = ({ pos, scaleH = 1 }, books, restored) => {
+export const layoutFor = ({ pos, scaleH = 1 }, books) => {
   const { w, h, d } = shelfSize(scaleH);
-  return buildShelfLayout({ w, h, d, books, restored, seedKey: `${pos[0]}-${pos[2]}` });
+  return buildShelfLayout({ w, h, d, books, seedKey: `${pos[0]}-${pos[2]}` });
 };
 
 export const MEJA_INTERACTIVE_IDS = [];

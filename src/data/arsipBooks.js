@@ -20,48 +20,9 @@ export const RAK_SLOTS = {
   S: 's',
 };
 
-export const UNLOCK_TIERS = {
-  DROUGHT: 'drought',
-  RESTORED: 'restored',
-};
-
 export const CATEGORIES = {
   REFLEKSI: 'refleksi',
 };
-
-// Pedestal angles untuk drought floor layout (radius 3.0 dari meja).
-// 13 slots melingkari meja.
-export const PEDESTAL_ANGLES = {
-  'anak-pohon': 135,              // NW
-  'bukan-kolonial': 100,          // N-NE (introvert)
-  'sebelum-panggung': 75,         // NE (pre-JKT48)
-  'jaipong-akar': 50,             // E-NE (bahasa tubuh)
-  'culture-shock': 25,            // E (Bandung→Jakarta)
-  'panggung-kecil': 0,            // E (industry reality)
-  'vocal-bertanya': 335,          // E-SE (professionalism)
-  'stay-in-place': 305,           // SE (backstage discipline)
-  'fangirl-dewasa': 275,          // S (perspektif fan)
-  'tas-tiga-kilo': 245,           // SW (self-reliance)
-  'pengangguran-dananya': 215,    // SW (escapist dream)
-  'revenge-2023': 185,            // W (reclaim performer pride)
-  'asal-nama': 160,               // W-NW (identitas, restored unlock)
-};
-
-// Decoratif floor books — model buku yang tampil di lantai drought
-// tapi gak punya story (gak bisa dibuka). Filler visual supaya floor
-// gak kosong setelah cleanup 21 → 13 interactive books. Drought-only
-// (gak render di restored). 8 buku berbeda spine color biar varied
-// visual scatter.
-export const DECORATIVE_BOOKS = [
-  { id: 'deco-1', spineColor: '#e8b878', angle: 117 },  // antara anak-pohon & bukan-kolonial
-  { id: 'deco-2', spineColor: '#6a5878', angle: 87 },   // antara bukan-kolonial & sebelum-panggung
-  { id: 'deco-3', spineColor: '#b88858', angle: 62 },   // antara sebelum-panggung & jaipong-akar
-  { id: 'deco-4', spineColor: '#c08858', angle: 350 },  // antara panggung-kecil & vocal-bertanya
-  { id: 'deco-5', spineColor: '#b07878', angle: 290 },  // antara stay-in-place & fangirl-dewasa
-  { id: 'deco-6', spineColor: '#7a6848', angle: 260 },  // antara fangirl-dewasa & tas-tiga-kilo
-  { id: 'deco-7', spineColor: '#5a8aa8', angle: 230 },  // antara tas-tiga-kilo & pengangguran
-  { id: 'deco-8', spineColor: '#a05848', angle: 200 },  // antara pengangguran & revenge-2023
-];
 
 // Reading order — narrative arc kronologis hidup Eli.
 // Halaman Pembuka di paling depan sebagai meta-intro ruangan ini.
@@ -91,7 +52,6 @@ export const ARSIP_BOOKS = [
     era: null,
     source: 'Armeniaca',
     rakSlot: RAK_SLOTS.MEJA,
-    unlockTier: UNLOCK_TIERS.DROUGHT,
     spineColor: '#8B4040',
     preview:
       'Sebelum kamu mulai baca yang lain, pahami dulu kenapa ruangan ini ada.',
@@ -118,7 +78,6 @@ export const ARSIP_BOOKS = [
     era: null,
     source: 'Eli IDN Live · curated by Armeniaca',
     rakSlot: RAK_SLOTS.NE,
-    unlockTier: UNLOCK_TIERS.DROUGHT,
     spineColor: '#7aa858',
     preview:
       'Saat TK, dia lebih suka memanjat pohon atau sembunyi di pasir.',
@@ -143,7 +102,6 @@ export const ARSIP_BOOKS = [
     era: null,
     source: 'Eli IDN Live · curated by Armeniaca',
     rakSlot: RAK_SLOTS.NE,
-    unlockTier: UNLOCK_TIERS.DROUGHT,
     spineColor: '#4a5a68',
     preview:
       'Aktif di panggung bukan default-nya. Di backstage, dia memilih sunyi.',
@@ -169,7 +127,6 @@ export const ARSIP_BOOKS = [
     era: null,
     source: 'Eli interviews · curated by Armeniaca',
     rakSlot: RAK_SLOTS.NE,
-    unlockTier: UNLOCK_TIERS.DROUGHT,
     spineColor: '#fff5c8',
     preview:
       'Teknik elektro, akademi pramugari, dan pilihan terakhir yang membawanya ke panggung.',
@@ -193,7 +150,6 @@ export const ARSIP_BOOKS = [
     era: null,
     source: 'Eli IDN Live · curated by Armeniaca',
     rakSlot: RAK_SLOTS.NE,
-    unlockTier: UNLOCK_TIERS.DROUGHT,
     spineColor: '#7a5840',
     preview:
       'Klakson sopan, salim ke semua orang, dan kata ganti yang bikin bingung di kota baru.',
@@ -220,7 +176,6 @@ export const ARSIP_BOOKS = [
     era: null,
     source: 'Eli IDN Live · curated by Armeniaca',
     rakSlot: RAK_SLOTS.NE,
-    unlockTier: UNLOCK_TIERS.DROUGHT,
     spineColor: '#c8a060',
     preview:
       'Saat dia hype di panggung, gerakan Jaipong-nya muncul tanpa diminta.',
@@ -245,7 +200,6 @@ export const ARSIP_BOOKS = [
     era: null,
     source: 'Armeniaca · curated trivia',
     rakSlot: RAK_SLOTS.W,
-    unlockTier: UNLOCK_TIERS.RESTORED,
     spineColor: '#7a3030',
     preview:
       'Dua nama melekat: yang dibuat ayahnya, dan yang lahir dari komunitas.',
@@ -271,7 +225,6 @@ export const ARSIP_BOOKS = [
     era: null,
     source: 'Eli IDN Live · curated by Armeniaca',
     rakSlot: RAK_SLOTS.NE,
-    unlockTier: UNLOCK_TIERS.DROUGHT,
     spineColor: '#a08858',
     preview:
       'Dia dikenal "vocal" — bukan karena melawan, tapi karena butuh ngerti "kenapa."',
@@ -299,7 +252,6 @@ export const ARSIP_BOOKS = [
     era: null,
     source: 'Eli IDN Live · curated by Armeniaca',
     rakSlot: RAK_SLOTS.NE,
-    unlockTier: UNLOCK_TIERS.DROUGHT,
     spineColor: '#6a7868',
     preview:
       'Tas berat 3kg berisi survival kit lengkap. Karena dia tahu, gak ada yang akan siapin selain dia sendiri.',
@@ -327,7 +279,6 @@ export const ARSIP_BOOKS = [
     era: null,
     source: 'Eli IDN Live · curated by Armeniaca',
     rakSlot: RAK_SLOTS.NE,
-    unlockTier: UNLOCK_TIERS.DROUGHT,
     spineColor: '#3a4858',
     preview:
       'Dia hilang spark fangirling. Kecuali untuk NCT 127.',
@@ -354,7 +305,6 @@ export const ARSIP_BOOKS = [
     era: null,
     source: 'Eli IDN Live · curated by Armeniaca',
     rakSlot: RAK_SLOTS.NE,
-    unlockTier: UNLOCK_TIERS.DROUGHT,
     spineColor: '#5a6878',
     preview:
       'Setelah make-up siap, member-member JKT48 wajib diam di satu sudut.',
@@ -381,7 +331,6 @@ export const ARSIP_BOOKS = [
     era: null,
     source: 'Eli IDN Live · curated by Armeniaca',
     rakSlot: RAK_SLOTS.NE,
-    unlockTier: UNLOCK_TIERS.DROUGHT,
     spineColor: '#5a4858',
     preview:
       'Sakit, Changmin TVXQ, revenge — perjalanan reclaim pride sebagai performer.',
@@ -409,7 +358,6 @@ export const ARSIP_BOOKS = [
     era: null,
     source: 'Eli IDN Live · curated by Armeniaca',
     rakSlot: RAK_SLOTS.NE,
-    unlockTier: UNLOCK_TIERS.DROUGHT,
     spineColor: '#5a4868',
     preview:
       'Saat sistem tidak memberikan spotlight, Eli memilih bikin panggungnya sendiri.',
@@ -437,7 +385,6 @@ export const ARSIP_BOOKS = [
     era: null,
     source: 'Eli IDN Live · curated by Armeniaca',
     rakSlot: RAK_SLOTS.NE,
-    unlockTier: UNLOCK_TIERS.DROUGHT,
     spineColor: '#6a8868',
     preview:
       'Saldo unlimited, keliling dunia lihat hewan. Mimpi yang menjaga kewarasannya.',
@@ -458,27 +405,10 @@ export const ARSIP_BOOKS = [
   },
 ];
 
-export const getInteractiveBooks = (restored) => {
-  if (restored) return ARSIP_BOOKS;
-  return ARSIP_BOOKS.filter(
-    (b) => b.unlockTier === UNLOCK_TIERS.DROUGHT,
-  );
-};
-
-export const groupBooksByRak = (restored) => {
-  const interactive = getInteractiveBooks(restored);
-  const grouped = {};
-  Object.values(RAK_SLOTS).forEach((slot) => {
-    grouped[slot] = interactive.filter((b) => b.rakSlot === slot);
-  });
-  return grouped;
-};
-
-export const getRakSiblings = (bookId, restored = true) => {
-  const interactive = getInteractiveBooks(restored);
-  const book = interactive.find((b) => b.id === bookId);
+export const getRakSiblings = (bookId) => {
+  const book = ARSIP_BOOKS.find((b) => b.id === bookId);
   if (!book) return { prev: null, next: null, idx: -1, total: 0 };
-  const sameRak = interactive.filter((b) => b.rakSlot === book.rakSlot);
+  const sameRak = ARSIP_BOOKS.filter((b) => b.rakSlot === book.rakSlot);
   const idx = sameRak.findIndex((b) => b.id === bookId);
   return {
     prev: idx > 0 ? sameRak[idx - 1] : null,
@@ -488,16 +418,13 @@ export const getRakSiblings = (bookId, restored = true) => {
   };
 };
 
-export const getNextStoryBook = (bookId, restored = true) => {
+export const getNextStoryBook = (bookId) => {
   const idx = ARSIP_STORY_ORDER.indexOf(bookId);
   if (idx === -1 || idx === ARSIP_STORY_ORDER.length - 1) return null;
   for (let i = idx + 1; i < ARSIP_STORY_ORDER.length; i++) {
     const nextId = ARSIP_STORY_ORDER[i];
     const nextBook = ARSIP_BOOKS.find((b) => b.id === nextId);
     if (!nextBook) continue;
-    if (nextBook.unlockTier === UNLOCK_TIERS.RESTORED && !restored) {
-      continue;
-    }
     return nextBook;
   }
   return null;

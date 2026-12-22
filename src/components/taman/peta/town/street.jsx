@@ -151,7 +151,7 @@ const KitShoro = () => {
 // area). Single post w/ traditional Japanese bell (bonshō style) +
 // striker rod. Reveal di m65 (kota fungsional+panggung pulih).
 // Kota pulih → shōrō kit; sebelum pulih tetap model lama.
-export const TownBell = ({ count, purified = false }) => {
+export const TownBell = ({ count }) => {
   const bellRef = useRef();
   useFrame((state) => {
     if (!bellRef.current) return;
@@ -160,74 +160,7 @@ export const TownBell = ({ count, purified = false }) => {
     bellRef.current.rotation.z = Math.sin(t * 0.3) * 0.025;
   });
   if (count < MAP_THRESHOLDS.r5Restore) return null;
-  if (purified) return <KitShoro />;
-  // Safe position — south interior, between Air Mancur and Gerbang area.
-  // Avoid AirMancur (-3,3.5), Lorong (z=0..8 |x|<1.5)
-  return (
-    <group position={[2, 0, 4.5]} rotation={[0, -0.3, 0]}>
-      {/* Base stone disc */}
-      <mesh position={[0, 0.04, 0]}>
-        <townCylinderGeometry args={[0.4, 0.45, 0.08, 10]} />
-        <meshStandardMaterial color="#5a4838" roughness={1} />
-      </mesh>
-      {/* 2 main posts */}
-      <mesh position={[-0.25, 0.9, 0]}>
-        <townCylinderGeometry args={[0.05, 0.06, 1.8, 6]} />
-        <meshStandardMaterial color="#5a3a20" roughness={0.95} />
-      </mesh>
-      <mesh position={[0.25, 0.9, 0]}>
-        <townCylinderGeometry args={[0.05, 0.06, 1.8, 6]} />
-        <meshStandardMaterial color="#5a3a20" roughness={0.95} />
-      </mesh>
-      {/* Top crossbeam */}
-      <mesh position={[0, 1.75, 0]}>
-        <townBoxGeometry args={[0.6, 0.08, 0.08]} />
-        <meshStandardMaterial color="#3a2418" roughness={0.95} />
-      </mesh>
-      {/* Small roof cap */}
-      <mesh position={[0, 1.85, 0]}>
-        <townBoxGeometry args={[0.72, 0.05, 0.18]} />
-        <meshStandardMaterial color="#2a1810" roughness={0.95} />
-      </mesh>
-      {/* Bell — bonshō style cylinder w/ rounded top */}
-      <group ref={bellRef} position={[0, 1.45, 0]}>
-        <mesh>
-          <townCylinderGeometry args={[0.16, 0.18, 0.32, 10]} />
-          <meshStandardMaterial
-            color="#8a7028"
-            emissive="#5a4818"
-            emissiveIntensity={0.2}
-            roughness={0.5}
-            metalness={0.6}
-          />
-        </mesh>
-        {/* Rounded top dome */}
-        <mesh position={[0, 0.16, 0]}>
-          <sphereGeometry args={[0.16, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2]} />
-          <meshStandardMaterial
-            color="#7a5828"
-            roughness={0.5}
-            metalness={0.5}
-          />
-        </mesh>
-        {/* Suspension loop */}
-        <mesh position={[0, 0.26, 0]}>
-          <torusGeometry args={[0.04, 0.012, 4, 8]} />
-          <meshStandardMaterial color="#3a2418" roughness={0.5} />
-        </mesh>
-      </group>
-      {/* Striker rod — horizontal log gantung dari side */}
-      <mesh position={[0.45, 1.4, 0]} rotation={[0, 0, 0]}>
-        <townCylinderGeometry args={[0.025, 0.025, 0.5, 6]} />
-        <meshStandardMaterial color="#5a3a20" roughness={0.95} />
-      </mesh>
-      {/* Rope holding striker */}
-      <mesh position={[0.7, 1.55, 0]} rotation={[0, 0, 0.2]}>
-        <townCylinderGeometry args={[0.008, 0.008, 0.4, 5]} />
-        <meshStandardMaterial color="#5a4a30" roughness={0.95} />
-      </mesh>
-    </group>
-  );
+  return <KitShoro />;
 };
 
 // TownSignpost — wooden directional signpost di safe spot, dgn 3 arrow
@@ -277,112 +210,6 @@ export const TownSignpost = ({ count }) => {
   );
 };
 
-// MarketStall — single wooden stall with awning + counter + product
-// baskets. Simple low-poly Japanese pasar booth. Used in cluster.
-const MarketStall = ({ pos, rot = 0, awningColor = '#a83838' }) => (
-  <group position={pos} rotation={[0, rot, 0]}>
-    {/* 4 corner poles */}
-    {[
-      { x: -0.4, z: -0.3 },
-      { x: 0.4, z: -0.3 },
-      { x: -0.4, z: 0.3 },
-      { x: 0.4, z: 0.3 },
-    ].map((p, i) => (
-      <mesh key={`pole-${i}`} position={[p.x, 0.5, p.z]}>
-        <townCylinderGeometry args={[0.03, 0.035, 1, 5]} />
-        <meshStandardMaterial color="#5a3a20" roughness={0.95} />
-      </mesh>
-    ))}
-    {/* Top frame beams (4 sides) */}
-    <mesh position={[0, 1, -0.3]}>
-      <townBoxGeometry args={[0.85, 0.04, 0.04]} />
-      <meshStandardMaterial color="#5a3a20" roughness={0.95} />
-    </mesh>
-    <mesh position={[0, 1, 0.3]}>
-      <townBoxGeometry args={[0.85, 0.04, 0.04]} />
-      <meshStandardMaterial color="#5a3a20" roughness={0.95} />
-    </mesh>
-    <mesh position={[-0.4, 1, 0]}>
-      <townBoxGeometry args={[0.04, 0.04, 0.65]} />
-      <meshStandardMaterial color="#5a3a20" roughness={0.95} />
-    </mesh>
-    <mesh position={[0.4, 1, 0]}>
-      <townBoxGeometry args={[0.04, 0.04, 0.65]} />
-      <meshStandardMaterial color="#5a3a20" roughness={0.95} />
-    </mesh>
-    {/* Awning roof — sloped panels */}
-    <mesh position={[0, 1.1, 0]} rotation={[0.15, 0, 0]}>
-      <townBoxGeometry args={[0.95, 0.04, 0.42]} />
-      <meshStandardMaterial
-        color={awningColor}
-        emissive={awningColor}
-        emissiveIntensity={0.18}
-        roughness={0.85}
-      />
-    </mesh>
-    {/* Counter table — front opening */}
-    <mesh position={[0, 0.45, 0.32]}>
-      <townBoxGeometry args={[0.85, 0.06, 0.1]} />
-      <meshStandardMaterial color="#7a5028" roughness={0.9} />
-    </mesh>
-    {/* Counter legs (front) */}
-    <mesh position={[-0.35, 0.22, 0.3]}>
-      <townBoxGeometry args={[0.04, 0.4, 0.04]} />
-      <meshStandardMaterial color="#5a3a20" roughness={0.95} />
-    </mesh>
-    <mesh position={[0.35, 0.22, 0.3]}>
-      <townBoxGeometry args={[0.04, 0.4, 0.04]} />
-      <meshStandardMaterial color="#5a3a20" roughness={0.95} />
-    </mesh>
-    {/* Product baskets on counter — 2 small woven bowls */}
-    <mesh position={[-0.18, 0.52, 0.32]}>
-      <townCylinderGeometry args={[0.08, 0.07, 0.06, 8]} />
-      <meshStandardMaterial color="#9a7045" roughness={0.95} />
-    </mesh>
-    <mesh position={[0.18, 0.52, 0.32]}>
-      <townCylinderGeometry args={[0.08, 0.07, 0.06, 8]} />
-      <meshStandardMaterial color="#9a7045" roughness={0.95} />
-    </mesh>
-    {/* Products — 3 small apricots di kiri basket, 3 small dark items
-        (sake bottles?) di kanan */}
-    {[0, 1, 2].map((j) => {
-      const angle = j * 2.1;
-      return (
-        <mesh
-          key={`apk-${j}`}
-          position={[
-            -0.18 + Math.cos(angle) * 0.03,
-            0.56,
-            0.32 + Math.sin(angle) * 0.03,
-          ]}
-        >
-          <sphereGeometry args={[0.025, 6, 5]} />
-          <meshStandardMaterial color="#e89870" roughness={0.6} />
-        </mesh>
-      );
-    })}
-    {[0, 1, 2].map((j) => (
-      <mesh
-        key={`bot-${j}`}
-        position={[0.18 + (j - 1) * 0.025, 0.58, 0.32]}
-      >
-        <townCylinderGeometry args={[0.012, 0.015, 0.06, 5]} />
-        <meshStandardMaterial color="#3a2a10" roughness={0.85} />
-      </mesh>
-    ))}
-    {/* Hanging lantern di pojok front (subtle warm) */}
-    <mesh position={[0.4, 0.95, 0.32]}>
-      <sphereGeometry args={[0.05, 8, 6]} />
-      <meshStandardMaterial
-        color="#f4d8a0"
-        emissive="#f4c478"
-        emissiveIntensity={0.45}
-        roughness={0.5}
-        toneMapped={false}
-      />
-    </mesh>
-  </group>
-);
 
 // MarketStalls — 3 stalls dekat Lorong entry, formed mini pasar/bazaar.
 // Reveal saat m65 (panggung restored, ekonomi kembali jalan).
@@ -407,20 +234,13 @@ const KitMarketStall = ({ pos, rot, idx, color }) => {
   );
 };
 
-export const MarketStalls = ({ count, purified = false }) => {
+export const MarketStalls = ({ count }) => {
   if (count < MAP_THRESHOLDS.r5Restore) return null;
   return (
     <>
       {MARKET_STALL_DEFS.map((s, i) =>
-        purified ? (
+        (
           <KitMarketStall key={`stall-${i}`} pos={s.pos} rot={s.rot} idx={i} color={s.color} />
-        ) : (
-          <MarketStall
-            key={`stall-${i}`}
-            pos={s.pos}
-            rot={s.rot}
-            awningColor={s.color}
-          />
         ),
       )}
     </>
@@ -633,30 +453,30 @@ const PetaFootprintTrail = ({ start, end, count = 9 }) => {
 // Purified: ganti palette dari amber dusty (#a87850) ke peach-bloom
 // (#f4b090) + opacity baseline naik + radius dikit lebih lebar. Path
 // kerasa "ditandain bunga" bukan cuma jejak debu.
-const PathWaymarker = ({ pos, phase = 0, purified = false }) => {
+const PathWaymarker = ({ pos, phase = 0 }) => {
   const matRef = useRef();
   useFrame((state) => {
     if (!matRef.current) return;
-    const base = purified ? 0.42 : 0.25;
-    const amp = purified ? 0.14 : 0.1;
+    const base = 0.42;
+    const amp = 0.14;
     matRef.current.opacity =
       base + Math.sin(state.clock.elapsedTime * 1.2 + phase) * amp;
   });
   return (
     <mesh position={pos} rotation={[-Math.PI / 2, 0, 0]}>
-      <circleGeometry args={[purified ? 0.22 : 0.16, 14]} />
+      <circleGeometry args={[0.22, 14]} />
       <meshBasicMaterial
         ref={matRef}
-        color={purified ? '#f4b090' : '#a87850'}
+        color={'#f4b090'}
         transparent
-        opacity={purified ? 0.45 : 0.3}
+        opacity={0.45}
         depthWrite={false}
         toneMapped={false}
       />
     </mesh>
   );
 };
-export const PathWaymarkers = ({ purified = false }) => {
+export const PathWaymarkers = () => {
   // Center [0,0,0] → Telaga [-7,0,-1] di barat
   const toTelaga = [];
   for (let i = 1; i <= 3; i++) {
@@ -678,13 +498,12 @@ export const PathWaymarkers = ({ purified = false }) => {
   return (
     <>
       {/* Lempeng batu penanda versi Blender, hanya setelah kota pulih. */}
-      {purified && <BakedPiece name="Penanda" />}
+      <BakedPiece name="Penanda" />
       {toTelaga.map((m, i) => (
         <PathWaymarker
           key={`wm-telaga-${i}`}
           pos={m.pos}
           phase={m.phase}
-          purified={purified}
         />
       ))}
       {toArsip.map((m, i) => (
@@ -692,7 +511,6 @@ export const PathWaymarkers = ({ purified = false }) => {
           key={`wm-arsip-${i}`}
           pos={m.pos}
           phase={m.phase}
-          purified={purified}
         />
       ))}
     </>

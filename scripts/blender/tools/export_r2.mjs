@@ -5,7 +5,7 @@
 //   npx esbuild scripts/blender/tools/export_r2.mjs --bundle --platform=node --format=esm \
 //     --outfile=<tmp>/export_r2.mjs && node <tmp>/export_r2.mjs <out.json>
 import { writeFileSync } from 'node:fs';
-import { getInteractiveBooks } from '../../../src/data/arsipBooks';
+import { ARSIP_BOOKS as books } from '../../../src/data/arsipBooks';
 import {
   EXTRA_SHELVES,
   MAIN_SHELVES,
@@ -14,10 +14,9 @@ import {
   shelfSize,
 } from '../../../src/components/taman/r2/shelfLayout';
 
-const books = getInteractiveBooks(true);
 const shelves = [...MAIN_SHELVES, ...EXTRA_SHELVES].map((sh) => {
   const shelfBooks = sh.slot ? restoredShelfBooks(books, sh.slot) : [];
-  const lay = layoutFor(sh, shelfBooks, true);
+  const lay = layoutFor(sh, shelfBooks);
   return {
     key: sh.key,
     pos: sh.pos,

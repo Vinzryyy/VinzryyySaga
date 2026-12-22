@@ -298,46 +298,9 @@ const KitTorii = ({ pos, rot }) => {
 // Two vertical posts + kasagi (top beam) + shimaki (lower beam) +
 // tablet plaque. Formalize entry, kerasa "ambang sakral."
 // Kota pulih → torii kit; sebelum pulih tetap model lama.
-export const WoodenTorii = ({ pos = [-4.2, 0, 1.2], rot = -0.35, purified = false }) =>
-  purified ? (
+export const WoodenTorii = ({ pos = [-4.2, 0, 1.2], rot = -0.35 }) =>
+  (
     <KitTorii pos={pos} rot={rot} />
-  ) : (
-  <group position={pos} rotation={[0, rot, 0]}>
-    {/* Left post */}
-    <mesh position={[-0.55, 0.6, 0]}>
-      <townCylinderGeometry args={[0.06, 0.07, 1.2, 8]} />
-      <meshStandardMaterial color="#8a3828" roughness={0.85} />
-    </mesh>
-    {/* Right post */}
-    <mesh position={[0.55, 0.6, 0]}>
-      <townCylinderGeometry args={[0.06, 0.07, 1.2, 8]} />
-      <meshStandardMaterial color="#8a3828" roughness={0.85} />
-    </mesh>
-    {/* Lower beam (shimaki) — horizontal */}
-    <mesh position={[0, 1.05, 0]}>
-      <townBoxGeometry args={[1.28, 0.08, 0.12]} />
-      <meshStandardMaterial color="#8a3828" roughness={0.85} />
-    </mesh>
-    {/* Tablet plaque between beams */}
-    <mesh position={[0, 1.16, 0]}>
-      <townBoxGeometry args={[0.2, 0.12, 0.04]} />
-      <meshStandardMaterial color="#5a2818" roughness={0.9} />
-    </mesh>
-    {/* Top beam (kasagi) — wider */}
-    <mesh position={[0, 1.3, 0]}>
-      <townBoxGeometry args={[1.5, 0.1, 0.14]} />
-      <meshStandardMaterial color="#7a2818" roughness={0.85} />
-    </mesh>
-    {/* Top beam end caps (upturn) */}
-    <mesh position={[-0.78, 1.32, 0]} rotation={[0, 0, 0.18]}>
-      <townBoxGeometry args={[0.14, 0.08, 0.14]} />
-      <meshStandardMaterial color="#7a2818" roughness={0.85} />
-    </mesh>
-    <mesh position={[0.78, 1.32, 0]} rotation={[0, 0, -0.18]}>
-      <townBoxGeometry args={[0.14, 0.08, 0.14]} />
-      <meshStandardMaterial color="#7a2818" roughness={0.85} />
-    </mesh>
-  </group>
   );
 
 // KoiShadows — 3 koi (orange + cream) berenang slowly di permukaan

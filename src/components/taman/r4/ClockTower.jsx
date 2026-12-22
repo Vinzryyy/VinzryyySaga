@@ -26,7 +26,6 @@ import { TOWER } from './constants';
 import {
   useAnniversaryMatch,
   useImportantDatesMMDD,
-  useNearestSchedule,
   useSeitansaiCountdown,
   useTodayMMDDFraction,
   dayOfYearFromMMDD,
@@ -39,74 +38,16 @@ import '../kit/register';
 // 4 corner upturn hilang, dark moss streak overlay.
 // ============================================================================
 const IrimoyaRoof = ({
-  restored,
   width,
   depth,
   height,
   upturn,
   y,
 }) => {
-  const roofColor = restored ? '#3a3838' : '#1a2018';
-  const roofTrim = restored ? '#5a3a18' : '#2a1808';
+  const roofColor = '#3a3838';
+  const roofTrim = '#5a3a18';
   const D = depth || width;
 
-  if (!restored) {
-    // RUINED — broken roof: 2 partial slabs dgn gap di tengah, simulating
-    // collapsed central tiles. Side chunks remain. Moss streak overlay.
-    const chunkW = width * 0.32;
-    const chunkD = D * 0.85;
-    return (
-      <group position={[0, y, 0]}>
-        {/* Left chunk */}
-        <mesh
-          position={[-(width / 2) + chunkW / 2 + 0.04, height * 0.4, 0]}
-          rotation={[0, 0, -0.06]}
-        >
-          <townBoxGeometry args={[chunkW, height * 0.6, chunkD]} />
-          <meshStandardMaterial color={roofColor} roughness={0.95} />
-        </mesh>
-        {/* Right chunk — slightly lower (sagging) */}
-        <mesh
-          position={[width / 2 - chunkW / 2 - 0.04, height * 0.35, 0]}
-          rotation={[0, 0, 0.05]}
-        >
-          <townBoxGeometry args={[chunkW, height * 0.55, chunkD]} />
-          <meshStandardMaterial color={roofColor} roughness={0.95} />
-        </mesh>
-        {/* Exposed beam through gap (revealed when central collapse) */}
-        <mesh position={[0, height * 0.18, 0]}>
-          <townBoxGeometry args={[width * 0.85, 0.04, 0.06]} />
-          <meshStandardMaterial color={roofTrim} roughness={0.95} />
-        </mesh>
-        {/* Moss patch overlay di left chunk top — green tint, low opacity */}
-        <mesh
-          position={[-(width / 2) + chunkW / 2, height * 0.7, 0]}
-          rotation={[-Math.PI / 2, 0, 0]}
-        >
-          <planeGeometry args={[chunkW * 0.7, chunkD * 0.5]} />
-          <meshStandardMaterial
-            color="#4a5838"
-            roughness={1}
-            transparent
-            opacity={0.55}
-            side={THREE.DoubleSide}
-          />
-        </mesh>
-        {/* Only 2 corner upturn left (broken) */}
-        <mesh position={[-(width / 2), height * 0.5 + upturn / 2, D / 2]}>
-          <coneGeometry args={[0.16, upturn, 4]} />
-          <meshStandardMaterial color={roofColor} roughness={0.95} />
-        </mesh>
-        <mesh
-          position={[width / 2, height * 0.5 + upturn / 2, -D / 2]}
-          rotation={[0.15, 0, 0]}
-        >
-          <coneGeometry args={[0.14, upturn * 0.85, 4]} />
-          <meshStandardMaterial color={roofColor} roughness={0.95} />
-        </mesh>
-      </group>
-    );
-  }
 
   // RESTORED — full clean roof
   return (
@@ -148,7 +89,7 @@ const IrimoyaRoof = ({
 // ============================================================================
 
 // CountdownDial — upper big shoji window dgn jarum countdown.
-const CountdownDial = ({ restored }) => {
+const CountdownDial = () => {
   const { yearFraction, daysUntil } = useSeitansaiCountdown();
   const shojiRef = useRef();
   const centerGlowRef = useRef();
@@ -156,7 +97,6 @@ const CountdownDial = ({ restored }) => {
   const handAngle = -yearFraction * Math.PI * 2;
 
   useFrame((state) => {
-    if (!restored) return;
     const t = state.clock.elapsedTime;
     if (shojiRef.current) {
       shojiRef.current.emissiveIntensity = 0.5 + Math.sin(t * 0.55) * 0.15;
@@ -170,9 +110,9 @@ const CountdownDial = ({ restored }) => {
   });
 
   const R = TOWER.upperDialRadius;
-  const woodColor = restored ? '#6a4828' : '#3a2818';
-  const woodLight = restored ? '#8a6038' : '#4a3828';
-  const handColor = restored ? '#3a1808' : '#2a1408';
+  const woodColor = '#6a4828';
+  const woodLight = '#8a6038';
+  const handColor = '#3a1808';
 
   return (
     <group>
@@ -182,12 +122,12 @@ const CountdownDial = ({ restored }) => {
         <townCylinderGeometry args={[R * 1.05, R * 1.05, 0.04, 28]} />
         <meshStandardMaterial
           ref={shojiRef}
-          color={restored ? '#f4d8a8' : '#5a4838'}
-          emissive={restored ? '#e8c878' : '#000000'}
-          emissiveIntensity={restored ? 0.5 : 0}
+          color={'#f4d8a8'}
+          emissive={'#e8c878'}
+          emissiveIntensity={0.5}
           roughness={0.6}
           transparent
-          opacity={restored ? 0.9 : 0.7}
+          opacity={0.9}
           toneMapped={false}
         />
       </mesh>
@@ -242,11 +182,11 @@ const CountdownDial = ({ restored }) => {
           >
             <townBoxGeometry args={[0.05, 0.05, 0.012]} />
             <meshStandardMaterial
-              color={restored ? '#a87838' : '#4a3828'}
-              emissive={restored ? '#e8a868' : '#000000'}
-              emissiveIntensity={restored ? 0.35 : 0}
+              color={'#a87838'}
+              emissive={'#e8a868'}
+              emissiveIntensity={0.35}
               roughness={0.55}
-              metalness={restored ? 0.4 : 0}
+              metalness={0.4}
             />
           </mesh>
         );
@@ -274,8 +214,7 @@ const CountdownDial = ({ restored }) => {
         <sphereGeometry args={[0.055, 12, 10]} />
         <meshStandardMaterial color={woodColor} roughness={0.6} />
       </mesh>
-      {restored && (
-        <mesh position={[0, 0, TOWER.dialThickness / 2 + 0.015]}>
+      <mesh position={[0, 0, TOWER.dialThickness / 2 + 0.015]}>
           <circleGeometry args={[0.16, 24]} />
           <meshStandardMaterial
             ref={centerGlowRef}
@@ -287,14 +226,13 @@ const CountdownDial = ({ restored }) => {
             toneMapped={false}
           />
         </mesh>
-      )}
     </group>
   );
 };
 
 // OrlojCalendarDial — lower smaller shoji window, 12-month wheel +
 // important date markers + today hand.
-const OrlojCalendarDial = ({ restored }) => {
+const OrlojCalendarDial = () => {
   const importantDates = useImportantDatesMMDD();
   const todayFrac = useTodayMMDDFraction();
   const shojiRef = useRef();
@@ -303,7 +241,6 @@ const OrlojCalendarDial = ({ restored }) => {
   const handAngle = -todayFrac * Math.PI * 2;
 
   useFrame((state) => {
-    if (!restored) return;
     const t = state.clock.elapsedTime;
     if (shojiRef.current) {
       shojiRef.current.emissiveIntensity = 0.45 + Math.sin(t * 0.5) * 0.12;
@@ -315,10 +252,10 @@ const OrlojCalendarDial = ({ restored }) => {
   });
 
   const R = TOWER.lowerDialRadius;
-  const woodColor = restored ? '#6a4828' : '#3a2818';
-  const woodLight = restored ? '#8a6038' : '#4a3828';
-  const markerColor = restored ? '#f8c878' : '#5a4838';
-  const markerEmissive = restored ? '#f0a058' : '#000000';
+  const woodColor = '#6a4828';
+  const woodLight = '#8a6038';
+  const markerColor = '#f8c878';
+  const markerEmissive = '#f0a058';
 
   return (
     <group>
@@ -327,12 +264,12 @@ const OrlojCalendarDial = ({ restored }) => {
         <townCylinderGeometry args={[R * 1.06, R * 1.06, 0.04, 24]} />
         <meshStandardMaterial
           ref={shojiRef}
-          color={restored ? '#f4d8a8' : '#5a4838'}
-          emissive={restored ? '#e8b878' : '#000000'}
-          emissiveIntensity={restored ? 0.45 : 0}
+          color={'#f4d8a8'}
+          emissive={'#e8b878'}
+          emissiveIntensity={0.45}
           roughness={0.6}
           transparent
-          opacity={restored ? 0.88 : 0.7}
+          opacity={0.88}
           toneMapped={false}
         />
       </mesh>
@@ -387,8 +324,7 @@ const OrlojCalendarDial = ({ restored }) => {
         );
       })}
       {/* Important date markers — golden dots di MM-DD penting Eli */}
-      {restored &&
-        importantDates.map((mmdd, idx) => {
+      {importantDates.map((mmdd, idx) => {
           const frac = dayOfYearFromMMDD(mmdd);
           const angle = frac * Math.PI * 2;
           const r = R * 0.93;
@@ -424,24 +360,24 @@ const OrlojCalendarDial = ({ restored }) => {
         <mesh position={[0, R * 0.48, 0]}>
           <townBoxGeometry args={[0.03, R * 0.92, 0.014]} />
           <meshStandardMaterial
-            color={restored ? '#2a1808' : '#1a0f08'}
+            color={'#2a1808'}
             roughness={0.6}
           />
         </mesh>
         <mesh position={[0, R * 0.92 + 0.035, 0]}>
           <coneGeometry args={[0.04, 0.08, 4]} />
           <meshStandardMaterial
-            color={restored ? '#a87838' : '#3a2818'}
-            emissive={restored ? '#e8a868' : '#000000'}
-            emissiveIntensity={restored ? 0.4 : 0}
+            color={'#a87838'}
+            emissive={'#e8a868'}
+            emissiveIntensity={0.4}
             roughness={0.55}
-            metalness={restored ? 0.4 : 0}
+            metalness={0.4}
           />
         </mesh>
         <mesh position={[0, -0.08, 0]}>
           <townBoxGeometry args={[0.035, 0.16, 0.014]} />
           <meshStandardMaterial
-            color={restored ? '#2a1808' : '#1a0f08'}
+            color={'#2a1808'}
             roughness={0.6}
           />
         </mesh>
@@ -450,11 +386,11 @@ const OrlojCalendarDial = ({ restored }) => {
       <mesh position={[0, 0, TOWER.dialThickness / 2 + 0.04]}>
         <sphereGeometry args={[0.045, 10, 8]} />
         <meshStandardMaterial
-          color={restored ? '#a87838' : '#3a2818'}
-          emissive={restored ? '#e8a868' : '#000000'}
-          emissiveIntensity={restored ? 0.35 : 0}
+          color={'#a87838'}
+          emissive={'#e8a868'}
+          emissiveIntensity={0.35}
           roughness={0.5}
-          metalness={restored ? 0.5 : 0}
+          metalness={0.5}
         />
       </mesh>
     </group>
@@ -465,15 +401,15 @@ const OrlojCalendarDial = ({ restored }) => {
 // KōshiMado — wood-lattice window square for clock chamber side walls.
 // Replace gothic rosette dgn traditional Japanese square wood-grid window.
 // ============================================================================
-const KoshiMado = ({ restored }) => {
+const KoshiMado = () => {
   const size = TOWER.koshiSize;
   const div = TOWER.koshiGridDivisions;
-  const woodColor = restored ? '#6a4828' : '#3a2818';
-  const woodLight = restored ? '#8a6038' : '#4a3828';
+  const woodColor = '#6a4828';
+  const woodLight = '#8a6038';
   const paperRef = useRef();
 
   useFrame((state) => {
-    if (!restored || !paperRef.current) return;
+    if (!paperRef.current) return;
     const t = state.clock.elapsedTime;
     paperRef.current.emissiveIntensity = 0.4 + Math.sin(t * 0.6) * 0.12;
   });
@@ -507,12 +443,12 @@ const KoshiMado = ({ restored }) => {
         <planeGeometry args={[size, size]} />
         <meshStandardMaterial
           ref={paperRef}
-          color={restored ? '#f4d8a8' : '#3a2818'}
-          emissive={restored ? '#e8b878' : '#000000'}
-          emissiveIntensity={restored ? 0.4 : 0}
+          color={'#f4d8a8'}
+          emissive={'#e8b878'}
+          emissiveIntensity={0.4}
           roughness={0.6}
           transparent
-          opacity={restored ? 0.78 : 0.85}
+          opacity={0.78}
           side={THREE.DoubleSide}
           toneMapped={false}
         />
@@ -548,27 +484,16 @@ const KoshiMado = ({ restored }) => {
 // suspended on rope. Pivots like a pendulum (subtle swing).
 // Replaces gothic pendulum.
 // ============================================================================
-const Shumoku = ({ restored }) => {
+const Shumoku = () => {
   const groupRef = useRef();
   const bobMatRef = useRef();
-  const nearestEvent = useNearestSchedule();
-  const hasNearbyEvent = Boolean(nearestEvent);
 
   useFrame((state) => {
     if (!groupRef.current) return;
     const t = state.clock.elapsedTime;
-    let amplitude = 0;
-    if (restored) amplitude = 0.22;
-    else if (hasNearbyEvent) amplitude = 0.1;
-    groupRef.current.rotation.z = Math.sin(t * (Math.PI / 1.3)) * amplitude;
+    groupRef.current.rotation.z = Math.sin(t * (Math.PI / 1.3)) * 0.22;
     if (bobMatRef.current) {
-      if (restored) {
-        bobMatRef.current.emissiveIntensity = 0.28 + Math.sin(t * 1.1) * 0.08;
-      } else if (hasNearbyEvent) {
-        bobMatRef.current.emissiveIntensity = 0.14 + Math.sin(t * 0.8) * 0.05;
-      } else {
-        bobMatRef.current.emissiveIntensity = 0.04;
-      }
+      bobMatRef.current.emissiveIntensity = 0.28 + Math.sin(t * 1.1) * 0.08;
     }
   });
 
@@ -586,7 +511,7 @@ const Shumoku = ({ restored }) => {
       <mesh position={[0, -rodLen / 2, 0]}>
         <townCylinderGeometry args={[0.04, 0.05, rodLen, 8]} />
         <meshStandardMaterial
-          color={restored ? '#7a4818' : '#4a2810'}
+          color={'#7a4818'}
           roughness={0.8}
         />
       </mesh>
@@ -595,10 +520,10 @@ const Shumoku = ({ restored }) => {
         <sphereGeometry args={[0.11, 12, 10]} />
         <meshStandardMaterial
           ref={bobMatRef}
-          color={restored ? '#8a5a28' : '#4a3018'}
-          emissive={restored ? '#c87038' : '#2a1810'}
-          emissiveIntensity={restored ? 0.28 : 0.04}
-          roughness={restored ? 0.65 : 0.85}
+          color={'#8a5a28'}
+          emissive={'#c87038'}
+          emissiveIntensity={0.28}
+          roughness={0.65}
         />
       </mesh>
     </group>
@@ -610,55 +535,10 @@ const Shumoku = ({ restored }) => {
 // Drought variant: broken — only base disc + tilted shaft stub + 2 ring
 // remnants, NO jewel/suien, rust patina.
 // ============================================================================
-const Sorin = ({ restored }) => {
-  const metalColor = restored ? '#c89860' : '#3a2818';
-  const metalEmissive = restored ? '#e8a868' : '#000000';
+const Sorin = () => {
+  const metalColor = '#c89860';
+  const metalEmissive = '#e8a868';
 
-  if (!restored) {
-    // RUINED sōrin — tilted stub, 2 rings, no jewel
-    return (
-      <group position={[0, TOWER.topRoofTopY, 0]}>
-        {/* Roban (base) — partly broken, cracked */}
-        <mesh position={[0, 0.04, 0]}>
-          <townCylinderGeometry args={[TOWER.sorinRingRadius * 1.2, TOWER.sorinRingRadius * 1.2, 0.08, 8]} />
-          <meshStandardMaterial color={metalColor} roughness={0.95} />
-        </mesh>
-        {/* Tilted shaft stub — only ~40% original height, leaning */}
-        <group position={[0, 0.08, 0]} rotation={[0.18, 0, 0.12]}>
-          <mesh position={[0, TOWER.sorinShaftHeight * 0.4 / 2, 0]}>
-            <townCylinderGeometry
-              args={[TOWER.sorinShaftRadius, TOWER.sorinShaftRadius, TOWER.sorinShaftHeight * 0.4, 8]}
-            />
-            <meshStandardMaterial color={metalColor} roughness={0.95} />
-          </mesh>
-          {/* Only 2 ring remnants on tilted stub */}
-          {[0.3, 0.7].map((frac, i) => (
-            <mesh
-              key={`kurin-r-${i}`}
-              position={[0, TOWER.sorinShaftHeight * 0.4 * frac, 0]}
-              rotation={[Math.PI / 2, 0, 0]}
-            >
-              <torusGeometry
-                args={[TOWER.sorinRingRadius * 0.85, TOWER.sorinRingThickness, 6, 12]}
-              />
-              <meshStandardMaterial color={metalColor} roughness={0.95} />
-            </mesh>
-          ))}
-        </group>
-        {/* Moss patch on roban — green overlay */}
-        <mesh position={[0, 0.085, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-          <circleGeometry args={[TOWER.sorinRingRadius * 0.9, 12]} />
-          <meshStandardMaterial
-            color="#4a5838"
-            roughness={1}
-            transparent
-            opacity={0.55}
-            side={THREE.DoubleSide}
-          />
-        </mesh>
-      </group>
-    );
-  }
 
   // RESTORED full sōrin
   return (
@@ -751,204 +631,27 @@ const Bonsho = ({ matRef }) => (
   </group>
 );
 
-// ============================================================================
-// YaguraRuin — drought-only overlay: moss patches, crack streaks pada
-// plaster/stone, rubble debris around base, fallen bonshō piece di tanah.
-// Deterministic random (seeded by index) supaya stable per render.
-// ============================================================================
-const YaguraRuin = () => {
-  const mossColor = '#3a4a28';
-  const mossLight = '#5a6838';
-  const stoneRubble = '#5a4838';
-  const stoneRubbleDark = '#3a2818';
-  const crackColor = '#1a0f08';
-
-  return (
-    <group>
-      {/* === MOSS PATCHES on ishigaki base === */}
-      {[
-        [0.6, TOWER.baseHeight + 0.04, 0.9],
-        [-0.8, TOWER.baseHeight + 0.04, 0.5],
-        [1.0, TOWER.baseHeight + 0.04, -0.6],
-        [-0.5, TOWER.baseHeight + 0.04, -1.0],
-        [0.3, TOWER.baseHeight + 0.04, 1.1],
-      ].map(([x, y, z], i) => (
-        <mesh
-          key={`base-moss-${i}`}
-          position={[x, y, z]}
-          rotation={[-Math.PI / 2, 0, i * 0.7]}
-        >
-          <circleGeometry args={[0.18 + (i % 2) * 0.06, 8]} />
-          <meshStandardMaterial
-            color={i % 2 ? mossColor : mossLight}
-            roughness={1}
-            transparent
-            opacity={0.78}
-            side={THREE.DoubleSide}
-          />
-        </mesh>
-      ))}
-
-      {/* === MOSS STREAKS on plaster shaft (vertical green water-streaks) === */}
-      {[-0.5, -0.1, 0.4].map((xOff, i) => (
-        <mesh
-          key={`shaft-streak-${i}`}
-          position={[
-            xOff,
-            TOWER.baseHeight + TOWER.shaftHeight * 0.55,
-            TOWER.shaftWidth / 2 + 0.005,
-          ]}
-        >
-          <planeGeometry args={[0.14, TOWER.shaftHeight * 0.7]} />
-          <meshStandardMaterial
-            color={mossColor}
-            roughness={1}
-            transparent
-            opacity={0.55}
-            side={THREE.DoubleSide}
-          />
-        </mesh>
-      ))}
-      {/* Same on back face */}
-      {[-0.4, 0.5].map((xOff, i) => (
-        <mesh
-          key={`shaft-streak-back-${i}`}
-          position={[
-            xOff,
-            TOWER.baseHeight + TOWER.shaftHeight * 0.5,
-            -TOWER.shaftWidth / 2 - 0.005,
-          ]}
-          rotation={[0, Math.PI, 0]}
-        >
-          <planeGeometry args={[0.16, TOWER.shaftHeight * 0.65]} />
-          <meshStandardMaterial
-            color={mossLight}
-            roughness={1}
-            transparent
-            opacity={0.5}
-            side={THREE.DoubleSide}
-          />
-        </mesh>
-      ))}
-
-      {/* === CRACK LINES on shaft plaster (diagonal dark lines) === */}
-      {[
-        { x: 0.3, y: TOWER.baseHeight + 1.5, rot: 0.5, len: 1.6 },
-        { x: -0.4, y: TOWER.baseHeight + 2.2, rot: -0.6, len: 1.4 },
-        { x: 0.5, y: TOWER.baseHeight + 0.8, rot: 0.8, len: 1.0 },
-      ].map((c, i) => (
-        <mesh
-          key={`crack-front-${i}`}
-          position={[c.x, c.y, TOWER.shaftWidth / 2 + 0.006]}
-          rotation={[0, 0, c.rot]}
-        >
-          <townBoxGeometry args={[0.018, c.len, 0.005]} />
-          <meshStandardMaterial color={crackColor} roughness={0.95} />
-        </mesh>
-      ))}
-      {/* Cracks on chamber walls (front face) */}
-      {[
-        { x: 0.5, y: TOWER.chamberCenterY + 0.3, rot: 0.4, len: 0.7 },
-        { x: -0.6, y: TOWER.chamberCenterY - 0.5, rot: -0.5, len: 0.6 },
-      ].map((c, i) => (
-        <mesh
-          key={`chamber-crack-${i}`}
-          position={[c.x, c.y, TOWER.clockHalf + 0.006]}
-          rotation={[0, 0, c.rot]}
-        >
-          <townBoxGeometry args={[0.015, c.len, 0.005]} />
-          <meshStandardMaterial color={crackColor} roughness={0.95} />
-        </mesh>
-      ))}
-
-      {/* === RUBBLE DEBRIS around base === */}
-      {[
-        { x: 1.6, z: 0.5, scale: 0.18, rot: 0.3 },
-        { x: -1.4, z: 0.8, scale: 0.22, rot: 1.1 },
-        { x: 1.3, z: -0.9, scale: 0.16, rot: 2.4 },
-        { x: -1.7, z: -0.4, scale: 0.2, rot: 0.7 },
-        { x: 0.9, z: 1.4, scale: 0.14, rot: 1.9 },
-        { x: -1.1, z: 1.2, scale: 0.18, rot: 0.5 },
-      ].map((r, i) => (
-        <mesh
-          key={`rubble-${i}`}
-          position={[r.x, r.scale / 2, r.z]}
-          rotation={[r.rot * 0.3, r.rot, r.rot * 0.2]}
-        >
-          <townBoxGeometry args={[r.scale, r.scale, r.scale * 0.85]} />
-          <meshStandardMaterial
-            color={i % 2 ? stoneRubble : stoneRubbleDark}
-            roughness={0.98}
-          />
-        </mesh>
-      ))}
-
-      {/* === FALLEN BONSHŌ === bell jatuh di samping tower, tipped sideways */}
-      <group position={[1.6, 0.18, 1.2]} rotation={[Math.PI / 2.2, 0.3, 0.1]}>
-        <mesh>
-          <townCylinderGeometry args={[0.16, 0.2, 0.34, 14, 1, true]} />
-          <meshStandardMaterial
-            color="#5a4828"
-            roughness={0.95}
-            metalness={0.2}
-            side={THREE.DoubleSide}
-          />
-        </mesh>
-        {/* Moss patch on fallen bell */}
-        <mesh position={[0, 0.04, 0]} rotation={[Math.PI / 2, 0, 0]}>
-          <circleGeometry args={[0.1, 10]} />
-          <meshStandardMaterial
-            color={mossColor}
-            roughness={1}
-            transparent
-            opacity={0.7}
-            side={THREE.DoubleSide}
-          />
-        </mesh>
-      </group>
-
-      {/* === FALLEN TILE FRAGMENTS === near tower base, dari runtuhan top roof */}
-      {[
-        { x: 1.2, z: 1.5, rot: 0.4 },
-        { x: -1.0, z: 1.6, rot: -0.6 },
-        { x: 1.5, z: -1.3, rot: 1.2 },
-      ].map((t, i) => (
-        <mesh
-          key={`tile-${i}`}
-          position={[t.x, 0.04, t.z]}
-          rotation={[-Math.PI / 2 + 0.1, 0, t.rot]}
-        >
-          <townBoxGeometry args={[0.25, 0.03, 0.18]} />
-          <meshStandardMaterial
-            color="#1a2018"
-            roughness={0.98}
-          />
-        </mesh>
-      ))}
-    </group>
-  );
-};
 
 // ============================================================================
 // ClockTower — full yagura composition (single instance; twin-X done in
 // Buildings.jsx TwinTowerComplex).
 // ============================================================================
-export const ClockTower = ({ restored }) => {
+export const ClockTower = () => {
   const bellMatRef = useRef();
 
   useFrame((state) => {
-    if (restored && bellMatRef.current) {
+    if (bellMatRef.current) {
       const t = state.clock.elapsedTime;
       bellMatRef.current.emissiveIntensity = 0.32 + Math.sin(t * 1.3) * 0.1;
     }
   });
 
   // Palette (Japanese tone)
-  const stoneIshigaki = restored ? '#8a8278' : '#5a5048'; // ishigaki masonry
-  const stoneDark = restored ? '#6a6258' : '#4a4238';
-  const plasterColor = restored ? '#d8c8a8' : '#8a7868'; // shikkui white plaster
-  const woodColor = restored ? '#6a4828' : '#3a2818'; // dark cedar wood
-  const woodLight = restored ? '#8a6038' : '#4a3828';
+  const stoneIshigaki = '#8a8278'; // ishigaki masonry
+  const stoneDark = '#6a6258';
+  const plasterColor = '#d8c8a8'; // shikkui white plaster
+  const woodColor = '#6a4828'; // dark cedar wood
+  const woodLight = '#8a6038';
 
   // Anchor heights
   const shaftTopY = TOWER.baseHeight + TOWER.shaftHeight;
@@ -1039,7 +742,6 @@ export const ClockTower = ({ restored }) => {
 
       {/* === MID EAVES ROOF === irimoya wrap di top of shaft */}
       <IrimoyaRoof
-        restored={restored}
         width={TOWER.midEavesWidth}
         depth={TOWER.midEavesWidth}
         height={TOWER.midEavesHeight}
@@ -1083,10 +785,10 @@ export const ClockTower = ({ restored }) => {
       {/* === FRONT FACE (+Z) — 2 shoji dial stacked === */}
       <group position={[0, TOWER.chamberCenterY, TOWER.clockHalf]}>
         <group position={[0, upperOffsetY, 0]}>
-          <CountdownDial restored={restored} />
+          <CountdownDial />
         </group>
         <group position={[0, lowerOffsetY, 0]}>
-          <OrlojCalendarDial restored={restored} />
+          <OrlojCalendarDial />
         </group>
       </group>
 
@@ -1096,10 +798,10 @@ export const ClockTower = ({ restored }) => {
         rotation={[0, Math.PI, 0]}
       >
         <group position={[0, upperOffsetY, 0]}>
-          <CountdownDial restored={restored} />
+          <CountdownDial />
         </group>
         <group position={[0, lowerOffsetY, 0]}>
-          <OrlojCalendarDial restored={restored} />
+          <OrlojCalendarDial />
         </group>
       </group>
 
@@ -1109,7 +811,7 @@ export const ClockTower = ({ restored }) => {
         rotation={[0, Math.PI / 2, 0]}
       >
         <group position={[0, koshiOffsetY, 0]}>
-          <KoshiMado restored={restored} />
+          <KoshiMado />
         </group>
       </group>
 
@@ -1119,13 +821,12 @@ export const ClockTower = ({ restored }) => {
         rotation={[0, -Math.PI / 2, 0]}
       >
         <group position={[0, koshiOffsetY, 0]}>
-          <KoshiMado restored={restored} />
+          <KoshiMado />
         </group>
       </group>
 
       {/* === TOP ROOF === main irimoya */}
       <IrimoyaRoof
-        restored={restored}
         width={TOWER.topRoofWidth}
         depth={TOWER.topRoofWidth}
         height={TOWER.topRoofHeight}
@@ -1134,16 +835,15 @@ export const ClockTower = ({ restored }) => {
       />
 
       {/* === SŌRIN FINIAL === */}
-      <Sorin restored={restored} />
+      <Sorin />
 
       {/* === BONSHŌ === restored only, suspended di under roof eaves */}
-      {restored && <Bonsho matRef={bellMatRef} />}
+      <Bonsho matRef={bellMatRef} />
 
       {/* === SHUMOKU === bell striker rod (pendulum) di front */}
-      <Shumoku restored={restored} />
+      <Shumoku />
 
       {/* === RUIN OVERLAY === drought-only moss + cracks + rubble + fallen bell */}
-      {!restored && <YaguraRuin />}
     </group>
   );
 };
@@ -1154,10 +854,10 @@ export const ClockTower = ({ restored }) => {
 // Restored only. Warmer color (paper-lantern orange) to match Japanese
 // aesthetic.
 // ============================================================================
-export const AnniversaryGlow = ({ restored }) => {
+export const AnniversaryGlow = () => {
   const anniversaries = useAnniversaryMatch();
   const matRef = useRef();
-  const active = restored && anniversaries.length > 0;
+  const active = anniversaries.length > 0;
 
   useFrame((state) => {
     if (!matRef.current) return;

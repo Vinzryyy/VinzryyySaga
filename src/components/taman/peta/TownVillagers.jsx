@@ -320,7 +320,7 @@ const VILLAGER_DEFS = [
   },
 ];
 
-const TownVillagers = ({ count = 0, loaded = false, isMobile = false }) => {
+const TownVillagers = ({ count = 0, isMobile = false }) => {
   const [activeIdx, setActiveIdx] = useState(null);
   useEffect(() => {
     if (activeIdx === null) return undefined;
@@ -328,7 +328,7 @@ const TownVillagers = ({ count = 0, loaded = false, isMobile = false }) => {
     return () => clearTimeout(t);
   }, [activeIdx]);
 
-  if (!loaded || count < 4000) return null;
+  if (count < 4000) return null;
   const visible = VILLAGER_DEFS.filter((v) => count >= v.appearAt);
   // HP: maksimal 6 sosok (sudah ada warga + penonton).
   const capped = isMobile ? visible.slice(0, 6) : visible;

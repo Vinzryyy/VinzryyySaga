@@ -321,8 +321,7 @@ const SkyLanterns = ({ count }) => {
 };
 
 // ── Main Export ──────────────────────────────────────────────────────
-const JapaneseFestivalDecor = ({ count = 0, loaded = false }) => {
-  if (!loaded) return null;
+const JapaneseFestivalDecor = ({ count = 0 }) => {
   return (
     <>
       <Yatais count={count} />

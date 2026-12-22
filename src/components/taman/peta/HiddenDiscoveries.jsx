@@ -20,7 +20,7 @@
  * supaya gak overlap sama tap-target petak/air mancur/dll.
  */
 
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { playSfx } from '../../../lib/townSfx';
 import '../kit/register';
@@ -447,13 +447,11 @@ const HiddenInteractable = ({ def, found, onDiscover, phase }) => {
 // =============================================================
 export const HiddenInteractables = ({
   armeniacaCount = 0,
-  armeniacaLoaded = false,
   discovered,
   onDiscover,
 }) => {
   // Threshold gate — sebelum 4000, objek belum exist di kota (sejalan
   // dgn "manusia pertama" yang muncul di count 4000).
-  if (!armeniacaLoaded) return null;
   if (armeniacaCount < UNLOCK_THRESHOLD) return null;
 
   return (

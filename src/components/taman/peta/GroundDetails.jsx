@@ -610,8 +610,7 @@ const LeafPiles = ({ isMobile = false }) => {
 };
 
 // ── Main Export ──────────────────────────────────────────────────────
-const GroundDetails = ({ loaded = false, isMobile = false }) => {
-  if (!loaded) return null;
+const GroundDetails = ({ isMobile = false }) => {
   return (
     <>
       {/* DirtPaths dihapus per user — zen garden style stepping stones

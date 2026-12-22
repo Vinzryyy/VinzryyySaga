@@ -2,7 +2,7 @@
  * Peta — Lapisan kota: tanah, tanaman, taman Jepang, jalan, festival dan warga, muncul per tingkat pemulihan.
  * (Dipecah dari pages/TamanPeta.jsx.)
  */
-import React, { Suspense, lazy } from 'react';
+import React from 'react';
 import QuadrantFill from '../QuadrantFill';
 import ReturningResidents from '../ReturningResidents';
 import TownVillagers from '../TownVillagers';
@@ -12,7 +12,6 @@ import MiracleStreetLamps from '../MiracleStreetLamps';
 import JapaneseFestivalDecor from '../JapaneseFestivalDecor';
 import GroundDetails from '../GroundDetails';
 import FallingLeaves from '../FallingLeaves';
-import { MAP_THRESHOLDS } from '../constants';
 import PetaIsland from '../PetaIsland';
 import { TierReveal } from '../TierReveal';
 import {
@@ -73,8 +72,6 @@ import {
 } from './festival';
 import { WateringDroplets, WindDriftParticles } from './particles';
 import Linimasa from '../linimasa/Linimasa';
-// Lantai era kering dimuat terpisah, hanya selama kota belum pulih.
-const DroughtGround = lazy(() => import('../drought/DroughtLayers').then((m) => ({ default: m.DroughtGround })));
 
 // Fase 1.5 (performa): isi kota yang tidak bergantung pada hover atau klik
 // dipisah ke dua lapisan React.memo. Dulu tiap hover landmark merender
@@ -82,13 +79,10 @@ const DroughtGround = lazy(() => import('../drought/DroughtLayers').then((m) => 
 // hover hanya menyentuh landmark-nya, halo, tooltip dan OrbitControls.
 // Membungkus komponen tidak menambah objek three, jadi urutan adegan sama.
 export const PetaTownLayer = React.memo(function PetaTownLayer({
-  islandMode,
   golden,
   isMobile,
-  purified,
   purifyProgress,
   armeniacaCount,
-  armeniacaLoaded,
   omikujiDrawn,
   onOmikujiClick,
 }) {
@@ -99,38 +93,30 @@ export const PetaTownLayer = React.memo(function PetaTownLayer({
     <BakedPropsProvider
       name="peta-festival"
       relief={0.5}
-      enabled={purified || armeniacaCount >= MAP_THRESHOLDS.r5Restore}
+      enabled
     >
       {/* Perabot jalan Blender (scripts/blender/peta_jalan.py): sumur,
           papan arah, bangku, kursi, peti, rak omikuji, lonceng angin,
           hammock, monumen, lentera apung, karangan, penanda, tali umbul. */}
-      <BakedPropsProvider name="peta-jalan" relief={0.6} enabled={purified || armeniacaCount >= 4500}>
+      <BakedPropsProvider name="peta-jalan" relief={0.6} enabled>
       {/* Tanaman kecil dan batu Blender (scripts/blender/peta_tanaman.py). */}
       <BakedPropsProvider
         name="peta-tanaman"
         relief={0.6}
-        enabled={purified || armeniacaCount >= MAP_THRESHOLDS.r4Unlock}
+        enabled
       >
       {/* Revamp: pulau diorama (dataran + teras + pantai + air + langit)
           menggantikan lantai 40×40 bergrid + cincin padang. Keadaan
           kering (dev/arsip) tetap memakai lantai lama. */}
       {/* Angin daun pohon kit (pohon kota, pohon teras, pohon mati yang bertunas). */}
-      {islandMode && <PetaWindClock />}
+      <PetaWindClock />
       {/* Nyala chōchin kios festival (redup di sore, penuh malam hari). */}
-      {islandMode && <FestivalGlowClock golden={golden} />}
+      <FestivalGlowClock golden={golden} />
       {/* Padang rumput di dataran pulau (menghindari jalan, bangunan, temuan). */}
-      {islandMode && <PetaMeadow isMobile={isMobile} golden={golden} />}
+      <PetaMeadow isMobile={isMobile} golden={golden} />
       {/* Jalan Linimasa: perjalanan Eli di seberang selat (kota pulih). */}
-      {islandMode && purified && <Linimasa isMobile={isMobile} />}
-      {islandMode ? (
-        <PetaIsland isMobile={isMobile} golden={golden} />
-      ) : (
-        // Era kering: lantai lama + cincin kering + siluet hutan (r 18–30,
-        // di pulau di atas air, diganti rumpun pohon teras PetaIsland).
-        <Suspense fallback={null}>
-          <DroughtGround purified={purified} purifyProgress={purifyProgress} count={armeniacaCount} />
-        </Suspense>
-      )}
+      <Linimasa isMobile={isMobile} />
+      <PetaIsland isMobile={isMobile} golden={golden} />
       {/* Ground details — break uniform green grid feel:
           Tier A: 6 dirt paths radial dari Pohon → landmarks + trampled
                   circle di base Pohon
@@ -138,10 +124,10 @@ export const PetaTownLayer = React.memo(function PetaTownLayer({
           Tier C: 8 leaf piles (apricot/yellow palette) near Pohon + paths
           Render BAREN TamanFloor supaya overlay di atas grass tapi
           di bawah landmark elements. */}
-      <GroundDetails loaded={armeniacaLoaded} isMobile={isMobile} />
+      <GroundDetails isMobile={isMobile} />
       {/* Falling leaves — atmospheric daun jatuh always-on, 18 leaves
           desktop / 10 mobile, autumn colors, tumble rotation + sway. */}
-      <FallingLeaves loaded={armeniacaLoaded} isMobile={isMobile} />
+      <FallingLeaves isMobile={isMobile} />
       {/* MossOverlay sengaja gak di-render — DroughtRing purified udah
           ngasih lush meadow carpet yg lebih lebar, MossOverlay patches
           jadi keliatan banding spot di atasnya. */}
@@ -157,7 +143,7 @@ export const PetaTownLayer = React.memo(function PetaTownLayer({
       {/* m3 — Menara Jam unlock; kota mulai inget waktu. Rumput tipis
               + lumut di reruntuhan = sinyal "kehidupan kecil mulai
               kembali". */}
-      <TierReveal unlocked={purified || armeniacaCount >= MAP_THRESHOLDS.r4Unlock}>
+      <TierReveal unlocked>
         <GrassBlades isMobile={isMobile} />
         <MossyBoulders isMobile={isMobile} />
         <SaplingCluster />
@@ -169,16 +155,16 @@ export const PetaTownLayer = React.memo(function PetaTownLayer({
       <BakedPropsProvider
         name="peta-taman"
         relief={0.6}
-        enabled={purified || armeniacaCount >= MAP_THRESHOLDS.r1Restore}
+        enabled
       >
       {/* m4 — Lorong restored + Telaga unlock; bunga liar. */}
-      <TierReveal unlocked={purified || armeniacaCount >= MAP_THRESHOLDS.r1Restore}>
+      <TierReveal unlocked>
         <WildflowerBushes isMobile={isMobile} />
         <MossyRimStones />
       </TierReveal>
       {/* m5 — Menara restored + Perpustakaan unlock; paths + light
               fixtures hadir. Kota udah bisa "dilewatin" properly. */}
-      <TierReveal unlocked={purified || armeniacaCount >= MAP_THRESHOLDS.r4Restore}>
+      <TierReveal unlocked>
         <CobblestonePath />
         <SteppingStones />
         <StoneLanterns />
@@ -186,7 +172,7 @@ export const PetaTownLayer = React.memo(function PetaTownLayer({
       </TierReveal>
       {/* m6 — Telaga pulih; air kembali (teratai, koi, ripples, mist,
               tsukubai japanese cuci tangan, birdbath). */}
-      <TierReveal unlocked={purified || armeniacaCount >= MAP_THRESHOLDS.r3Restore}>
+      <TierReveal unlocked>
         <LotusPads />
         <Cattails />
         <KoiShadows />
@@ -196,18 +182,18 @@ export const PetaTownLayer = React.memo(function PetaTownLayer({
         <StoneBirdbath pos={[-1.8, 0, 1.5]} />
       </TierReveal>
       {/* m65 — Panggung restored; shrine elements + bamboo + signposts. */}
-      <TierReveal unlocked={purified || armeniacaCount >= MAP_THRESHOLDS.r5Restore}>
+      <TierReveal unlocked>
         <JizoStatue />
         <WoodenSignpost />
         {!isMobile && <BambooCluster />}
       </TierReveal>
       </BakedPropsProvider>
-      <TierReveal unlocked={purified || armeniacaCount >= MAP_THRESHOLDS.r5Restore}>
-        <WoodenTorii purified={purified} />
+      <TierReveal unlocked>
+        <WoodenTorii />
       </TierReveal>
       {/* m7 — Full pulih (purified); delicate touches: floating
               lanterns, festive flowers, fortunes, chimes, hammock. */}
-      <TierReveal unlocked={purified}>
+      <TierReveal unlocked>
         <FlowerClusters isMobile={isMobile} />
         <FloatingPaperLanterns />
         <MushroomClusters />
@@ -218,8 +204,8 @@ export const PetaTownLayer = React.memo(function PetaTownLayer({
         {!isMobile && <Hammock start={[-7, 1.4, 6]} end={[-4, 1.4, 8]} />}
       </TierReveal>
       <PetaFootprintTrails />
-      <PathWaymarkers purified={purified} />
-      <HopeEcho count={armeniacaCount} loaded={armeniacaLoaded} />
+      <PathWaymarkers />
+      <HopeEcho count={armeniacaCount} />
       {/* LandmarkAuras (4 glow discs di Telaga/Arsip/Menara/Panggung) di-
           disable per user feedback — circle marker ngeganggu, cuma Pohon
           (CenterTree) yg masih punya halo rings. */}
@@ -233,7 +219,6 @@ export const PetaTownLayer = React.memo(function PetaTownLayer({
           janji narasi Arme "yang lain butuh waktu balik". */}
       <ReturningResidents
         count={armeniacaCount}
-        loaded={armeniacaLoaded}
         isMobile={isMobile}
       />
       {/* Kunang-kunang ambient post-purified (count >= 7000) — fixed
@@ -241,9 +226,8 @@ export const PetaTownLayer = React.memo(function PetaTownLayer({
           Kasih "kota hidup" feeling diluar warga + Pohon. */}
       <AtmosphericFireflies
         count={armeniacaCount}
-        loaded={armeniacaLoaded}
         isMobile={isMobile}
-        glow={islandMode ? 0.3 + 0.7 * (1 - golden) : 1}
+        glow={0.3 + 0.7 * (1 - golden)}
       />
       {/* Festival decorations — banners + gerbang wreath (8000+),
           plaza dance rings (9000+), fireworks + confetti + audience
@@ -251,7 +235,6 @@ export const PetaTownLayer = React.memo(function PetaTownLayer({
           (FestivalLanterns + FestivalPetals). */}
       <FestivalDecorations
         count={armeniacaCount}
-        loaded={armeniacaLoaded}
         isMobile={isMobile}
       />
       {/* Lampu jalan miracle — 3 lamp cascade dari 8500-8900, sinkron
@@ -259,30 +242,29 @@ export const PetaTownLayer = React.memo(function PetaTownLayer({
           warga lain di kota mendekati legacy phase. */}
       <MiracleStreetLamps
         count={armeniacaCount}
-        glow={islandMode ? 0.25 + 0.75 * (1 - golden) : 1}
+        glow={0.25 + 0.75 * (1 - golden)}
       />
       {/* Japanese matsuri-themed decor — Yatai food stalls + kohaku-maku
           + tanzaku (8000+), TaikoDrum + festival masks + sky lanterns
           (9000+). Tone: rural matsuri (kota kecil yang akhirnya rame
           lagi), bukan Akihabara neon. */}
-      <JapaneseFestivalDecor count={armeniacaCount} loaded={armeniacaLoaded} />
-      <MilestoneBurst count={armeniacaCount} loaded={armeniacaLoaded} />
+      <JapaneseFestivalDecor count={armeniacaCount} />
+      <MilestoneBurst count={armeniacaCount} />
       {/* === Reforestation system (A, B, C) === */}
-      <ProgressiveTrees count={armeniacaCount} loaded={armeniacaLoaded} purified={purified} />
-      <DeadTreeRevival count={armeniacaCount} purified={purified} />
+      <ProgressiveTrees />
+      <DeadTreeRevival count={armeniacaCount} />
       {/* NE + E quadrant fill — dried bush, rubble pile, burnt stump
           scattered antara CenterTree, Menara, Arsip. Drought-compatible,
           purified-aware (bush bloom, rubble lichen, stump sapling). */}
-      <QuadrantFill purified={purified} purifyProgress={purifyProgress} />
+      <QuadrantFill />
       {/* === Bundle 2 — watering payoff + wind drift === */}
-      <WateringDroplets purifyProgress={purifyProgress} loaded={armeniacaLoaded} />
+      <WateringDroplets purifyProgress={purifyProgress} />
       <WindDriftParticles
         purifyProgress={purifyProgress}
-        loaded={armeniacaLoaded}
         isMobile={isMobile}
       />
       {/* === Bundle 4 — town populated: market stalls === */}
-      <MarketStalls count={armeniacaCount} purified={purified} />
+      <MarketStalls count={armeniacaCount} />
       {/* Bangku kayu + ambient props (kursi lipat, kotak, tumpukan
           crate) — scattered around plaza/market/gerbang. Threshold
           4500-7000 sesuai tier. */}
@@ -292,11 +274,11 @@ export const PetaTownLayer = React.memo(function PetaTownLayer({
       {/* Warga desa yang pulang selama pemulihan (4000 → 7000): biksu,
           tukang kebun, pengetuk pintu, pembawa air, lansia, pembeli, dua
           anak. Sosok kit + kegiatan masing-masing (TownVillagers). */}
-      <TownVillagers count={armeniacaCount} loaded={armeniacaLoaded} isMobile={isMobile} />
+      <TownVillagers count={armeniacaCount} isMobile={isMobile} />
       <ChimneySmoke count={armeniacaCount} golden={golden} />
       {/* === Bundle 6 — town infrastructure === */}
       <WaterWell count={armeniacaCount} />
-      <TownBell count={armeniacaCount} purified={purified} />
+      <TownBell count={armeniacaCount} />
       <TownSignpost count={armeniacaCount} />
       {/* === Bundle 7 — Post-restore legacy tiers (m8, m9, m10) === */}
       {/* Pole anchor harus render SEBELUM FestivalLanterns (strings)

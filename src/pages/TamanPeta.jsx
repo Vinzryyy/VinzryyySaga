@@ -117,8 +117,7 @@ const TamanPetaPage = () => {
   const navigate = useNavigate();
   const isMobile = useIsMobile();
   const [searchParams] = useSearchParams();
-  const { count: armeniacaCount, loaded: armeniacaLoaded } =
-    useArmeniacaProgress();
+  const { count: armeniacaCount, live: countIsLive } = useArmeniacaProgress();
   const [hoveredPetakId, setHoveredPetakId] = useState(null);
   const [fadingOut, setFadingOut] = useState(false);
   const [milestoneReveal, setMilestoneReveal] = useState(null);
@@ -238,7 +237,6 @@ const TamanPetaPage = () => {
   // crosses a MILESTONE_REVEALS threshold while user is on this page.
   // On first Firebase load, sets baseline without triggering any reveals.
   useEffect(() => {
-    if (!armeniacaLoaded) return;
     if (!milestoneInitRef.current) {
       milestoneInitRef.current = true;
       prevCountRef.current = armeniacaCount;
@@ -257,7 +255,7 @@ const TamanPetaPage = () => {
       }
     }
     prevCountRef.current = armeniacaCount;
-  }, [armeniacaCount, armeniacaLoaded]);
+  }, [armeniacaCount]);
 
   // Gesture hint auto-dismiss — 4s after fly-in settles on mobile.
   useEffect(() => {
@@ -269,15 +267,8 @@ const TamanPetaPage = () => {
     return () => clearTimeout(id);
   }, [isMobile, gestureHintVisible, flyInActive]);
 
-  // Purified — full city restoration (count >= 7000). Diteruskan ke
-  // AmbientAudio (swell + shimmer) di samping dipakai di scene.
-  // Dev override `?purified=1` paksa state purified utk preview tanpa
-  // nunggu count naik. Gated import.meta.env.DEV — production diabaikan.
-  const purifiedOverride =
-    import.meta.env.DEV && searchParams.get('purified') === '1';
-  const purified =
-    purifiedOverride ||
-    (armeniacaLoaded && armeniacaCount >= MAP_THRESHOLDS.fullRestore);
+  // Kota selalu pulih (TOWN_COUNT_FLOOR). Versi gersang ada di riwayat git,
+  // sebelum 22 Des 2026.
   // Continuous purify progress 0-1 — extended range mapUnlock (2000)
   // → legacy (10000). At fullRestore (7000), progress = 0.625 (kota
   // pulih). Past 7000 lerp toward legacy state (golden hour permanen).
@@ -292,12 +283,11 @@ const TamanPetaPage = () => {
         if (!Number.isNaN(n)) return Math.max(0, Math.min(1, n));
       }
     }
-    if (!armeniacaLoaded) return 0;
     const min = MAP_THRESHOLDS.mapUnlock; // 2000
     const max = MAP_THRESHOLDS.legacy; // 10000
     if (armeniacaCount <= min) return 0;
     return Math.max(0, Math.min(1, (armeniacaCount - min) / (max - min)));
-  }, [armeniacaCount, armeniacaLoaded, searchParams]);
+  }, [armeniacaCount, searchParams]);
   // Post-legacy progression (count 10000→20000 lerp ke 0→1, clamp 1
   // di luar range). Beyond legacy hard-cap di 10000, kota tetep
   // "tumbuh" via continuous bloom, kunang density, atmosphere lebih
@@ -312,51 +302,11 @@ const TamanPetaPage = () => {
         if (!Number.isNaN(n)) return Math.max(0, Math.min(1, n));
       }
     }
-    if (!armeniacaLoaded) return 0;
     const min = MAP_THRESHOLDS.legacy; // 10000
     const max = min + 10000; // 20000
     if (armeniacaCount <= min) return 0;
     return Math.max(0, Math.min(1, (armeniacaCount - min) / (max - min)));
-  }, [armeniacaCount, armeniacaLoaded, searchParams]);
-  // Compute telaga visual state dari live count:
-  //   <4000 = locked, 4000-5999 = drought, >=6000 = restored
-  // Purified override: paksa 'restored' supaya petak konsisten sama
-  // ambient state (kalau full purified, semua petak emang udah restored
-  // by count anyway — override cuma matter di dev preview).
-  const telagaState = useMemo(() => {
-    if (purified) return 'restored';
-    if (!armeniacaLoaded) return 'locked';
-    if (armeniacaCount >= MAP_THRESHOLDS.r3Restore) return 'restored';
-    if (armeniacaCount >= MAP_THRESHOLDS.r3Unlock) return 'drought';
-    return 'locked';
-  }, [armeniacaCount, armeniacaLoaded, purified]);
-  // Arsip visual state (mirror Telaga 3-tier):
-  //   <5000 = locked, 5000-6999 = drought, >=7000 = restored
-  const arsipState = useMemo(() => {
-    if (purified) return 'restored';
-    if (!armeniacaLoaded) return 'locked';
-    if (armeniacaCount >= MAP_THRESHOLDS.r2Restore) return 'restored';
-    if (armeniacaCount >= MAP_THRESHOLDS.r2Unlock) return 'drought';
-    return 'locked';
-  }, [armeniacaCount, armeniacaLoaded, purified]);
-  // Menara Jam visual state (early-game tier — pertama unlocked):
-  //   <3000 = locked, 3000-4999 = drought, >=5000 = restored
-  const menaraState = useMemo(() => {
-    if (purified) return 'restored';
-    if (!armeniacaLoaded) return 'locked';
-    if (armeniacaCount >= MAP_THRESHOLDS.r4Restore) return 'restored';
-    if (armeniacaCount >= MAP_THRESHOLDS.r4Unlock) return 'drought';
-    return 'locked';
-  }, [armeniacaCount, armeniacaLoaded, purified]);
-  // Panggung Terbuka visual state (mid-game, di SE ring):
-  //   <4500 = locked, 4500-6499 = drought, >=6500 = restored
-  const panggungState = useMemo(() => {
-    if (purified) return 'restored';
-    if (!armeniacaLoaded) return 'locked';
-    if (armeniacaCount >= MAP_THRESHOLDS.r5Restore) return 'restored';
-    if (armeniacaCount >= MAP_THRESHOLDS.r5Unlock) return 'drought';
-    return 'locked';
-  }, [armeniacaCount, armeniacaLoaded, purified]);
+  }, [armeniacaCount, searchParams]);
   // Air Mancur tier — 7 step continuous progression (0=hidden, 6=epilog
   // dengan bunga aprikot). Beda dari petak lain — tetep tumbuh past 7k
   // fullRestore sampai 10k. Dev override `?airmancur=N` (0-6) buat
@@ -371,16 +321,8 @@ const TamanPetaPage = () => {
         if (!Number.isNaN(n)) return Math.max(0, Math.min(6, n));
       }
     }
-    if (purified) return 6;
-    if (!armeniacaLoaded) return 0;
-    if (armeniacaCount >= MAP_THRESHOLDS.airMancurT6) return 6;
-    if (armeniacaCount >= MAP_THRESHOLDS.airMancurT5) return 5;
-    if (armeniacaCount >= MAP_THRESHOLDS.airMancurT4) return 4;
-    if (armeniacaCount >= MAP_THRESHOLDS.airMancurT3) return 3;
-    if (armeniacaCount >= MAP_THRESHOLDS.airMancurT2) return 2;
-    if (armeniacaCount >= MAP_THRESHOLDS.airMancurT1) return 1;
-    return 0;
-  }, [armeniacaCount, armeniacaLoaded, searchParams, purified]);
+    return 6;
+  }, [armeniacaCount, searchParams]);
   // Set of petak IDs yang udah dibuka overlay-nya. Init dari
   // localStorage (merge new + legacy keys).
   const [previewedPetak, setPreviewedPetak] = useState(() => readPreviewed());
@@ -519,7 +461,6 @@ const TamanPetaPage = () => {
       return next;
     });
   };
-  const handleCloseOverlay = () => setSelectedPetak(null);
 
   // Center tree handlers — pohon aprikot di pusat = "Pohon Terakhir"
   // (naratif peta), tetap link ke modul /26 Pohon Kebaikan.
@@ -578,8 +519,7 @@ const TamanPetaPage = () => {
     });
   };
 
-  // Telaga handlers — sungai di barat. Preview info dipilih dari 3
-  // varian PETA_PETAK_INFO berdasarkan computed telagaState.
+  // Telaga handlers — sungai di barat.
   const handleTelagaHover = () => {
     if (flyInActive) return;
     setHoveredTelaga(true);
@@ -590,18 +530,11 @@ const TamanPetaPage = () => {
     playSfx('splash');
     runTapOrOpen('telaga', () => {
       recordPetakVisit('telaga');
-      const info =
-        telagaState === 'restored'
-          ? PETA_PETAK_INFO.telagaRestored
-          : telagaState === 'drought'
-          ? PETA_PETAK_INFO.telagaDrought
-          : PETA_PETAK_INFO.telagaLocked;
-      setPetakPreview(info);
+      setPetakPreview(PETA_PETAK_INFO.telaga);
     });
   };
 
-  // Arsip handlers — perpustakaan di timur (mirror Telaga). Preview info
-  // dipilih dari 3 varian (locked/drought/restored) berdasarkan computed arsipState.
+  // Arsip handlers — perpustakaan di timur (mirror Telaga).
   const handleArsipHover = () => {
     if (flyInActive) return;
     setHoveredArsip(true);
@@ -612,18 +545,11 @@ const TamanPetaPage = () => {
     playSfx('pageTurn');
     runTapOrOpen('arsip', () => {
       recordPetakVisit('arsip');
-      const info =
-        arsipState === 'restored'
-          ? PETA_PETAK_INFO.arsipRestored
-          : arsipState === 'drought'
-          ? PETA_PETAK_INFO.arsipDrought
-          : PETA_PETAK_INFO.arsipLocked;
-      setPetakPreview(info);
+      setPetakPreview(PETA_PETAK_INFO.arsip);
     });
   };
 
   // Menara handlers — clock tower di utara (z=-8, lebih jauh dari hub).
-  // Preview info dipilih dari 3 varian berdasarkan computed menaraState.
   const handleMenaraHover = () => {
     if (flyInActive) return;
     setHoveredMenara(true);
@@ -634,18 +560,11 @@ const TamanPetaPage = () => {
     playSfx('chime');
     runTapOrOpen('menara', () => {
       recordPetakVisit('menara');
-      const info =
-        menaraState === 'restored'
-          ? PETA_PETAK_INFO.menaraRestored
-          : menaraState === 'drought'
-          ? PETA_PETAK_INFO.menaraDrought
-          : PETA_PETAK_INFO.menaraLocked;
-      setPetakPreview(info);
+      setPetakPreview(PETA_PETAK_INFO.menara);
     });
   };
 
-  // Panggung handlers — anfiteater di SE ring [5, 0, 5]. Preview info
-  // dipilih dari 3 varian berdasarkan computed panggungState.
+  // Panggung handlers — anfiteater di SE ring [5, 0, 5].
   const handlePanggungHover = () => {
     if (flyInActive) return;
     setHoveredPanggung(true);
@@ -656,13 +575,7 @@ const TamanPetaPage = () => {
     playSfx('tap');
     runTapOrOpen('panggung', () => {
       recordPetakVisit('panggung');
-      const info =
-        panggungState === 'restored'
-          ? PETA_PETAK_INFO.panggungRestored
-          : panggungState === 'drought'
-          ? PETA_PETAK_INFO.panggungDrought
-          : PETA_PETAK_INFO.panggungLocked;
-      setPetakPreview(info);
+      setPetakPreview(PETA_PETAK_INFO.panggung);
     });
   };
 
@@ -948,7 +861,7 @@ const TamanPetaPage = () => {
   const walkPaused = Boolean(
     selectedPetak || petakPreview || revealed || showCompletion || milestoneReveal || fadingOut || capBookOpen || lenteraForm,
   );
-  const walkSceneKey = `${armeniacaLoaded ? armeniacaCount : -1}:${discovered.size}`;
+  const walkSceneKey = `${armeniacaCount}:${discovered.size}`;
 
   // Tombol B di mode jalan: buka buku cap (tutupnya diurus CapBook sendiri).
   useEffect(() => {
@@ -1008,14 +921,8 @@ const TamanPetaPage = () => {
               isMobile={isMobile}
               restorationLevel={restorationLevel}
               modalOpen={Boolean(selectedPetak) || Boolean(petakPreview)}
-              telagaState={telagaState}
-              arsipState={arsipState}
-              menaraState={menaraState}
-              panggungState={panggungState}
               airMancurTier={airMancurTier}
               armeniacaCount={armeniacaCount}
-              armeniacaLoaded={armeniacaLoaded}
-              purified={purified}
               purifyProgress={purifyProgress}
               postLegacyProgress={postLegacyProgress}
               compassRotateRef={compassRotateRef}
@@ -1077,7 +984,7 @@ const TamanPetaPage = () => {
                     kabur lembut, pita tengah tajam. Sebelum Bloom supaya
                     pendar lampu tetap ada di area kabur. */}
                 {/* Mode jalan kaki: efek miniatur dimatikan (mata di tanah). */}
-                {purified && !walking && (
+                {!walking && (
                   <TiltShift
                     focusArea={0.5}
                     feather={0.32}
@@ -1115,7 +1022,7 @@ const TamanPetaPage = () => {
         <TamanHeader modalOpen={Boolean(petakPreview) || walking} />
         <PetaRestorationIndicator
           count={armeniacaCount}
-          loaded={armeniacaLoaded}
+          loaded={countIsLive}
           modalOpen={Boolean(petakPreview) || walking}
         />
         <PetakPreviewModal
@@ -1143,7 +1050,6 @@ const TamanPetaPage = () => {
             milestone + replay drawer. Auto-hide saat modal kebuka. */}
         <ArmeMascot
           armeniacaCount={armeniacaCount}
-          armeniacaLoaded={armeniacaLoaded}
           flyInActive={flyInActive}
           modalOpen={Boolean(selectedPetak) || Boolean(petakPreview) || Boolean(revealed)}
           isMobile={isMobile}

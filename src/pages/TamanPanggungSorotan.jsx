@@ -9,14 +9,6 @@
  * Konten arsip donasi pull dari data/galeriKebaikan.js. Tiap entry =
  * satu poster mounted di wall. Layout WALL_POSITIONS prioritize back-
  * center buat single entry, spread ke sides + back-left/right ke depan.
- *
- * State: prop `restored` dari TamanR5RouteChooser di App.jsx.
- *   locked   (count < 4500)         — chooser redirect ke peta
- *   drought  (4500 ≤ count < 6500)  — track lights dim, no sconces,
- *                                     poster muted, no rug, no mist
- *   restored (count ≥ 6500)         — track lights flicker warm, wall
- *                                     sconces lit, area rug visible,
- *                                     floor mist subtle, poster glow
  */
 
 import React, { Suspense, createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
@@ -92,7 +84,7 @@ const PENONTON_BARU = {
 const SEAT_TOP = 0.47;
 
 /** Musisi selalu ada; dua penonton baru duduk setelah panggung pulih. */
-const WargaPanggung = ({ restored }) => {
+const WargaPanggung = () => {
   const shows = useRef([]);
   useEffect(() => {
     let live = true;
@@ -103,18 +95,16 @@ const WargaPanggung = ({ restored }) => {
       live = false;
     };
   }, []);
-  const musisi = useCallback(() => musisiLines(restored, shows.current), [restored]);
+  const musisi = useCallback(() => musisiLines(shows.current), []);
   const lama = useCallback(() => veteranLines(shows.current), []);
   const baru = useCallback(() => penontonLines(shows.current), []);
   return (
     <>
       <WargaBicara name="Musisi orkes" spec={MUSISI} at={[-4.4, -2.5]} face={[0, 3]} height={1.62} idle="behind" lines={musisi} />
-      {restored && (
-        <>
+      <>
           <WargaBicara name="Penonton lama" spec={PENONTON_LAMA} at={[-0.72, -0.2]} face={[-0.72, -10]} height={1.56} idle="sit" seat={SEAT_TOP} lines={lama} />
           <WargaBicara name="Penonton baru" spec={PENONTON_BARU} at={[2.46, 1.1]} face={[2.46, -10]} height={1.48} idle="sit" seat={SEAT_TOP} lines={baru} />
         </>
-      )}
     </>
   );
 };
@@ -172,15 +162,15 @@ const formatDate = (iso) => {
 // NightSky — dome background dgn stars subtle (gallery semi-open,
 // langit visible above walls). Plus exponential fog supaya floor
 // edge ngeblend mulus ke sky color (gak ada visible cutoff).
-const NightSky = ({ restored }) => (
+const NightSky = () => (
   <>
     <fog
       attach="fog"
-      args={[restored ? '#1f1208' : '#150f0a', 18, 55]}
+      args={['#1f1208', 18, 55]}
     />
     <mesh>
       <sphereGeometry args={[60, 32, 16]} />
-      <meshBasicMaterial color={restored ? '#1a0e08' : '#0a0608'} side={THREE.BackSide} />
+      <meshBasicMaterial color={'#1a0e08'} side={THREE.BackSide} />
     </mesh>
     {Array.from({ length: 60 }).map((_, i) => {
       const angle = (i / 60) * Math.PI * 2 + ((i * 17) % 11) * 0.04;
@@ -202,14 +192,14 @@ const NightSky = ({ restored }) => (
 
 // ExhibitionFloor — rectangular gallery floor dgn plank lines + area
 // rug viewing zone (restored).
-const ExhibitionFloor = ({ restored }) => (
+const ExhibitionFloor = () => (
   <>
     {/* Outer terrain — circular base mirror peta (round map), jauh
         ke luar, gak floating di angkasa. */}
     <mesh position={[0, -0.08, 0]} rotation={[-Math.PI / 2, 0, 0]}>
       <circleGeometry args={[40, 48]} />
       <meshStandardMaterial
-        color={restored ? '#3a2818' : '#2a1810'}
+        color={'#3a2818'}
         roughness={1}
       />
     </mesh>
@@ -218,7 +208,7 @@ const ExhibitionFloor = ({ restored }) => (
     <mesh position={[0, -0.06, 0]} rotation={[-Math.PI / 2, 0, 0]}>
       <circleGeometry args={[15, 48]} />
       <meshStandardMaterial
-        color={restored ? '#7a5430' : '#4a3020'}
+        color={'#7a5430'}
         roughness={1}
       />
     </mesh>
@@ -226,7 +216,7 @@ const ExhibitionFloor = ({ restored }) => (
     <mesh position={[0, -0.055, 0]} rotation={[-Math.PI / 2, 0, 0]}>
       <ringGeometry args={[14.7, 15, 48]} />
       <meshStandardMaterial
-        color={restored ? '#4a3020' : '#2a1810'}
+        color={'#4a3020'}
         roughness={1}
       />
     </mesh>
@@ -237,13 +227,13 @@ const ExhibitionFloor = ({ restored }) => (
 
 // Lantai kayu utama galeri (dipisah dari ExhibitionFloor supaya bisa
 // diganti cangkang Blender di keadaan pulih; lingkaran plaza tetap).
-const ExhibitionMainFloor = ({ restored }) => (
+const ExhibitionMainFloor = () => (
   <>
     {/* Main gallery floor — wood */}
     <mesh position={[0, -0.05, 0]} rotation={[-Math.PI / 2, 0, 0]}>
       <planeGeometry args={[20, 16]} />
       <meshStandardMaterial
-        color={restored ? '#a87848' : '#7a5840'}
+        color={'#a87848'}
         roughness={0.85}
       />
     </mesh>
@@ -255,7 +245,7 @@ const ExhibitionMainFloor = ({ restored }) => (
       >
         <planeGeometry args={[0.03, 16]} />
         <meshStandardMaterial
-          color={restored ? '#5a3a20' : '#1a0a04'}
+          color={'#5a3a20'}
           roughness={1}
         />
       </mesh>
@@ -265,13 +255,13 @@ const ExhibitionMainFloor = ({ restored }) => (
 
 // GalleryWalls — 3 walls U-shape (back + 2 sides). Restored: cream
 // warm plaster + gold crown + dark wood baseboard. Drought: dark muted.
-const GalleryWalls = ({ restored }) => {
-  const wallColor = restored ? '#e4cfa8' : '#8a6850';
-  const wallEmissive = restored ? '#a87848' : '#3a2418';
-  const wallEmI = restored ? 0.06 : 0.05;
-  const trimColor = restored ? '#3a2418' : '#2a1810';
-  const crownColor = restored ? '#d4a848' : '#3a2418';
-  const accentStripColor = restored ? '#8a1818' : null;
+const GalleryWalls = () => {
+  const wallColor = '#e4cfa8';
+  const wallEmissive = '#a87848';
+  const wallEmI = 0.06;
+  const trimColor = '#3a2418';
+  const crownColor = '#d4a848';
+  const accentStripColor = '#8a1818';
   return (
     <>
       {/* Back wall */}
@@ -306,7 +296,7 @@ const GalleryWalls = ({ restored }) => {
       </mesh>
       {/* Wainscoting accent strip — horizontal deep red stripe di mid-low
           wall, mirror Victorian gallery aesthetic. Restored only. */}
-      {restored && accentStripColor && (
+      {accentStripColor && (
         <>
           <mesh position={[0, 0.7, BACK_WALL_Z + 0.13]}>
             <townBoxGeometry args={[GALLERY_W, 0.08, 0.04]} />
@@ -344,8 +334,7 @@ const GalleryWalls = ({ restored }) => {
         </>
       )}
       {/* Baseboard trim */}
-      {restored && (
-        <>
+      <>
           <mesh position={[0, 0.12, BACK_WALL_Z + 0.13]}>
             <townBoxGeometry args={[GALLERY_W, 0.22, 0.04]} />
             <meshStandardMaterial color={trimColor} roughness={0.9} />
@@ -365,10 +354,8 @@ const GalleryWalls = ({ restored }) => {
             <meshStandardMaterial color={trimColor} roughness={0.9} />
           </mesh>
         </>
-      )}
       {/* Crown molding — gold strip di top of walls, restored only */}
-      {restored && (
-        <>
+      <>
           <mesh position={[0, WALL_H - 0.15, BACK_WALL_Z + 0.13]}>
             <townBoxGeometry args={[GALLERY_W, 0.18, 0.05]} />
             <meshStandardMaterial
@@ -409,7 +396,6 @@ const GalleryWalls = ({ restored }) => {
             />
           </mesh>
         </>
-      )}
     </>
   );
 };
@@ -417,7 +403,7 @@ const GalleryWalls = ({ restored }) => {
 // AudienceKursi — 2 rows × 5 kursi facing panggung, mengisi tempat
 // kosong di tengah floor antara dais dan back of audience. Restored:
 // cushion velvet merah. Drought: tanpa cushion.
-const AudienceKursi = ({ restored }) => {
+const AudienceKursi = () => {
   const baked = useContext(BakedIsi);
   if (baked) return null;
   // Row positions di z (closer to stage di z lebih negatif). 6 kursi
@@ -447,15 +433,13 @@ const AudienceKursi = ({ restored }) => {
           // deterministic via (i + rowIdx) modulo.
           const seedKey = i + rowIdx * 6;
           const knockedOver =
-            !restored && (seedKey % 5 === 0 || seedKey % 7 === 0);
-          const heavilyTilted = !restored && seedKey % 9 === 0;
+            false;
+          const heavilyTilted = false;
           const tiltX = knockedOver ? Math.PI / 2 - 0.3 : 0;
           const tiltZ = knockedOver
             ? (seedKey % 2 === 0 ? 0.3 : -0.4)
             : heavilyTilted
             ? 0.35
-            : !restored && seedKey % 4 === 0
-            ? 0.1
             : 0;
           const kursiY = knockedOver ? 0.08 : 0.2;
           return (
@@ -468,7 +452,7 @@ const AudienceKursi = ({ restored }) => {
               <mesh>
                 <townBoxGeometry args={[0.48, 0.16, 0.46]} />
                 <meshStandardMaterial
-                  color={restored ? '#6a5040' : '#4a3a2c'}
+                  color={'#6a5040'}
                   roughness={1}
                 />
               </mesh>
@@ -477,13 +461,12 @@ const AudienceKursi = ({ restored }) => {
               <mesh position={[0, 0.38, 0.2]}>
                 <townBoxGeometry args={[0.48, 0.55, 0.06]} />
                 <meshStandardMaterial
-                  color={restored ? '#5a4030' : '#3a2c20'}
+                  color={'#5a4030'}
                   roughness={1}
                 />
               </mesh>
               {/* Cushion restored only — small fabric pad */}
-              {restored && (
-                <mesh position={[0, 0.11, 0]}>
+              <mesh position={[0, 0.11, 0]}>
                   <townBoxGeometry args={[0.42, 0.06, 0.38]} />
                   <meshStandardMaterial
                     color="#9a3838"
@@ -492,7 +475,6 @@ const AudienceKursi = ({ restored }) => {
                     roughness={0.85}
                   />
                 </mesh>
-              )}
             </group>
           );
         }),
@@ -506,13 +488,13 @@ const ViewingBench = (props) => (useContext(BakedIsi) ? null : <ViewingBenchJsx 
 // ViewingBench — long bench di back of audience area, untuk viewer
 // yang mau duduk sambil overview panggung + posters. Position param
 // supaya bisa di-instance multiple kali di row beda.
-const ViewingBenchJsx = ({ restored, z = 2.8, showBooks = true }) => (
+const ViewingBenchJsx = ({ z = 2.8, showBooks = true }) => (
   <group position={[0, 0, z]}>
     {/* Seat slab — lebih panjang biar fit bigger env */}
     <mesh position={[0, 0.4, 0]}>
       <townBoxGeometry args={[3, 0.12, 0.55]} />
       <meshStandardMaterial
-        color={restored ? '#6a4830' : '#3a2818'}
+        color={'#6a4830'}
         roughness={0.9}
       />
     </mesh>
@@ -521,7 +503,7 @@ const ViewingBenchJsx = ({ restored, z = 2.8, showBooks = true }) => (
       <mesh key={`leg-${i}`} position={[x, 0.2, 0]}>
         <townBoxGeometry args={[0.18, 0.4, 0.45]} />
         <meshStandardMaterial
-          color={restored ? '#5a3a20' : '#2a1810'}
+          color={'#5a3a20'}
           roughness={0.95}
         />
       </mesh>
@@ -534,7 +516,7 @@ const ViewingBenchJsx = ({ restored, z = 2.8, showBooks = true }) => (
     {/* Programmes — stack of small books left on bench, restored only.
         Narrative "ada pengunjung yang baru aja keluar". showBooks
         prop biar bench kedua gak ikut nampilin books. */}
-    {restored && showBooks && (
+    {showBooks && (
       <group position={[-1.1, 0.46, 0]}>
         {/* Book 1 — bottom */}
         <mesh position={[0, 0.025, 0]} rotation={[0, 0.15, 0]}>
@@ -565,11 +547,10 @@ const ViewingBenchJsx = ({ restored, z = 2.8, showBooks = true }) => (
 // CeilingTrackLights — horizontal beam dgn 4 small downlights pointing
 // ke posters di back wall. Restored: warm flicker + point lights.
 // Drought: dim center light only.
-const CeilingTrackLights = ({ restored }) => {
+const CeilingTrackLights = () => {
   const baked = useContext(BakedIsi);
   const matRefs = useRef([]);
   useFrame((state) => {
-    if (!restored) return;
     const t = state.clock.elapsedTime;
     for (let i = 0; i < matRefs.current.length; i += 1) {
       const mat = matRefs.current[i];
@@ -577,7 +558,7 @@ const CeilingTrackLights = ({ restored }) => {
       mat.emissiveIntensity = 0.65 + Math.sin(t * 0.5 + i * 0.4) * 0.1;
     }
   });
-  const positions = restored ? [-2.4, -0.8, 0.8, 2.4] : [0];
+  const positions = [-2.4, -0.8, 0.8, 2.4];
   const trackZ = BACK_WALL_Z + 2.2; // overhead di front of dais
   if (baked) {
     // Rel, kaleng dan lensa ada di model Blender; cahayanya tetap di sini.
@@ -632,34 +613,23 @@ const CeilingTrackLights = ({ restored }) => {
                 ref={(m) => {
                   matRefs.current[i] = m;
                 }}
-                color={restored ? '#f4d8a0' : '#5a4838'}
-                emissive={restored ? '#f4c478' : '#000000'}
-                emissiveIntensity={restored ? 0.65 : 0}
+                color={'#f4d8a0'}
+                emissive={'#f4c478'}
+                emissiveIntensity={0.65}
                 toneMapped={false}
               />
             </mesh>
           </group>
-          {restored && (
-            <pointLight
+          <pointLight
               position={[0, -0.3, -0.4]}
               color="#f4d8a0"
               intensity={0.6}
               distance={5}
               decay={2}
             />
-          )}
         </group>
       ))}
       {/* Drought center dim ambient — gak ada track light aktif */}
-      {!restored && (
-        <pointLight
-          position={[0, TRACK_BEAM_Y - 0.4, trackZ]}
-          color="#a89070"
-          intensity={0.35}
-          distance={6}
-          decay={2}
-        />
-      )}
     </>
   );
 };
@@ -667,7 +637,7 @@ const CeilingTrackLights = ({ restored }) => {
 // SakeBarrels (komodaru) — stacked ceremonial barrels di plaza. Tradisi
 // Jepang: barrel sake didonasi ke kuil/festival. Cocok sama tema
 // donasi pameran. Restored: 3 stacked neat. Drought: scattered, 1 tipped.
-const SakeBarrels = ({ restored }) => {
+const SakeBarrels = () => {
   const baked = useContext(BakedIsi);
   if (baked) return null;
   // Position di plaza area, di samping path
@@ -676,12 +646,7 @@ const SakeBarrels = ({ restored }) => {
     { x: -6.7, y: 0.35, z: 2, rotZ: 0, rotX: 0 },
     { x: -7.1, y: 1.0, z: 2, rotZ: 0, rotX: 0 },
   ];
-  const barrelsDrought = [
-    { x: -7.5, y: 0.35, z: 2, rotZ: 0, rotX: 0 },
-    { x: -6.4, y: 0.32, z: 2.6, rotZ: Math.PI / 2 - 0.2, rotX: 0 },
-    { x: -5.8, y: 0.3, z: 1.4, rotZ: 0.3, rotX: 0 },
-  ];
-  const barrels = restored ? barrelsRestored : barrelsDrought;
+  const barrels = barrelsRestored;
   return (
     <>
       {barrels.map((b, i) => (
@@ -694,7 +659,7 @@ const SakeBarrels = ({ restored }) => {
           <mesh>
             <townCylinderGeometry args={[0.32, 0.32, 0.65, 14]} />
             <meshStandardMaterial
-              color={restored ? '#e8d4a8' : '#7a6440'}
+              color={'#e8d4a8'}
               roughness={0.9}
             />
           </mesh>
@@ -702,7 +667,7 @@ const SakeBarrels = ({ restored }) => {
           <mesh position={[0, 0.32, 0]}>
             <townCylinderGeometry args={[0.34, 0.32, 0.06, 14]} />
             <meshStandardMaterial
-              color={restored ? '#c8a878' : '#5a4828'}
+              color={'#c8a878'}
               roughness={1}
             />
           </mesh>
@@ -710,7 +675,7 @@ const SakeBarrels = ({ restored }) => {
           <mesh position={[0, -0.32, 0]}>
             <townCylinderGeometry args={[0.32, 0.34, 0.06, 14]} />
             <meshStandardMaterial
-              color={restored ? '#c8a878' : '#5a4828'}
+              color={'#c8a878'}
               roughness={1}
             />
           </mesh>
@@ -722,8 +687,7 @@ const SakeBarrels = ({ restored }) => {
             </mesh>
           ))}
           {/* Front label — dark kanji-like rectangle, restored only */}
-          {restored && (
-            <mesh position={[0, 0, 0.33]}>
+          <mesh position={[0, 0, 0.33]}>
               <planeGeometry args={[0.28, 0.32]} />
               <meshStandardMaterial
                 color="#3a1818"
@@ -732,7 +696,6 @@ const SakeBarrels = ({ restored }) => {
                 roughness={1}
               />
             </mesh>
-          )}
         </group>
       ))}
     </>
@@ -742,19 +705,17 @@ const SakeBarrels = ({ restored }) => {
 // TaikoDrum — large Japanese drum di corner dais (performance prop).
 // Cylinder horizontal dgn dual face + tension lugs. Restored: on
 // wooden stand neat. Drought: tipped over di lantai.
-const TaikoDrum = ({ restored }) => {
+const TaikoDrum = () => {
   const baked = useContext(BakedIsi);
   if (baked) return null;
-  const drumPos = restored
-    ? { x: 2.4, y: 0.75, z: DAIS_Z - 0.2, rotX: Math.PI / 2, rotZ: 0 }
-    : { x: 1.5, y: 0.3, z: DAIS_Z + DAIS_D / 2 + 0.6, rotX: 0, rotZ: 0.3 };
+  const drumPos = { x: 2.4, y: 0.75, z: DAIS_Z - 0.2, rotX: Math.PI / 2, rotZ: 0 };
   return (
     <group position={[drumPos.x, drumPos.y, drumPos.z]} rotation={[drumPos.rotX, 0, drumPos.rotZ]}>
       {/* Drum body — large cylinder */}
       <mesh>
         <townCylinderGeometry args={[0.42, 0.42, 0.55, 16]} />
         <meshStandardMaterial
-          color={restored ? '#7a3818' : '#3a1810'}
+          color={'#7a3818'}
           roughness={0.85}
         />
       </mesh>
@@ -762,14 +723,14 @@ const TaikoDrum = ({ restored }) => {
       <mesh position={[0, 0.29, 0]}>
         <townCylinderGeometry args={[0.42, 0.42, 0.02, 16]} />
         <meshStandardMaterial
-          color={restored ? '#e8d4a8' : '#5a4838'}
+          color={'#e8d4a8'}
           roughness={0.85}
         />
       </mesh>
       <mesh position={[0, -0.29, 0]}>
         <townCylinderGeometry args={[0.42, 0.42, 0.02, 16]} />
         <meshStandardMaterial
-          color={restored ? '#e8d4a8' : '#5a4838'}
+          color={'#e8d4a8'}
           roughness={0.85}
         />
       </mesh>
@@ -790,16 +751,15 @@ const TaikoDrum = ({ restored }) => {
           >
             <sphereGeometry args={[0.025, 6, 4]} />
             <meshStandardMaterial
-              color={restored ? '#a87830' : '#3a2418'}
+              color={'#a87830'}
               roughness={0.5}
-              metalness={restored ? 0.5 : 0.2}
+              metalness={0.5}
             />
           </mesh>
         );
       })}
       {/* Wooden stand X-shape — restored only (drought drum lying) */}
-      {restored && (
-        <>
+      <>
           <mesh position={[0, -0.6, 0]} rotation={[-Math.PI / 2, 0, 0]}>
             <townBoxGeometry args={[0.08, 0.7, 0.08]} />
             <meshStandardMaterial color="#3a2418" roughness={0.95} />
@@ -809,14 +769,13 @@ const TaikoDrum = ({ restored }) => {
             <meshStandardMaterial color="#3a2418" roughness={0.95} />
           </mesh>
         </>
-      )}
     </group>
   );
 };
 
 // MonBanners — 2 vertical fabric banners hanging dari Torii flanking
 // pillars. Indigo blue dgn white center motif/crest.
-const MonBanners = ({ restored }) => {
+const MonBanners = () => {
   const baked = useContext(BakedIsi);
   if (baked) return null;
   const banners = [
@@ -836,16 +795,15 @@ const MonBanners = ({ restored }) => {
           <mesh position={[0, 1.9, 0]}>
             <planeGeometry args={[0.35, 3]} />
             <meshStandardMaterial
-              color={restored ? '#2a3858' : '#1a1c30'}
-              emissive={restored ? '#0a1830' : '#000000'}
-              emissiveIntensity={restored ? 0.12 : 0}
+              color={'#2a3858'}
+              emissive={'#0a1830'}
+              emissiveIntensity={0.12}
               roughness={0.95}
               side={THREE.DoubleSide}
             />
           </mesh>
           {/* Mon crest motif — circle in middle, restored only */}
-          {restored && (
-            <>
+          <>
               <mesh position={[0, 2.4, 0.01]}>
                 <ringGeometry args={[0.1, 0.13, 16]} />
                 <meshStandardMaterial color="#e8d4a8" roughness={0.85} />
@@ -872,28 +830,12 @@ const MonBanners = ({ restored }) => {
                 />
               </mesh>
             </>
-          )}
           {/* Bottom weight bar — kasih banner lurus jatuh */}
           <mesh position={[0, 0.4, 0]} rotation={[0, 0, Math.PI / 2]}>
             <townCylinderGeometry args={[0.022, 0.022, 0.36, 6]} />
             <meshStandardMaterial color="#3a2418" roughness={0.9} />
           </mesh>
           {/* Drought tatter — 2 fabric strips lepas */}
-          {!restored && (
-            <>
-              <mesh
-                position={[0.18, 1.4, 0.02]}
-                rotation={[0, 0, -0.4]}
-              >
-                <planeGeometry args={[0.18, 0.8]} />
-                <meshStandardMaterial
-                  color="#1a1c30"
-                  roughness={0.95}
-                  side={THREE.DoubleSide}
-                />
-              </mesh>
-            </>
-          )}
         </group>
       ))}
     </>
@@ -903,7 +845,7 @@ const MonBanners = ({ restored }) => {
 // Hanamichi — raised wooden walkway di center aisle, signature kabuki
 // theater feature. Performer berjalan melalui audience to stage.
 // Replace flat center aisle runner.
-const Hanamichi = ({ restored }) => {
+const Hanamichi = () => {
   const baked = useContext(BakedIsi);
   if (baked) return null;
   // Walkway dari z=+4.5 (back of audience) ke z=-1.8 (dais front)
@@ -913,7 +855,7 @@ const Hanamichi = ({ restored }) => {
   const walkwayZEnd = -2;
   const walkwayLen = walkwayZStart - walkwayZEnd;
   const walkwayZ = (walkwayZStart + walkwayZEnd) / 2;
-  const woodColor = restored ? '#8a5828' : '#4a3018';
+  const woodColor = '#8a5828';
   const trimColor = '#2a1810';
   return (
     <>
@@ -957,7 +899,7 @@ const Hanamichi = ({ restored }) => {
         >
           <townBoxGeometry args={[0.03, 0.04, walkwayLen]} />
           <meshStandardMaterial
-            color={restored ? '#5a3818' : '#2a1810'}
+            color={'#5a3818'}
             roughness={0.9}
           />
         </mesh>
@@ -994,11 +936,10 @@ const LanternPaper = ({ name, use = true, position, matRef, paper, glow, intensi
 
 // AndonLanterns — square paper wall lanterns (replace GallerySconces
 // Western style). 4 di side walls, 2 per wall (back + front).
-const AndonLanterns = ({ restored }) => {
+const AndonLanterns = () => {
   const baked = useContext(BakedIsi);
   const matRefs = useRef([]);
   useFrame((state) => {
-    if (!restored) return;
     const t = state.clock.elapsedTime;
     for (let i = 0; i < matRefs.current.length; i += 1) {
       const mat = matRefs.current[i];
@@ -1035,7 +976,7 @@ const AndonLanterns = ({ restored }) => {
             {/* Paper body — cube w/ emissive paper material */}
             <LanternPaper
               name="KertasAndon"
-              use={baked && restored}
+              use={baked}
               matRef={(m) => {
                 matRefs.current[i] = m;
               }}
@@ -1049,9 +990,9 @@ const AndonLanterns = ({ restored }) => {
                 ref={(m) => {
                   matRefs.current[i] = m;
                 }}
-                color={restored ? '#f4e8c8' : '#3a2818'}
-                emissive={restored ? '#f4c478' : '#000000'}
-                emissiveIntensity={restored ? 0.7 : 0}
+                color={'#f4e8c8'}
+                emissive={'#f4c478'}
+                emissiveIntensity={0.7}
                 roughness={0.7}
                 transparent
                 opacity={0.9}
@@ -1091,15 +1032,13 @@ const AndonLanterns = ({ restored }) => {
               </>
             )}
           </group>
-          {restored && (
-            <pointLight
+          <pointLight
               position={[0, 0, 0.3]}
               color="#f4d8a0"
               intensity={0.4}
               distance={2.8}
               decay={2}
             />
-          )}
         </group>
       ))}
     </>
@@ -1109,10 +1048,10 @@ const AndonLanterns = ({ restored }) => {
 // Torii — vermillion red Japanese gate di front gallery entrance.
 // 2 pillars + kasagi (top curved lintel) + shimaki (lower straight beam).
 // Replace WelcomeArch — match Japanese theme petak armeniacaTown.
-const Torii = ({ restored }) => {
+const Torii = () => {
   const baked = useContext(BakedIsi);
-  const vermillion = restored ? '#c83828' : '#5a2018';
-  const vermillionEm = restored ? '#7a1808' : '#000000';
+  const vermillion = '#c83828';
+  const vermillionEm = '#7a1808';
   const baseColor = '#2a1810';
   const toriiZ = 4.4;
   const pillarH = 5;
@@ -1135,7 +1074,7 @@ const Torii = ({ restored }) => {
             <meshStandardMaterial
               color={vermillion}
               emissive={vermillionEm}
-              emissiveIntensity={restored ? 0.18 : 0}
+              emissiveIntensity={0.18}
               roughness={0.85}
             />
           </mesh>
@@ -1147,7 +1086,7 @@ const Torii = ({ restored }) => {
         <meshStandardMaterial
           color={vermillion}
           emissive={vermillionEm}
-          emissiveIntensity={restored ? 0.18 : 0}
+          emissiveIntensity={0.18}
           roughness={0.85}
         />
       </mesh>
@@ -1157,7 +1096,7 @@ const Torii = ({ restored }) => {
         <meshStandardMaterial
           color={vermillion}
           emissive={vermillionEm}
-          emissiveIntensity={restored ? 0.2 : 0}
+          emissiveIntensity={0.2}
           roughness={0.85}
         />
       </mesh>
@@ -1168,7 +1107,7 @@ const Torii = ({ restored }) => {
         <meshStandardMaterial
           color={vermillion}
           emissive={vermillionEm}
-          emissiveIntensity={restored ? 0.18 : 0}
+          emissiveIntensity={0.18}
           roughness={0.85}
         />
       </mesh>
@@ -1186,7 +1125,7 @@ const Torii = ({ restored }) => {
           <meshStandardMaterial
             color={vermillion}
             emissive={vermillionEm}
-            emissiveIntensity={restored ? 0.18 : 0}
+            emissiveIntensity={0.18}
             roughness={0.85}
           />
         </mesh>
@@ -1194,8 +1133,7 @@ const Torii = ({ restored }) => {
         </>
       )}
       {/* HTML banner di gakuzuka — Japanese-inspired text, restored */}
-      {restored && (
-        <Html
+      <Html
           position={[0, pillarH + 0.05, 0.08]}
           center
           distanceFactor={5}
@@ -1225,18 +1163,16 @@ const Torii = ({ restored }) => {
             </div>
           </div>
         </Html>
-      )}
     </group>
   );
 };
 
 // BonboriLanterns — round paper lanterns hanging from ceiling above
 // audience area (replace Western chandelier). 3 lanterns spread.
-const BonboriLanterns = ({ restored }) => {
+const BonboriLanterns = () => {
   const baked = useContext(BakedIsi);
   const matRefs = useRef([]);
   useFrame((state) => {
-    if (!restored) return;
     const t = state.clock.elapsedTime;
     for (let i = 0; i < matRefs.current.length; i += 1) {
       const mat = matRefs.current[i];
@@ -1244,11 +1180,11 @@ const BonboriLanterns = ({ restored }) => {
       mat.emissiveIntensity = 0.7 + Math.sin(t * 0.5 + i * 0.6) * 0.1;
     }
   });
-  const lanternY = restored ? 3.9 : 3.4;
+  const lanternY = 3.9;
   const positions = [
-    { x: -2.5, tiltZ: restored ? 0 : 0.2 },
-    { x: 0, tiltZ: restored ? 0 : -0.15 },
-    { x: 2.5, tiltZ: restored ? 0 : 0.3 },
+    { x: -2.5, tiltZ: 0 },
+    { x: 0, tiltZ: 0 },
+    { x: 2.5, tiltZ: 0 },
   ];
   return (
     <>
@@ -1271,7 +1207,7 @@ const BonboriLanterns = ({ restored }) => {
           {/* Lantern body — oblate sphere (paper round lamp) */}
           <LanternPaper
             name="KertasBonbori"
-            use={baked && restored}
+            use={baked}
             matRef={(m) => {
               matRefs.current[i] = m;
             }}
@@ -1285,9 +1221,9 @@ const BonboriLanterns = ({ restored }) => {
               ref={(m) => {
                 matRefs.current[i] = m;
               }}
-              color={restored ? '#f4e8c0' : '#3a2818'}
-              emissive={restored ? '#f4c478' : '#000000'}
-              emissiveIntensity={restored ? 0.7 : 0}
+              color={'#f4e8c0'}
+              emissive={'#f4c478'}
+              emissiveIntensity={0.7}
               roughness={0.6}
               transparent
               opacity={0.92}
@@ -1318,15 +1254,13 @@ const BonboriLanterns = ({ restored }) => {
           </mesh>
             </>
           )}
-          {restored && (
-            <pointLight
+          <pointLight
               position={[0, 0, 0]}
               color="#f4d8a0"
               intensity={0.5}
               distance={4}
               decay={2}
             />
-          )}
         </group>
       ))}
     </>
@@ -1336,11 +1270,10 @@ const BonboriLanterns = ({ restored }) => {
 // IshiDoroLantern — Japanese stone lantern (toro). Base + chuu-dai
 // (middle stone) + hi-bukuro (fire chamber dgn small window) + kasa
 // (curved roof) + houju (jewel finial). 2 di plaza apron flank path.
-const IshiDoroLanterns = ({ restored }) => {
+const IshiDoroLanterns = () => {
   const baked = useContext(BakedIsi);
   const matRefs = useRef([]);
   useFrame((state) => {
-    if (!restored) return;
     const t = state.clock.elapsedTime;
     for (let i = 0; i < matRefs.current.length; i += 1) {
       const mat = matRefs.current[i];
@@ -1348,10 +1281,10 @@ const IshiDoroLanterns = ({ restored }) => {
       mat.emissiveIntensity = 0.55 + Math.sin(t * 0.4 + i * 0.7) * 0.12;
     }
   });
-  const stoneColor = restored ? '#9a8878' : '#5a4838';
+  const stoneColor = '#9a8878';
   const lanterns = [
-    { x: -4, z: 7, tiltZ: restored ? 0 : 0.18 },
-    { x: 4, z: 7, tiltZ: restored ? 0 : -0.22 },
+    { x: -4, z: 7, tiltZ: 0 },
+    { x: 4, z: 7, tiltZ: 0 },
   ];
   return (
     <>
@@ -1384,7 +1317,7 @@ const IshiDoroLanterns = ({ restored }) => {
           {/* Fire window — emissive panel facing forward */}
           <LanternPaper
             name="JendelaToro"
-            use={baked && restored}
+            use={baked}
             position={[0, 1.93, 0.2]}
             matRef={(m) => {
               matRefs.current[i] = m;
@@ -1399,9 +1332,9 @@ const IshiDoroLanterns = ({ restored }) => {
               ref={(m) => {
                 matRefs.current[i] = m;
               }}
-              color={restored ? '#f4d8a0' : '#3a2818'}
-              emissive={restored ? '#f4c478' : '#000000'}
-              emissiveIntensity={restored ? 0.55 : 0}
+              color={'#f4d8a0'}
+              emissive={'#f4c478'}
+              emissiveIntensity={0.55}
               roughness={0.5}
               toneMapped={false}
             />
@@ -1421,15 +1354,13 @@ const IshiDoroLanterns = ({ restored }) => {
           </mesh>
             </>
           )}
-          {restored && (
-            <pointLight
+          <pointLight
               position={[0, 1.95, 0.4]}
               color="#f4d8a0"
               intensity={0.5}
               distance={3.5}
               decay={2}
             />
-          )}
         </group>
       ))}
     </>
@@ -1438,9 +1369,9 @@ const IshiDoroLanterns = ({ restored }) => {
 
 // MatsubameBackdrop — pine tree silhouette painted di back wall, ciri
 // khas Noh theater. Single big pine tree center, restored only.
-const MatsubameBackdrop = ({ restored }) => {
+const MatsubameBackdrop = () => {
   const baked = useContext(BakedIsi);
-  if (!restored || baked) return null;
+  if (baked) return null;
   return (
     <group position={[0, 0, BACK_WALL_Z + 0.14]}>
       {/* Trunk — vertical dark brown plane */}
@@ -1493,7 +1424,7 @@ const MatsubameBackdrop = ({ restored }) => {
 
 // Moon — single big bright sphere di sky, focal anchor + glow halo.
 // Restored: brighter warm. Drought: muted pale.
-const Moon = ({ restored }) => {
+const Moon = () => {
   const moonY = 22;
   const moonZ = -30;
   const moonX = -10;
@@ -1503,7 +1434,7 @@ const Moon = ({ restored }) => {
       <mesh rotation={[0, Math.atan2(-moonX, -moonZ), 0]}>
         <circleGeometry args={[4, 32]} />
         <meshBasicMaterial
-          color={restored ? '#f4e8c8' : '#a89878'}
+          color={'#f4e8c8'}
           transparent
           opacity={0.06}
           depthWrite={false}
@@ -1514,7 +1445,7 @@ const Moon = ({ restored }) => {
       <mesh rotation={[0, Math.atan2(-moonX, -moonZ), 0]}>
         <circleGeometry args={[2.2, 24]} />
         <meshBasicMaterial
-          color={restored ? '#f4e8c8' : '#a89878'}
+          color={'#f4e8c8'}
           transparent
           opacity={0.18}
           depthWrite={false}
@@ -1525,7 +1456,7 @@ const Moon = ({ restored }) => {
       <mesh>
         <sphereGeometry args={[1.2, 24, 16]} />
         <meshBasicMaterial
-          color={restored ? '#f4e8c8' : '#a89878'}
+          color={'#f4e8c8'}
           toneMapped={false}
         />
       </mesh>
@@ -1536,7 +1467,7 @@ const Moon = ({ restored }) => {
 // PerformanceEquipment — wooden crates, prop trunk, spotlight tripod,
 // cable coil, mic case di plaza area sekitar gallery. Restored:
 // tertata rapi backstage style. Drought: berserakan, tumbang, terbuka.
-const PerformanceEquipment = ({ restored }) => {
+const PerformanceEquipment = () => {
   const baked = useContext(BakedIsi);
   if (baked) {
     // Peti, koper, lampu sorot berkaki tiga dll. ada di model Blender.
@@ -1547,16 +1478,10 @@ const PerformanceEquipment = ({ restored }) => {
     );
   }
   // Crates — 3 wooden boxes. Restored stacked. Drought scattered.
-  const crates = restored
-    ? [
+  const crates = [
         { x: 6.5, y: 0.4, z: -2, w: 0.9, h: 0.8, d: 0.9, rotY: 0.1 },
         { x: 6.5, y: 1.2, z: -2, w: 0.85, h: 0.75, d: 0.85, rotY: -0.05 },
         { x: 6.4, y: 1.95, z: -2, w: 0.7, h: 0.6, d: 0.7, rotY: 0.15 },
-      ]
-    : [
-        { x: 6.2, y: 0.4, z: -2, w: 0.9, h: 0.8, d: 0.9, rotY: 0.3, rotZ: 0 },
-        { x: 4.8, y: 0.35, z: -0.3, w: 0.85, h: 0.7, d: 0.85, rotY: -0.5, rotZ: Math.PI / 2 - 0.1 },
-        { x: 5.5, y: 0.3, z: 1.5, w: 0.7, h: 0.6, d: 0.7, rotY: 1.1, rotZ: 0 },
       ];
   return (
     <>
@@ -1571,7 +1496,7 @@ const PerformanceEquipment = ({ restored }) => {
           <mesh>
             <townBoxGeometry args={[c.w, c.h, c.d]} />
             <meshStandardMaterial
-              color={restored ? '#7a5028' : '#5a3820'}
+              color={'#7a5028'}
               roughness={0.95}
             />
           </mesh>
@@ -1601,15 +1526,14 @@ const PerformanceEquipment = ({ restored }) => {
       {/* Prop trunk — large brown trunk with metal corners */}
       {(() => {
         const trunkRestored = { x: -6.5, y: 0.3, z: -2, rotY: -0.1, lidOpen: false };
-        const trunkDrought = { x: -5.5, y: 0.3, z: 1, rotY: 0.6, lidOpen: true };
-        const t = restored ? trunkRestored : trunkDrought;
+        const t = trunkRestored;
         return (
           <group position={[t.x, t.y, t.z]} rotation={[0, t.rotY, 0]}>
             {/* Trunk body */}
             <mesh>
               <townBoxGeometry args={[1.2, 0.6, 0.7]} />
               <meshStandardMaterial
-                color={restored ? '#5a3a20' : '#3a2418'}
+                color={'#5a3a20'}
                 roughness={0.9}
               />
             </mesh>
@@ -1620,7 +1544,7 @@ const PerformanceEquipment = ({ restored }) => {
             >
               <townBoxGeometry args={[1.2, 0.08, 0.7]} />
               <meshStandardMaterial
-                color={restored ? '#6a4830' : '#4a3020'}
+                color={'#6a4830'}
                 roughness={0.9}
               />
             </mesh>
@@ -1634,11 +1558,11 @@ const PerformanceEquipment = ({ restored }) => {
               <mesh key={`corner-${j}`} position={[c.x, c.y, 0.36]}>
                 <townBoxGeometry args={[0.1, 0.1, 0.04]} />
                 <meshStandardMaterial
-                  color={restored ? '#a87830' : '#3a2418'}
-                  emissive={restored ? '#5a3818' : '#000000'}
-                  emissiveIntensity={restored ? 0.15 : 0}
+                  color={'#a87830'}
+                  emissive={'#5a3818'}
+                  emissiveIntensity={0.15}
                   roughness={0.5}
-                  metalness={restored ? 0.5 : 0.2}
+                  metalness={0.5}
                 />
               </mesh>
             ))}
@@ -1646,9 +1570,9 @@ const PerformanceEquipment = ({ restored }) => {
             <mesh position={[0, 0, 0.36]}>
               <townBoxGeometry args={[0.16, 0.18, 0.04]} />
               <meshStandardMaterial
-                color={restored ? '#a87830' : '#3a2418'}
+                color={'#a87830'}
                 roughness={0.5}
-                metalness={restored ? 0.5 : 0.2}
+                metalness={0.5}
               />
             </mesh>
           </group>
@@ -1657,9 +1581,7 @@ const PerformanceEquipment = ({ restored }) => {
 
       {/* Spotlight tripod stand — outdoor */}
       {(() => {
-        const tripod = restored
-          ? { x: 8, y: 0, z: 2, tiltZ: 0 }
-          : { x: 7.5, y: 0, z: 3.5, tiltZ: 0.7 };
+        const tripod = { x: 8, y: 0, z: 2, tiltZ: 0 };
         return (
           <group position={[tripod.x, tripod.y, tripod.z]} rotation={[0, 0.4, tripod.tiltZ]}>
             {/* Tripod legs × 3 */}
@@ -1691,31 +1613,27 @@ const PerformanceEquipment = ({ restored }) => {
             <mesh position={[0, 2.4, 0.21]} rotation={[Math.PI / 2 - 0.3, 0, 0]}>
               <circleGeometry args={[0.13, 12]} />
               <meshStandardMaterial
-                color={restored ? '#f4d8a0' : '#3a2818'}
-                emissive={restored ? '#f4c478' : '#000000'}
-                emissiveIntensity={restored ? 0.55 : 0}
+                color={'#f4d8a0'}
+                emissive={'#f4c478'}
+                emissiveIntensity={0.55}
                 roughness={0.4}
                 toneMapped={false}
               />
             </mesh>
-            {restored && (
-              <pointLight
+            <pointLight
                 position={[0, 2.4, 0.3]}
                 color="#f4d8a0"
                 intensity={0.4}
                 distance={3}
                 decay={2}
               />
-            )}
           </group>
         );
       })()}
 
       {/* Cable coil — black rubber coil */}
       {(() => {
-        const cable = restored
-          ? { x: 6, y: 0.05, z: -0.5, rotZ: 0 }
-          : { x: 4.5, y: 0.05, z: 2.5, rotZ: 0.5 };
+        const cable = { x: 6, y: 0.05, z: -0.5, rotZ: 0 };
         return (
           <group position={[cable.x, cable.y, cable.z]}>
             <mesh rotation={[Math.PI / 2, 0, cable.rotZ]}>
@@ -1732,9 +1650,7 @@ const PerformanceEquipment = ({ restored }) => {
 
       {/* Microphone case — small black case */}
       {(() => {
-        const mic = restored
-          ? { x: -5.8, y: 0.06, z: -1, rotY: 0.2, rotZ: 0, lidOpen: false }
-          : { x: -4.3, y: 0.06, z: 0.3, rotY: 0.8, rotZ: 0, lidOpen: true };
+        const mic = { x: -5.8, y: 0.06, z: -1, rotY: 0.2, rotZ: 0, lidOpen: false };
         return (
           <group position={[mic.x, mic.y, mic.z]} rotation={[0, mic.rotY, mic.rotZ]}>
             {/* Case body */}
@@ -1760,70 +1676,37 @@ const PerformanceEquipment = ({ restored }) => {
       })()}
 
       {/* Drought extras — scattered loose props biar lebih chaos */}
-      {!restored && (
-        <>
-          {/* Loose cable strand di lantai */}
-          <mesh position={[3, 0.04, 2]} rotation={[Math.PI / 2, 0, 0.8]}>
-            <torusGeometry args={[0.3, 0.04, 5, 24, Math.PI * 1.4]} />
-            <meshStandardMaterial color="#1a1008" roughness={0.85} />
-          </mesh>
-          {/* Broken plank pieces */}
-          <mesh position={[-3.5, 0.06, 2.8]} rotation={[0, 0.6, 0.3]}>
-            <townBoxGeometry args={[0.6, 0.05, 0.12]} />
-            <meshStandardMaterial color="#3a2010" roughness={1} />
-          </mesh>
-          <mesh position={[-2.5, 0.04, 3.4]} rotation={[0, 1.2, -0.2]}>
-            <townBoxGeometry args={[0.5, 0.04, 0.1]} />
-            <meshStandardMaterial color="#2a1810" roughness={1} />
-          </mesh>
-          {/* Tipped folding chair / prop stool */}
-          <group position={[4, 0.15, 3.5]} rotation={[Math.PI / 2 - 0.2, 0.5, 0]}>
-            <mesh position={[0, 0.3, 0]}>
-              <townBoxGeometry args={[0.45, 0.08, 0.4]} />
-              <meshStandardMaterial color="#3a2418" roughness={0.95} />
-            </mesh>
-            <mesh position={[-0.2, 0.05, -0.18]}>
-              <townBoxGeometry args={[0.05, 0.4, 0.05]} />
-              <meshStandardMaterial color="#2a1810" roughness={0.95} />
-            </mesh>
-            <mesh position={[0.2, 0.05, -0.18]}>
-              <townBoxGeometry args={[0.05, 0.4, 0.05]} />
-              <meshStandardMaterial color="#2a1810" roughness={0.95} />
-            </mesh>
-          </group>
-        </>
-      )}
     </>
   );
 };
 
 // PlazaStatue — small monument di plaza, behind entrance area di z
 // jauh. Sederhana: pedestal + abstract figure (sphere + cone).
-const PlazaStatue = ({ restored }) => {
+const PlazaStatue = () => {
   const baked = useContext(BakedIsi);
   if (baked) return null;
-  const stoneColor = restored ? '#b8a888' : '#5a4838';
+  const stoneColor = '#b8a888';
   return (
     <group position={[-9, 0, 6]}>
       {/* Pedestal — 3 tier */}
       <mesh position={[0, 0.2, 0]}>
         <townBoxGeometry args={[1.2, 0.4, 1.2]} />
         <meshStandardMaterial
-          color={restored ? '#7a5840' : '#3a2818'}
+          color={'#7a5840'}
           roughness={0.95}
         />
       </mesh>
       <mesh position={[0, 0.5, 0]}>
         <townBoxGeometry args={[1, 0.25, 1]} />
         <meshStandardMaterial
-          color={restored ? '#8a6850' : '#4a3828'}
+          color={'#8a6850'}
           roughness={0.9}
         />
       </mesh>
       <mesh position={[0, 0.72, 0]}>
         <townBoxGeometry args={[0.8, 0.15, 0.8]} />
         <meshStandardMaterial
-          color={restored ? '#9a7860' : '#5a4838'}
+          color={'#9a7860'}
           roughness={0.85}
         />
       </mesh>
@@ -1841,11 +1724,11 @@ const PlazaStatue = ({ restored }) => {
       <mesh position={[0, 1.95, 0]}>
         <sphereGeometry args={[0.07, 8, 6]} />
         <meshStandardMaterial
-          color={restored ? '#d4a848' : '#3a2418'}
-          emissive={restored ? '#a87830' : '#000000'}
-          emissiveIntensity={restored ? 0.3 : 0}
+          color={'#d4a848'}
+          emissive={'#a87830'}
+          emissiveIntensity={0.3}
           roughness={0.5}
-          metalness={restored ? 0.5 : 0.1}
+          metalness={0.5}
           toneMapped={false}
         />
       </mesh>
@@ -1856,10 +1739,10 @@ const PlazaStatue = ({ restored }) => {
 // CobblePath — stone slabs dari outer plaza ke gallery entrance,
 // kasih clear approach feel. Spread from z=+8 (jauh dari gallery)
 // sampai z=+5 (di front gallery opening).
-const CobblePath = ({ restored }) => {
+const CobblePath = () => {
   const baked = useContext(BakedIsi);
   if (baked) return null;
-  const stoneColor = restored ? '#7a5a3a' : '#4a3424';
+  const stoneColor = '#7a5a3a';
   const positions = [
     { x: -0.6, z: 5.8, w: 1.2, d: 0.6, rot: 0 },
     { x: 0.6, z: 5.8, w: 1.2, d: 0.6, rot: 0 },
@@ -1888,11 +1771,11 @@ const CobblePath = ({ restored }) => {
 
 // EntranceColumns — 2 decorative columns flanking gallery opening
 // (di front edge side walls), kasih architectural framing.
-const EntranceColumns = ({ restored }) => {
+const EntranceColumns = () => {
   const baked = useContext(BakedIsi);
   if (baked) return null;
-  const columnColor = restored ? '#d4c0a0' : '#6a5040';
-  const capitalColor = restored ? '#d4a848' : '#3a2418';
+  const columnColor = '#d4c0a0';
+  const capitalColor = '#d4a848';
   const positions = [-SIDE_WALL_X, SIDE_WALL_X];
   return (
     <>
@@ -1913,10 +1796,10 @@ const EntranceColumns = ({ restored }) => {
             <townBoxGeometry args={[0.5, 0.3, 0.5]} />
             <meshStandardMaterial
               color={capitalColor}
-              emissive={restored ? '#7a5818' : '#000000'}
-              emissiveIntensity={restored ? 0.18 : 0}
+              emissive={'#7a5818'}
+              emissiveIntensity={0.18}
               roughness={0.55}
-              metalness={restored ? 0.4 : 0.1}
+              metalness={0.4}
               toneMapped={false}
             />
           </mesh>
@@ -1926,7 +1809,7 @@ const EntranceColumns = ({ restored }) => {
             <meshStandardMaterial
               color={capitalColor}
               roughness={0.55}
-              metalness={restored ? 0.4 : 0.1}
+              metalness={0.4}
             />
           </mesh>
         </group>
@@ -1938,7 +1821,7 @@ const EntranceColumns = ({ restored }) => {
 // DistantCitySilhouette — line of dark city silhouette buildings di
 // far horizon, kasih depth perception + konteks lokasi (gallery di
 // pinggir kota). Subtle, dark, far away.
-const DistantCitySilhouette = ({ restored }) => {
+const DistantCitySilhouette = () => {
   // 7 buildings tersebar di belakang back wall + 5 di samping
   const buildings = [
     // Behind back wall
@@ -1964,7 +1847,7 @@ const DistantCitySilhouette = ({ restored }) => {
         <mesh key={`city-${i}`} position={[b.x, b.h / 2, b.z]}>
           <townBoxGeometry args={[b.w, b.h, 0.4]} />
           <meshStandardMaterial
-            color={restored ? '#1a0e08' : '#0a0604'}
+            color={'#1a0e08'}
             roughness={1}
           />
         </mesh>
@@ -1976,127 +1859,21 @@ const DistantCitySilhouette = ({ restored }) => {
 // DroughtDebris — scattered rubble pieces di floor saat hancur lebur.
 // Kayu pecah, batu, fabric scrap. Spread across viewing area + stage.
 // Drought only.
-const DroughtDebris = ({ restored }) => {
-  if (restored) return null;
-  // Deterministic positions via seed for visual consistency.
-  const debris = [
-    { x: -3, y: 0.04, z: 2.3, sx: 0.4, sy: 0.08, sz: 0.3, rot: 0.4, color: '#3a2818' },
-    { x: 2.5, y: 0.03, z: 1.8, sx: 0.25, sy: 0.06, sz: 0.4, rot: -0.7, color: '#2a1810' },
-    { x: -1.5, y: 0.05, z: -0.3, sx: 0.35, sy: 0.1, sz: 0.25, rot: 0.9, color: '#3a2418' },
-    { x: 1.2, y: 0.04, z: -1.8, sx: 0.3, sy: 0.07, sz: 0.35, rot: -0.3, color: '#2a1810' },
-    { x: -2.2, y: 0.03, z: -2.5, sx: 0.22, sy: 0.05, sz: 0.18, rot: 1.1, color: '#3a2818' },
-    { x: 3.5, y: 0.04, z: 0.5, sx: 0.4, sy: 0.08, sz: 0.22, rot: 0.2, color: '#2a1810' },
-    { x: -4.2, y: 0.03, z: -1, sx: 0.18, sy: 0.06, sz: 0.3, rot: -0.5, color: '#3a2418' },
-    { x: 4, y: 0.04, z: -2.8, sx: 0.28, sy: 0.09, sz: 0.2, rot: 0.7, color: '#2a1810' },
-    { x: 0.5, y: 0.03, z: 3.4, sx: 0.32, sy: 0.05, sz: 0.4, rot: -1, color: '#3a2818' },
-    { x: -0.8, y: 0.04, z: 0.8, sx: 0.2, sy: 0.06, sz: 0.22, rot: 0.5, color: '#2a1810' },
-  ];
-  return (
-    <>
-      {debris.map((d, i) => (
-        <mesh key={`debris-${i}`} position={[d.x, d.y, d.z]} rotation={[0.1, d.rot, 0.15]}>
-          <townBoxGeometry args={[d.sx, d.sy, d.sz]} />
-          <meshStandardMaterial color={d.color} roughness={1} />
-        </mesh>
-      ))}
-      {/* Fabric scraps — dark cloth strips on floor near tirai location */}
-      {[
-        { x: -DAIS_W / 2 - 0.5, z: BACK_WALL_Z + 1.8, rot: 0.6 },
-        { x: DAIS_W / 2 + 0.5, z: BACK_WALL_Z + 1.6, rot: -0.4 },
-        { x: -1.5, z: BACK_WALL_Z + 0.8, rot: 1.2 },
-      ].map((s, i) => (
-        <mesh
-          key={`scrap-${i}`}
-          position={[s.x, 0.01, s.z]}
-          rotation={[-Math.PI / 2, 0, s.rot]}
-        >
-          <planeGeometry args={[0.5, 0.7]} />
-          <meshStandardMaterial color="#2a0c0c" roughness={1} side={THREE.DoubleSide} />
-        </mesh>
-      ))}
-      {/* Dust mounds — dark patches di floor */}
-      {[
-        { x: -2, z: 1.5, r: 0.5 },
-        { x: 1.8, z: -0.5, r: 0.4 },
-        { x: 3, z: 2, r: 0.45 },
-        { x: -3.5, z: -2, r: 0.4 },
-      ].map((d, i) => (
-        <mesh
-          key={`dust-${i}`}
-          position={[d.x, 0.005, d.z]}
-          rotation={[-Math.PI / 2, 0, 0]}
-        >
-          <circleGeometry args={[d.r, 12]} />
-          <meshStandardMaterial
-            color="#1a0e08"
-            roughness={1}
-            transparent
-            opacity={0.6}
-          />
-        </mesh>
-      ))}
-    </>
-  );
+const DroughtDebris = () => {
+  return null;
 };
 
 // WallCracks — dark crack lines di walls saat drought. Visible
 // damage texture. Drought only.
-const WallCracks = ({ restored }) => {
-  if (restored) return null;
-  return (
-    <>
-      {/* Back wall cracks — 3 diagonal lines */}
-      {[
-        { x: -3, y: 3, rot: 0.4, w: 0.04, h: 2.2 },
-        { x: 2.5, y: 2.5, rot: -0.5, w: 0.05, h: 2.6 },
-        { x: 0.5, y: 1.5, rot: 0.7, w: 0.04, h: 1.8 },
-      ].map((c, i) => (
-        <mesh
-          key={`crack-back-${i}`}
-          position={[c.x, c.y, BACK_WALL_Z + 0.14]}
-          rotation={[0, 0, c.rot]}
-        >
-          <planeGeometry args={[c.w, c.h]} />
-          <meshStandardMaterial color="#1a0a04" roughness={1} />
-        </mesh>
-      ))}
-      {/* Left wall cracks */}
-      {[
-        { z: -1, y: 3.2, rot: -0.6, w: 0.04, h: 2.4 },
-        { z: 1.5, y: 2.8, rot: 0.3, w: 0.05, h: 2 },
-      ].map((c, i) => (
-        <mesh
-          key={`crack-left-${i}`}
-          position={[-SIDE_WALL_X + 0.14, c.y, c.z]}
-          rotation={[0, Math.PI / 2, c.rot]}
-        >
-          <planeGeometry args={[c.w, c.h]} />
-          <meshStandardMaterial color="#1a0a04" roughness={1} />
-        </mesh>
-      ))}
-      {/* Right wall cracks */}
-      {[
-        { z: -2, y: 2.5, rot: 0.5, w: 0.04, h: 2.2 },
-        { z: 0.8, y: 3.5, rot: -0.4, w: 0.05, h: 1.8 },
-      ].map((c, i) => (
-        <mesh
-          key={`crack-right-${i}`}
-          position={[SIDE_WALL_X - 0.14, c.y, c.z]}
-          rotation={[0, -Math.PI / 2, c.rot]}
-        >
-          <planeGeometry args={[c.w, c.h]} />
-          <meshStandardMaterial color="#1a0a04" roughness={1} />
-        </mesh>
-      ))}
-    </>
-  );
+const WallCracks = () => {
+  return null;
 };
 
 // CofferedCeilingBeams — wooden grid pattern di ceiling above audience.
 // 3 cross beams (X-dir) + 4 perpendicular (Z-dir) kasih architectural
 // depth tanpa solid ceiling (gallery tetep "terbuka").
-const CofferedCeilingBeams = ({ restored }) => {
-  const beamColor = restored ? '#5a3a20' : '#3a2418';
+const CofferedCeilingBeams = () => {
+  const beamColor = '#5a3a20';
   const beamY = 5.1;
   return (
     <>
@@ -2119,11 +1896,11 @@ const CofferedCeilingBeams = ({ restored }) => {
 };
 
 // Cangkang JSX lama: lantai utama, dinding U, balok langit-langit.
-const LegacyShell = ({ restored }) => (
+const LegacyShell = () => (
   <>
-    <ExhibitionMainFloor restored={restored} />
-    <GalleryWalls restored={restored} />
-    <CofferedCeilingBeams restored={restored} />
+    <ExhibitionMainFloor />
+    <GalleryWalls />
+    <CofferedCeilingBeams />
   </>
 );
 // Dicek di r5 (desktop, ACES + eksposur 1,4): 0,35 menyamakan nada lama.
@@ -2136,7 +1913,7 @@ const SOROTAN_SHELL_BRIGHTNESS = 0.35;
  * Saat modelnya tampil, komponen JSX di bawah tidak menggambar badannya lagi;
  * yang hidup tetap dari kode: kertas andon/bonbori yang berkedip, lampu kaki,
  * lampu lorong, bola lampu mimbar, kaca api ishidoro, teks Html, sinar, debu
- * dan semua pointLight. Gagal dimuat = versi JSX seperti dulu. Gersang = JSX.
+ * dan semua pointLight. Gagal dimuat = versi JSX seperti dulu.
  */
 const BakedIsi = createContext(false);
 
@@ -2156,10 +1933,9 @@ const IsiModel = ({ onReady }) => {
 
 // AisleFloorLights — embedded small emissive dots along center aisle,
 // kasih warm "stage runway" guide light. Restored only.
-const AisleFloorLights = ({ restored }) => {
+const AisleFloorLights = () => {
   const matRefs = useRef([]);
   useFrame((state) => {
-    if (!restored) return;
     const t = state.clock.elapsedTime;
     for (let i = 0; i < matRefs.current.length; i += 1) {
       const mat = matRefs.current[i];
@@ -2167,7 +1943,6 @@ const AisleFloorLights = ({ restored }) => {
       mat.emissiveIntensity = 0.7 + Math.sin(t * 0.6 + i * 0.3) * 0.12;
     }
   });
-  if (!restored) return null;
   // Embedded di hanamichi walkway surface (y=0.19), spread along
   // walkway length (z=-2 ke +4.5).
   const positions = [-1.5, -0.3, 0.9, 2.1, 3.3];
@@ -2197,9 +1972,9 @@ const AisleFloorLights = ({ restored }) => {
 
 // WallMedallions — small decorative ornaments mounted di side walls
 // between poster slots. Restored only.
-const WallMedallions = ({ restored }) => {
+const WallMedallions = () => {
   const baked = useContext(BakedIsi);
-  if (!restored || baked) return null;
+  if (baked) return null;
   // Position between poster slots on each wall — di z between WALL_POSITIONS
   // slot 0 dan slot 1 (z=-1.25), dan slot 1 dan slot 2 (z=+1.25).
   const positions = [
@@ -2266,14 +2041,14 @@ const DAIS_Z = BACK_WALL_Z + 0.13 + DAIS_D / 2;
 
 const PanggungDais = (props) => (useContext(BakedIsi) ? null : <PanggungDaisJsx {...props} />);
 
-const PanggungDaisJsx = ({ restored }) => (
+const PanggungDaisJsx = () => (
   <>
     {/* Dais base — darker color biar contrast dari floor (lantai
         warm brown, dais base coklat tua kebumian — gak blend) */}
     <mesh position={[0, DAIS_H / 2, DAIS_Z]}>
       <townBoxGeometry args={[DAIS_W, DAIS_H, DAIS_D]} />
       <meshStandardMaterial
-        color={restored ? '#6a3818' : '#3a2010'}
+        color={'#6a3818'}
         roughness={0.85}
       />
     </mesh>
@@ -2281,7 +2056,7 @@ const PanggungDaisJsx = ({ restored }) => (
     <mesh position={[0, DAIS_H + 0.005, DAIS_Z]} rotation={[-Math.PI / 2, 0, 0]}>
       <planeGeometry args={[DAIS_W - 0.08, DAIS_D - 0.08]} />
       <meshStandardMaterial
-        color={restored ? '#c88848' : '#6a4828'}
+        color={'#c88848'}
         roughness={0.7}
       />
     </mesh>
@@ -2309,70 +2084,23 @@ const PanggungDaisJsx = ({ restored }) => (
       >
         <townBoxGeometry args={[0.5, DAIS_H / 2, DAIS_D - 0.1]} />
         <meshStandardMaterial
-          color={restored ? '#7a5028' : '#3a2818'}
+          color={'#7a5028'}
           roughness={0.95}
         />
       </mesh>
     ))}
     {/* Drought cracks — dark zigzag lines across dais surface */}
-    {!restored && (
-      <>
-        {[
-          { x: -1.2, z: 0, rot: 0.3, w: 0.04, h: 1.6 },
-          { x: 0.8, z: 0.1, rot: -0.5, w: 0.05, h: 1.4 },
-          { x: 2, z: -0.2, rot: 0.8, w: 0.04, h: 1.2 },
-          { x: -2.3, z: 0.2, rot: -0.3, w: 0.04, h: 1 },
-        ].map((c, i) => (
-          <mesh
-            key={`dais-crack-${i}`}
-            position={[c.x, DAIS_H + 0.015, DAIS_Z + c.z]}
-            rotation={[-Math.PI / 2, 0, c.rot]}
-          >
-            <planeGeometry args={[c.w, c.h]} />
-            <meshStandardMaterial color="#1a0a04" roughness={1} />
-          </mesh>
-        ))}
-        {/* Missing corner chunk — dark box di pojok kiri-depan dais
-            (simulasi chunk lepas) */}
-        <mesh
-          position={[
-            -DAIS_W / 2 + 0.18,
-            DAIS_H / 2,
-            DAIS_Z + DAIS_D / 2 - 0.18,
-          ]}
-        >
-          <townBoxGeometry args={[0.4, DAIS_H + 0.02, 0.4]} />
-          <meshStandardMaterial color="#1a0a04" roughness={1} />
-        </mesh>
-        {/* Fallen chunk debris di lantai depan dais — pieces yang lepas */}
-        <mesh
-          position={[-DAIS_W / 2 + 0.4, 0.05, DAIS_Z + DAIS_D / 2 + 0.4]}
-          rotation={[0.3, 0.6, 0.2]}
-        >
-          <townBoxGeometry args={[0.3, 0.1, 0.25]} />
-          <meshStandardMaterial color="#3a2818" roughness={1} />
-        </mesh>
-        <mesh
-          position={[-DAIS_W / 2 + 0.1, 0.03, DAIS_Z + DAIS_D / 2 + 0.7]}
-          rotation={[0.1, 1.1, 0.4]}
-        >
-          <townBoxGeometry args={[0.18, 0.06, 0.2]} />
-          <meshStandardMaterial color="#2a1810" roughness={1} />
-        </mesh>
-      </>
-    )}
   </>
 );
 
 // StageCurtainSwag — fabric drape di top back wall (di bawah crown
 // molding) + 2 side curtain legs framing back wall. Restored: deep red
 // velvet w/ gold tassels. Drought: muted.
-const StageCurtainSwag = ({ restored }) => {
+const StageCurtainSwag = () => {
   const baked = useContext(BakedIsi);
   const swagRefs = useRef([]);
   const legRefs = useRef([]);
   useFrame((state) => {
-    if (!restored) return;
     const t = state.clock.elapsedTime;
     for (let i = 0; i < swagRefs.current.length; i += 1) {
       const m = swagRefs.current[i];
@@ -2385,16 +2113,12 @@ const StageCurtainSwag = ({ restored }) => {
   });
   const swagY = WALL_H - 0.65;
   const swagZ = BACK_WALL_Z + 0.15;
-  const railColor = restored ? '#5a3a20' : '#3a2418';
-  const railEm = restored ? '#a87830' : '#000000';
+  const railColor = '#5a3a20';
+  const railEm = '#a87830';
   // Kabuki joushiki-maku stripes — black/orange/green/green/orange/black
   // symmetric across 6 panels. Drought: all muted dark.
-  const kabukiColors = restored
-    ? ['#1a1410', '#c87838', '#4a8038', '#4a8038', '#c87838', '#1a1410']
-    : ['#1a1410', '#5a3818', '#2a4828', '#2a4828', '#5a3818', '#1a1410'];
-  const kabukiEm = restored
-    ? ['#000000', '#7a3818', '#2a5020', '#2a5020', '#7a3818', '#000000']
-    : ['#000000', '#000000', '#000000', '#000000', '#000000', '#000000'];
+  const kabukiColors = ['#1a1410', '#c87838', '#4a8038', '#4a8038', '#c87838', '#1a1410'];
+  const kabukiEm = ['#000000', '#7a3818', '#2a5020', '#2a5020', '#7a3818', '#000000'];
   return (
     <>
       {!baked && (
@@ -2409,7 +2133,7 @@ const StageCurtainSwag = ({ restored }) => {
         <meshStandardMaterial
           color={railColor}
           emissive={railEm}
-          emissiveIntensity={restored ? 0.2 : 0}
+          emissiveIntensity={0.2}
           roughness={0.5}
           metalness={0.5}
           toneMapped={false}
@@ -2439,15 +2163,14 @@ const StageCurtainSwag = ({ restored }) => {
           <meshStandardMaterial
             color={kabukiColors[i]}
             emissive={kabukiEm[i]}
-            emissiveIntensity={restored ? 0.18 : 0}
+            emissiveIntensity={0.18}
             roughness={0.95}
             side={THREE.DoubleSide}
           />
         </mesh>
       ))}
       {/* Tassels — gold beads di tiap swag join, restored only */}
-      {restored &&
-        [-4, -2, 0, 2, 4].map((x, i) => (
+      {[-4, -2, 0, 2, 4].map((x, i) => (
           <mesh key={`tassel-${i}`} position={[x, swagY - 0.5, swagZ + 0.02]}>
             <sphereGeometry args={[0.08, 8, 6]} />
             <meshStandardMaterial
@@ -2472,17 +2195,16 @@ const StageCurtainSwag = ({ restored }) => {
         >
           <planeGeometry args={[0.8, swagY - DAIS_H]} />
           <meshStandardMaterial
-            color={restored ? '#6a1414' : '#2a0c0c'}
-            emissive={restored ? '#2a0606' : '#000000'}
-            emissiveIntensity={restored ? 0.12 : 0}
+            color={'#6a1414'}
+            emissive={'#2a0606'}
+            emissiveIntensity={0.12}
             roughness={0.95}
             side={THREE.DoubleSide}
           />
         </mesh>
       ))}
       {/* Leg tie-back — gold cord cinch di mid-height legs, restored */}
-      {restored &&
-        [-DAIS_W / 2 - 0.5, DAIS_W / 2 + 0.5].map((x, i) => (
+      {[-DAIS_W / 2 - 0.5, DAIS_W / 2 + 0.5].map((x, i) => (
           <mesh
             key={`legtie-${i}`}
             position={[x, (swagY + DAIS_H) / 2 - 0.2, swagZ + 0.06]}
@@ -2501,8 +2223,7 @@ const StageCurtainSwag = ({ restored }) => {
       )}
       {/* Backdrop banner — italic serif text di tengah back wall di
           atas curtain swag. HTML transform-positioned, restored only. */}
-      {restored && (
-        <Html
+      <Html
           position={[0, swagY + 0.7, swagZ + 0.02]}
           center
           distanceFactor={5}
@@ -2532,7 +2253,6 @@ const StageCurtainSwag = ({ restored }) => {
             </div>
           </div>
         </Html>
-      )}
     </>
   );
 };
@@ -2540,21 +2260,19 @@ const StageCurtainSwag = ({ restored }) => {
 // StageLectern — small wooden podium di center dais. Symbolic panggung
 // prop "panggung nungguin satu cerita yang berani dipentasin". Restored
 // dapet gold trim + lamp baca; drought wood polos.
-const StageLectern = ({ restored }) => {
+const StageLectern = () => {
   const baked = useContext(BakedIsi);
   const lampMatRef = useRef();
   useFrame((state) => {
-    if (lampMatRef.current && restored) {
+    if (lampMatRef.current) {
       const t = state.clock.elapsedTime;
       lampMatRef.current.emissiveIntensity = 0.65 + Math.sin(t * 0.7) * 0.1;
     }
   });
   // Drought: lectern tipped over di lantai depan dais (rebah ke
   // samping). Restored: berdiri tegak di center dais.
-  const lecternPosition = restored
-    ? [0, DAIS_H, DAIS_Z]
-    : [0.8, 0.4, DAIS_Z + DAIS_D / 2 + 0.4];
-  const lecternRotation = restored ? [0, 0, 0] : [0, 0.3, Math.PI / 2 - 0.2];
+  const lecternPosition = [0, DAIS_H, DAIS_Z];
+  const lecternRotation = [0, 0, 0];
   return (
     <group position={lecternPosition} rotation={lecternRotation}>
       {!baked && (
@@ -2563,7 +2281,7 @@ const StageLectern = ({ restored }) => {
       <mesh position={[0, 0.4, 0]}>
         <townBoxGeometry args={[0.55, 0.8, 0.5]} />
         <meshStandardMaterial
-          color={restored ? '#7a5028' : '#3a2818'}
+          color={'#7a5028'}
           roughness={0.85}
         />
       </mesh>
@@ -2571,13 +2289,12 @@ const StageLectern = ({ restored }) => {
       <mesh position={[0, 0.86, 0]} rotation={[-Math.PI / 8, 0, 0]}>
         <townBoxGeometry args={[0.55, 0.05, 0.4]} />
         <meshStandardMaterial
-          color={restored ? '#9a6838' : '#4a3820'}
+          color={'#9a6838'}
           roughness={0.75}
         />
       </mesh>
       {/* Gold band trim — restored */}
-      {restored && (
-        <mesh position={[0, 0.05, 0.26]}>
+      <mesh position={[0, 0.05, 0.26]}>
           <townBoxGeometry args={[0.56, 0.04, 0.02]} />
           <meshStandardMaterial
             color="#d4a848"
@@ -2588,12 +2305,10 @@ const StageLectern = ({ restored }) => {
             toneMapped={false}
           />
         </mesh>
-      )}
         </>
       )}
       {/* Reading lamp — small bulb di top, restored only */}
-      {restored && (
-        <>
+      <>
           {!baked && (
             <>
           <mesh position={[0.18, 0.95, 0.05]}>
@@ -2624,15 +2339,13 @@ const StageLectern = ({ restored }) => {
             decay={2}
           />
         </>
-      )}
     </group>
   );
 };
 
 // VolumetricBeams — visible light cones dari track lights ke dais.
 // Additive blending, transparent. Restored only.
-const VolumetricBeams = ({ restored }) => {
-  if (!restored) return null;
+const VolumetricBeams = () => {
   const positions = [-2.4, -0.8, 0.8, 2.4];
   const trackZ = BACK_WALL_Z + 2.2;
   return (
@@ -2709,15 +2422,14 @@ const StageDustMotes = ({ count = 20 }) => {
 
 // DaisStepLight — emissive strip under dais front lip, kasih warm
 // glow di edge dais. Restored only.
-const DaisStepLight = ({ restored }) => {
+const DaisStepLight = () => {
   const matRef = useRef();
   useFrame((state) => {
-    if (matRef.current && restored) {
+    if (matRef.current) {
       const t = state.clock.elapsedTime;
       matRef.current.emissiveIntensity = 0.55 + Math.sin(t * 0.4) * 0.08;
     }
   });
-  if (!restored) return null;
   return (
     <mesh position={[0, 0.04, DAIS_Z + DAIS_D / 2 + 0.04]}>
       <townBoxGeometry args={[DAIS_W - 0.2, 0.02, 0.02]} />
@@ -2734,11 +2446,10 @@ const DaisStepLight = ({ restored }) => {
 
 // DaisFootlights — 5 small emissive disks di front edge of dais,
 // pointing up + warm point lights. Restored only.
-const DaisFootlights = ({ restored }) => {
+const DaisFootlights = () => {
   const baked = useContext(BakedIsi);
   const matRefs = useRef([]);
   useFrame((state) => {
-    if (!restored) return;
     const t = state.clock.elapsedTime;
     for (let i = 0; i < matRefs.current.length; i += 1) {
       const mat = matRefs.current[i];
@@ -2746,7 +2457,6 @@ const DaisFootlights = ({ restored }) => {
       mat.emissiveIntensity = 0.7 + Math.sin(t * 1.2 + i * 0.5) * 0.12;
     }
   });
-  if (!restored) return null;
   const positions = [-1.6, -0.8, 0, 0.8, 1.6];
   const y = DAIS_H + 0.05;
   const z = DAIS_Z + DAIS_D / 2 - 0.08;
@@ -2791,7 +2501,7 @@ const DaisFootlights = ({ restored }) => {
 
 // FloorMist — subtle additive layer di low y, slow rotation, atmospheric
 // depth. Restored more visible drpd drought.
-const FloorMist = ({ restored }) => {
+const FloorMist = () => {
   const meshRef = useRef();
   useFrame((state) => {
     if (!meshRef.current) return;
@@ -2801,9 +2511,9 @@ const FloorMist = ({ restored }) => {
     <mesh ref={meshRef} position={[0, 0.25, 0]} rotation={[-Math.PI / 2, 0, 0]}>
       <ringGeometry args={[1.5, 7, 48]} />
       <meshBasicMaterial
-        color={restored ? '#d4a878' : '#6a5848'}
+        color={'#d4a878'}
         transparent
-        opacity={restored ? 0.05 : 0.03}
+        opacity={0.05}
         depthWrite={false}
         side={THREE.DoubleSide}
         toneMapped={false}
@@ -2838,7 +2548,7 @@ const PosterPlaceholder = () => (
   />
 );
 
-const PosterFrame = ({ entry, index, restored, hovered, onClick, onHover, onUnhover, flipRef }) => {
+const PosterFrame = ({ entry, index, hovered, onClick, onHover, onUnhover, flipRef }) => {
   const innerRef = useRef();
   const frameMatRef = useRef();
   const labelRef = useRef();
@@ -2861,7 +2571,7 @@ const PosterFrame = ({ entry, index, restored, hovered, onClick, onHover, onUnho
       if (labelRef.current) labelRef.current.style.opacity = String(1 - eased);
     }
     if (frameMatRef.current) {
-      const targetEm = hovered && restored ? 0.4 : restored ? 0.12 : 0;
+      const targetEm = hovered ? 0.4 : 0.12;
       frameMatRef.current.emissiveIntensity = lerp(
         frameMatRef.current.emissiveIntensity,
         targetEm,
@@ -2896,20 +2606,18 @@ const PosterFrame = ({ entry, index, restored, hovered, onClick, onHover, onUnho
             ref={frameMatRef}
             color="#5a3a20"
             emissive="#a87848"
-            emissiveIntensity={restored ? 0.12 : 0}
+            emissiveIntensity={0.12}
             roughness={0.9}
           />
         </mesh>
         {/* Inner mat — light cream behind photo, restored only */}
-        {restored && (
-          <mesh position={[0, 0, 0.03]}>
+        <mesh position={[0, 0, 0.03]}>
             <planeGeometry args={[POSTER_W, POSTER_H]} />
             <meshStandardMaterial
               color="#d4c8a0"
               roughness={0.95}
             />
           </mesh>
-        )}
         {/* Photo panel — atas */}
         <mesh position={[0, (POSTER_H - POSTER_PHOTO_H) / 2 - 0.05, 0.05]}>
           <planeGeometry args={[POSTER_W - 0.2, POSTER_PHOTO_H]} />
@@ -2925,7 +2633,7 @@ const PosterFrame = ({ entry, index, restored, hovered, onClick, onHover, onUnho
         <mesh position={[0, -(POSTER_H - 0.7) / 2 + 0.05, 0.05]}>
           <planeGeometry args={[POSTER_W - 0.2, 0.65]} />
           <meshStandardMaterial
-            color={restored ? '#e8dcb0' : '#5a4838'}
+            color={'#e8dcb0'}
             roughness={0.9}
             side={THREE.DoubleSide}
           />
@@ -2945,7 +2653,7 @@ const PosterFrame = ({ entry, index, restored, hovered, onClick, onHover, onUnho
             {cat && (
               <div
                 className="text-[10px] uppercase tracking-[0.2em] mb-0.5"
-                style={{ color: restored ? '#7a4820' : '#a87848' }}
+                style={{ color: '#7a4820' }}
               >
                 {cat.label}
               </div>
@@ -2953,7 +2661,7 @@ const PosterFrame = ({ entry, index, restored, hovered, onClick, onHover, onUnho
             <div
               className="text-xs leading-tight"
               style={{
-                color: restored ? '#2a1810' : '#d4c8a0',
+                color: '#2a1810',
                 fontFamily: '"Fraunces Variable", serif',
                 fontStyle: 'italic',
                 textOverflow: 'ellipsis',
@@ -2980,7 +2688,7 @@ const PosterFrame = ({ entry, index, restored, hovered, onClick, onHover, onUnho
 const POSTER_CYCLE_S = 9;
 const POSTER_FLIP_S = 0.7;
 
-const PosterSlot = ({ slotIdx, slotEntries, restored, hoveredId, onBannerHover, onBannerClick }) => {
+const PosterSlot = ({ slotIdx, slotEntries, hoveredId, onBannerHover, onBannerClick }) => {
   const [shown, setShown] = useState(0);
   const flipRef = useRef(0);
   const phaseRef = useRef('idle');
@@ -3018,7 +2726,6 @@ const PosterSlot = ({ slotIdx, slotEntries, restored, hoveredId, onBannerHover, 
       key={entry.id}
       entry={entry}
       index={slotIdx}
-      restored={restored}
       hovered={hovered}
       flipRef={flipRef}
       onHover={() => onBannerHover(entry.id)}
@@ -3032,7 +2739,7 @@ const PosterSlot = ({ slotIdx, slotEntries, restored, hoveredId, onBannerHover, 
 // Muncul di slot WALL_POSITIONS yg gak ke-fill sama KEBAIKAN_ENTRIES.
 // Restored only (drought walls terlalu gelap untuk visible). Signal
 // "ruang ini disediain untuk sorotan baru".
-const PlaceholderFrame = ({ slotIdx, restored }) => {
+const PlaceholderFrame = ({ slotIdx }) => {
   const pos = WALL_POSITIONS[slotIdx];
   if (!pos) return null;
   return (
@@ -3041,22 +2748,22 @@ const PlaceholderFrame = ({ slotIdx, restored }) => {
       <mesh position={[0, 0, 0]}>
         <townBoxGeometry args={[POSTER_W + 0.18, POSTER_H + 0.18, 0.04]} />
         <meshStandardMaterial
-          color={restored ? '#5a3a20' : '#3a2818'}
+          color={'#5a3a20'}
           roughness={0.9}
           transparent
-          opacity={restored ? 0.55 : 0.7}
+          opacity={0.55}
         />
       </mesh>
       {/* Inner panel — muted, dashed-style hint */}
       <mesh position={[0, 0, 0.025]}>
         <planeGeometry args={[POSTER_W - 0.05, POSTER_H - 0.05]} />
         <meshStandardMaterial
-          color={restored ? '#b8a888' : '#5a4838'}
-          emissive={restored ? '#3a2818' : '#1a1008'}
-          emissiveIntensity={restored ? 0.08 : 0.18}
+          color={'#b8a888'}
+          emissive={'#3a2818'}
+          emissiveIntensity={0.08}
           roughness={0.95}
           transparent
-          opacity={restored ? 0.6 : 0.7}
+          opacity={0.6}
         />
       </mesh>
       {/* HTML label — placeholder text */}
@@ -3073,7 +2780,7 @@ const PlaceholderFrame = ({ slotIdx, restored }) => {
           <div
             className="text-[10px] uppercase tracking-[0.3em] mb-1"
             style={{
-              color: restored ? '#7a4820' : '#c8a878',
+              color: '#7a4820',
               opacity: 0.7,
             }}
           >
@@ -3082,7 +2789,7 @@ const PlaceholderFrame = ({ slotIdx, restored }) => {
           <div
             className="text-xs leading-tight"
             style={{
-              color: restored ? '#3a2818' : '#e8d4a8',
+              color: '#3a2818',
               fontFamily: '"Fraunces Variable", serif',
               fontStyle: 'italic',
               opacity: 0.8,
@@ -3093,7 +2800,7 @@ const PlaceholderFrame = ({ slotIdx, restored }) => {
           <div
             className="text-[7px] mt-1.5 tracking-wider"
             style={{
-              color: restored ? '#7a4820' : '#a87848',
+              color: '#7a4820',
               opacity: 0.55,
             }}
           >
@@ -3108,29 +2815,29 @@ const PlaceholderFrame = ({ slotIdx, restored }) => {
 // SceneLights — ambient + key directional. Restored: warm cream tone
 // brighter overall. Drought: dim warm brown but cukup visible untuk
 // pengunjung baca konten + lihat layout.
-const SceneLights = ({ restored }) => (
+const SceneLights = () => (
   <>
     <ambientLight
-      intensity={restored ? 0.7 : 0.7}
-      color={restored ? '#f4d8a8' : '#a07058'}
+      intensity={0.7}
+      color={'#f4d8a8'}
     />
     <directionalLight
       position={[6, 10, 6]}
-      intensity={restored ? 0.65 : 0.65}
-      color={restored ? '#f4e0b8' : '#d8a888'}
+      intensity={0.65}
+      color={'#f4e0b8'}
     />
     {/* Fill light dari depan biar wall + posters kebaca */}
     <directionalLight
       position={[0, 5, 8]}
-      intensity={restored ? 0.4 : 0.5}
-      color={restored ? '#e8d4a8' : '#a87858'}
+      intensity={0.4}
+      color={'#e8d4a8'}
     />
     {/* Hemispheric ambient — kasih warm sky tint dari atas + dark floor
         bouncenya ke bawah */}
     <hemisphereLight
-      color={restored ? '#f4d8a0' : '#c89070'}
-      groundColor={restored ? '#a87848' : '#4a3020'}
-      intensity={restored ? 0.4 : 0.45}
+      color={'#f4d8a0'}
+      groundColor={'#a87848'}
+      intensity={0.4}
     />
   </>
 );
@@ -3168,7 +2875,6 @@ const SceneFallback = () => (
 // ============================================================
 
 const Scene = ({
-  restored,
   isMobile,
   flyInActive,
   hoveredBannerId,
@@ -3246,71 +2952,61 @@ const Scene = ({
   }, [hoveredBannerId, autoRotate]);
 
   return (
-    <BakedIsi.Provider value={restored && isiReady}>
-      <NightSky restored={restored} />
-      <SceneLights restored={restored} />
-      <ExhibitionFloor restored={restored} />
-      <FloorMist restored={restored} />
-      <Moon restored={restored} />
-      <DistantCitySilhouette restored={restored} />
-      <CobblePath restored={restored} />
-      <BakedPropsProvider name="sorotan-lentera" normal={false} enabled={restored}>
-        <IshiDoroLanterns restored={restored} />
+    <BakedIsi.Provider value={isiReady}>
+      <NightSky />
+      <SceneLights />
+      <ExhibitionFloor />
+      <FloorMist />
+      <Moon />
+      <DistantCitySilhouette />
+      <CobblePath />
+      <BakedPropsProvider name="sorotan-lentera" normal={false} enabled={true}>
+        <IshiDoroLanterns />
       </BakedPropsProvider>
-      <PlazaStatue restored={restored} />
-      <SakeBarrels restored={restored} />
-      <PerformanceEquipment restored={restored} />
-      <Hanamichi restored={restored} />
-      <EntranceColumns restored={restored} />
-      <Torii restored={restored} />
-      <MonBanners restored={restored} />
-      {restored && (
-        <ModelBoundary name="Isi Panggung Sorotan" fallback={null}>
+      <PlazaStatue />
+      <SakeBarrels />
+      <PerformanceEquipment />
+      <Hanamichi />
+      <EntranceColumns />
+      <Torii />
+      <MonBanners />
+      <ModelBoundary name="Isi Panggung Sorotan" fallback={null}>
           <Suspense fallback={null}>
             <IsiModel onReady={setIsiReady} />
           </Suspense>
         </ModelBoundary>
-      )}
-      {restored ? (
-        // Pulih: lantai, dinding dan balok dari Blender
-        // (scripts/blender/sorotan.py) dengan cahaya terpanggang; versi
-        // JSX lama jadi cadangan kalau model gagal dimuat.
-        <ModelBoundary name="Panggung Sorotan" fallback={<LegacyShell restored />}>
-          <Suspense fallback={<LegacyShell restored />}>
+      <ModelBoundary name="Panggung Sorotan" fallback={<LegacyShell />}>
+          <Suspense fallback={<LegacyShell />}>
             <BakedShell name="sorotan" brightness={SOROTAN_SHELL_BRIGHTNESS} />
           </Suspense>
         </ModelBoundary>
-      ) : (
-        <LegacyShell restored={false} />
-      )}
-      <WallCracks restored={restored} />
-      <BakedPropsProvider name="sorotan-lentera" normal={false} enabled={restored}>
-        <AndonLanterns restored={restored} />
-        <BonboriLanterns restored={restored} />
+      <WallCracks />
+      <BakedPropsProvider name="sorotan-lentera" normal={false} enabled={true}>
+        <AndonLanterns />
+        <BonboriLanterns />
       </BakedPropsProvider>
-      <WallMedallions restored={restored} />
-      <MatsubameBackdrop restored={restored} />
-      <CeilingTrackLights restored={restored} />
-      <AisleFloorLights restored={restored} />
-      <DroughtDebris restored={restored} />
-      <PanggungDais restored={restored} />
-      <StageCurtainSwag restored={restored} />
-      <DaisFootlights restored={restored} />
-      <DaisStepLight restored={restored} />
-      <StageLectern restored={restored} />
-      <TaikoDrum restored={restored} />
-      <VolumetricBeams restored={restored} />
-      {restored && <StageDustMotes count={isMobile ? 12 : 24} />}
-      <AudienceKursi restored={restored} />
-      <WargaPanggung restored={restored} />
-      <ViewingBench restored={restored} z={2.8} showBooks={true} />
-      <ViewingBench restored={restored} z={4.2} showBooks={false} />
+      <WallMedallions />
+      <MatsubameBackdrop />
+      <CeilingTrackLights />
+      <AisleFloorLights />
+      <DroughtDebris />
+      <PanggungDais />
+      <StageCurtainSwag />
+      <DaisFootlights />
+      <DaisStepLight />
+      <StageLectern />
+      <TaikoDrum />
+      <VolumetricBeams />
+      <StageDustMotes count={isMobile ? 12 : 24} />
+      <AudienceKursi />
+      <WargaPanggung />
+      <ViewingBench z={2.8} showBooks={true} />
+      <ViewingBench z={4.2} showBooks={false} />
       {posterSlots.map((slotEntries, j) => (
         <PosterSlot
           key={`poster-slot-${j}`}
           slotIdx={j}
           slotEntries={slotEntries}
-          restored={restored}
           hoveredId={hoveredBannerId}
           onBannerHover={onBannerHover}
           onBannerClick={onBannerClick}
@@ -3324,7 +3020,6 @@ const Scene = ({
         <PlaceholderFrame
           key={`placeholder-${i}`}
           slotIdx={entries.length + i}
-          restored={restored}
         />
       ))}
       {flyInActive && <FlyInCamera onComplete={onFlyInComplete} />}
@@ -3619,7 +3314,7 @@ const DonationOverlay = ({ entry, onClose, onOpenLightbox }) => {
   );
 };
 
-const Header = ({ restored }) => (
+const Header = () => (
   <div className="absolute top-4 left-4 right-4 z-10 flex items-start justify-between pointer-events-none">
     <Link
       to="/armeniacaTown/peta"
@@ -3631,9 +3326,9 @@ const Header = ({ restored }) => (
     <div className="text-right pointer-events-none mt-12">
       <div
         className="text-[10px] uppercase tracking-[0.3em]"
-        style={{ color: restored ? '#f4d8a0' : '#c8a060' }}
+        style={{ color: '#f4d8a0' }}
       >
-        {restored ? 'Lampu nyala' : 'Hancur lebur'}
+        {'Lampu nyala'}
       </div>
       <div
         className="text-base sm:text-lg text-white mt-0.5"
@@ -3649,7 +3344,7 @@ const Header = ({ restored }) => (
 );
 
 // Di atas PetakQuickNav (fixed bottom-5), supaya tidak bertumpuk.
-const FooterHint = ({ entriesCount, restored }) => (
+const FooterHint = ({ entriesCount }) => (
   <div className="absolute bottom-[4.5rem] left-1/2 -translate-x-1/2 z-10 max-w-[92vw] pointer-events-none">
     <div className="flex items-center gap-2 px-4 py-2 rounded-full bg-black/45 backdrop-blur-sm border border-white/10 text-[10px] uppercase tracking-[0.3em] text-white/55">
       <i className="ri-image-line text-amber-200/65" />
@@ -3658,12 +3353,6 @@ const FooterHint = ({ entriesCount, restored }) => (
       <span>Klik poster untuk detail</span>
       <span className="opacity-40">·</span>
       <span>Sapa warga</span>
-      {!restored && (
-        <>
-          <span className="opacity-40">·</span>
-          <span className="text-amber-200/70">Drought</span>
-        </>
-      )}
     </div>
   </div>
 );
@@ -3672,7 +3361,7 @@ const FooterHint = ({ entriesCount, restored }) => (
 // Page
 // ============================================================
 
-const TamanPanggungSorotan = ({ restored = false }) => {
+const TamanPanggungSorotan = () => {
   const isMobile = useIsMobile();
   const [flyInActive, setFlyInActive] = useState(true);
   const [hoveredBannerId, setHoveredBannerId] = useState(null);
@@ -3725,12 +3414,12 @@ const TamanPanggungSorotan = ({ restored = false }) => {
     <>
       <Seo
         {...PAGES.townR5}
-        title={`Panggung Terbuka${restored ? ' (Pulih)' : ''} · ArmeniacaTown`}
+        title={`Panggung Terbuka${' (Pulih)'} · ArmeniacaTown`}
       />
       <RotateRecommendation />
       <div
         className="relative w-full h-[100dvh] overflow-hidden select-none"
-        style={{ background: restored ? '#1f1208' : '#150f0a' }}
+        style={{ background: '#1f1208' }}
       >
         <Suspense fallback={<SceneFallback />}>
           <Canvas
@@ -3749,7 +3438,6 @@ const TamanPanggungSorotan = ({ restored = false }) => {
             {/* Revamp: bayangan lembut otomatis (desktop). */}
             {!isMobile && <RoomShadows intensity={0.55} maxCasterSize={4} />}
             <Scene
-              restored={restored}
               isMobile={isMobile}
               flyInActive={flyInActive}
               hoveredBannerId={hoveredBannerId}
@@ -3774,8 +3462,8 @@ const TamanPanggungSorotan = ({ restored = false }) => {
             {import.meta.env.DEV && <Stats />}
           </Canvas>
         </Suspense>
-        <Header restored={restored} />
-        <FooterHint entriesCount={KEBAIKAN_ENTRIES.length} restored={restored} />
+        <Header />
+        <FooterHint entriesCount={KEBAIKAN_ENTRIES.length} />
         <AmbientAudio position="top-right" />
         <TownPageFade />
         <PetakQuickNav currentId="r5" />

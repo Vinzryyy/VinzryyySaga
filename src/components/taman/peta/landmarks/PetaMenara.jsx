@@ -32,7 +32,6 @@ export const PetaMenara = ({
   hovered,
   visited = false,
   isMobile = false,
-  petakState = 'locked',
   modalOpen = false,
   armeniacaCount = 0,
   // 1 siang .. 0 malam (TamanScene), untuk jendela dan muka jam model pulih.
@@ -54,7 +53,7 @@ export const PetaMenara = ({
     if (groupRef.current) {
       // Hover lift dinaikin (0.25→0.4) sejak menara petak di-scale 1.7×
       // — kalau tetap 0.25 lift visualnya keciilan proporsional.
-      const targetY = hovered && petakState !== 'locked' ? 0.4 : 0;
+      const targetY = hovered ? 0.4 : 0;
       const factor = Math.min(delta * 8, 1);
       groupRef.current.position.y = lerp(
         groupRef.current.position.y,
@@ -62,7 +61,7 @@ export const PetaMenara = ({
         factor,
       );
     }
-    if (dialMatRef.current && petakState === 'restored') {
+    if (dialMatRef.current) {
       const t = state.clock.elapsedTime;
       // Hover boost — restored dial emissive naik subtle saat user
       // hover, kerasa "responding to attention".
@@ -70,40 +69,34 @@ export const PetaMenara = ({
       dialMatRef.current.emissiveIntensity =
         0.5 + Math.sin(t * 0.6) * 0.12 + hoverBonus;
     }
-    if (stainedGlassRef.current && petakState === 'restored') {
+    if (stainedGlassRef.current) {
       const t = state.clock.elapsedTime;
       stainedGlassRef.current.emissiveIntensity =
         0.55 + Math.sin(t * 0.55) * 0.15;
     }
-    if (bellMatRef.current && petakState === 'restored') {
+    if (bellMatRef.current) {
       const t = state.clock.elapsedTime;
       bellMatRef.current.emissiveIntensity =
         0.35 + Math.sin(t * 1.4) * 0.1;
     }
-    if (pendulumRef.current && petakState !== 'locked') {
+    if (pendulumRef.current) {
       const t = state.clock.elapsedTime;
       // Drought subtle swing (0.06 rad), restored full (0.14 rad). Gak
       // pakai schedule data check di sini — wasteful buat 7 petak di map
       // view. Heuristic state-based aja.
-      const amp = petakState === 'restored' ? 0.14 : 0.06;
+      const amp = 0.14;
       pendulumRef.current.rotation.z = Math.sin(t * (Math.PI / 1.2)) * amp;
     }
   });
 
-  const isLocked = petakState === 'locked';
-  const isRestored = petakState === 'restored';
-  const baseOpacity = isLocked ? 0.55 : 1;
+  const baseOpacity = 1;
 
   // Color palette per state — locked grey-muted, drought stone-warm,
   // restored bronze + warm emissive. Japanese pivot: ishigaki stone +
   // shikkui plaster palette consistent dgn destination scene r4.
-  const stoneColor = isRestored ? '#a89478' : isLocked ? '#5a5048' : '#7a6858';
+  const stoneColor = '#a89478';
 
-  const sublabel = isLocked
-    ? 'Belum terbuka'
-    : isRestored
-    ? 'Yagura pulih'
-    : 'Yagura berlumut';
+  const sublabel = 'Yagura pulih';
 
   const basePlatform = (
     <mesh position={[0, 0.08, 0]}>
@@ -117,7 +110,7 @@ export const PetaMenara = ({
     </mesh>
   );
 
-  // Menara versi lama (kotak-kotak): dipakai keadaan gersang, dan untuk
+  // Menara versi lama (kotak-kotak): dipakai untuk
   // keadaan pulih hanya selama model Blender dimuat atau kalau gagal.
   const legacyTower = (
     <>
@@ -150,7 +143,7 @@ export const PetaMenara = ({
           <mesh position={[0, 1.16, 0]}>
             <townBoxGeometry args={[0.32, 1.55, 0.32]} />
             <meshStandardMaterial
-              color={isRestored ? '#c8b898' : '#7a6858'}
+              color={'#c8b898'}
               roughness={0.9}
             />
           </mesh>
@@ -164,7 +157,7 @@ export const PetaMenara = ({
             <mesh key={`beam-${i}`} position={[cx, 1.16, cz]}>
               <townBoxGeometry args={[0.018, 1.55, 0.018]} />
               <meshStandardMaterial
-                color={isRestored ? '#5a3a18' : '#3a2818'}
+                color={'#5a3a18'}
                 roughness={0.85}
               />
             </mesh>
@@ -173,7 +166,7 @@ export const PetaMenara = ({
           <mesh position={[0, 1.98, 0]}>
             <townBoxGeometry args={[0.5, 0.1, 0.5]} />
             <meshStandardMaterial
-              color={isRestored ? '#3a3838' : '#2a2828'}
+              color={'#3a3838'}
               roughness={0.85}
             />
           </mesh>
@@ -181,7 +174,7 @@ export const PetaMenara = ({
           <mesh position={[0, 2.45, 0]}>
             <townBoxGeometry args={[0.4, 0.7, 0.4]} />
             <meshStandardMaterial
-              color={isRestored ? '#c8b898' : '#7a6858'}
+              color={'#c8b898'}
               roughness={0.9}
             />
           </mesh>
@@ -191,12 +184,12 @@ export const PetaMenara = ({
             <townCylinderGeometry args={[0.155, 0.155, 0.02, 18]} />
             <meshStandardMaterial
               ref={isFront ? stainedGlassRef : null}
-              color={isRestored ? '#f4d8a8' : '#3a2818'}
-              emissive={isRestored ? '#e8b878' : '#000000'}
-              emissiveIntensity={isRestored ? 0.55 : 0}
+              color={'#f4d8a8'}
+              emissive={'#e8b878'}
+              emissiveIntensity={0.55}
               roughness={0.6}
               transparent
-              opacity={isRestored ? 0.85 : 0.7}
+              opacity={0.85}
               toneMapped={false}
             />
           </mesh>
@@ -205,19 +198,19 @@ export const PetaMenara = ({
             <townCylinderGeometry args={[0.13, 0.13, 0.015, 16]} />
             <meshStandardMaterial
               ref={isFront ? dialMatRef : null}
-              color={isRestored ? '#f8e0b0' : '#3a3530'}
-              emissive={isRestored ? '#e8a868' : '#000000'}
-              emissiveIntensity={isRestored ? 0.5 : 0}
-              roughness={isRestored ? 0.5 : 1}
-              transparent={!isRestored}
-              opacity={isRestored ? 1 : 0.85}
+              color={'#f8e0b0'}
+              emissive={'#e8a868'}
+              emissiveIntensity={0.5}
+              roughness={0.5}
+              transparent={false}
+              opacity={1}
             />
           </mesh>
           {/* Wooden rim torus */}
           <mesh position={[0, 2.5, 0.232]}>
             <torusGeometry args={[0.13, 0.012, 6, 16]} />
             <meshStandardMaterial
-              color={isRestored ? '#6a4828' : '#3a2818'}
+              color={'#6a4828'}
               roughness={0.85}
             />
           </mesh>
@@ -232,7 +225,7 @@ export const PetaMenara = ({
               >
                 <townBoxGeometry args={[0.012, 0.13, 0.005]} />
                 <meshStandardMaterial
-                  color={isRestored ? '#6a4828' : '#3a2818'}
+                  color={'#6a4828'}
                   roughness={0.85}
                 />
               </mesh>
@@ -244,31 +237,22 @@ export const PetaMenara = ({
             <meshStandardMaterial color="#3a2818" roughness={0.7} />
           </mesh>
           {/* Dial crack — drought only */}
-          {!isRestored && (
-            <mesh position={[-0.03, 2.46, 0.245]} rotation={[0, 0, -0.7]}>
-              <townBoxGeometry args={[0.005, 0.22, 0.003]} />
-              <meshStandardMaterial color="#1a0f08" roughness={1} />
-            </mesh>
-          )}
           {/* Top irimoya roof */}
           <mesh position={[0, 2.9, 0]}>
             <townBoxGeometry args={[0.58, 0.16, 0.58]} />
             <meshStandardMaterial
-              color={isRestored ? '#3a3838' : '#2a2828'}
+              color={'#3a3838'}
               roughness={0.85}
             />
           </mesh>
           {/* Roof ridge cap (restored only) */}
-          {isRestored && (
-            <mesh position={[0, 3.01, 0]}>
+          <mesh position={[0, 3.01, 0]}>
               <townBoxGeometry args={[0.48, 0.06, 0.5]} />
               <meshStandardMaterial color="#3a3838" roughness={0.85} />
             </mesh>
-          )}
           {/* === SŌRIN === restored: full spire + jewel.
               Drought: tilted broken stub. */}
-          {isRestored ? (
-            <>
+          <>
               {/* Sōrin shaft */}
               <mesh position={[0, 3.25, 0]}>
                 <townCylinderGeometry args={[0.012, 0.012, 0.4, 6]} />
@@ -299,22 +283,9 @@ export const PetaMenara = ({
                 />
               </mesh>
             </>
-          ) : (
-            // Drought — broken tilted sōrin stub
-            <group rotation={[0.25, 0, isFront ? 0.18 : -0.15]}>
-              <mesh position={[0, 3.12, 0]}>
-                <townCylinderGeometry args={[0.012, 0.012, 0.22, 6]} />
-                <meshStandardMaterial color="#3a2818" roughness={0.95} />
-              </mesh>
-              <mesh position={[0, 3.18, 0]} rotation={[Math.PI / 2, 0, 0]}>
-                <torusGeometry args={[0.032, 0.005, 4, 10]} />
-                <meshStandardMaterial color="#3a2818" roughness={0.95} />
-              </mesh>
-            </group>
-          )}
           {/* Bonshō (bell) — restored only, di yagura kiri (isFront).
               bellMatRef pulse di useFrame. */}
-          {isRestored && isFront && (
+          {isFront && (
             <group position={[0, 2.75, -0.22]}>
               <mesh>
                 <townCylinderGeometry args={[0.055, 0.07, 0.12, 10, 1, true]} />
@@ -336,18 +307,6 @@ export const PetaMenara = ({
             </group>
           )}
           {/* Moss patch on ishigaki base — drought only */}
-          {!isRestored && (
-            <mesh position={[0.15, 0.365, 0.05]} rotation={[-Math.PI / 2, 0, 0.3]}>
-              <circleGeometry args={[0.13, 8]} />
-              <meshStandardMaterial
-                color="#3a4a28"
-                roughness={1}
-                transparent
-                opacity={0.7}
-                side={THREE.DoubleSide}
-              />
-            </mesh>
-          )}
         </group>
       ))}
 
@@ -361,7 +320,7 @@ export const PetaMenara = ({
       <mesh position={[0, 0.55, 0]}>
         <townBoxGeometry args={[0.75, 0.7, 0.45]} />
         <meshStandardMaterial
-          color={isRestored ? '#c8b898' : '#7a6858'}
+          color={'#c8b898'}
           roughness={0.9}
         />
       </mesh>
@@ -378,7 +337,7 @@ export const PetaMenara = ({
       <mesh position={[0, 0.7, 0.232]}>
         <townBoxGeometry args={[0.26, 0.04, 0.012]} />
         <meshStandardMaterial
-          color={isRestored ? '#6a4828' : '#3a2818'}
+          color={'#6a4828'}
           roughness={0.85}
         />
       </mesh>
@@ -386,7 +345,7 @@ export const PetaMenara = ({
       <mesh position={[0, 1.0, 0]}>
         <townBoxGeometry args={[0.95, 0.18, 0.62]} />
         <meshStandardMaterial
-          color={isRestored ? '#3a3838' : '#1a2018'}
+          color={'#3a3838'}
           roughness={0.85}
         />
       </mesh>
@@ -394,7 +353,7 @@ export const PetaMenara = ({
       <mesh position={[0, 1.12, 0]}>
         <townBoxGeometry args={[0.78, 0.06, 0.5]} />
         <meshStandardMaterial
-          color={isRestored ? '#3a3838' : '#1a2018'}
+          color={'#3a3838'}
           roughness={0.9}
         />
       </mesh>
@@ -403,17 +362,15 @@ export const PetaMenara = ({
         <mesh position={[-0.06, 0.08, 0]} rotation={[0, 0, 0.3]}>
           <townBoxGeometry args={[0.018, 0.18, 0.018]} />
           <meshStandardMaterial
-            color={isRestored ? '#5a3a18' : '#3a2818'}
+            color={'#5a3a18'}
             roughness={0.85}
           />
         </mesh>
         {/* Right fork — broken/missing kalau drought */}
-        {isRestored && (
-          <mesh position={[0.06, 0.08, 0]} rotation={[0, 0, -0.3]}>
+        <mesh position={[0.06, 0.08, 0]} rotation={[0, 0, -0.3]}>
             <townBoxGeometry args={[0.018, 0.18, 0.018]} />
             <meshStandardMaterial color="#5a3a18" roughness={0.85} />
           </mesh>
-        )}
       </group>
       {/* Katsuogi (cylindrical logs) — 2 logs di ridge */}
       {[[-0.1, 1.16], [0.1, 1.16]].map(([x2, y2], i) => (
@@ -424,14 +381,13 @@ export const PetaMenara = ({
         >
           <townCylinderGeometry args={[0.022, 0.022, 0.35, 8]} />
           <meshStandardMaterial
-            color={isRestored ? '#5a3a18' : '#3a2818'}
+            color={'#5a3a18'}
             roughness={0.85}
           />
         </mesh>
       ))}
       {/* Paper lantern hanging in front of honden (restored only) */}
-      {isRestored && (
-        <group position={[0, 0.92, 0.32]}>
+      <group position={[0, 0.92, 0.32]}>
           <mesh position={[0, 0.06, 0]}>
             <townCylinderGeometry args={[0.005, 0.005, 0.12, 4]} />
             <meshStandardMaterial color="#3a1808" roughness={0.95} />
@@ -449,7 +405,6 @@ export const PetaMenara = ({
             />
           </mesh>
         </group>
-      )}
 
       {/* === SHUMOKU (bell striker) === swing rod hanging di samping
           bonshō (yagura kiri), ref=pendulumRef untuk useFrame swing.
@@ -466,7 +421,7 @@ export const PetaMenara = ({
         <mesh position={[0, -0.3, 0]}>
           <townCylinderGeometry args={[0.015, 0.018, 0.55, 8]} />
           <meshStandardMaterial
-            color={isRestored ? '#7a4818' : '#4a2810'}
+            color={'#7a4818'}
             roughness={0.8}
           />
         </mesh>
@@ -474,10 +429,10 @@ export const PetaMenara = ({
         <mesh position={[0, -0.58, 0]}>
           <sphereGeometry args={[0.045, 10, 8]} />
           <meshStandardMaterial
-            color={isRestored ? '#8a5a28' : '#4a3018'}
-            emissive={isRestored ? '#c87038' : '#2a1810'}
-            emissiveIntensity={isRestored ? 0.28 : 0.05}
-            roughness={isRestored ? 0.65 : 0.85}
+            color={'#8a5a28'}
+            emissive={'#c87038'}
+            emissiveIntensity={0.28}
+            roughness={0.65}
           />
         </mesh>
       </group>
@@ -519,12 +474,12 @@ export const PetaMenara = ({
       </mesh>
 
       {/* Visited halo — bronze ring di base. Hide @ festivalPrep (>=8000) */}
-      {visited && !isLocked && armeniacaCount < 8000 && (
+      {visited && armeniacaCount < 8000 && (
         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.025, 0]}>
           <ringGeometry args={[0.9, 1.1, 32]} />
           <meshStandardMaterial
-            color={isRestored ? '#f4d4a0' : '#c8a060'}
-            emissive={isRestored ? '#d49060' : '#a87060'}
+            color={'#f4d4a0'}
+            emissive={'#d49060'}
             emissiveIntensity={0.45}
             transparent
             opacity={0.55}
@@ -536,117 +491,34 @@ export const PetaMenara = ({
       {/* === BASE PLATFORM === lebar lebih kecil dari Perpustakaan
           (footprint vertical landmark). Keadaan pulih memakai platform
           batu milik model Blender. */}
-      {!isRestored && basePlatform}
 
-      {isLocked ? (
-        <>
-          {/* === LOCKED STATE: yagura ambruk (Japanese pivot) ===
-              Stone base utuh + plaster shaft stub + 2 fallen wooden
-              shaft segments tergeletak ke -X. Broken sōrin di tanah. */}
-          {/* Stub base — ishigaki masonry stone */}
-          <mesh position={[0, 0.3, 0]}>
-            <townBoxGeometry args={[0.5, 0.4, 0.5]} />
-            <meshStandardMaterial
-              color={stoneColor}
-              roughness={0.95}
-              transparent
-              opacity={baseOpacity}
-            />
-          </mesh>
-          {/* Plaster shaft stub (broken short) */}
-          <mesh position={[0, 0.7, 0]}>
-            <townBoxGeometry args={[0.34, 0.4, 0.34]} />
-            <meshStandardMaterial
-              color="#7a6858"
-              roughness={0.95}
-              transparent
-              opacity={baseOpacity}
-            />
-          </mesh>
-          {/* Fallen wooden shaft segment 1 — ke -X */}
-          <mesh position={[-0.9, 0.2, 0.1]} rotation={[0, 0.15, Math.PI / 2.2]}>
-            <townBoxGeometry args={[0.32, 0.85, 0.32]} />
-            <meshStandardMaterial
-              color="#7a6858"
-              roughness={0.95}
-              transparent
-              opacity={baseOpacity}
-            />
-          </mesh>
-          {/* Fallen wooden shaft segment 2 — lebih jauh */}
-          <mesh position={[-1.65, 0.17, 0.18]} rotation={[0, -0.1, Math.PI / 2.3]}>
-            <townBoxGeometry args={[0.28, 0.7, 0.28]} />
-            <meshStandardMaterial
-              color="#7a6858"
-              roughness={0.95}
-              transparent
-              opacity={baseOpacity}
-            />
-          </mesh>
-          {/* Fallen sōrin shaft + broken jewel */}
-          <mesh position={[-2.15, 0.06, 0.22]} rotation={[Math.PI / 2, 0, 0.3]}>
-            <townCylinderGeometry args={[0.022, 0.022, 0.5, 6]} />
-            <meshStandardMaterial
-              color="#3a2818"
-              roughness={0.95}
-              transparent
-              opacity={baseOpacity}
-            />
-          </mesh>
-          <mesh position={[-2.4, 0.05, 0.25]}>
-            <sphereGeometry args={[0.04, 8, 6]} />
-            <meshStandardMaterial
-              color="#5a4838"
-              roughness={0.95}
-              transparent
-              opacity={baseOpacity}
-            />
-          </mesh>
-          {/* Lock cube floating */}
-          <mesh position={[0, 1.0, 0.6]}>
-            <townBoxGeometry args={[0.22, 0.2, 0.12]} />
-            <meshStandardMaterial color="#5a5048" roughness={1} />
-          </mesh>
-          <mesh position={[0, 1.15, 0.6]} rotation={[0, 0, 0]}>
-            <torusGeometry args={[0.06, 0.018, 6, 12, Math.PI]} />
-            <meshStandardMaterial color="#5a5048" roughness={1} />
-          </mesh>
-        </>
-      ) : isRestored ? (
-        <MenaraJamBoundary fallback={legacyFallback}>
+      <MenaraJamBoundary fallback={legacyFallback}>
           <Suspense fallback={legacyFallback}>
             <MenaraJamModel night={1 - golden} hovered={hovered} />
           </Suspense>
         </MenaraJamBoundary>
-      ) : (
-        legacyTower
-      )}
 
       {!modalOpen && (
-        <Html wrapperClass="peta-landmark-label" position={[0, isLocked ? 1.4 : 3.55, 0]} center distanceFactor={10} occlude={false}>
+        <Html wrapperClass="peta-landmark-label" position={[0, 3.55, 0]} center distanceFactor={10} occlude={false}>
           <div
             className={`text-center pointer-events-none select-none whitespace-nowrap transition-all duration-300 ease-out ${
-              hovered && !isLocked ? '-translate-y-1' : ''
+              hovered ? '-translate-y-1' : ''
             }`}
           >
             <div
               className={`text-xs font-medium tracking-wide transition-colors ${
-                isLocked
-                  ? 'text-white/45'
-                  : hovered
+                (hovered
                   ? 'text-white'
-                  : 'text-white/80'
+                  : 'text-white/80')
               }`}
             >
               Menara Jam
             </div>
             <div
               className={`text-[10px] mt-0.5 uppercase tracking-[0.15em] transition-colors ${
-                isLocked
-                  ? 'text-white/30'
-                  : hovered
+                (hovered
                   ? 'text-amber-200/85'
-                  : 'text-white/55'
+                  : 'text-white/55')
               }`}
             >
               {sublabel}

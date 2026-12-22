@@ -15,13 +15,11 @@
 
 import React, { useMemo, useRef } from 'react';
 import * as THREE from 'three';
-import { Html } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
 import {
   CORRIDOR_X_HALF,
   CORRIDOR_Z_MIN,
   CORRIDOR_Z_LEN,
-  ORBIT_TARGET,
   getWind,
   getFireflyBlackout,
 } from './utils';
@@ -163,85 +161,8 @@ export const GroundMist = ({ count = 70 }) => {
   );
 };
 
-// Mist pool — concentrated mist patches di kiri-kanan path (di sides).
-const MIST_POOL_DEFS = [
-  { pos: [-7, 0, -7], radius: 3.5, count: 14 },
-  { pos: [7, 0, -13], radius: 4.0, count: 16 },
-  { pos: [-8, 0, -20], radius: 3.8, count: 15 },
-  { pos: [7.5, 0, -27], radius: 3.6, count: 14 },
-];
 
-const MistPool = ({ pos, radius, count }) => {
-  const ref = useRef();
-  const basePositions = useMemo(() => {
-    const arr = new Float32Array(count * 3);
-    for (let i = 0; i < count; i++) {
-      const angle = Math.random() * Math.PI * 2;
-      const r = Math.random() * radius;
-      arr[i * 3] = pos[0] + Math.cos(angle) * r;
-      // Multi-Y layer distribution untuk volumetric feel:
-      // 50% low (0.2-0.8), 35% mid (0.8-1.6), 15% high (1.6-2.4)
-      const layerR = Math.random();
-      if (layerR < 0.5) arr[i * 3 + 1] = 0.2 + Math.random() * 0.6;
-      else if (layerR < 0.85) arr[i * 3 + 1] = 0.8 + Math.random() * 0.8;
-      else arr[i * 3 + 1] = 1.6 + Math.random() * 0.8;
-      arr[i * 3 + 2] = pos[2] + Math.sin(angle) * r;
-    }
-    return arr;
-  }, [pos, radius, count]);
-  const phases = useMemo(() => {
-    const arr = new Float32Array(count);
-    for (let i = 0; i < count; i++) arr[i] = Math.random() * Math.PI * 2;
-    return arr;
-  }, [count]);
-  useFrame((state) => {
-    if (!ref.current) return;
-    const t = state.clock.elapsedTime;
-    const wind = getWind(t);
-    const arr = ref.current.geometry.attributes.position.array;
-    for (let i = 0; i < count; i++) {
-      const phase = phases[i];
-      arr[i * 3] =
-        basePositions[i * 3] +
-        Math.sin(t * 0.12 + phase) * 0.35 +
-        wind.total * 0.32;
-      arr[i * 3 + 1] =
-        basePositions[i * 3 + 1] +
-        Math.cos(t * 0.14 + phase * 1.3) * 0.08;
-      arr[i * 3 + 2] =
-        basePositions[i * 3 + 2] + Math.cos(t * 0.10 + phase) * 0.35;
-    }
-    ref.current.geometry.attributes.position.needsUpdate = true;
-  });
-  return (
-    <points ref={ref}>
-      <bufferGeometry>
-        <bufferAttribute
-          attach="attributes-position"
-          array={basePositions.slice()}
-          count={count}
-          itemSize={3}
-        />
-      </bufferGeometry>
-      <pointsMaterial
-        size={2.6}
-        color="#adb6cc"
-        transparent
-        opacity={0.15}
-        sizeAttenuation
-        depthWrite={false}
-      />
-    </points>
-  );
-};
 
-export const MistPools = () => (
-  <>
-    {MIST_POOL_DEFS.map((p, i) => (
-      <MistPool key={`mistpool-${i}`} {...p} />
-    ))}
-  </>
-);
 
 // Daun gugur — tone autumn drift turun pelan dari atas pohon.
 const AUTUMN_LEAF_COLORS = [
@@ -360,58 +281,7 @@ export const MEMORY_FRAGMENTS = [
   { pos: [1.7, 0.8, -32], text: 'di sini, masih bercahaya', phase: 0.25, period: 13 },
 ];
 
-const MemoryFragment = ({ pos, text, phase = 0, period = 10 }) => {
-  const divRef = useRef();
-  useFrame((state) => {
-    if (!divRef.current) return;
-    const t = state.clock.elapsedTime;
-    const u = ((t / period) + phase) % 1;
-    let pulseOpacity = 0;
-    if (u < 0.1) pulseOpacity = (u / 0.1) * 0.5;
-    else if (u < 0.3) pulseOpacity = 0.5 - ((u - 0.1) / 0.2) * 0.5;
-    const cam = state.camera.position;
-    const dx = cam.x - ORBIT_TARGET[0];
-    const dy = cam.y - ORBIT_TARGET[1];
-    const dz = cam.z - ORBIT_TARGET[2];
-    const camDist = Math.sqrt(dx * dx + dy * dy + dz * dz);
-    const normDist = Math.min(1, Math.max(0, (camDist - 12) / 16));
-    const zoomFactor = 0.4 + (1 - normDist) * 0.6;
-    divRef.current.style.opacity = String(pulseOpacity * zoomFactor);
-  });
-  return (
-    <Html position={pos} center distanceFactor={9} occlude={false}>
-      <div
-        ref={divRef}
-        style={{
-          fontFamily: '"Fraunces Variable", serif',
-          fontStyle: 'italic',
-          fontSize: '11px',
-          color: '#fff8ea',
-          whiteSpace: 'nowrap',
-          opacity: 0,
-          pointerEvents: 'none',
-          textShadow: '0 0 8px rgba(255, 200, 100, 0.5)',
-          letterSpacing: '0.5px',
-        }}
-      >
-        {text}
-      </div>
-    </Html>
-  );
-};
 
-// Mobile cull: drei <Html> mounting react portals per frame mahal di
-// device kelas bawah — drop ke 5 fragment paling kunci, skip 4 sisanya.
-export const MemoryFragments = ({ isMobile }) => {
-  const list = isMobile ? MEMORY_FRAGMENTS.slice(0, 5) : MEMORY_FRAGMENTS;
-  return (
-    <>
-      {list.map((f, i) => (
-        <MemoryFragment key={`mem-${i}`} {...f} />
-      ))}
-    </>
-  );
-};
 
 // Flying leaves gust — gerombolan daun gugur terbang lintasi scene
 // tiap 90-180 detik. Per-leaf 3-axis tumble + swirl orbit + curve

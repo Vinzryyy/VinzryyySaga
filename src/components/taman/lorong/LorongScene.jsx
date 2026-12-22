@@ -1,6 +1,6 @@
 /**
  * Scene Lorong Pohon (revamp kit). Menggantikan LorongScene r1 di
- * pages/TamanLorongPohon.jsx; halaman Gersang tetap memakai r1.
+ * pages/TamanLorongPohon.jsx.
  *
  * Dulu: kamera orbit 5–14 m dari titik di udara, kubah langit berjari-jari
  * 11 m (bintang, nebula dan bulan tampak seperti cakram besar), tajuk

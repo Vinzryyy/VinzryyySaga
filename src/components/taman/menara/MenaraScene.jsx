@@ -95,7 +95,7 @@ export default function MenaraScene({
       <MenaraTrees data={trees} />
       <MenaraProps />
       {/* Model Blender gagal dimuat → menara versi lama, supaya ruangan tetap utuh. */}
-      <MenaraJamBoundary fallback={<TwinTowerComplex restored />}>
+      <MenaraJamBoundary fallback={<TwinTowerComplex />}>
         <Suspense fallback={null}>
           {/* night 0,72: senja, jendela honden dan dial kertas sudah menyala. */}
           <TowerComplex night={0.72} hovered={hovered} onHover={onHover} onOut={onOut} onSelect={onSelect} />

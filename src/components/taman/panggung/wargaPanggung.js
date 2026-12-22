@@ -29,14 +29,7 @@ export function loadShowLog() {
   return cache;
 }
 
-export function musisiLines(restored, shows = []) {
-  if (!restored) {
-    return [
-      'Belum. Panggungnya belum disapu.',
-      'Kursinya jatuh, lampunya mati. Aku musisi orkes kota, dan aku nggak main di panggung yang begini.',
-      'Kalau kota makin terang, katanya tempat ini nyala lagi. Aku tunggu di sini.',
-    ];
-  }
+export function musisiLines(shows = []) {
   const lines = ['Aku musisi orkes kota. Dari dulu cari panggung yang sudah disapu.', 'Akhirnya ketemu. Lampunya nyala, kursinya rapi.'];
   if (shows.length) {
     const first = shows[0];

@@ -217,7 +217,7 @@ export const PAGES = {
     description: 'ArmePack: The Life of Armeniaca — kepingan harian Arme sebagai fan Helisma Putri Kurnia. Buka pack, dapat 3 kartu tiap hari. Batch I, Seitansai 2026.',
     image: `${SITE_URL}/og-petikan.png`,
   },
-  // ArmeniacaTown (r1–r5 also have a "gersang" version; the preview uses this one)
+  // ArmeniacaTown
   town: {
     path: '/armeniacaTown',
     title: 'Gerbang',

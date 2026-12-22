@@ -10,12 +10,12 @@ import { useFrame } from '@react-three/fiber';
 // Particle count scales dgn purifyProgress (more droplets = more
 // kebaikan numpuk). Positions di area sekitar CenterTree (0,0) clear
 // dari Lorong corridor.
-export const WateringDroplets = ({ purifyProgress, loaded }) => {
+export const WateringDroplets = ({ purifyProgress }) => {
   const groupRef = useRef();
   const dropletRefs = useRef([]);
   const DROP_COUNT = 8;
   useFrame((state) => {
-    if (!groupRef.current || !loaded) return;
+    if (!groupRef.current) return;
     const t = state.clock.elapsedTime;
     for (let i = 0; i < dropletRefs.current.length; i += 1) {
       const m = dropletRefs.current[i];
@@ -30,7 +30,7 @@ export const WateringDroplets = ({ purifyProgress, loaded }) => {
       m.scale.setScalar(visible ? 1 : 0);
     }
   });
-  if (!loaded || purifyProgress < 0.05) return null;
+  if (purifyProgress < 0.05) return null;
   return (
     <group ref={groupRef}>
       {Array.from({ length: DROP_COUNT }).map((_, i) => {
@@ -64,7 +64,7 @@ export const WateringDroplets = ({ purifyProgress, loaded }) => {
 // across scene horizontally, representing wind. Visible saat
 // purifyProgress > 0.3 (kota mulai breathing). Particles drift +X
 // direction, recycle posisi saat keluar bounds.
-export const WindDriftParticles = ({ purifyProgress, loaded, isMobile = false }) => {
+export const WindDriftParticles = ({ purifyProgress, isMobile = false }) => {
   const groupRef = useRef();
   const partRefs = useRef([]);
   const PART_COUNT = isMobile ? 12 : 24;
@@ -82,7 +82,7 @@ export const WindDriftParticles = ({ purifyProgress, loaded, isMobile = false })
     [PART_COUNT],
   );
   useFrame((state) => {
-    if (!groupRef.current || !loaded) return;
+    if (!groupRef.current) return;
     const t = state.clock.elapsedTime;
     for (let i = 0; i < partRefs.current.length; i += 1) {
       const m = partRefs.current[i];
@@ -97,7 +97,7 @@ export const WindDriftParticles = ({ purifyProgress, loaded, isMobile = false })
       m.position.z = seed.z;
     }
   });
-  if (!loaded || purifyProgress < 0.3) return null;
+  if (purifyProgress < 0.3) return null;
   return (
     <group ref={groupRef}>
       {partSeeds.map((s, i) => (

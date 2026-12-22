@@ -6,17 +6,17 @@ import { useState, useEffect } from 'react';
 import { useTownHour } from './dayClock';
 import { useSearchParams } from 'react-router-dom';
 import { subscribeToTreeSupports } from '../../../lib/treeDb';
-import { readCachedTreeCount } from '../../../lib/treeCountCache';
+import { TOWN_COUNT_FLOOR, readCachedTreeCount } from '../../../lib/treeCountCache';
 
 // useArmeniacaProgress — subscribes to Firebase tree_support count.
-// Starts from the count cached on the last visit (treeCountCache): the
-// route guard can now open the peta before Firebase answers, and without
-// it every petak would show locked until the first snapshot.
+// Starts from the count cached on the last visit, and never goes below
+// TOWN_COUNT_FLOOR (treeCountCache): the town is always restored. `live`
+// is true once the count is a real one, not the floor.
 // Dev override: ?count=N bypasses Firebase and forces a specific value.
 export const useArmeniacaProgress = () => {
   const [state, setState] = useState(() => {
     const cached = readCachedTreeCount();
-    return { count: cached ?? 0, loaded: cached !== null };
+    return { count: Math.max(cached ?? 0, TOWN_COUNT_FLOOR), live: cached !== null };
   });
   useEffect(() => {
     if (import.meta.env.DEV && typeof window !== 'undefined') {
@@ -25,13 +25,13 @@ export const useArmeniacaProgress = () => {
       if (override !== null) {
         const n = parseInt(override, 10);
         if (!Number.isNaN(n)) {
-          setState({ count: Math.max(0, n), loaded: true });
+          setState({ count: Math.max(0, n), live: true });
           return undefined;
         }
       }
     }
     const unsubscribe = subscribeToTreeSupports((count) => {
-      setState({ count, loaded: true });
+      setState({ count: Math.max(count, TOWN_COUNT_FLOOR), live: true });
     });
     return unsubscribe;
   }, []);

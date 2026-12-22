@@ -471,7 +471,7 @@ const WARGA_DEFS = [
   },
 ];
 
-const ReturningResidents = ({ count = 0, loaded = false, isMobile = false }) => {
+const ReturningResidents = ({ count = 0, isMobile = false }) => {
   const [activeIdx, setActiveIdx] = useState(null);
   useEffect(() => {
     if (activeIdx === null) return undefined;
@@ -479,7 +479,7 @@ const ReturningResidents = ({ count = 0, loaded = false, isMobile = false }) => 
     return () => clearTimeout(t);
   }, [activeIdx]);
 
-  if (!loaded || count < 7500) return null;
+  if (count < 7500) return null;
   const visible = WARGA_DEFS.filter((w) => count >= w.appearAt);
   // HP: maksimal 8 sosok.
   const capped = isMobile ? visible.slice(0, 8) : visible;

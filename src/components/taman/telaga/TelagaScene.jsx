@@ -1,6 +1,6 @@
 /**
  * Scene Telaga Harapan (revamp kit). Menggantikan scene orbit lama di
- * pages/TamanKolamKata.jsx; halaman Gersang tetap memakai versinya sendiri.
+ * pages/TamanKolamKata.jsx.
  *
  * Dulu: kamera mengorbit dari udara di atas sungai persegi panjang
  * dengan puluhan properti taman, pohon gumpalan, air biru rata.

@@ -6,7 +6,6 @@
  *   - TimePill      — bottom-center HH:MM:SS WIB live tick
  *   - AlmanakCard   — restored only, bottom-left card dgn anniversary chip
  *                     + daysSinceDebut + last/next milestone + nearest event
- *   - CountdownChip — drought only, bottom-center chip "X hari lagi · {event}"
  *
  * Internal helper: BellToggle (di Header restored slot).
  */
@@ -20,7 +19,6 @@ import {
   useAlmanak,
   useAnniversaryMatch,
   useHourlyBell,
-  useSeitansaiCountdown,
   useWibTime,
 } from './utils';
 
@@ -28,14 +26,12 @@ import {
 // tick. Drought: copy "jam separuh jalan". Restored: copy "jam pulih".
 // positionClass: halaman pulih (revamp) menaruhnya di bawah judul.
 // compact: tanpa baris keterangan (ponsel, ruangan revamp).
-export const TimePill = ({ restored, positionClass = 'bottom-6', compact = false }) => {
+export const TimePill = ({ positionClass = 'bottom-6', compact = false }) => {
   const time = useWibTime();
   const hh = String(time.hours).padStart(2, '0');
   const mm = String(time.minutes).padStart(2, '0');
   const ss = String(time.seconds).padStart(2, '0');
-  const subline = restored
-    ? 'WIB kalibrasi penuh — yagura nunjuk waktu Eli'
-    : 'WIB jalan, shumoku menara masih cari ritme';
+  const subline = 'WIB kalibrasi penuh — yagura nunjuk waktu Eli';
   return (
     <div className={`pointer-events-none absolute ${positionClass} left-1/2 -translate-x-1/2 z-10 max-w-[min(92vw,400px)]`}>
       <div className={`flex flex-col items-center gap-1.5 ${compact ? 'px-4 py-1.5' : 'px-5 py-2.5'} rounded-full bg-black/55 backdrop-blur-sm border border-white/15 shadow-lg`}>
@@ -174,26 +170,6 @@ export const AlmanakCard = ({ positionClass = 'bottom-28 sm:bottom-6 left-3 sm:l
   );
 };
 
-// CountdownChip — drought variant pakai ini (kompak). Mirror logic dari
-// useSeitansaiCountdown (sama dgn upper dial menara): default countdown
-// ke ultah Eli, override jika ada event ≤14 hari.
-export const CountdownChip = () => {
-  const c = useSeitansaiCountdown();
-  const dayLabel = c.daysUntil === 0 ? 'Hari ini' : `${c.daysUntil} hari lagi`;
-  const copy = `${dayLabel} · ${c.title}`;
-  return (
-    <div className="pointer-events-none absolute bottom-28 sm:bottom-24 left-1/2 -translate-x-1/2 z-10 max-w-[min(88vw,360px)]">
-      <div className="px-4 py-1.5 rounded-full bg-black/45 backdrop-blur-sm border border-white/10 shadow-lg">
-        <p
-          className="text-white/65 text-xs sm:text-[11px] italic text-center tracking-wide whitespace-nowrap overflow-hidden text-ellipsis"
-          style={{ fontFamily: '"Fraunces Variable", serif' }}
-        >
-          {copy}
-        </p>
-      </div>
-    </div>
-  );
-};
 
 // BellToggle — restored only. Toggles hourly bell chime + persists ke
 // localStorage. Default OFF supaya user yg buka page gak kaget sama
@@ -259,7 +235,7 @@ export const BellToggle = () => {
   );
 };
 
-export const Header = ({ restored }) => (
+export const Header = () => (
   <div className="pointer-events-none absolute top-0 left-0 right-0 z-10 flex items-center justify-between gap-2 px-3 pt-20 md:px-6 md:pt-24 pb-4 md:pb-5">
     <div className="pointer-events-auto shrink-0">
       <Link
@@ -281,14 +257,11 @@ export const Header = ({ restored }) => (
         }}
       >
         Menara Jam
-        {!restored && (
-          <span className="hidden sm:inline"> — Separuh Jalan</span>
-        )}
       </div>
     </div>
     {/* Right-side slot — BellToggle hanya muncul di restored (drought
         belum boleh bunyi per spec "bel masih bisu"). Drought spacer biar
         layout balance. */}
-    {restored ? <BellToggle /> : <div className="w-10 sm:w-9 shrink-0" aria-hidden />}
+    <BellToggle />
   </div>
 );

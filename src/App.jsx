@@ -19,7 +19,6 @@ import {
   Route,
   Navigate,
   useLocation,
-  useSearchParams,
 } from 'react-router-dom';
 import { HelmetProvider } from 'react-helmet-async';
 import { GalleryProvider } from './context';
@@ -48,7 +47,6 @@ import TownMusic from './components/taman/TownMusic';
 import MotionToggle, { useMotionOff } from './components/ui/MotionToggle';
 const ArmeChatWidget = lazy(() => import('./components/ArmeChatWidget'));
 import useIsBirthdayToday from './hooks/useIsBirthdayToday';
-import { useTreeGate } from './hooks/useTreeGate';
 import { SITE_CONFIG } from './config/siteConfig';
 
 const HomePage = lazy(() => import('./pages/Home'));
@@ -90,45 +88,17 @@ const VivoPage = lazy(() => import('./pages/Vivo'));
 // Route /museum/* di-redirect ke /armeniacaTown/* untuk backward-compat link
 // yang udah pernah di-share.
 const TamanPage = lazy(() => import('./pages/Taman'));
-// The guarded rooms also keep their import in a loader of its own, so the
-// route guard can start the download while Firebase connects (useTreeGate).
-const loadTamanPeta = () => import('./pages/TamanPeta');
-const TamanPetaPage = lazy(loadTamanPeta);
-const loadTamanLorongPohon = () => import('./pages/TamanLorongPohon');
-const TamanLorongPohonPage = lazy(loadTamanLorongPohon);
-// Drought variant r1 — dirender saat count siraman < 4000. Saat hit
-// 4000, swap ke canonical restored di atas. Duplikat penuh (bukan
-// branching prop) supaya canonical bisa diiterasi tanpa risk drift
-// di drought file.
-const TamanLorongPohonGersangPage = lazy(() =>
-  import('./pages/TamanLorongPohonGersang')
-);
-const loadTamanKolamKata = () => import('./pages/TamanKolamKata');
-const TamanKolamKataPage = lazy(loadTamanKolamKata);
-// Drought variant r3 — dirender saat 4000 ≤ count < 6000 (r3 baru
-// unlocked tapi belum direstorasi penuh). count ≥ 6000 → canonical.
-// Pattern sama dgn r1 gersang.
-const TamanKolamKataGersangPage = lazy(() =>
-  import('./pages/TamanKolamKataGersang')
-);
-// r2 (Arsip Ingatan) — petak perpustakaan, indoor scene. Single file
-// dengan prop `restored` (beda dari r1/r3 yang split jadi dua file
-// gersang/restored). Diff antar state-nya kecil (rak rotation + paper
-// count + book availability), gak architectural — single file lebih
-// sehat dipelihara.
-const loadTamanArsipIngatan = () => import('./pages/TamanArsipIngatan');
-const TamanArsipIngatanPage = lazy(loadTamanArsipIngatan);
-// r4 (Menara Jam) — clock tower north petak. Single file dengan prop
-// `restored` (pola sama r2: diff antar state visual + content kecil,
-// gak butuh split file). Stub fase awal — full scene menyusul.
-const loadTamanMenaraJam = () => import('./pages/TamanMenaraJam');
-const TamanMenaraJamPage = lazy(loadTamanMenaraJam);
-// r5 (Panggung Terbuka) — anfiteater SE petak. Single file dengan prop
-// `restored`. Hosts donation archive (Sorotan Kebaikan) — reuse data
-// dari src/data/galeriKebaikan.js, re-framed jadi "sorotan di panggung"
-// dgn dark warm aesthetic taman.
-const loadTamanPanggungSorotan = () => import('./pages/TamanPanggungSorotan');
-const TamanPanggungSorotanPage = lazy(loadTamanPanggungSorotan);
+// The town's rooms. They used to open one by one, and be shown ruined, by
+// the watering count; it passed the last threshold (7.000) long ago and only
+// grows, so every room is open and restored. The dry versions are in git
+// history (before 22 Dec 2026).
+const TamanPetaPage = lazy(() => import('./pages/TamanPeta'));
+const TamanLorongPohonPage = lazy(() => import('./pages/TamanLorongPohon')); // r1
+const TamanArsipIngatanPage = lazy(() => import('./pages/TamanArsipIngatan')); // r2, perpustakaan
+const TamanKolamKataPage = lazy(() => import('./pages/TamanKolamKata')); // r3
+const TamanMenaraJamPage = lazy(() => import('./pages/TamanMenaraJam')); // r4
+// r5 — anfiteater, arsip donasi (Sorotan Kebaikan, data/galeriKebaikan.js).
+const TamanPanggungSorotanPage = lazy(() => import('./pages/TamanPanggungSorotan'));
 // r6 (Aula — working name, naming TBD) — virtual replica venue offline
 // event seitansai di FX Sudirman. 3-wall pavilion + sticky notes grid
 // + side wall sertifikat + center table/bowl/mascot. Display-only
@@ -194,228 +164,6 @@ const ScrollManager = ({ lenisRef }) => {
   }, [pathname, hash]);
 
   return null;
-};
-
-// Threshold gating berdasarkan tree support count (live dari RTDB
-// node tree_support/total, dikelola di Page26 /26):
-//   < 2000  : Peta Taman (/armeniacaTown/peta) terkunci. Redirect ke /armeniacaTown
-//             (Gerbang) — di sana user belum bisa masuk ke peta.
-//   < 4000  : Peta unlocked, tapi r1 (/armeniacaTown/r1) masih versi gersang
-//             (ekosistem rusak: pohon mati, gak ada makhluk hidup).
-//   >= 4000 : r1 di-replace dengan canonical restored (foliage hijau,
-//             owls/rabbits/fireflies, beacon di big tree).
-//
-// URL override `?restoration=0` / `?restoration=1` memaksa pilih
-// gersang / restored — untuk preview tanpa harus nunggu count naik.
-// Override hanya berlaku di chooser r1 / r3 (gak nge-unlock map).
-const MAP_UNLOCK_THRESHOLD = 2000;
-const R1_RESTORATION_THRESHOLD = 4000;
-// r2 (Perpustakaan) — pattern sama dengan r3: punya unlock tier sendiri.
-// Locked <5000 (redirect ke peta), drought 5000-6999 (perpustakaan buka
-// tapi masih runtuh), restored di 7000 (purify). Milestone pacing:
-// 4000 r1 restore + r3 unlock, 5000 r2 unlock, 6000 r3 restore, 7000 r2
-// restore — tiap 1000 count satu milestone.
-const R2_UNLOCK_THRESHOLD = 5000;
-const R2_RESTORATION_THRESHOLD = 7000;
-const R3_UNLOCK_THRESHOLD = 4000;
-const R3_RESTORATION_THRESHOLD = 6000;
-// r4 (Menara Jam) early-game tier — unlock pertama setelah peta buka,
-// kasih payoff cepat ("kota inget waktu lagi"). Restore @ 5000 sinkron
-// dengan r2 unlock, milestone "kota fungsional".
-const R4_UNLOCK_THRESHOLD = 3000;
-const R4_RESTORATION_THRESHOLD = 5000;
-// r5 (Panggung Terbuka) mid-game tier — unlock 4500 (antara r3 unlock
-// 4000 dan r4 restore 5000), restore 6500 (antara r3 restore 6000 dan
-// r2 restore 7000). Halaman penuh (galeri teater Eli) TBD — sementara
-// route ke placeholder.
-const R5_UNLOCK_THRESHOLD = 4500;
-const R5_RESTORATION_THRESHOLD = 6500;
-
-// Every guard below gets its count from useTreeGate: the count cached on
-// the last visit opens a room at once, only the live Firebase count can
-// lock one, and with nothing cached the room's page downloads while
-// Firebase connects. r1 and r3 fetch their restored page early: the count
-// only grows, so that is the page a room ends on, and it brings the
-// Three.js chunk the drought page shares.
-const TamanR1RouteChooser = () => {
-  const { count, status } = useTreeGate(MAP_UNLOCK_THRESHOLD, loadTamanLorongPohon);
-  const [searchParams] = useSearchParams();
-  // Dev-only override: ?restoration=0|1 paksa pilih variant r1.
-  // ?unlock=1 buka r1 walau count belum 2000.
-  // Gated import.meta.env.DEV — di production param ini diabaikan
-  // total (user gak bisa bypass gating dari URL).
-  const override = import.meta.env.DEV
-    ? searchParams.get('restoration')
-    : null;
-  const forceUnlock =
-    import.meta.env.DEV && searchParams.get('unlock') === '1';
-  // Override bypass loading wait — dev preview tetep instant.
-  if (override !== null) {
-    const n = parseFloat(override);
-    const useRestored = !Number.isNaN(n) && n >= 0.5;
-    return useRestored ? <TamanLorongPohonPage /> : <TamanLorongPohonGersangPage />;
-  }
-  if (forceUnlock) {
-    return <TamanLorongPohonGersangPage />;
-  }
-  // Hold rendering sampai ada count (cache kunjungan lalu atau snapshot
-  // pertama). Tanpa ini, user dengan count real 4000+ sempet liat drought
-  // variant briefly sebelum canonical ke-render (jelek banget visual).
-  if (status === 'waiting') return <PageLoader />;
-  // r1 share unlock threshold dgn peta (2000) — user harus lewat gerbang
-  // dulu sebelum bisa masuk lorong pohon. Sebelum patch ini, /armeniacaTown/r1
-  // bisa diakses langsung walau count = 0 (gating hole).
-  if (status === 'locked') {
-    return <Navigate to="/armeniacaTown" replace />;
-  }
-  const useRestored = count >= R1_RESTORATION_THRESHOLD;
-  return useRestored ? <TamanLorongPohonPage /> : <TamanLorongPohonGersangPage />;
-};
-
-const TamanPetaRouteGuard = () => {
-  const { status } = useTreeGate(MAP_UNLOCK_THRESHOLD, loadTamanPeta);
-  const [searchParams] = useSearchParams();
-  // Dev-only override: ?unlock=1 buka peta walau count belum 2000.
-  // ?purified=1 implicit force-unlock — kondisi purified (count >=7000)
-  // udah pasti lewat map gate, jadi preview-nya gak perlu lagi
-  // pasangin ?unlock=1.
-  // Gated import.meta.env.DEV — di production param ini diabaikan,
-  // gating real RTDB count yang berlaku.
-  const forceUnlock =
-    import.meta.env.DEV &&
-    (searchParams.get('unlock') === '1' ||
-      searchParams.get('purified') === '1');
-  if (forceUnlock) return <TamanPetaPage />;
-  // Hold redirect decision sampai snapshot live — tanpa ini, user
-  // dengan count >=2000 di prod akan sempet ke-redirect ke /armeniacaTown
-  // dulu sebelum bounce balik (route flicker). Count dari cache cuma
-  // boleh membuka peta, gak pernah me-redirect.
-  if (status === 'waiting') return <PageLoader />;
-  if (status === 'locked') {
-    return <Navigate to="/armeniacaTown" replace />;
-  }
-  return <TamanPetaPage />;
-};
-
-// r3 (Telaga Harapan) gating:
-//   count < 4000  → r3 belum unlocked. Redirect ke /armeniacaTown/peta.
-//   4000-5999     → render drought variant (TamanKolamKataGersang)
-//   count >= 6000 → render canonical (TamanKolamKata)
-// Dev override ?restoration=0|1 paksa pilih variant (gak bypass unlock —
-// route guard pakai R3_UNLOCK_THRESHOLD, terpisah dari restorasi).
-// r2 (Perpustakaan) chooser — punya unlock tier (selaras r3):
-//   count < 5000 → redirect ke /armeniacaTown/peta (perpustakaan locked)
-//   5000-6999    → drought (perpustakaan buka, rak runtuh, sebagian halaman)
-//   count >= 7000 → restored (purify — rak berdiri lagi, kupu-kupu, glow)
-// Pakai single file dengan prop `restored` (beda dari r1/r3 yang
-// chooser-nya swap component file). Dev override ?restoration=0|1
-// paksa pilih variant (bypass unlock). ?unlock=1 buka drought variant
-// walau count belum 5000.
-const TamanR2RouteChooser = () => {
-  const { count, status } = useTreeGate(R2_UNLOCK_THRESHOLD, loadTamanArsipIngatan);
-  const [searchParams] = useSearchParams();
-  const override = import.meta.env.DEV
-    ? searchParams.get('restoration')
-    : null;
-  const forceUnlock =
-    import.meta.env.DEV && searchParams.get('unlock') === '1';
-
-  if (override !== null) {
-    const n = parseFloat(override);
-    const restored = !Number.isNaN(n) && n >= 0.5;
-    return <TamanArsipIngatanPage restored={restored} />;
-  }
-  if (forceUnlock) {
-    return <TamanArsipIngatanPage restored={false} />;
-  }
-  if (status === 'waiting') return <PageLoader />;
-  if (status === 'locked') {
-    return <Navigate to="/armeniacaTown/peta" replace />;
-  }
-  const restored = count >= R2_RESTORATION_THRESHOLD;
-  return <TamanArsipIngatanPage restored={restored} />;
-};
-
-// r4 (Menara Jam) chooser — pola sama r2 (single file dengan prop
-// `restored`). Locked <3000 (redirect ke peta), drought 3000-4999 (menara
-// mulai jalan tapi separuh), restored di 5000.
-const TamanR4RouteChooser = () => {
-  const { count, status } = useTreeGate(R4_UNLOCK_THRESHOLD, loadTamanMenaraJam);
-  const [searchParams] = useSearchParams();
-  const override = import.meta.env.DEV
-    ? searchParams.get('restoration')
-    : null;
-  const forceUnlock =
-    import.meta.env.DEV && searchParams.get('unlock') === '1';
-
-  if (override !== null) {
-    const n = parseFloat(override);
-    const restored = !Number.isNaN(n) && n >= 0.5;
-    return <TamanMenaraJamPage restored={restored} />;
-  }
-  if (forceUnlock) {
-    return <TamanMenaraJamPage restored={false} />;
-  }
-  if (status === 'waiting') return <PageLoader />;
-  if (status === 'locked') {
-    return <Navigate to="/armeniacaTown/peta" replace />;
-  }
-  const restored = count >= R4_RESTORATION_THRESHOLD;
-  return <TamanMenaraJamPage restored={restored} />;
-};
-
-const TamanR5RouteChooser = () => {
-  const { count, status } = useTreeGate(R5_UNLOCK_THRESHOLD, loadTamanPanggungSorotan);
-  const [searchParams] = useSearchParams();
-  const override = import.meta.env.DEV
-    ? searchParams.get('restoration')
-    : null;
-  const forceUnlock =
-    import.meta.env.DEV && searchParams.get('unlock') === '1';
-
-  if (override !== null) {
-    const n = parseFloat(override);
-    const restored = !Number.isNaN(n) && n >= 0.5;
-    return <TamanPanggungSorotanPage restored={restored} />;
-  }
-  if (forceUnlock) {
-    return <TamanPanggungSorotanPage restored={false} />;
-  }
-  if (status === 'waiting') return <PageLoader />;
-  if (status === 'locked') {
-    return <Navigate to="/armeniacaTown/peta" replace />;
-  }
-  const restored = count >= R5_RESTORATION_THRESHOLD;
-  return <TamanPanggungSorotanPage restored={restored} />;
-};
-
-const TamanR3RouteChooser = () => {
-  const { count, status } = useTreeGate(R3_UNLOCK_THRESHOLD, loadTamanKolamKata);
-  const [searchParams] = useSearchParams();
-  const override = import.meta.env.DEV
-    ? searchParams.get('restoration')
-    : null;
-  const forceUnlock =
-    import.meta.env.DEV && searchParams.get('unlock') === '1';
-
-  // Override bypass loading wait + bypass unlock guard.
-  if (override !== null) {
-    const n = parseFloat(override);
-    const useRestored = !Number.isNaN(n) && n >= 0.5;
-    return useRestored ? <TamanKolamKataPage /> : <TamanKolamKataGersangPage />;
-  }
-  if (forceUnlock) {
-    // Force-unlock tanpa restoration override → drought version
-    return <TamanKolamKataGersangPage />;
-  }
-  if (status === 'waiting') return <PageLoader />;
-  if (status === 'locked') {
-    return <Navigate to="/armeniacaTown/peta" replace />;
-  }
-  if (count < R3_RESTORATION_THRESHOLD) {
-    return <TamanKolamKataGersangPage />;
-  }
-  return <TamanKolamKataPage />;
 };
 
 function AppShell() {
@@ -545,12 +293,12 @@ function AppShell() {
             <Route path="/vivo" element={<VivoPage />} />
             <Route path="/denyut" element={<DenyutPage />} />
             <Route path="/armeniacaTown" element={<TamanPage />} />
-            <Route path="/armeniacaTown/peta" element={<TamanPetaRouteGuard />} />
-            <Route path="/armeniacaTown/r1" element={<TamanR1RouteChooser />} />
-            <Route path="/armeniacaTown/r2" element={<TamanR2RouteChooser />} />
-            <Route path="/armeniacaTown/r3" element={<TamanR3RouteChooser />} />
-            <Route path="/armeniacaTown/r4" element={<TamanR4RouteChooser />} />
-            <Route path="/armeniacaTown/r5" element={<TamanR5RouteChooser />} />
+            <Route path="/armeniacaTown/peta" element={<TamanPetaPage />} />
+            <Route path="/armeniacaTown/r1" element={<TamanLorongPohonPage />} />
+            <Route path="/armeniacaTown/r2" element={<TamanArsipIngatanPage />} />
+            <Route path="/armeniacaTown/r3" element={<TamanKolamKataPage />} />
+            <Route path="/armeniacaTown/r4" element={<TamanMenaraJamPage />} />
+            <Route path="/armeniacaTown/r5" element={<TamanPanggungSorotanPage />} />
             <Route path="/armeniacaTown/r6" element={<TamanAulaPage />} />
             {/* Backward-compat: rute /taman/* dari era sebelum rebrand
                 ke /armeniacaTown. Link lama tetep valid. */}

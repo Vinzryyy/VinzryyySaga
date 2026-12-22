@@ -13,8 +13,6 @@
  * menuju monumen dan pohon tua tempat pulang ke Peta. Scene ada di
  * components/taman/lorong/; UI DOM (kartu milestone, panduan era,
  * header/footer, joystick ponsel) tetap dari components/taman/r1/ui.
- *
- * Halaman Gersang (TamanLorongPohonGersang.jsx) masih memakai scene r1.
  */
 
 import React, { Suspense, useEffect, useMemo, useRef, useState } from 'react';

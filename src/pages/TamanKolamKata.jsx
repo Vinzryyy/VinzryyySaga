@@ -15,8 +15,6 @@
  *
  * Arahkan kursor ke teratai = bunga terangkat dan berpendar; klik =
  * kartu harapan (nama Fraunces italic + handle + pesan + tanggal).
- *
- * Halaman Gersang (TamanKolamKataGersang.jsx) masih memakai versinya sendiri.
  */
 
 import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';

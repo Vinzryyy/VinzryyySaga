@@ -11,15 +11,6 @@
  * - /armeniacaTown/r2 (Perpustakaan) → PerpustakaanMusic.jsx
  * Saat user balik dari petak2 itu ke peta / petak lain, TownMusic resume.
  *
- * Source swap (kota pulih):
- * - count < 7000  → scoring-music-1.mp3 (drought)
- * - count ≥ 7000  → PERPUSTAKAAN ATAU KOTA YANG SUDAH PULIH.mp3 (track
- *   yang sama dipakai PerpustakaanMusic — kontinuitas tonal antara
- *   Perpustakaan dan kota yang udah purified)
- * Threshold sync dgn R2_RESTORATION_THRESHOLD di App.jsx (r2 purify =
- * milestone akhir kota). Cross-threshold swap pakai fade-out → src
- * swap → fade-in.
- *
  * Autoplay policy:
  * - Default enabled = true (auto-ON) dibaca dari bus pas mount.
  * - Coba play langsung saat user masuk /armeniacaTown — kalau browser
@@ -45,10 +36,8 @@ import {
   readDuckFactor,
 } from '../../lib/townAudioBus';
 
-const SRC_DROUGHT = '/byUmusic/scoring-music-1.mp3';
-const SRC_PURIFIED = '/byUmusic/PERPUSTAKAAN%20%20ATAU%20KOTA%20YANG%20SUDAH%20PULIH.mp3';
-// Sync dgn R2_RESTORATION_THRESHOLD di App.jsx — milestone akhir kota.
-const PURIFIED_THRESHOLD = 7000;
+// Lagu yang sama dengan PerpustakaanMusic (kontinuitas nada).
+const SRC = '/byUmusic/PERPUSTAKAAN%20%20ATAU%20KOTA%20YANG%20SUDAH%20PULIH.mp3';
 const FADE_IN_DUR = 1.8;
 const FADE_OUT_DUR = 0.6;
 
@@ -68,14 +57,10 @@ const TownMusic = () => {
   // dialog aktif. Non-persisted, in-memory di bus.
   const duckRef = useRef(readDuckFactor());
   const inTownRef = useRef(inTown);
-  const purifiedRef = useRef(false);
-  const currentSrcRef = useRef(SRC_DROUGHT);
-  const swappingRef = useRef(false);
   const audioRef = useRef(null);
   const ctxRef = useRef(null);
   const gainRef = useRef(null);
   const pauseTimerRef = useRef(null);
-  const swapTimerRef = useRef(null);
   const gestureCleanupRef = useRef(null);
 
   const ensure = () => {
@@ -83,14 +68,13 @@ const TownMusic = () => {
     const Ctx = window.AudioContext || window.webkitAudioContext;
     if (!Ctx) return false;
     try {
-      const initialSrc = purifiedRef.current ? SRC_PURIFIED : SRC_DROUGHT;
       // preload 'none' dulu, baru src: new Audio(src) langsung mengunduh
       // seluruh lagu walau play() masih ditolak sampai gesture pertama.
       // Dengan begini file baru diambil saat play() benar-benar jalan.
       const audio = new Audio();
       audio.loop = true;
       audio.preload = 'none';
-      audio.src = initialSrc;
+      audio.src = SRC;
       const ctx = new Ctx();
       const source = ctx.createMediaElementSource(audio);
       const gain = ctx.createGain();
@@ -100,7 +84,6 @@ const TownMusic = () => {
       audioRef.current = audio;
       ctxRef.current = ctx;
       gainRef.current = gain;
-      currentSrcRef.current = initialSrc;
       return true;
     } catch {
       return false;
@@ -112,8 +95,6 @@ const TownMusic = () => {
     const gain = gainRef.current;
     const audio = audioRef.current;
     if (!ctx || !gain || !audio) return;
-    // Lagi mid-swap → biarin swap routine yang handle, jangan ganggu fade.
-    if (swappingRef.current) return;
 
     const targetGain = enabledRef.current ? volumeRef.current * duckRef.current : 0;
     // shouldPlay decoupled dari duck — duck=0 ramping ke silent tapi
@@ -149,37 +130,6 @@ const TownMusic = () => {
         }
       }, Math.ceil(FADE_OUT_DUR * 1000) + 100);
     }
-  };
-
-  // Swap source mid-session saat purified state berubah. Fade-out cepat,
-  // swap src, load, fade-in via apply(). Threshold-crossing rare jadi
-  // hard swap (bukan dual-element cross-fade) cukup.
-  const swapSource = () => {
-    const ctx = ctxRef.current;
-    const gain = gainRef.current;
-    const audio = audioRef.current;
-    if (!ctx || !gain || !audio) return;
-    const wanted = purifiedRef.current ? SRC_PURIFIED : SRC_DROUGHT;
-    if (currentSrcRef.current === wanted) return;
-
-    swappingRef.current = true;
-    const now = ctx.currentTime;
-    gain.gain.cancelScheduledValues(now);
-    gain.gain.setValueAtTime(gain.gain.value, now);
-    gain.gain.linearRampToValueAtTime(0, now + FADE_OUT_DUR);
-
-    if (swapTimerRef.current) clearTimeout(swapTimerRef.current);
-    swapTimerRef.current = setTimeout(() => {
-      try {
-        audio.src = wanted;
-        audio.load();
-      } catch {
-        /* noop */
-      }
-      currentSrcRef.current = wanted;
-      swappingRef.current = false;
-      apply();
-    }, Math.ceil(FADE_OUT_DUR * 1000) + 80);
   };
 
   // Pasang gesture listener global — first click/keydown/touchstart di
@@ -235,16 +185,11 @@ const TownMusic = () => {
       // naik balik via existing FADE_IN_DUR, gak perlu replay/restart.
       apply();
     });
-    // Subscribe count untuk track purified state. Pas count cross
-    // threshold mid-session, swap source. First snapshot juga handle
-    // case dimana audio element udah dibuat dgn SRC_DROUGHT padahal
-    // user real-count udah ≥ 7000.
     return () => {
       unsubEnabled();
       unsubVolume();
       unsubDuck();
       if (pauseTimerRef.current) clearTimeout(pauseTimerRef.current);
-      if (swapTimerRef.current) clearTimeout(swapTimerRef.current);
       if (gestureCleanupRef.current) gestureCleanupRef.current();
       try {
         audioRef.current?.pause();
@@ -268,28 +213,6 @@ const TownMusic = () => {
       ensure();
     }
     apply();
-  }, [inTown]);
-
-  // Tree count (Firebase) only matters inside the town; import it on
-  // demand so other pages never download Firebase for this.
-  useEffect(() => {
-    if (!inTown) return undefined;
-    let unsubTree = null;
-    let cancelled = false;
-    import('../../lib/treeDb').then(({ subscribeToTreeSupports }) => {
-      if (cancelled) return;
-      unsubTree = subscribeToTreeSupports((count) => {
-        const nextPurified = count >= PURIFIED_THRESHOLD;
-        if (nextPurified === purifiedRef.current) return;
-        purifiedRef.current = nextPurified;
-        if (audioRef.current) swapSource();
-      });
-    });
-    return () => {
-      cancelled = true;
-      unsubTree?.();
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [inTown]);
 
   return null;

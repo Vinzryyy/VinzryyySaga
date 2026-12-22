@@ -5,9 +5,8 @@ import { musisiLines, penontonLines, tanggal, veteranLines } from '../wargaPangg
 const shows = JSON.parse(fs.readFileSync('public/data/eli-show-log.json', 'utf8')).shows;
 
 describe('Warga Panggung (r5)', () => {
-  it('musisi menunggu saat panggung rusak, lalu menyebut log show saat pulih', () => {
-    expect(musisiLines(false, shows).join(' ')).toMatch(/belum disapu/);
-    const on = musisiLines(true, shows).join(' ');
+  it('musisi menyebut log show dan tidak mengarang tanggal kelulusan', () => {
+    const on = musisiLines(shows).join(' ');
     expect(on).toContain(`${shows.length} show teater`);
     expect(on).toContain(tanggal(shows[0].date));
     // Tanggal show kelulusan belum ada: tidak boleh ada tanggal karangan.
