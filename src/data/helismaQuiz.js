@@ -343,7 +343,7 @@ export const HELISMA_QUIZ_POOL = [
   },
   {
     id: 'first-senbatsu-year',
-    question: 'Helisma pertama kali masuk Senbatsu di tahun?',
+    question: 'Helisma pertama kali terpilih masuk Senbatsu lewat pemilihan member di tahun?',
     options: ['2019', '2020', '2021', '2022'],
     correctIndex: 0,
     category: 'discography',
