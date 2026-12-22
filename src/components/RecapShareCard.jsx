@@ -84,7 +84,7 @@ const RecapShareCard = ({ recap, insights = [] }) => {
       const file = new File([blob], filename, { type: 'image/png' });
       if (navigator.share && navigator.canShare?.({ files: [file] })) {
         try {
-          await navigator.share({ files: [file], title: 'Rekap live Eli', text: `Rekap live Eli · armeniaca.online/rekap-live/${recap.id}` });
+          await navigator.share({ files: [file], title: 'Rekap live Eli' });
           setStatus('done');
           setTimeout(() => setStatus('idle'), 2000);
           return;

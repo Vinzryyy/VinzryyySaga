@@ -584,7 +584,7 @@ const Lemari = () => {
       const file = new File([blob], filename, { type: 'image/png' });
       if (navigator.share && navigator.canShare?.({ files: [file] })) {
         try {
-          await navigator.share({ files: [file], title: 'Lemari Eli', text: `Gaya Eli pilihanku · ${shareUrl}` });
+          await navigator.share({ files: [file], title: 'Lemari Eli' });
           setStatus('done');
           setTimeout(() => setStatus('idle'), 2000);
           return;
@@ -610,7 +610,7 @@ const Lemari = () => {
       setStatus('error');
       setTimeout(() => setStatus('idle'), 3000);
     }
-  }, [shareUrl, template]);
+  }, [template]);
 
   const cardLabel = { idle: 'Simpan kartu', capturing: 'Menyiapkan…', done: 'Tersimpan ✓', error: 'Gagal, coba lagi' }[status];
 

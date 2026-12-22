@@ -54,11 +54,7 @@ const ShareCardImage = ({ card }) => {
         const file = new File([blob], filename, { type: 'image/png' });
         if (navigator.canShare({ files: [file] })) {
           try {
-            await navigator.share({
-              files: [file],
-              title: `${card.title} — Petikan`,
-              text: 'Satu kenangan dari Pohon Aprikot · armeniaca.online/petikan',
-            });
+            await navigator.share({ files: [file], title: `${card.title} — Petikan` });
             setStatus('success');
             setTimeout(() => setStatus('idle'), 2000);
             return;
