@@ -1,7 +1,7 @@
 {
   "source": "https://jkt48connect.com",
-  "sourceNote": "Eli (Helisma Putri): theater shows and M&G / 2-Shot / Video Call sessions from the last 30 days and upcoming. closedProducts: sales over, not read again.",
-  "eventCount": 14,
+  "sourceNote": "Eli (Helisma Putri): theater shows and M&G / 2-Shot / Video Call sessions from the last 30 days and upcoming, plus older shows not in eli-show-log.json yet. closedProducts: sales over, not read again.",
+  "eventCount": 10,
   "events": [
     {
       "kind": "SHOW",
@@ -78,136 +78,6 @@
       "is_birthday_show": true,
       "is_video_call": false,
       "url": "https://jkt48.com/theater/schedule",
-      "source": "jkt48connect"
-    },
-    {
-      "kind": "EXCLUSIVE",
-      "code": "EXDB2E-2026-11-14-16:00",
-      "title": "2-Shot @ JKT48 Mini Tour “Ayo Senyumlah” - Manado (Sesi 3 (16:00 WITA))",
-      "date": "2026-11-14T16:00:00+08:00",
-      "start_time": "16:00",
-      "end_time": "17:00",
-      "category": "TWO_SHOT",
-      "team": null,
-      "venue": "JKT48 Personal M&G",
-      "members": [
-        {
-          "name": "Helisma Putri",
-          "member_id": "112",
-          "url_key": "helisma-putri"
-        }
-      ],
-      "eli_jalur": [
-        "Jalur 2"
-      ],
-      "sold_out": true,
-      "is_birthday_show": false,
-      "is_video_call": false,
-      "url": "https://jkt48.com/purchase/exclusive?code=EXDB2E",
-      "source": "jkt48connect"
-    },
-    {
-      "kind": "EXCLUSIVE",
-      "code": "EXDB2E-2026-11-14-17:00",
-      "title": "2-Shot @ JKT48 Mini Tour “Ayo Senyumlah” - Manado (Sesi 4 (17:00 WITA))",
-      "date": "2026-11-14T17:00:00+08:00",
-      "start_time": "17:00",
-      "end_time": "18:00",
-      "category": "TWO_SHOT",
-      "team": null,
-      "venue": "JKT48 Personal M&G",
-      "members": [
-        {
-          "name": "Helisma Putri",
-          "member_id": "112",
-          "url_key": "helisma-putri"
-        }
-      ],
-      "eli_jalur": [
-        "Jalur 2"
-      ],
-      "sold_out": false,
-      "is_birthday_show": false,
-      "is_video_call": false,
-      "url": "https://jkt48.com/purchase/exclusive?code=EXDB2E",
-      "source": "jkt48connect"
-    },
-    {
-      "kind": "EXCLUSIVE",
-      "code": "EX79CB-2026-11-21-11:45",
-      "title": "The Smile Collection (Sesi 1)",
-      "date": "2026-11-21T11:45:00+07:00",
-      "start_time": "11:45",
-      "end_time": "12:45",
-      "category": "DIGITAL_PHOTOBOOK",
-      "team": null,
-      "venue": "Video Call (online)",
-      "members": [
-        {
-          "name": "Helisma Putri",
-          "member_id": "112",
-          "url_key": "helisma-putri"
-        }
-      ],
-      "eli_jalur": [
-        "Jalur 1"
-      ],
-      "sold_out": false,
-      "is_birthday_show": false,
-      "is_video_call": false,
-      "url": "https://jkt48.com/purchase/exclusive?code=EX79CB",
-      "source": "jkt48connect"
-    },
-    {
-      "kind": "EXCLUSIVE",
-      "code": "EX79CB-2026-11-21-13:15",
-      "title": "The Smile Collection (Sesi 2)",
-      "date": "2026-11-21T13:15:00+07:00",
-      "start_time": "13:15",
-      "end_time": "14:15",
-      "category": "DIGITAL_PHOTOBOOK",
-      "team": null,
-      "venue": "Video Call (online)",
-      "members": [
-        {
-          "name": "Helisma Putri",
-          "member_id": "112",
-          "url_key": "helisma-putri"
-        }
-      ],
-      "eli_jalur": [
-        "Jalur 1"
-      ],
-      "sold_out": false,
-      "is_birthday_show": false,
-      "is_video_call": false,
-      "url": "https://jkt48.com/purchase/exclusive?code=EX79CB",
-      "source": "jkt48connect"
-    },
-    {
-      "kind": "EXCLUSIVE",
-      "code": "EX79CB-2026-11-21-14:45",
-      "title": "The Smile Collection (Sesi 3)",
-      "date": "2026-11-21T14:45:00+07:00",
-      "start_time": "14:45",
-      "end_time": "15:45",
-      "category": "DIGITAL_PHOTOBOOK",
-      "team": null,
-      "venue": "Video Call (online)",
-      "members": [
-        {
-          "name": "Helisma Putri",
-          "member_id": "112",
-          "url_key": "helisma-putri"
-        }
-      ],
-      "eli_jalur": [
-        "Jalur 1"
-      ],
-      "sold_out": false,
-      "is_birthday_show": false,
-      "is_video_call": false,
-      "url": "https://jkt48.com/purchase/exclusive?code=EX79CB",
       "source": "jkt48connect"
     },
     {
@@ -570,12 +440,91 @@
       "is_video_call": false,
       "url": "https://jkt48.com/purchase/exclusive?code=EX49CD",
       "source": "jkt48connect"
+    },
+    {
+      "kind": "SHOW",
+      "code": "SH63EB",
+      "title": "Pertaruhan Cinta",
+      "set_list": "Pertaruhan Cinta",
+      "date": "2026-12-28T19:00:00+07:00",
+      "start_time": "19:00",
+      "end_time": "21:00",
+      "team": "JKT48",
+      "venue": "JKT48 Theater",
+      "members": [
+        {
+          "name": "Christy",
+          "member_id": "22",
+          "url_key": "angelina-christy"
+        },
+        {
+          "name": "Anindya",
+          "member_id": "26",
+          "url_key": "anindya-ramadhani"
+        },
+        {
+          "name": "Lia",
+          "member_id": "31",
+          "url_key": "aurellia"
+        },
+        {
+          "name": "Olla",
+          "member_id": "88",
+          "url_key": "febriola-sinambela"
+        },
+        {
+          "name": "Freya",
+          "member_id": "94",
+          "url_key": "freya-jayawardana"
+        },
+        {
+          "name": "Fritzy",
+          "member_id": "96",
+          "url_key": "fritzy-rosmerian"
+        },
+        {
+          "name": "Gracie",
+          "member_id": "105",
+          "url_key": "grace-octaviani"
+        },
+        {
+          "name": "Eli",
+          "member_id": "112",
+          "url_key": "helisma-putri"
+        },
+        {
+          "name": "Jessi",
+          "member_id": "127",
+          "url_key": "jessica-chandra"
+        },
+        {
+          "name": "Lulu",
+          "member_id": "148",
+          "url_key": "lulu-salsabila"
+        },
+        {
+          "name": "Nachia",
+          "member_id": "178",
+          "url_key": "nina-tutachia"
+        },
+        {
+          "name": "Kimmy",
+          "member_id": "244",
+          "url_key": "victoria-kimberly"
+        }
+      ],
+      "is_birthday_show": false,
+      "is_video_call": false,
+      "url": "https://jkt48.com/theater/schedule",
+      "source": "jkt48connect"
     }
   ],
   "closedProducts": [
     "EX120F",
     "EX24AE",
     "EX2F12",
+    "EX3B84",
+    "EX49CD",
     "EX5A08",
     "EX5B99",
     "EX79CB",
@@ -586,5 +535,5 @@
     "EXDB2E",
     "EXEA33"
   ],
-  "fetchedAt": "2026-12-05T20:38:57.967Z"
+  "fetchedAt": "2026-12-22T06:28:21.937Z"
 }
