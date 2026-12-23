@@ -49,7 +49,7 @@ function Taman({ id, lite, close }) {
   if (!baked) return null;
   baked.material.side = THREE.DoubleSide;
   return Object.entries(list).map(([n, l]) =>
-    baked.geo[n] && (close || JAUH.has(n)) ? <Tanaman key={n} geometry={baked.geo[n]} material={baked.material} list={l} solid={POHON.has(n)} /> : null,
+    baked.geo[n] && !(id === 'tunas' && n !== 'BatuA') && (close || JAUH.has(n)) ? <Tanaman key={n} geometry={baked.geo[n]} material={baked.material} list={l} solid={POHON.has(n)} /> : null,
   );
 }
 

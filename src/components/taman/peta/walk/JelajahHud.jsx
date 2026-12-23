@@ -4,6 +4,7 @@
  */
 import React, { useEffect, useState, useSyncExternalStore } from 'react';
 import { getKisah } from '../linimasa/kisahBandung';
+import { getTunas, subscribeTunas } from '../linimasa/jejakTunas';
 import { getJejak, subscribeJejak } from '../linimasa/jejak';
 import { getKisahRead, subscribeKisahRead } from '../linimasa/kisahRead';
 import { CAHAYA, jumlahCahaya } from '../linimasa/konser';
@@ -25,7 +26,8 @@ export default function JelajahHud({ bus, isMobile, live }) {
   const { pesan, koleksi } = useSyncExternalStore(subscribeJelajah, getJelajah);
   const cahaya = jumlahCahaya(useSyncExternalStore(subscribeKisahRead, getKisahRead));
   // Kalimat jejak memakai tempat di atas; kabar pindah ke bawah.
-  const penuh = !!useSyncExternalStore(subscribeJejak, getJejak).teks;
+  const jejakTunas = useSyncExternalStore(subscribeTunas, getTunas);
+  const penuh = !!(useSyncExternalStore(subscribeJejak, getJejak).teks || jejakTunas.teks);
   // Kabar yang sudah tayang sebelum HUD ini dipasang tidak diulang.
   const [lewat, setLewat] = useState(() => getJelajah().pesan?.no ?? 0);
   const no = pesan?.no ?? 0;

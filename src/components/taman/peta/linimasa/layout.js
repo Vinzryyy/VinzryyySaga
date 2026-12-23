@@ -614,7 +614,7 @@ export const STORY = {
     name: 'Pulau Tunas',
     eyebrow: 'Bab I · Awal · 2018–2019',
     longDesc:
-      'Di sinilah semuanya dimulai: audisi Generasi 7, kelas Academy, lalu panggung theater pertama. Pulau kecil, halte kayu, dan tirai merah yang baru dibuka.',
+      'Di sinilah semuanya dimulai: audisi Generasi 7, kelas Academy, lalu panggung theater pertama. Peron kota, lantai latihan, dan tirai merah yang baru dibuka.',
     accent: '#a8c0ff',
   },
   sorot: {
@@ -691,12 +691,12 @@ const tgl = (d) => `${Number(d.slice(8, 10))} ${BULAN[Number(d.slice(5, 7)) - 1]
 const BAB_DEFS = {
   theater: {
     name: 'Gedung Teater',
-    place: 'Gedung teater kayu dengan menara genderang di atapnya dan lentera di bawah emper.',
+    place: 'Gedung teater di tengah kota, dengan kanopi berlampu, layar besar, dan antrean di depan pintunya.',
     ids: ['theater-debut', 'team-kiii'],
   },
   aula: {
     name: 'Aula Belajar',
-    place: 'Aula kecil dengan tatami dan meja-meja rendah, tempat semuanya dipelajari dari awal.',
+    place: 'Studio latihan di sebuah ruko, dengan lantai kayu, cermin besar, dan palang di dinding, tempat semuanya dipelajari dari awal.',
     ids: ['audition', 'sousenkyo-2018', 'class-a'],
   },
   panggung: {

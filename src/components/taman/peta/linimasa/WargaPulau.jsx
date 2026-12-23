@@ -8,7 +8,7 @@
  * sibuk), lalu bicara; klik lagi untuk kalimat berikutnya.
  * "Jeda animasi" / prefers-reduced-motion: semua diam di pose tenang.
  */
-import React, { useContext, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { isMotionOff } from '../../../../lib/motionPref';
@@ -42,7 +42,8 @@ import { townHour, useTownHour } from '../dayClock';
 import { PetaWalkContext } from '../walk/context';
 import { diam } from '../walk/suaraWarga';
 import { adaPada } from './daftarWarga';
-import { PEJALAN_PULAU, WARGA_PULAU } from './daftarWargaPulau';
+import { ANTRE_DEBUT, PEJALAN_PULAU, WARGA_PULAU } from './daftarWargaPulau';
+import { aba, getTunas, malamDebut, poseAba, subscribeTunas } from './jejakTunas';
 import { linimasaGroundY } from './layout';
 
 const SOFT = { walkIgnore: true, noCast: true, noShadow: true };
@@ -85,6 +86,33 @@ function lentur(f, l) {
 
 // ------------------------------------------------------------ gaya
 
+/** Latihan bersama pengunjung (jejakTunas.js): pose per ubin, lalu melompat saat babak selesai. */
+function tiruUbin(f, k, T, i) {
+  const b = f.bones;
+  const lewat = performance.now() - aba.girang - i * 70;
+  const girang = lewat > 0 && lewat < 2400 ? Math.min(1, lewat / 150, (2400 - lewat) / 300) : 0;
+  const p = girang ? null : poseAba(i);
+  const m = p ? p.k : 0;
+  const L = p?.kiri ? m : 0;
+  const R = p && !p.kiri ? m : 0;
+  const atas = p?.atas ? 1 : 0;
+  const s = R - L;
+  to(b[B.armR], 'x', -0.35 - 2.3 * R * atas - 2.4 * girang, k);
+  to(b[B.armL], 'x', -0.35 - 2.3 * L * atas - 2.4 * girang, k);
+  to(b[B.armR], 'z', -0.2 - (atas ? 0.25 : 1.3) * R - 0.3 * girang, k);
+  to(b[B.armL], 'z', 0.2 + (atas ? 0.25 : 1.3) * L + 0.3 * girang, k);
+  to(b[B.foreR], 'x', -1.05 + 0.95 * R + 0.8 * girang, k);
+  to(b[B.foreL], 'x', -1.05 + 0.95 * L + 0.8 * girang, k);
+  b[B.hips].rotation.z += 0.12 * s * k;
+  b[B.spine].rotation.z -= 0.2 * s * k;
+  b[B.spine].rotation.y -= 0.25 * s * k;
+  b[B.head].rotation.y -= 0.3 * s * k;
+  b[B.head].rotation.x -= 0.18 * m * atas * k;
+  const udara = girang * Math.abs(Math.sin(lewat * 0.0075));
+  lentur(f, (0.06 + 0.12 * m + 0.05 * Math.abs(Math.sin(T * 5.07)) + 0.2 * girang * (1 - udara)) * k);
+  return 0.1 * udara * k;
+}
+
 /**
  * Tiap gaya menulis lapisan lengan dan badan; k = 0 saat sedang disapa.
  * t = waktu orang itu, T = waktu bersama (untuk yang seregu), i = urutan di
@@ -92,6 +120,7 @@ function lentur(f, l) {
  */
 const GAYA = {
   latihan(f, t, k, T, i) {
+    if (getTunas().fase !== 'diam' || performance.now() - aba.at < 700 || performance.now() - aba.girang < 2600) return tiruUbin(f, k, T, i);
     // Delapan hitungan: buka kanan, buka kiri, dua tangan naik, turun.
     // Murid sedikit tertinggal dari pelatih, masing-masing beda sedikit.
     const b = f.bones;
@@ -282,7 +311,9 @@ const BAYANG_MAT = new THREE.MeshBasicMaterial({ color: '#1c1f2a', transparent: 
 const HIT_GEO = new THREE.SphereGeometry(0.42, 8, 6);
 const HIT_MAT = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false });
 
-function Orang({ def, material, seed, urut }) {
+function Orang({ def, material, seed, urut, debut }) {
+  // Di malam debut sebagian warga punya kalimat lain.
+  const kata = debut && def.kataDebut ? def.kataDebut : def.kata;
   const walking = useContext(PetaWalkContext);
   const g = useRef(null);
   const payung = useRef(null);
@@ -451,7 +482,7 @@ function Orang({ def, material, seed, urut }) {
       else poseWave(fig, 1.9 - s.lambai, s.sapa, gear.includes('stick'));
     }
     // Bicara: mulutnya bergerak selama kalimatnya kira-kira diucapkan.
-    const lama = bicara >= 0 ? 0.6 + def.kata[bicara].length * 0.055 : 0;
+    const lama = bicara >= 0 ? 0.6 + kata[Math.min(bicara, kata.length - 1)].length * 0.055 : 0;
     s.ucap = dekati(s.ucap, bicara >= 0 && performance.now() - s.mulaiBicara < lama * 1000 ? 1 : 0, 9, dt);
     if (!calm) poseTalk(fig, t, s.ucap);
     // Hujan: payung dibuka di tangan kanan.
@@ -492,7 +523,7 @@ function Orang({ def, material, seed, urut }) {
       st.current.lambai = 1.9;
       st.current.sudahSapa = 1e9;
       setBicara(0);
-    } else setBicara(bicara + 1 < def.kata.length ? bicara + 1 : -1);
+    } else setBicara(bicara + 1 < kata.length ? bicara + 1 : -1);
   };
   const tinggi = (m.headY + m.hs) * (def.lesehan ? 0.7 : 1);
   return (
@@ -513,13 +544,13 @@ function Orang({ def, material, seed, urut }) {
       <primitive object={fig.mesh} />
       {teduhBisa && <mesh ref={payung} visible={false} geometry={payungGeo(seed, tinggi * 0.62)} material={PAYUNG_MAT} userData={SOFT} raycast={noRay} />}
       {(bicara >= 0 || (hover && !walking)) && (
-        <Gelembung name={def.nama} line={bicara >= 0 ? def.kata[bicara] : null} more={bicara + 1 < def.kata.length} y={tinggi + 0.34} bubble={walking ? 0 : 8} />
+        <Gelembung name={def.nama} line={bicara >= 0 ? kata[Math.min(bicara, kata.length - 1)] : null} more={bicara + 1 < kata.length} y={tinggi + 0.34} bubble={walking ? 0 : 8} />
       )}
     </group>
   );
 }
 
-const SEMUA = [...WARGA_PULAU, ...PEJALAN_PULAU].map((def, i, all) => ({
+const SEMUA = [...WARGA_PULAU, ...PEJALAN_PULAU, ...ANTRE_DEBUT].map((def, i, all) => ({
   def,
   seed: (i * 0.618034 + 0.21) % 1,
   urut: def.regu ? all.filter((o) => o.regu === def.regu).indexOf(def) : 0,
@@ -529,9 +560,10 @@ const SEMUA = [...WARGA_PULAU, ...PEJALAN_PULAU].map((def, i, all) => ({
 export default function WargaPulau({ id, lite = false }) {
   useTownHour(); // menggambar ulang tiap menit, supaya yang pulang ikut hilang
   const jam = townHour();
+  const debut = malamDebut(useSyncExternalStore(subscribeTunas, getTunas));
   const material = useMemo(() => figureMaterial(), []);
   useEffect(() => () => material.dispose(), [material]);
-  return SEMUA.filter(({ def }) => def.pulau === id && (!lite || def.hp) && adaPada(def.jam, jam)).map(({ def, seed, urut }) => (
-    <Orang key={def.id} def={def} seed={seed} urut={urut} material={material} />
+  return SEMUA.filter(({ def }) => def.pulau === id && (!def.debut || debut) && (!lite || def.hp) && adaPada(def.jam, jam)).map(({ def, seed, urut }) => (
+    <Orang key={def.id} def={def} seed={seed} urut={urut} material={material} debut={debut} />
   ));
 }

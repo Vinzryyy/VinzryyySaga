@@ -256,7 +256,7 @@ export const PAGES = {
   townTeater: {
     path: '/armeniacaTown/teater',
     title: 'Gedung Teater · ArmeniacaTown',
-    description: 'Duduk di kursi penonton, lampu padam, dan tirai malam debut Eli, 16 Desember 2018, terbuka lagi. Ruang kenangan buatan penggemar di Pulau Tunas.',
+    description: 'Berdiri di balik tirai malam debut Eli, 16 Desember 2018, sampai kainnya terbuka dan lightstick menyala satu per satu. Ruang kenangan buatan penggemar di Pulau Tunas.',
   },
   townR5: {
     path: '/armeniacaTown/r5',

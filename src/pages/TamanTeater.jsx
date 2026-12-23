@@ -1,8 +1,9 @@
 /**
  * ArmeniacaTown: ruang dalam Gedung Teater di Pulau Tunas, untuk malam debut
- * Eli (16 Desember 2018). Pengunjung duduk, lampu padam, tirai terbuka, lalu
- * mengambil satu cahaya lightstick (linimasa/konser.js) dan boleh naik ke
- * panggung. Scene dan ukurannya di components/taman/teater/.
+ * Eli (16 Desember 2018). Pengunjung mulai dari balik tirai: berdiri di tanda,
+ * tirai terbuka, lightstick menyala, lalu mengikuti lampu sorot (debut.js).
+ * Bisa juga menontonnya dari kursi. Di akhir ia mengambil satu cahaya
+ * lightstick (linimasa/konser.js) dan bebas berkeliling. Scene dan ukurannya di components/taman/teater/.
  */
 import React, { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -24,7 +25,8 @@ import { titikAwal } from '../components/taman/kit/KameraTitik';
 import { MobileFPVControls } from '../components/taman/r1/ui';
 import { CAHAYA_TEATER, ambilCahaya, kabarCahaya } from '../components/taman/peta/linimasa/konser';
 import { getKisahRead } from '../components/taman/peta/linimasa/kisahRead';
-import TeaterScene, { jumlahPenonton, pilihPenonton } from '../components/taman/teater/TeaterScene';
+import TeaterScene, { jumlahPenonton, pilihPenonton, waktuAwal } from '../components/taman/teater/TeaterScene';
+import { LANGKAH, WAKTU_DEBUT, PUNCAK } from '../components/taman/teater/debut';
 import { KURSI, WAKTU } from '../components/taman/teater/layout';
 
 const SERIF = '"Fraunces Variable", serif';
@@ -38,9 +40,14 @@ export default function TamanTeaterPage() {
   useRoomScrollLock(rootRef);
   const joystickRef = useRef({ x: 0, y: 0 });
   const lookRef = useRef({ yaw: 0, pitch: 0 });
-  const waktu = useRef({ t: -1, lampu: 1, tirai: 0, sorot: 0, stick: 0, usai: 0, angkat: 0, selesai: false, kabari: false, di: false, teks: null });
+  const [mode, setMode] = useState('panggung');
+  const [tirai, setTirai] = useState(false); // layar gelap saat berpindah sisi
+  const [langkah, setLangkah] = useState(0);
+  const panahRef = useRef(null);
+  const waktu = useRef(null);
+  waktu.current ??= waktuAwal('panggung');
   const dudukRef = useRef(titikAwal());
-  // jelajah → tonton → ambil → bebas
+  // jelajah → (tonton | siap → tari → puncak) → ambil → bebas
   const [tahap, setTahap] = useState('jelajah');
   const [teks, setTeks] = useState(null);
   const [kabar, setKabar] = useState(null);
@@ -66,7 +73,7 @@ export default function TamanTeaterPage() {
   }, [kabar]);
 
   const duduk = useCallback((kursi) => {
-    if (waktu.current.t >= 0) return;
+    if (waktu.current.mode !== 'kursi' || waktu.current.t >= 0) return;
     Object.assign(dudukRef.current, { aktif: true, titik: { x: kursi.x, y: kursi.y, z: kursi.z - 0.02 }, off: null });
     waktu.current.t = 0;
     playSfx('lonceng');
@@ -78,8 +85,36 @@ export default function TamanTeaterPage() {
     duduk(KURSI.find((k, i) => k.baris === 2 && Math.abs(k.x) < 1.3 && !isi.has(i)));
   }, [duduk, isMobile]);
   const lewati = () => {
-    waktu.current.t = WAKTU.selesai;
+    const w = waktu.current;
+    if (w.mode === 'kursi') w.t = WAKTU.selesai;
+    else if (tahap === 'siap') w.t = WAKTU_DEBUT.tari;
+    else {
+      w.langkah = LANGKAH.length;
+      w.tp = Math.max(w.tp, PUNCAK.akhir);
+    }
   };
+  const onDebut = useCallback((t, n = 0) => {
+    setLangkah(n);
+    setTahap(t === 'mulai' ? 'siap' : t);
+    if (t === 'mulai') playSfx('lonceng');
+  }, []);
+  /** Pindah sisi (panggung ↔ kursi) di balik layar gelap; adegannya mulai dari awal. */
+  const pindahRef = useRef(0);
+  useEffect(() => () => clearTimeout(pindahRef.current), []);
+  const pindah = useCallback((ke) => {
+    clearTimeout(pindahRef.current);
+    setTirai(true);
+    pindahRef.current = setTimeout(() => {
+      waktu.current = waktuAwal(ke);
+      dudukRef.current = titikAwal();
+      setMode(ke);
+      setTahap('jelajah');
+      setLangkah(0);
+      setTeks(null);
+      setTitik(false);
+      pindahRef.current = setTimeout(() => setTirai(false), 350);
+    }, 450);
+  }, []);
   const selesai = useCallback(() => setTahap('ambil'), []);
   const berdiri = () => {
     if (ambilCahaya(CAHAYA_TEATER)) setKabar(kabarCahaya(CAHAYA_TEATER));
@@ -96,13 +131,14 @@ export default function TamanTeaterPage() {
   useEffect(() => {
     if (tahap !== 'jelajah') return undefined;
     const onKey = (e) => {
-      if (e.code === 'KeyE' && !e.repeat && !e.metaKey && !e.ctrlKey) dudukSaja();
+      if (mode === 'kursi' && e.code === 'KeyE' && !e.repeat && !e.metaKey && !e.ctrlKey) dudukSaja();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [tahap, dudukSaja]);
+  }, [tahap, dudukSaja, mode]);
 
-  const berjalan = tahap === 'jelajah' || tahap === 'bebas';
+  const berjalan = tahap === 'jelajah' || tahap === 'bebas' || tahap === 'tari';
+  const sentuhAktif = (mode === 'kursi' && tahap === 'jelajah') || tahap === 'bebas';
   const sentuhRef = useRef({});
   /** Kelopak sampai di tangan; true bila kelimanya baru lengkap. */
   const onKelopak = useCallback((id) => {
@@ -116,7 +152,11 @@ export default function TamanTeaterPage() {
   }, []);
   const lengkap = jumlahKelopak('teater') === totalKelopak('teater');
   const petunjuk =
-    tahap === 'jelajah'
+    tahap === 'jelajah' && mode === 'panggung'
+      ? `Di balik tirai. Penontonnya baru berupa suara. ${isMobile ? 'Geser joystick, lalu berdiri' : 'Jalan dengan WASD, lalu berdiri'} di tanda silang yang menyala.`
+      : tahap === 'tari'
+        ? `Langkah dari lantai latihan. Ikuti lampu sorotnya: ${langkah} dari ${LANGKAH.length}.`
+        : tahap === 'jelajah'
       ? isMobile ? 'Ketuk kursi kosong untuk duduk. Benda lain juga boleh diketuk.' : `WASD untuk berjalan, seret untuk melihat.${lengkap ? '' : ' Klik benda di sekitarmu, siapa tahu ada kelopaknya.'} Klik kursi kosong atau tekan E untuk duduk.`
       : tahap === 'bebas' && !titik ? 'Panggungnya boleh dinaiki. Tangganya di kiri dan kanan.' : null;
 
@@ -128,7 +168,9 @@ export default function TamanTeaterPage() {
           <Canvas camera={{ fov: 60, near: 0.05, far: 60, position: [0, 2.5, 8.1] }} dpr={isMobile ? [1, 1.5] : [1, 2]} gl={{ antialias: false, powerPreference: 'high-performance' }}>
             <TeaterScene
               isMobile={isMobile}
+              mode={mode}
               waktu={waktu}
+              panahRef={panahRef}
               dudukRef={dudukRef}
               viewMode={isMobile && berjalan ? 'fpv' : 'look'}
               joystickRef={joystickRef}
@@ -138,7 +180,8 @@ export default function TamanTeaterPage() {
               onTeks={setTeks}
               onSelesai={selesai}
               onTitik={diTitik}
-              sentuh={{ aktif: berjalan, sentuhRef, onHover: setHover, onKelopak }}
+              onDebut={onDebut}
+              sentuh={{ aktif: sentuhAktif, sentuhRef, onHover: setHover, onKelopak }}
             />
             <EffectComposer multisampling={4}>
               {!isMobile && <N8AO halfRes aoRadius={0.8} distanceFalloff={1} intensity={1.6} color="#140a0c" />}
@@ -159,14 +202,14 @@ export default function TamanTeaterPage() {
             <p className={`text-sm text-white/80 transition-opacity duration-700 ${berjalan ? 'opacity-100' : 'opacity-0'}`} style={{ fontFamily: SERIF }}>
               Gedung Teater
             </p>
-            <HitungKelopak ruang="teater" tampil={berjalan} />
+            <HitungKelopak ruang="teater" tampil={sentuhAktif} />
           </div>
         </div>
 
         <style>{'@keyframes teaterMuncul{from{opacity:0}to{opacity:1}}'}</style>
-        {petunjuk && isMobile && <p className="pointer-events-none absolute inset-x-0 top-44 z-20 px-6 text-center text-sm text-white/85 [text-shadow:0_1px_8px_#000]">{petunjuk}</p>}
+        {petunjuk && isMobile && <p className="pointer-events-none absolute inset-x-0 top-44 z-20 px-6 text-center text-sm text-white/85 landscape:bottom-[4.4rem] landscape:top-auto landscape:px-40 [text-shadow:0_1px_8px_#000]">{petunjuk}</p>}
         {kabar && isMobile && (
-          <div role="status" className="pointer-events-none absolute inset-x-6 top-60 z-20 rounded-2xl bg-black/60 px-5 py-3 text-center text-white">
+          <div role="status" className="pointer-events-none absolute inset-x-6 top-60 z-20 rounded-2xl landscape:inset-x-[30%] landscape:top-20 bg-black/60 px-5 py-3 text-center text-white">
             <p className="text-base" style={{ fontFamily: SERIF }}>{kabar[0]}</p>
             <p className="text-sm text-white/75">{kabar[1]}</p>
           </div>
@@ -185,7 +228,7 @@ export default function TamanTeaterPage() {
           )}
         </div>
 
-        <div className="pointer-events-none absolute inset-x-0 z-30 flex flex-col items-center gap-3 px-4" style={{ bottom: isMobile ? 'max(9rem, calc(env(safe-area-inset-bottom, 0px) + 8.5rem))' : '2rem' }}>
+        <div className={`pointer-events-none absolute inset-x-0 z-30 flex flex-col items-center gap-3 px-4 ${isMobile ? 'bottom-[max(9rem,calc(env(safe-area-inset-bottom,0px)+8.5rem))] landscape:bottom-[max(1rem,env(safe-area-inset-bottom,0px))] landscape:flex-row landscape:justify-center landscape:px-36' : 'bottom-8'}`}>
           {kabar && !isMobile && (
             <div role="status" className="rounded-2xl bg-black/60 px-5 py-3 text-center text-white">
               <p className="text-base" style={{ fontFamily: SERIF }}>{kabar[0]}</p>
@@ -193,8 +236,14 @@ export default function TamanTeaterPage() {
             </div>
           )}
           {petunjuk && !isMobile && <p className="max-w-md text-center text-sm text-white/75 [text-shadow:0_1px_8px_#000]">{petunjuk}</p>}
-          {tahap === 'jelajah' && <button type="button" className={UTAMA} onClick={dudukSaja}>Duduk</button>}
-          {tahap === 'tonton' && <button type="button" className={HALUS} onClick={lewati}>Lewati</button>}
+          {tahap === 'jelajah' && mode === 'kursi' && <button type="button" className={UTAMA} onClick={dudukSaja}>Duduk</button>}
+          {(tahap === 'bebas' || tahap === 'jelajah') && (
+            <div className="flex flex-wrap justify-center gap-2">
+              {(mode === 'kursi' || tahap === 'bebas') && <button type="button" className={HALUS} onClick={() => pindah('panggung')}>{mode === 'kursi' ? 'Ke balik tirai' : 'Ulangi dari balik tirai'}</button>}
+              {(mode === 'panggung' || tahap === 'bebas') && <button type="button" className={HALUS} onClick={() => pindah('kursi')}>Tonton dari kursi</button>}
+            </div>
+          )}
+          {['tonton', 'siap', 'tari', 'puncak'].includes(tahap) && <button type="button" className={HALUS} onClick={lewati}>Lewati</button>}
           {tahap === 'ambil' && (
             <button type="button" className={UTAMA} onClick={berdiri}>
               {getKisahRead().has(CAHAYA_TEATER) ? 'Berdiri' : 'Ambil cahaya dari malam ini'}
@@ -202,6 +251,14 @@ export default function TamanTeaterPage() {
           )}
         </div>
 
+        {tahap === 'tari' && (
+          <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-[38%] z-20 flex justify-center">
+            <svg ref={panahRef} viewBox="0 0 48 48" className="h-14 w-14 opacity-0 transition-opacity duration-300 [filter:drop-shadow(0_1px_8px_#000)]">
+              <path d="M24 6 38 26H29V42H19V26H10Z" fill="#ffe6cc" fillOpacity="0.9" />
+            </svg>
+          </div>
+        )}
+        <div aria-hidden="true" className={`pointer-events-none absolute inset-0 z-20 bg-black transition-opacity duration-300 ${tirai ? 'opacity-100' : 'opacity-0'}`} />
         <AmbientAudio position="top-right" />
         <RotateRecommendation />
         <TownPageFade />

@@ -25,6 +25,8 @@ import { BANDUNG } from './bandung';
 import { CAR_OFF, SPEED, jamKereta, trainS } from './jadwalKereta';
 import { CAR_BOGIE, placeOnRail, railBaseY } from './badanRel';
 import JalanKonser from './JalanKonser';
+import { CeritaTunas, KotaTunas, LangitTunas } from './PulauTunas';
+import { diKota } from './tunasTata';
 import JejakKecil from './JejakKecil';
 import KembangApi from './KembangApi';
 import PulauBandung from './PulauBandung';
@@ -89,6 +91,18 @@ const wave = (x, z) => Math.sin(x * 0.53 + 1.3) * Math.cos(z * 0.47 - 0.6) * 0.6
 
 // ------------------------------------------------------------ daratan
 
+const TUNAS = ISLANDS.find((i) => i.id === 'tunas');
+const diTunas = (x, z) => 1 - smooth(5.6, 7.4, Math.hypot(x - TUNAS.x, z - TUNAS.z));
+const RUMPUT_KOTA = new THREE.Color('#59633a');
+const TANAH_KOTA = new THREE.Color('#6b5b45');
+/** Tanah kota: rumput kusam, terinjak dan bertanah di dekat trotoar. */
+function tanahKota(x, z, out) {
+  const k = diTunas(x, z) * smooth(0.62, 0.86, railDist(x, z));
+  if (k <= 0) return out;
+  const w = 0.5 + 0.5 * wave(x * 2.3 + 1, z * 2.3 - 4);
+  const injak = Math.max(diKota(x, z, 0.24) ? 0.75 : 0, 1 - smooth(0.36, 0.62, setapakDist(x, z)), 0.55 * smooth(0.6, 0.95, w));
+  return out.lerp(RUMPUT_KOTA.clone().multiplyScalar(0.82 + 0.3 * w).lerp(TANAH_KOTA, injak), k * 0.92);
+}
 function landColor(x, z, d, y, out) {
   if (d <= 0.02) {
     out.copy(C.meadow).lerp(C.outer, 0.35 + 0.35 * Math.sin(x * 0.2 + z * 0.17));
@@ -101,11 +115,12 @@ function landColor(x, z, d, y, out) {
     const s = d < -0.2 ? 1 - smooth(0.16, 0.34, setapakDist(x, z)) : 0;
     if (s > 0) out.lerp(C.pathMid.clone().lerp(C.pathWorn, 0.5 + 0.5 * Math.sin(x * 7.1 + z * 5.3)), s * 0.9);
     out.multiplyScalar(1 - 0.12 * smooth(-0.9, 0, d));
-    return out;
+    return tanahKota(x, z, out);
   }
   out.copy(C.meadow).lerp(C.outer, 0.35 + 0.35 * Math.sin(x * 0.2 + z * 0.17));
   out.lerp(C.dry, smooth(0.35, 0.8, wave(x, z)) * 0.4);
   out.multiplyScalar(0.94 + 0.12 * (0.5 + 0.5 * wave(x * 1.7 + 3, z * 1.7 - 2)));
+  tanahKota(x, z, out);
   return groundTint(x, z, y, groundSlope(landOr, x, z), out);
 }
 const landOr = (x, z) => landY(x, z) ?? SEABED_Y;
@@ -1034,9 +1049,9 @@ function sampleGrass(rng) {
   const x = I.x + Math.cos(a) * r;
   const z = I.z + Math.sin(a) * r;
   if (linimasaSdf(x, z) > -0.08) return null;
-  if (railDist(x, z) < 0.9) return null;
+  if (railDist(x, z) < 0.9 || diTunas(x, z) > 0.5) return null; // rumput Tunas: TumbuhanTunas
   if (stationUnder(x, z, 0.12)) return null;
-  if (setapakDist(x, z) < 0.24 || jalurDist(x, z) < 0.45 || dekatKonser(x, z, -0.1)) return null;
+  if (setapakDist(x, z) < 0.24 || jalurDist(x, z) < 0.45 || diKota(x, z, 0.05) || dekatKonser(x, z, -0.1)) return null;
   for (const [mx, mz, rr] of MARK_PTS) if ((x - mx) ** 2 + (z - mz) ** 2 < rr * rr) return null;
   return [x, z];
 }
@@ -1545,7 +1560,7 @@ function StasiunKota() {
 // per stasiun. Lentera kertas (badan menyala) dan lampu gantung dalam rumah
 // stasiun, di bingkai lokal masing-masing (sama dengan skrip).
 const PULAU = {
-  tunas: { piece: 'HalteTunas', chochin: [[-0.3, 1.028, 0.3]], lamps: [] },
+  // Peron, teater, dan aula Pulau Tunas: PulauTunas.jsx.
   sorot: {
     piece: 'StasiunSorot',
     chochin: [-0.48, 0.48].map((x) => [x, 1.118, -1.755]),
@@ -1592,8 +1607,6 @@ function StasiunPulau() {
 // satu potongan per landmark, bingkai lokal sama dengan landmark() di atas.
 // chochin: badan lentera kertas yang menyala; glow: inti api/lampu.
 const BAB = {
-  theater: { piece: 'TeaterTunas', chochin: [-0.84, -0.6, 0.6, 0.84].map((x) => [x, 1.023, 0.8]), glow: [] },
-  aula: { piece: 'AulaTunas', chochin: [], glow: [] },
   panggung: {
     piece: 'PanggungSorot',
     chochin: [],
@@ -1751,6 +1764,13 @@ export default function Linimasa({ isMobile = false }) {
         <PulauBandung Model={Model} lite={lite} />
         <JalanKonser Model={Model} lite={lite} />
         <JejakKecil />
+        <Model name="pulau-tunas-kota" island="tunas">
+          <KotaTunas lite={lite} />
+        </Model>
+        <Model name="pulau-tunas-langit" island="tunas" lod={null}>
+          <LangitTunas lite={lite} />
+        </Model>
+        <CeritaTunas />
         <TamanPulau lite={lite} />
         <KembangApi lite={lite} />
         <IslandLoadDriver />

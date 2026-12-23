@@ -89,6 +89,12 @@ export const BODIES = {
   teen: { headY: 0.68, hs: 0.108, sw: 0.109, hw: 0.099, girth: 0.86, scale: 0.735 },
   big: { headY: 0.8, hs: 0.102, sw: 0.146, hw: 0.13, girth: 1.12, scale: 0.8 },
   stout: { headY: 0.73, hs: 0.106, sw: 0.144, hw: 0.14, girth: 1.08, scale: 0.76 },
+  // Perbandingan manusia sungguhan (tinggi ±6,5 kepala), dipakai Pulau Tunas.
+  dewasa: { headY: 0.93, hs: 0.079, sw: 0.121, hw: 0.099, girth: 0.86, scale: 0.75 },
+  ramping: { headY: 0.92, hs: 0.077, sw: 0.105, hw: 0.092, girth: 0.78, scale: 0.735 },
+  remaja: { headY: 0.86, hs: 0.079, sw: 0.102, hw: 0.09, girth: 0.77, scale: 0.72 },
+  kekar: { headY: 0.9, hs: 0.081, sw: 0.137, hw: 0.124, girth: 1.0, scale: 0.75 },
+  bocah: { headY: 0.72, hs: 0.086, sw: 0.092, hw: 0.084, girth: 0.72, scale: 0.7 },
 };
 
 export function figureMetrics(body = 'medium') {

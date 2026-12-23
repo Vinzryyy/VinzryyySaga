@@ -23,6 +23,8 @@ const ALL = [
   'sanggar',
   ...['tunas', 'sorot', 'langit', 'mimpi'].map((g) => `stasiun-pulau-${g}`),
   ...['tunas', 'sorot', 'langit'].map((g) => `bab-pulau-${g}`),
+  'pulau-tunas-kota',
+  'pulau-tunas-langit',
   ...['toko', 'isi', 'stasiun', 'alam', 'ikon', 'lapang'].map((g) => `pulau-bandung-${g}`),
 ];
 

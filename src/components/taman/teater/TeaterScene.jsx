@@ -2,7 +2,8 @@
  * Ruang dalam Gedung Teater. Kayu dan kursinya dari scripts/blender/teater.py;
  * tirai, lampu, penonton, dan lightstick dari kode. Semua mengikuti satu waktu
  * adegan (`waktu.current.t`, detik sejak duduk; -1 = belum mulai) lewat
- * adegan() di layout.js. Tidak ada sosok Eli: tempatnya di panggung kosong.
+ * adegan() di layout.js (dari kursi) atau adeganDebut() di debut.js (dari balik
+ * tirai). Tidak ada sosok Eli: tempatnya di panggung kosong.
  */
 import React, { Suspense, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
@@ -19,16 +20,43 @@ import { makeRng } from '../kit/rng';
 import { buatTitikLembut } from '../kit/titikLembut';
 import KameraTitik from '../kit/KameraTitik';
 import { ModelBoundary, useBakedModel } from '../peta/BakedModel';
+import Lautan from './Lautan';
+import { mulaiGumam, tepuk } from './suara';
+import { LANGKAH, MASUK_PANGGUNG, PUNCAK, R_PIJAK, R_TANDA, WAKTU_DEBUT, adeganDebut, gelombang, gerakPanggung, nyalaStick, teksDebut, teksPuncak } from './debut';
+import { NADA_UBIN } from '../peta/linimasa/jejakTunas';
+import { playTrainSfx } from '../../../lib/trainSfx';
 import { BUNGA, EYE, EYE_DUDUK, KURSI, LENTERA, LENTERA_SENTUH, MASUK, PANGGUNG, SOROT, TIRAI_SENTUH, TITIK, WAKTU, POT, adegan, gerak, lantaiY, penontonSentuh, teksCerita } from './layout';
 
 const WARNA = ['#ff5d8f', '#ff9ec0', '#fff0d8', '#ffb35c'];
+const WARNA_PUNCAK = new THREE.Color('#ff7fa6');
 const GELAP = new THREE.Color('#000000');
 const noRay = { raycast: () => null };
 const _m = new THREE.Matrix4();
 
 // ------------------------------------------------------------ ruangan
 
-function Ruangan({ isMobile, isi, sentuh }) {
+/** Bohlam cermin rias di balik tirai (letaknya sama dengan teater.py). */
+const RIAS = Array.from({ length: 12 }, (_, i) => [-3.885, 1.5 + 0.2 * (i % 6), -7.75 + (i < 6 ? -0.42 : 0.42)]);
+const BOLA_RIAS = new THREE.SphereGeometry(0.031, 12, 10);
+function BohlamRias() {
+  const ref = useRef();
+  useLayoutEffect(() => {
+    RIAS.forEach((p, i) => ref.current.setMatrixAt(i, _m.makeTranslation(...p)));
+    ref.current.instanceMatrix.needsUpdate = true;
+    ref.current.computeBoundingSphere();
+  }, []);
+  return (
+    <instancedMesh ref={ref} args={[BOLA_RIAS, undefined, RIAS.length]} {...noRay}>
+      <meshBasicMaterial color={[1.7, 1.15, 0.7]} toneMapped={false} />
+    </instancedMesh>
+  );
+}
+
+function Ruangan({ isMobile, isi, sentuh, waktu }) {
+  const belakang = useRef();
+  useFrame(() => {
+    if (belakang.current) belakang.current.visible = waktu.current.mode === 'panggung' && waktu.current.tirai < 0.01;
+  });
   const { geo, map } = useBakedModel('teater', isMobile ? 'teater-m' : 'teater');
   const { ruang, panggung, benda } = useMemo(() => {
     const r = pisahGeometri(geo.RuangTeater, SOROT);
@@ -63,8 +91,14 @@ function Ruangan({ isMobile, isi, sentuh }) {
         <meshStandardMaterial map={map} roughness={0.82} />
       </mesh>
       <mesh geometry={panggung} {...noRay}>
-        <meshStandardMaterial map={map} roughness={0.7} side={THREE.DoubleSide} />
+        <meshStandardMaterial map={map} roughness={0.46} side={THREE.DoubleSide} />
       </mesh>
+      {geo.BelakangTeater && (
+        <mesh ref={belakang} geometry={geo.BelakangTeater} {...noRay}>
+          <meshStandardMaterial map={map} roughness={0.6} side={THREE.DoubleSide} />
+          <BohlamRias />
+        </mesh>
+      )}
     </>
   );
 }
@@ -83,11 +117,8 @@ const RuangPolos = () => (
   </>
 );
 
-const KERTAS = (() => {
-  const pts = [];
-  for (let k = 0; k <= 12; k++) pts.push(new THREE.Vector2(0.1 + 0.07 * Math.sin((Math.PI * k) / 12) ** 0.7, -0.15 - 0.46 * (k / 12)));
-  return new THREE.LatheGeometry(pts, 18);
-})();
+/** Bohlam di mulut lampu gantung. */
+const KERTAS = new THREE.SphereGeometry(0.056, 14, 10).translate(0, -0.52, 0);
 
 function KursiDanLentera({ sentuhRef, waktu, onKursi, onHover, kosong }) {
   const { geo, map } = useBakedModel('teater-isi');
@@ -122,7 +153,7 @@ function KursiDanLentera({ sentuhRef, waktu, onKursi, onHover, kosong }) {
     });
     if (ubah) lentera.current.instanceMatrix.needsUpdate = kertas.current.instanceMatrix.needsUpdate = true;
     const k = waktu.current.lampu;
-    matKertas.color.setRGB(0.1 + 0.95 * k, 0.045 + 0.42 * k, 0.02 + 0.13 * k);
+    matKertas.color.setRGB(0.06 + 1.5 * k, 0.03 + 0.95 * k, 0.015 + 0.5 * k);
   });
   const pilih = (e) => (kosong.has(e.instanceId) ? KURSI[e.instanceId] : null);
   return (
@@ -153,7 +184,7 @@ function KursiDanLentera({ sentuhRef, waktu, onKursi, onHover, kosong }) {
 
 // ------------------------------------------------------------ tirai
 
-const NU = 132;
+const NU = 264;
 const NV = 6;
 /** Satu belah tirai; k 0 = tertutup, 1 = terkumpul di sisi. */
 function lipat(geo, s, k, colek = 0) {
@@ -164,7 +195,7 @@ function lipat(geo, s, k, colek = 0) {
     const v = j / NV;
     for (let i = 0; i <= NU; i++) {
       const u = i / NU;
-      const a = u * 22 * Math.PI + Math.sin(u * 9) * 0.7;
+      const a = u * 27 * Math.PI + Math.sin(u * 9) * 0.9 + Math.sin(u * 31) * 0.35;
       p.setXYZ(j * (NU + 1) + i, s * (4.72 - u * w), PANGGUNG.y + 0.03 + v * 3.95, PANGGUNG.tirai + Math.sin(a) * amp * (1.1 - 0.35 * v) + 0.03 * Math.sin(u * 5 + v * 2) + colek * Math.sin(u * 14 - v * 3) * (1 - v));
     }
   }
@@ -178,8 +209,8 @@ function Tirai({ waktu, sentuhRef }) {
       [-1, 1].map((s) => {
         const g = new THREE.PlaneGeometry(1, 1, NU, NV);
         const col = [];
-        const merah = new THREE.Color('#7e1522');
-        const emas = new THREE.Color('#c08a34');
+        const merah = new THREE.Color('#6d101c');
+        const emas = new THREE.Color('#4a0b14');
         for (let j = 0; j <= NV; j++) for (let i = 0; i <= NU; i++) (j === 0 ? emas : merah).toArray(col, col.length);
         g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
         lipat(g, s, 0);
@@ -188,10 +219,18 @@ function Tirai({ waktu, sentuhRef }) {
     [],
   );
   useEffect(() => () => belah.forEach((b) => b.g.dispose()), [belah]);
+  const mat = useMemo(() => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, side: THREE.DoubleSide, emissive: '#5c0c12', emissiveIntensity: 0 }), []);
+  useEffect(() => () => mat.dispose(), [mat]);
+  const celah = useRef();
   const last = useRef(0);
   const goyang = useRef([false, false]);
   useFrame(({ clock }) => {
     const t = waktu.current.tirai;
+    // Dari belakang: lampu ruangan merembes lewat kain dan celah di bawahnya.
+    const rembes = waktu.current.mode === 'panggung' && t < 0.05 ? waktu.current.lampu : 0;
+    mat.emissiveIntensity = 0.16 * rembes;
+    celah.current.visible = rembes > 0.01;
+    celah.current.material.color.setRGB(1.5 * rembes, 0.8 * rembes, 0.4 * rembes);
     const k = isMotionOff() ? Math.round(t) : t;
     belah.forEach((b, i) => {
       const s = clock.elapsedTime - (sentuhRef.current[`tirai-${b.s}`] ?? -99);
@@ -202,11 +241,17 @@ function Tirai({ waktu, sentuhRef }) {
     });
     last.current = k;
   });
-  return belah.map((b) => (
-    <mesh key={b.s} geometry={b.g} frustumCulled={false} {...noRay}>
-      <meshStandardMaterial vertexColors roughness={0.9} side={THREE.DoubleSide} />
-    </mesh>
-  ));
+  return (
+    <>
+      {belah.map((b) => (
+        <mesh key={b.s} geometry={b.g} material={mat} frustumCulled={false} {...noRay} />
+      ))}
+      <mesh ref={celah} position={[0, PANGGUNG.y + 0.016, PANGGUNG.tirai + 0.02]} {...noRay}>
+        <boxGeometry args={[9.1, 0.02, 0.05]} />
+        <meshBasicMaterial toneMapped={false} />
+      </mesh>
+    </>
+  );
 }
 
 // ------------------------------------------------------------ panggung: titik terang dan bunga lampu
@@ -226,40 +271,102 @@ const BOHLAM = (() => {
   return out;
 })();
 const BOLA = new THREE.SphereGeometry(0.028, 8, 6);
+/** Tanda silang dari pita menyala di tengah panggung. */
+function Silang({ waktu }) {
+  const mat = useRef();
+  useFrame(({ clock }) => {
+    const w = waktu.current;
+    const ajak = w.mode === 'panggung' && w.t < 0;
+    const k = ajak ? 0.85 + (isMotionOff() ? 0 : 0.35 * Math.sin(clock.elapsedTime * 2.6)) : 0.28;
+    mat.current.color.setRGB(0.5 * k, 1.25 * k, 0.75 * k);
+  });
+  const bahan = <meshBasicMaterial ref={mat} toneMapped={false} />;
+  return (
+    <group position={[TITIK.x, PANGGUNG.y + 0.007, TITIK.z]} rotation={[-Math.PI / 2, 0, Math.PI / 4]}>
+      <mesh {...noRay}>
+        <shapeGeometry args={[PITA]} />
+        {bahan}
+      </mesh>
+    </group>
+  );
+}
+const PITA = (() => {
+  const a = 0.025;
+  const b = 0.2;
+  const s = new THREE.Shape();
+  [[-a, -b], [a, -b], [a, -a], [b, -a], [b, a], [a, a], [a, b], [-a, b], [-a, a], [-b, a], [-b, -a], [-a, -a]].forEach(([x, y], i) => (i ? s.lineTo(x, y) : s.moveTo(x, y)));
+  s.closePath();
+  return s;
+})();
+
 function Titik({ waktu }) {
   const lampu = useRef();
   const berkas = useRef();
-  const mats = useMemo(
-    () => ({
-      bohlam: new THREE.MeshBasicMaterial({ toneMapped: false }),
-    }),
-    [],
-  );
-  useEffect(() => () => Object.values(mats).forEach((m) => m.dispose()), [mats]);
+  const bohlam = useMemo(() => new THREE.MeshBasicMaterial({ toneMapped: false }), []);
+  useEffect(() => () => bohlam.dispose(), [bohlam]);
   useLayoutEffect(() => {
     BOHLAM.forEach((p, i) => lampu.current.setMatrixAt(i, _m.makeTranslation(...p)));
     lampu.current.instanceMatrix.needsUpdate = true;
     lampu.current.computeBoundingSphere();
   }, []);
   useFrame(() => {
-    const { sorot, stick } = waktu.current;
+    const { sorot, stick, sx, sz, di2 } = waktu.current;
+    // Pengunjung di dalam sorot: berkasnya ditipiskan supaya pandangannya bersih.
     berkas.current.traverse((o) => {
-      if (o.material?.uniforms) o.material.uniforms.uOpacity.value = 0.62 * sorot;
+      if (o.material?.uniforms) o.material.uniforms.uOpacity.value = (0.62 - 0.5 * di2) * sorot;
     });
     berkas.current.visible = sorot > 0.004;
+    berkas.current.position.set(sx - TITIK.x, 0, sz - TITIK.z);
     const k = 0.06 + 1.5 * stick;
-    mats.bohlam.color.setRGB(k, k * 0.72, k * 0.6);
+    bohlam.color.setRGB(k, k * 0.72, k * 0.6);
   });
   return (
     <>
-      <instancedMesh ref={lampu} args={[BOLA, mats.bohlam, BOHLAM.length]} {...noRay} />
+      <instancedMesh ref={lampu} args={[BOLA, bohlam, BOHLAM.length]} {...noRay} />
       <group ref={berkas}>
         <LightShaft from={[TITIK.x, 6.3, TITIK.z + 0.4]} to={[TITIK.x, PANGGUNG.y - 0.9, TITIK.z]} r0={0.14} r1={1.05} color="#ffe2c4" opacity={0} segments={40} />
       </group>
-      <mesh position={[TITIK.x, PANGGUNG.y + 0.006, TITIK.z]} rotation={[-Math.PI / 2, 0, 0]} {...noRay}>
-        <ringGeometry args={[0.2, 0.225, 40]} />
-        <meshBasicMaterial color="#f7ccd2" transparent opacity={0.55} depthWrite={false} />
-      </mesh>
+      <Silang waktu={waktu} />
+    </>
+  );
+}
+
+/** Berkas lampu depan ke arah panggung, dan silaunya bila dilihat dari panggung. */
+function LampuDepan({ waktu, peta }) {
+  const berkas = useRef();
+  const silau = useRef();
+  const geo = useMemo(() => {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(SOROT.flatMap((s) => [s.poros[0] * 0.98, s.poros[1] - 0.12, s.poros[2] - 0.22]), 3));
+    return g;
+  }, []);
+  useEffect(() => () => geo.dispose(), [geo]);
+  useFrame(({ clock }) => {
+    const w = waktu.current;
+    const k = w.mode === 'panggung' ? Math.max(0.35 * w.sorot, w.puncak) : 0.25 * w.sorot;
+    berkas.current.visible = silau.current.visible = k > 0.01;
+    if (k <= 0.01) return;
+    const t = isMotionOff() ? 0 : clock.elapsedTime;
+    berkas.current.children.forEach((g, i) => {
+      g.rotation.z = 0.16 * Math.sin(t * 0.7 + i * 0.9) * w.puncak;
+      g.traverse((o) => {
+        if (o.material?.uniforms) o.material.uniforms.uOpacity.value = 0.2 * k;
+      });
+    });
+    silau.current.material.opacity = 0.6 * k;
+  });
+  return (
+    <>
+      <group ref={berkas}>
+        {SOROT.map((s, i) => (
+          <group key={s.id} position={s.poros}>
+            <LightShaft from={[0, 0, 0]} to={[-s.poros[0] * 0.75, -4.4, -6.2]} r0={0.08} r1={0.75} color={i % 2 ? '#ff9ab8' : '#ffe0bc'} opacity={0} segments={24} />
+          </group>
+        ))}
+      </group>
+      <points ref={silau} geometry={geo} renderOrder={5} {...noRay}>
+        <pointsMaterial map={peta} size={1.1} color="#ffe6cc" transparent opacity={0} depthWrite={false} blending={THREE.AdditiveBlending} />
+      </points>
     </>
   );
 }
@@ -269,14 +376,15 @@ function Titik({ waktu }) {
 const STICK = new THREE.CapsuleGeometry(0.02, 0.17, 3, 8);
 const SKALA = 2.1;
 const KULIT = ['#ecccae', '#d6b494', '#c89f7c', '#efd0b4'];
-const BAJU = ['#e07a8c', '#34507e', '#8fbfa8', '#f0e4cc', '#d9a03a', '#6e4660', '#e9a3b6', '#4a5a72'];
+const BAJU = ['#a3606c', '#3c3f46', '#6f8478', '#cfc6b4', '#93733c', '#5c4354', '#b98a94', '#55585f'];
 const RAMBUT = ['short', 'bob', 'pony', 'long', 'twin', 'cropped', 'bun'];
 
 /** Kursi yang diduduki warga; barisan tengah (dekat lorong) disisakan untuk pengunjung. */
-export const jumlahPenonton = (isMobile) => (isMobile ? 20 : 42);
-export function pilihPenonton(n) {
+export const jumlahPenonton = (isMobile, penuh = false) => (penuh ? (isMobile ? 30 : KURSI.length) : isMobile ? 20 : 42);
+/** penuh = dilihat dari panggung: kursi tengah pun terisi. */
+export function pilihPenonton(n, penuh = false) {
   const rng = makeRng(1612);
-  const calon = KURSI.map((k, i) => ({ i, k, r: rng() })).filter(({ k }) => !(k.baris >= 1 && k.baris <= 3 && Math.abs(k.x) < 2));
+  const calon = KURSI.map((k, i) => ({ i, k, r: rng() })).filter(({ k }) => penuh || !(k.baris >= 1 && k.baris <= 3 && Math.abs(k.x) < 2));
   return calon.sort((a, b) => a.r - b.r).slice(0, n).map((c) => c.i);
 }
 
@@ -288,12 +396,15 @@ function Penonton({ waktu, isi, sticks, sentuhRef }) {
       const k = KURSI[i];
       const fig = createFigure(
         {
-          body: ['medium', 'tall', 'medium', 'stout'][n % 4],
-          outfit: ['shirt', 'happi', 'dress', 'tunic'][(n * 3) % 4],
-          top: BAJU[(n * 3) % BAJU.length],
+          body: ['dewasa', 'ramping', 'remaja', 'kekar'][n % 4],
+          outfit: ['shirt', 'shirt', 'dress', 'shirt'][n % 4],
+          // Orang ke-3 menyimpan kelopak dan disebut berbaju biru di petunjuknya.
+          top: n === 3 ? '#2f5fa8' : BAJU[(n * 3) % BAJU.length],
           bottom: ['#3a3a4a', '#4a5a72', '#5a4634'][n % 3],
-          collar: '#f2ece0',
-          obi: '#c8423a',
+          ...(n % 5 === 1 && n !== 3 ? { hoodie: true } : {}),
+          ...(n % 6 === 4 ? { jacket: ['#2f3542', '#5a4a3c', '#6d747c'][n % 3] } : {}),
+          longSleeve: n % 3 !== 0,
+          shoes: '#d8d4cc',
           hair: ['#1f1a17', '#2a1f1a', '#3a2a20'][n % 3],
           hairStyle: RAMBUT[Math.floor(rng() * RAMBUT.length)],
           skin: KULIT[Math.floor(rng() * KULIT.length)],
@@ -309,7 +420,7 @@ function Penonton({ waktu, isi, sticks, sentuhRef }) {
       stick.raycast = () => {};
       fig.mesh.raycast = () => {};
       fig.bones[B.handR].add(stick);
-      return { kursi: i, k, fig, s, cahaya, stick, warna: new THREE.Color(WARNA[n % WARNA.length]), seed: n * 1.7 };
+      return { kursi: i, k, fig, s, cahaya, stick, warna: new THREE.Color(WARNA[n % WARNA.length]), seed: n * 1.7, d: Math.hypot(k.x - TITIK.x, k.z - TITIK.z), urut: isi.length > 1 ? ((n * 0.618034) % 1) : 0 };
     });
     return { list, material };
   }, [isi]);
@@ -328,19 +439,24 @@ function Penonton({ waktu, isi, sticks, sentuhRef }) {
   }, [orang, sticks]);
   useFrame(({ clock }) => {
     const t = isMotionOff() ? 0 : clock.elapsedTime;
-    const { stick, angkat } = waktu.current;
+    const w = waktu.current;
+    const { angkat } = w;
     const beat = (t * 66) / 60;
     for (const o of orang.list) {
+      const stick = nyalaStick(w.stick, o.urut);
+      const g = gelombang(w.t2, o.d);
+      const naik = Math.max(angkat, g, 0.75 * w.puncak);
       poseReset(o.fig);
       poseSit(o.fig, 0.47 / o.s);
       poseBreath(o.fig, t, o.seed);
       poseSeatSway(o.fig, beat + o.seed * 0.02, 0.4 * stick);
-      posePenlight(o.fig, beat + o.seed * 0.03, stick * (0.7 + 0.3 * angkat), { lift: 0.5 * angkat });
+      posePenlight(o.fig, beat + o.seed * 0.03, stick * (0.7 + 0.3 * naik), { lift: 0.5 * naik });
       // Disentuh: ia bersorak sebentar.
       const s = clock.elapsedTime - (sentuhRef.current[`orang-${o.kursi}`] ?? -99);
       if (s < 2.4 && !isMotionOff()) poseCheer(o.fig, s, Math.min(1, s * 5, (2.4 - s) * 3));
       o.stick.visible = stick > 0.02;
-      o.cahaya.color.copy(GELAP).lerp(o.warna, stick).multiplyScalar(1.5);
+      o.cahaya.color.copy(o.warna).lerp(WARNA_PUNCAK, w.puncak).multiplyScalar(stick * (1.7 + 1.2 * g + 0.5 * w.puncak));
+      o.stick.userData.k = stick * (1 + 0.8 * g);
     }
   });
   return orang.list.map((o) => (
@@ -351,6 +467,7 @@ function Penonton({ waktu, isi, sticks, sentuhRef }) {
 }
 
 const _v = new THREE.Vector3();
+const _c = new THREE.Color();
 
 // ------------------------------------------------------------ pendar, debu, kelopak
 
@@ -370,11 +487,15 @@ function Pendar({ waktu, isi, sticks, peta }) {
     ref.current.visible = k > 0.02;
     if (!ref.current.visible) return;
     const p = geo.attributes.position;
+    const c = geo.attributes.color;
     sticks.current.forEach((s, i) => {
-      if (i < p.count) p.setXYZ(i, ...s.getWorldPosition(_v).toArray());
+      if (i >= p.count) return;
+      p.setXYZ(i, ...s.getWorldPosition(_v).toArray());
+      _c.set(WARNA[i % WARNA.length]).lerp(WARNA_PUNCAK, waktu.current.puncak).multiplyScalar(s.userData.k ?? 0);
+      c.setXYZ(i, _c.r, _c.g, _c.b);
     });
-    p.needsUpdate = true;
-    ref.current.material.opacity = 0.42 * k;
+    p.needsUpdate = c.needsUpdate = true;
+    ref.current.material.opacity = 0.55;
   });
   return (
     <points ref={ref} geometry={geo} frustumCulled={false} renderOrder={4} {...noRay}>
@@ -402,11 +523,11 @@ function Debu({ waktu, peta }) {
     asal.forEach(([a, r, h, v], i) => {
       const y = (h + t * v) % 4.6;
       const lebar = (0.85 - 0.13 * y) * r;
-      geo.attributes.position.setXYZ(i, TITIK.x + Math.cos(a + t * v) * lebar, PANGGUNG.y + 0.1 + y, TITIK.z + Math.sin(a + t * v) * lebar);
+      geo.attributes.position.setXYZ(i, waktu.current.sx + Math.cos(a + t * v) * lebar, PANGGUNG.y + 0.1 + y, waktu.current.sz + Math.sin(a + t * v) * lebar);
     });
     geo.attributes.position.needsUpdate = true;
     // Dari titik tengah debunya tepat di depan mata: pudarkan.
-    ref.current.material.opacity = 0.5 * k * (1 - waktu.current.angkat);
+    ref.current.material.opacity = 0.5 * k * (1 - Math.max(waktu.current.angkat, 0.8 * waktu.current.di2));
   });
   return (
     <points ref={ref} geometry={geo} frustumCulled={false} renderOrder={4} {...noRay}>
@@ -433,7 +554,7 @@ function Kelopak({ waktu }) {
     return Array.from({ length: N_KELOPAK }, () => ({ x: (rng() - 0.5) * 8, z: -8.4 + rng() * 5.6, v: 0.45 + rng() * 0.35, d: rng() * 9, a: rng() * 6.3, s: 0.8 + rng() * 0.6 }));
   }, []);
   useFrame((_, dt) => {
-    const on = waktu.current.selesai && !isMotionOff();
+    const on = (waktu.current.selesai || waktu.current.puncak > 0.05) && !isMotionOff();
     ref.current.visible = on;
     if (!on) return;
     umur.current += Math.min(dt, 0.1);
@@ -476,15 +597,25 @@ function Lampu({ waktu }) {
     r.current[k] = o;
   };
   useFrame(() => {
-    const { lampu, sorot, stick, angkat } = waktu.current;
+    const { sorot, angkat, kerja, puncak, sx, sz, mode, tirai } = waktu.current;
+    const nyala = waktu.current.stick;
+    // Selagi baru satu dua yang menyala, ruangannya tetap gelap.
+    const stick = nyala * nyala * (1 + 0.6 * puncak);
+    // Tirai tertutup menahan lampu ruangan: di belakangnya hanya lampu kerja biru.
+    const balik = mode === 'panggung' && tirai < 0.5;
+    const lampu = balik ? 0 : waktu.current.lampu;
+    target.position.set(sx, PANGGUNG.y, sz);
     const L = r.current;
     if (!L.hemi) return;
-    L.hemi.intensity = (0.12 + 1.5 * lampu + 0.08 * stick) * (1 - 0.8 * angkat);
+    L.sorot.position.set(sx, 6.3, sz + 0.6);
+    L.kerja.intensity = 5 * kerja;
+    L.kerja2.intensity = 10 * kerja;
+    L.hemi.intensity = (0.1 + 1.1 * lampu + 0.08 * stick + 0.16 * kerja + 0.12 * puncak) * (1 - 0.8 * angkat);
     L.a.intensity = 60 * lampu;
     L.b.intensity = 60 * lampu;
-    L.tirai.intensity = 88 * lampu + 40 * (1 - lampu) * (1 - sorot);
+    L.tirai.intensity = 88 * lampu + (mode === 'panggung' ? (balik ? 22 * waktu.current.lampu : 0) : 40) * (1 - lampu) * (1 - sorot);
     L.sorot.intensity = 230 * sorot;
-    L.kelir.intensity = 8 * sorot + 16 * stick;
+    L.kelir.intensity = 8 * sorot + 16 * stick + 26 * puncak;
     L.laut.intensity = 12 * stick * (1 - 0.75 * angkat);
   });
   return (
@@ -496,6 +627,8 @@ function Lampu({ waktu }) {
       <spotLight ref={set('sorot')} position={[0, 6.3, -4.4]} target={target} angle={0.2} penumbra={0.55} color="#fff0dc" distance={12} decay={1.6} />
       <pointLight ref={set('kelir')} position={[0, 3.4, -7.4]} color="#ff9ab4" distance={8} decay={1.6} />
       <pointLight ref={set('laut')} position={[0, 2.6, 2.6]} color="#ff9cb8" distance={9} decay={1.6} />
+      <pointLight ref={set('kerja')} position={[-3.45, 2.1, -7.6]} color="#ffbe85" distance={7} decay={1.6} />
+      <pointLight ref={set('kerja2')} position={[3.1, 3.4, -6.2]} color="#8aa0ff" distance={8} decay={1.6} />
       <primitive object={target} />
       <primitive object={target2} />
     </>
@@ -504,14 +637,61 @@ function Lampu({ waktu }) {
 
 // ------------------------------------------------------------ waktu, duduk, titik tengah
 
+/** Keadaan awal adegan; mode 'panggung' (dari balik tirai) atau 'kursi'. */
+export const waktuAwal = (mode) => ({ mode, t: -1, lampu: 1, tirai: 0, sorot: 0, stick: 0, kerja: mode === 'panggung' ? 1 : 0, usai: 0, angkat: 0, puncak: 0, tp: -1, t2: 99, langkah: 0, sx: TITIK.x, sz: TITIK.z, di2: 0, selesai: false, kabari: false, di: false, teks: null });
+
 /** Memajukan waktu adegan dan mengabari halaman saat kalimat atau tahap berganti. */
-function Sutradara({ waktu, onTeks, onSelesai, onTitik }) {
+function Sutradara({ waktu, panahRef, onTeks, onSelesai, onTitik, onDebut }) {
   const camera = useThree((s) => s.camera);
+  const gumam = useRef(null);
+  useEffect(() => () => gumam.current?.henti(), []);
   useFrame((_, dt) => {
     const w = waktu.current;
     const d = Math.min(dt, 0.1);
+    const { x, z } = camera.position;
+    const pentas = w.mode === 'panggung';
+    const dari = Math.hypot(x - TITIK.x, z - TITIK.z);
+    w.t2 += d;
+    if (pentas && w.t < 0 && dari < R_TANDA) {
+      w.t = 0;
+      onDebut('mulai');
+    }
     if (w.t >= 0) w.t += d;
-    const a = adegan(w.t);
+    // Waktu berhenti di sini sampai semua langkah selesai.
+    const menari = pentas && w.t >= WAKTU_DEBUT.tari && w.langkah < LANGKAH.length;
+    if (menari) {
+      w.t = WAKTU_DEBUT.tari;
+      if (!w.tari) {
+        w.tari = true;
+        onDebut('tari');
+      }
+      const L = LANGKAH[w.langkah];
+      if (Math.hypot(x - L.x, z - L.z) < R_PIJAK) {
+        w.langkah += 1;
+        w.t2 = 0;
+        const akhir = w.langkah === LANGKAH.length;
+        playTrainSfx('angklung', 1, 0, L.ubin === null ? NADA_UBIN[0] * 2 : NADA_UBIN[L.ubin]);
+        tepuk(akhir ? 1 : 0.45, akhir ? 7 : 1.1);
+        if (akhir) w.tp = 0;
+        onDebut(akhir ? 'puncak' : 'tari', w.langkah);
+      }
+    }
+    if (w.tp >= 0) w.tp += d;
+    w.puncak += ((w.tp >= 0 && !w.selesai ? 1 : 0) - w.puncak) * (1 - Math.exp(-d * 1.6));
+    const L = pentas && w.tari ? LANGKAH[Math.min(w.langkah, LANGKAH.length - 1)] : TITIK;
+    // Panah ke lampu sorot berikutnya, relatif ke arah pandang; hilang bila sudah di depan mata.
+    if (panahRef?.current) {
+      const sudut = Math.atan2(-(L.x - x), -(L.z - z)) - camera.rotation.y;
+      const r = Math.atan2(Math.sin(sudut), Math.cos(sudut));
+      panahRef.current.style.transform = `rotate(${(-r).toFixed(3)}rad)`;
+      panahRef.current.style.opacity = pentas && w.tari && w.tp < 0 && Math.abs(r) > 0.45 ? 1 : 0;
+    }
+    const ke = 1 - Math.exp(-d * 5);
+    w.sx += (L.x - w.sx) * ke;
+    w.sz += (L.z - w.sz) * ke;
+    w.di2 += ((pentas && Math.hypot(x - w.sx, z - w.sz) < 0.9 ? 1 : 0) - w.di2) * (1 - Math.exp(-d * 6));
+
+    const a = pentas ? adeganDebut(w.t) : adegan(w.t);
     // Sesudah selesai lampu ruangan naik sedikit, tirai tetap terbuka.
     w.usai += ((w.selesai ? 1 : 0) - w.usai) * (1 - Math.exp(-d * 1.2));
     // Di titik tengah ruangannya gelap lagi: yang kelihatan cuma cahaya.
@@ -519,16 +699,28 @@ function Sutradara({ waktu, onTeks, onSelesai, onTitik }) {
     w.tirai = a.tirai;
     w.sorot = a.sorot;
     w.stick = a.stick;
-    const teks = w.selesai ? null : teksCerita(w.t);
+    w.kerja = a.kerja ?? 0;
+
+    // Gumam penonton terdengar sampai lampu padam.
+    if (pentas && w.t < WAKTU_DEBUT.padam + 1.5) gumam.current ??= mulaiGumam();
+    if (gumam.current) {
+      if (pentas && w.t < WAKTU_DEBUT.tirai) gumam.current.atur(0.55 * a.lampu + (w.t < 0 ? 0.25 : 0));
+      else {
+        gumam.current.henti();
+        gumam.current = null;
+      }
+    }
+
+    const teks = w.selesai ? null : !pentas ? teksCerita(w.t) : w.tp >= 0 ? teksPuncak(w.tp) : teksDebut(w.t);
     if (teks !== w.teks) {
       w.teks = teks;
       onTeks(teks);
     }
-    if (w.t >= WAKTU.selesai && !w.kabari) {
+    if ((pentas ? w.tp >= PUNCAK.akhir : w.t >= WAKTU.selesai) && !w.kabari) {
       w.kabari = true;
       onSelesai();
     }
-    const di = w.selesai && Math.hypot(camera.position.x - TITIK.x, camera.position.z - TITIK.z) < 0.75;
+    const di = w.selesai && dari < 0.75;
     w.angkat += ((di ? 1 : 0) - w.angkat) * (1 - Math.exp(-d * 2));
     if (di !== w.di) {
       w.di = di;
@@ -538,8 +730,9 @@ function Sutradara({ waktu, onTeks, onSelesai, onTitik }) {
   return null;
 }
 
-export default function TeaterScene({ isMobile, waktu, dudukRef, viewMode, joystickRef, lookRef, onKursi, onHover, onTeks, onSelesai, onTitik, sentuh }) {
-  const isi = useMemo(() => pilihPenonton(jumlahPenonton(isMobile)), [isMobile]);
+export default function TeaterScene({ isMobile, mode, waktu, panahRef, dudukRef, viewMode, joystickRef, lookRef, onKursi, onHover, onTeks, onSelesai, onTitik, onDebut, sentuh }) {
+  const pentas = mode === 'panggung';
+  const isi = useMemo(() => pilihPenonton(jumlahPenonton(isMobile, pentas), pentas), [isMobile, pentas]);
   const sticks = useRef([]);
   const peta = useMemo(() => buatTitikLembut(), []);
   useEffect(() => () => peta.dispose(), [peta]);
@@ -548,14 +741,21 @@ export default function TeaterScene({ isMobile, waktu, dudukRef, viewMode, joyst
     isi.forEach((i) => s.delete(i));
     return s;
   }, [isi]);
-  const jalan = (nx, nz, x, z) => (dudukRef.current.titik ? [x, z] : gerak(nx, nz, x, z, waktu.current.tirai > 0.98));
+  const jalan = (nx, nz, x, z) => {
+    const w = waktu.current;
+    if (dudukRef.current.titik) return [x, z];
+    if (!pentas || w.selesai) return gerak(nx, nz, x, z, w.tirai > 0.98);
+    // Dari berdiri di tanda sampai lampu sorot mengajak, pengunjung diam di tempat.
+    if (w.t >= 0 && !w.tari) return [x, z];
+    return gerakPanggung(nx, nz, x, z, !!w.tari);
+  };
   return (
     <>
-      <color attach="background" args={['#0d090b']} />
+      <color attach="background" args={['#0a080b']} />
       <Lampu waktu={waktu} />
       <Suspense fallback={null}>
         <ModelBoundary name="teater" fallback={<RuangPolos />}>
-          <Ruangan isMobile={isMobile} isi={isi} sentuh={sentuh} />
+          <Ruangan isMobile={isMobile} isi={isi} sentuh={sentuh} waktu={waktu} />
         </ModelBoundary>
         <ModelBoundary name="teater-isi" fallback={null}>
           <KursiDanLentera sentuhRef={sentuh.sentuhRef} waktu={waktu} onKursi={onKursi} onHover={onHover} kosong={kosong} />
@@ -563,13 +763,15 @@ export default function TeaterScene({ isMobile, waktu, dudukRef, viewMode, joyst
       </Suspense>
       <Tirai waktu={waktu} sentuhRef={sentuh.sentuhRef} />
       <Titik waktu={waktu} />
+      <LampuDepan waktu={waktu} peta={peta} />
       <Penonton waktu={waktu} isi={isi} sticks={sticks} sentuhRef={sentuh.sentuhRef} />
+      <Lautan waktu={waktu} jumlah={isMobile ? 34 : 77} warna={WARNA} puncak={WARNA_PUNCAK} peta={peta} />
       <Pendar waktu={waktu} isi={isi} sticks={sticks} peta={peta} />
       <Debu waktu={waktu} peta={peta} />
       <Kelopak waktu={waktu} />
-      <EyeLevelControls viewMode={viewMode} joystickRef={joystickRef} lookRef={lookRef} heightAt={lantaiY} eye={EYE} stand={MASUK} constrain={jalan} pitchMin={-0.8} pitchMax={0.9} fovBase={60} devName="teater" />
+      <EyeLevelControls key={mode} viewMode={viewMode} joystickRef={joystickRef} lookRef={lookRef} heightAt={lantaiY} eye={EYE} stand={pentas ? MASUK_PANGGUNG : MASUK} constrain={jalan} pitchMin={-0.8} pitchMax={0.9} fovBase={60} devName="teater" />
       <KameraTitik titikRef={dudukRef} eye={EYE_DUDUK} />
-      <Sutradara waktu={waktu} onTeks={onTeks} onSelesai={onSelesai} onTitik={onTitik} />
+      <Sutradara waktu={waktu} panahRef={panahRef} onTeks={onTeks} onSelesai={onSelesai} onTitik={onTitik} onDebut={onDebut} />
     </>
   );
 }

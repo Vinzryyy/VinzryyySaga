@@ -21,7 +21,7 @@ import SkyDome from '../kit/SkyDome';
 import { townMaterial } from '../kit/materials';
 import { basahi } from './cuaca';
 import { withNatureDetail } from '../kit/natureDetail';
-import { inStation, landY, linimasaGroundY, railDist, stationFloorY, STATIONS } from './linimasa/layout';
+import { ISLANDS, inStation, landY, linimasaGroundY, railDist, stationFloorY, STATIONS } from './linimasa/layout';
 import { bandungInset, worldToBandung } from './linimasa/bandung';
 import { dekatKonser } from './linimasa/konser';
 import { ISLAND_R, WATER_Y, cityY, dekY, edgeR, jalurDist } from './tanah';
@@ -244,6 +244,12 @@ function treeSpots(rng, count) {
   return out;
 }
 
+// Pohon di sekitar Pulau Tunas digambar TumbuhanTunas (linimasa/PulauTunas.jsx).
+const TUNAS = ISLANDS.find((i) => i.id === 'tunas');
+const diTunas = (x, z) => Math.hypot(x - TUNAS.x, z - TUNAS.z) < 8.8;
+const JUMLAH_TERAS = (isMobile) => (isMobile ? 44 : 130);
+export const pohonTunas = (isMobile) => treeSpots(makeRng(1717), JUMLAH_TERAS(isMobile)).filter(([x, z]) => diTunas(x, z));
+
 // Tajuk = lima gumpalan kartu daun (atlas Lorong), dulu satu bola kitCrown.
 function buildTerraceTrees(count) {
   const rng = makeRng(1717);
@@ -255,6 +261,7 @@ function buildTerraceTrees(count) {
     const ry = rng() * Math.PI * 2;
     const tint = rng();
     const s = 0.7 + sr * 0.55;
+    if (diTunas(x, z)) continue;
     const v = trunks.length % 6;
     trunks.push(
       place(kitTrunk({ height: 1.2, r0: 0.11, r1: 0.06, seed: 700 + v, branches: 2 }).clone(), {
@@ -281,7 +288,7 @@ function buildTerraceTrees(count) {
 }
 
 function TerraceTrees({ isMobile }) {
-  const forest = useMemo(() => buildTerraceTrees(isMobile ? 44 : 130), [isMobile]);
+  const forest = useMemo(() => buildTerraceTrees(JUMLAH_TERAS(isMobile)), [isMobile]);
   const trunkMat = useMemo(() => townMaterial('#4a3426', { roughness: 0.95, amp: 0.2, dirt: 0.3, scale: 2 }), []);
   // Material daun dipakai bersama pohon kota (modul), jadi tidak di-dispose di sini.
   const crownMat = petaLeafMaterial();

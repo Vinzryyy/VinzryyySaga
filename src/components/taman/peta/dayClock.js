@@ -15,10 +15,12 @@ import { useEffect, useState } from 'react';
 
 let fmt = null;
 let devHour = null;
+let pinjam = null; // jam panggung sebuah acara (pinjamJam)
 let cache = { at: -1e12, h: 12 };
 const subs = new Set();
 
 function readHour() {
+  if (pinjam !== null) return pinjam;
   if (import.meta.env.DEV && typeof window !== 'undefined') {
     if (devHour !== null) return devHour;
     const forced = parseFloat(new URLSearchParams(window.location.search).get('hour'));
@@ -60,6 +62,14 @@ export function useTownHour() {
     };
   }, []);
   return hour;
+}
+
+/** Pinjam jam untuk sebuah acara (mis. malam debut di Pulau Tunas); null = kembali ke jam asli. */
+export function pinjamJam(h) {
+  if (pinjam === h) return;
+  pinjam = h;
+  cache.at = -1e12;
+  subs.forEach((f) => f());
 }
 
 if (import.meta.env.DEV && typeof window !== 'undefined') {

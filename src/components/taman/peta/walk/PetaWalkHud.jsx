@@ -8,6 +8,7 @@
  */
 import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { JUDUL_BANDUNG, getKisah, subscribeKisah } from '../linimasa/kisahBandung';
+import { LANGKAH_TUNAS, getTunas, subscribeTunas } from '../linimasa/jejakTunas';
 import { LAMA_TEKS, LANGKAH, getJejak, subscribeJejak } from '../linimasa/jejak';
 import { KALIMAT, NAMA_ELI } from '../linimasa/namaStasiun';
 import { WALK_LANDMARKS } from './config';
@@ -216,16 +217,22 @@ function TeksKereta({ bus, isMobile, hidden }) {
   );
 }
 
-/** Kalimat di perhentian jejak kaki kecil Pulau Bandung (linimasa/jejak.js). */
-function TeksJejak({ isMobile, hidden }) {
-  const { teks: T, at } = useSyncExternalStore(subscribeJejak, getJejak);
+/** Lampu padam sejenak sebelum malam debut di Pulau Tunas (PulauTunas.jsx). */
+function LampuPadam() {
+  const { padam } = useSyncExternalStore(subscribeTunas, getTunas);
+  return <div aria-hidden className={`pointer-events-none absolute inset-0 z-[15] bg-[#120c10] transition-opacity duration-700 ${padam ? 'opacity-100' : 'opacity-0'}`} />;
+}
+
+/** Kalimat di perhentian jejak kaki kecil Pulau Bandung (linimasa/jejak.js) dan Pulau Tunas (jejakTunas.js). */
+function TeksJejak({ isMobile, hidden, langganan, baca, jumlah }) {
+  const { teks: T, at } = useSyncExternalStore(langganan, baca);
   if (!T || hidden) return null;
   return (
     <div
       key={T.id}
       aria-live="polite"
       className={`pw-ruas pointer-events-none absolute left-1/2 -translate-x-1/2 z-20 w-[min(86vw,620px)] text-center text-[#fff6e8] ${
-        isMobile ? 'top-[14%]' : 'top-[10%]'
+        isMobile ? 'top-[14%] portrait:top-[29%]' : 'top-[10%]'
       }`}
       style={{ animation: `pw-ruas ${LAMA_TEKS}s ease-in-out both` }}
     >
@@ -233,7 +240,7 @@ function TeksJejak({ isMobile, hidden }) {
       <p className="font-header text-xl md:text-3xl leading-snug" style={{ textWrap: 'balance' }}>
         {T.kutip ? `“${T.kutip}”` : T.teks}
       </p>
-      {at >= 0 && T.x !== undefined && <p className="mt-2 text-xs text-white/90">Jejak {at + 1} dari {LANGKAH.length}</p>}
+      {at >= 0 && T.x !== undefined && <p className="mt-2 text-xs text-white/90">Jejak {at + 1} dari {jumlah}</p>}
       {T.kutip && <p className="mt-2 text-xs md:text-sm text-white/90">@H_EliJKT48 · {T.tanggal}</p>}
     </div>
   );
@@ -306,7 +313,9 @@ export default function PetaWalkHud({
       {on && <ModeFoto bus={bus} isMobile={isMobile} live={live && ready} />}
       {on && <TeksKereta bus={bus} isMobile={isMobile} hidden={paused} />}
       {on && <JudulPulau isMobile={isMobile} hidden={paused} />}
-      {on && <TeksJejak isMobile={isMobile} hidden={paused} />}
+      {on && <LampuPadam />}
+      {on && <TeksJejak isMobile={isMobile} hidden={paused} langganan={subscribeJejak} baca={getJejak} jumlah={LANGKAH.length} />}
+      {on && <TeksJejak isMobile={isMobile} hidden={paused} langganan={subscribeTunas} baca={getTunas} jumlah={LANGKAH_TUNAS.length} />}
 
       {isMobile && on && <TouchControls bus={bus} enabled={live} />}
 

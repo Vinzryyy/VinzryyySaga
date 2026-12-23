@@ -25,6 +25,7 @@ import {
 import { PAPAN_NAMA } from './namaStasiun';
 import { TARI_MIMPI } from './tariMimpi';
 import { dekY, jalurDist } from '../tanah';
+import { dekatBendaKota } from './tunasTata';
 
 export { TARI_MIMPI };
 
@@ -102,7 +103,7 @@ const AVOID = [
 /** Boleh ditanami? `pad` = jarak bebas dari tepi benda yang sudah ada. */
 export function bolehTanam(x, z, pad) {
   if (linimasaSdf(x, z) > -0.28 || railDist(x, z) < 0.92 + pad || stationUnder(x, z, 0.1 + pad)) return false;
-  if (setapakDist(x, z) < 0.3 + pad * 0.6 || jalurDist(x, z) < 0.4 + pad * 0.6 || dekY(x, z, 0.3 + pad) !== null || dekatKonser(x, z, pad)) return false;
+  if (setapakDist(x, z) < 0.3 + pad * 0.6 || jalurDist(x, z) < 0.4 + pad * 0.6 || dekY(x, z, 0.3 + pad) !== null || dekatKonser(x, z, pad) || dekatBendaKota(x, z, pad)) return false;
   // Warga yang berdiri tidak tertimbun semak.
   if (WARGA_PULAU.some((w) => Math.hypot(w.di[0] - x, w.di[1] - z) < 0.3 + pad * 0.5)) return false;
   // Ruang baca di depan papan tetap kosong.
@@ -115,7 +116,7 @@ export function bolehTanam(x, z, pad) {
 
 const ALL = ['BungaR', 'BungaY', 'BungaW', 'BungaV'];
 export const TEMA = {
-  tunas: { pohon: [['PinusA', 0.42, 7], ['PohonMerah', 0.5, 2]], bunga: ['BungaW', 'BungaY', 'BungaW'], semak: 16, kelopak: ['#fff6e0', '#ffe08a'] },
+  tunas: { pohon: [['PinusA', 0.42, 3], ['PohonMerah', 0.5, 2]], bunga: ['BungaW', 'BungaY', 'BungaW'], semak: 16, kelopak: ['#fff6e0', '#ffe08a'] },
   sorot: { pohon: [['PohonMerah', 0.85, 3], ['PinusB', 0.85, 3]], bunga: ['BungaR', 'BungaY'], semak: 18, kelopak: ['#ff9ec0', '#ffd27a'] },
   langit: { pohon: [['PohonUngu', 0.95, 6], ['PinusB', 0.8, 2]], bunga: ['BungaV', 'BungaW', 'BungaV'], semak: 16, kelopak: ['#b07ae0', '#e2c4ff'] },
   mimpi: { pohon: [['PohonMerah', 1, 5], ['PohonUngu', 0.9, 2]], bunga: ALL, semak: 24, kelopak: ['#db4d73', '#6b2ea8'] },

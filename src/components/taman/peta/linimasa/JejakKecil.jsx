@@ -30,14 +30,14 @@ const KAKI = (() => {
   return new THREE.ShapeGeometry([depan, tumit], 9).rotateX(Math.PI / 2).scale(1.3, 1, 1.3);
 })();
 
-function Telapak({ at }) {
+export function Telapak({ at, daftar = TELAPAK }) {
   const ref = useRef(null);
   const geo = useMemo(() => {
     const g = KAKI.clone();
     const urut = {};
-    g.setAttribute('aSeg', new THREE.InstancedBufferAttribute(new Float32Array(TELAPAK.flatMap((t) => [t[4], (urut[t[4]] = (urut[t[4]] ?? -1) + 1)])), 2));
+    g.setAttribute('aSeg', new THREE.InstancedBufferAttribute(new Float32Array(daftar.flatMap((t) => [t[4], (urut[t[4]] = (urut[t[4]] ?? -1) + 1)])), 2));
     return g;
-  }, []);
+  }, [daftar]);
   const mat = useMemo(
     () =>
       new THREE.ShaderMaterial({
@@ -76,7 +76,7 @@ function Telapak({ at }) {
   );
   useLayoutEffect(() => {
     const o = new THREE.Object3D();
-    TELAPAK.forEach(([x, y, z, r], i) => {
+    daftar.forEach(([x, y, z, r], i) => {
       o.position.set(x, y, z);
       o.rotation.y = r;
       o.updateMatrix();
@@ -84,17 +84,17 @@ function Telapak({ at }) {
     });
     ref.current.instanceMatrix.needsUpdate = true;
     ref.current.computeBoundingSphere();
-  }, []);
+  }, [daftar]);
   useFrame(({ clock }) => {
     mat.uniforms.uNext.value = Math.max(1, at + 1);
     mat.uniforms.uCalm.value = isMotionOff() ? 1 : 0;
     mat.uniforms.uT.value = clock.elapsedTime;
   });
-  return <instancedMesh ref={ref} args={[geo, mat, TELAPAK.length]} userData={SOFT} raycast={noRay} />;
+  return <instancedMesh ref={ref} args={[geo, mat, daftar.length]} userData={SOFT} raycast={noRay} />;
 }
 
 const TITIK_GEO = new THREE.SphereGeometry(1, 10, 8);
-function Titik({ T }) {
+export function Titik({ T }) {
   const ref = useRef(null);
   useFrame(({ clock }) => {
     const t = isMotionOff() ? 0 : clock.elapsedTime;
@@ -112,7 +112,7 @@ function Titik({ T }) {
 const TIANG_GEO = new THREE.CylinderGeometry(0.2, 0.3, 1, 20, 1, true).translate(0, 0.5, 0);
 const DAUN_GEO = new THREE.CircleGeometry(0.045, 7).scale(0.6, 1, 1);
 const KELOPAK_N = 9;
-function Pemandu({ T }) {
+export function Pemandu({ T }) {
   const kel = useRef(null);
   const mat = useMemo(
     () =>

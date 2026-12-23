@@ -51,8 +51,8 @@ export const RUANG_KELOPAK = {
     runcing: false,
     penutup: 'Bunganya mekar di tepi panggung, dan akan tetap di sana.',
     isi: [
-      { id: 'lentera', nama: 'Kelopak lentera', petunjuk: 'Di bawah balkon kiri, satu lentera menyimpan sesuatu.', kata: 'Lentera ketiga di sisi kiri. Ayunannya pelan sekali.' },
-      { id: 'bunga', nama: 'Kelopak bunga kayu', petunjuk: 'Bunga yang tidak pernah layu, di kanan panggung.', kata: 'Bunganya dari kayu, tapi kelopak yang ini sungguhan.' },
+      { id: 'lentera', nama: 'Kelopak lampu gantung', petunjuk: 'Di bawah balkon kiri, satu lampu gantung menyimpan sesuatu.', kata: 'Lampu ketiga di sisi kiri. Ayunannya pelan sekali.' },
+      { id: 'bunga', nama: 'Kelopak bunga logam', petunjuk: 'Bunga yang tidak pernah layu, di kanan panggung.', kata: 'Bunganya dari logam, tapi kelopak yang ini sungguhan.' },
       { id: 'sorot', nama: 'Kelopak lampu sorot', petunjuk: 'Lihat ke atas. Satu lampu di sebelah kiri suka menggeleng.', kata: 'Lampu sorot kedua dari kiri.' },
       { id: 'penonton', nama: 'Kelopak penonton', petunjuk: 'Seorang penonton berbaju biru sudah tidak sabar.', kata: 'Ia bersorak dulu, baru memberikan kelopaknya.' },
       { id: 'tirai', nama: 'Kelopak tirai', petunjuk: 'Ada yang bersembunyi di lipatan kain merah sebelah kiri.', kata: 'Jatuh dari lipatan tirai yang paling pinggir.' },
