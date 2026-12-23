@@ -19,9 +19,10 @@ import { Pemandu, Telapak, Titik } from './JejakKecil';
 import { aba, beriAba, BABAK, LAMPU_PENUH, LANGKAH_TUNAS, NADA_UBIN, getTunas, injak, malamDebut, sampaiTunas, setTunas, subscribeTunas, telapakTunas } from './jejakTunas';
 import { LAMA_TEKS } from './jejak';
 import { ISLAND_BY_ID, STATIONS, linimasaGroundY, linimasaSdf, railDist, stationUnder } from './layout';
-import { SETAPAK, bolehTanam, setapakDist, tamanPulau } from './letakTaman';
+import { SETAPAK, TEMA, bolehTanam, setapakDist, tamanPulau } from './letakTaman';
+import { PANGGUNG, dekatPanggung, diLapang, diUndakan, tanjakanDist } from './sorotTata';
 import { bahanTumbuhan, palemKota, perdu, pohonPeneduh, rumpunRumput, uAngin } from './tumbuhanKota';
-import { pohonTunas } from '../PetaIsland';
+import { pohonSorot, pohonTunas } from '../PetaIsland';
 import { withNatureDetail } from '../../kit/natureDetail';
 import { geometriKaca } from './airBandung';
 import { aspalKota, betonTrotoar, catKendaraan, dindingKota, kacaBening, kacaKota, rangkaMenara, uMalam } from './bahanKota';
@@ -35,7 +36,7 @@ const I = ISLAND_BY_ID.tunas;
 const ST = STATIONS.find((s) => s.id === 'tunas');
 
 /** Bahan bidang menyala: warna panggangannya sendiri, terang mengikuti malam. */
-function useNyala(baked, siang = 0.3) {
+export function useNyala(baked, siang = 0.3) {
   const night = nightOf(useTownHour());
   const map = baked?.material.map ?? null;
   const mat = useMemo(() => (map ? new THREE.MeshStandardMaterial({ map, emissiveMap: map, emissive: '#ffffff', roughness: 0.35 }) : null), [map]);
@@ -55,7 +56,7 @@ function berkaca(g) {
 }
 
 /** Satu benda: badan panggangan, bidang menyala (Kaca), jendela pemantul, dan kaca bening. */
-function Benda({ baked, nyala, dinding, jendela, bening, name, kaca, x, z, r = 0, s = 1, y = 0, solid = true }) {
+export function Benda({ baked, nyala, dinding, jendela, bening, name, kaca, x, z, r = 0, s = 1, y = 0, solid = true }) {
   const { geo } = baked;
   if (!geo[name]) return null;
   return (
@@ -149,28 +150,36 @@ function Tanam({ geometry, material, list, solid = false }) {
   return <instancedMesh ref={ref} geometry={geometry} material={material} args={[undefined, undefined, list.length]} castShadow={material.map ? list.length < 60 : solid} receiveShadow userData={solid ? undefined : list.length < 60 ? { walkIgnore: true } : SOFT} raycast={solid ? undefined : ayem} />;
 }
 
+/** Yang berbeda antara Pulau Tunas dan Pulau Sorot. */
+const TUMBUH = {
+  tunas: { I, palem: PALEM, larang: (x, z) => diKota(x, z, 0.06), kota: pohonTunas, r: 6.9 },
+  sorot: { I: ISLAND_BY_ID.sorot, palem: [], larang: (x, z) => dekatPanggung(x, z, -0.12) && (diUndakan(x, z, 0.02) || diLapang(x, z, -0.25) || tanjakanDist(x, z) < 0.2 || dekatPanggung(x, z, -0.4)), kota: pohonSorot, r: 7.2 },
+};
 /** Pohon peneduh (letaknya dari tamanPulau), palem, perdu, dan rumput halus. */
-function TumbuhanTunas({ lite }) {
+export function Tumbuhan({ id = 'tunas', lite }) {
   const T = useMemo(() => {
-    const taman = tamanPulau('tunas', lite);
+    const { I, palem, larang, kota, r: R } = TUMBUH[id];
+    const taman = tamanPulau(id, lite);
     const rnd = makeRng(3012);
-    const pohon = [...(taman.PinusA ?? []), ...(taman.PohonMerah ?? [])].map(([x, y, z, r]) => [x, y, z, r, 0.92 + rnd() * 0.25]);
-    for (const [x, z, y] of pohonTunas(lite)) pohon.push([x, y, z, rnd() * 6.283, 0.78 + rnd() * 0.3]);
+    const pohon = TEMA[id].pohon.flatMap(([n]) => taman[n] ?? []).map(([x, y, z, r]) => [x, y, z, r, 0.92 + rnd() * 0.25]);
+    for (const [x, z, y] of kota(lite)) pohon.push([x, y, z, rnd() * 6.283, 0.78 + rnd() * 0.3]);
+    // Tajuknya lebar: tidak boleh menembus panggung konser.
+    for (let i = pohon.length - 1; i >= 0; i--) if (Math.hypot(pohon[i][0] - PANGGUNG.x, pohon[i][2] - PANGGUNG.z) < 3) pohon.splice(i, 1);
     const semak = (taman.Semak ?? []).map(([x, y, z, r, s]) => [x, y, z, r, s * 1.15, 0.8 + rnd() * 0.3]);
     const rumput = [];
     const jumlah = lite ? 1500 : 6500;
     for (let i = 0; i < jumlah * 5 && rumput.length < jumlah; i++) {
       const a = rnd() * 6.283;
-      const q = Math.sqrt(rnd()) * 6.9;
+      const q = Math.sqrt(rnd()) * R;
       const x = I.x + Math.cos(a) * q;
       const z = I.z + Math.sin(a) * q;
-      if (linimasaSdf(x, z) > -0.1 || railDist(x, z) < 0.88 || stationUnder(x, z, 0.06) || setapakDist(x, z) < 0.4 || diKota(x, z, 0.06)) continue;
+      if (linimasaSdf(x, z) > -0.1 || railDist(x, z) < 0.88 || stationUnder(x, z, 0.06) || setapakDist(x, z) < 0.4 || larang(x, z)) continue;
       const rapat = 0.5 + 0.5 * Math.sin(x * 1.9 + Math.sin(z * 1.3) * 2) * Math.cos(z * 2.1);
       if (rnd() > 0.35 + 0.65 * rapat) continue;
       rumput.push([x, linimasaGroundY(x, z) ?? 0, z, rnd() * 6.283, 0.6 + rnd() * 0.75, 0.75 + rnd() * 0.45]);
     }
-    return { pohon, semak: semak.filter(([x, , z]) => bolehTanam(x, z, 0.1)), rumput, palem: PALEM.slice(0, lite ? 5 : 8).map(([x, z, s], i) => [x, 0, z, i * 1.9, s]) };
-  }, [lite]);
+    return { pohon, semak: semak.filter(([x, , z]) => bolehTanam(x, z, 0.1)), rumput, palem: palem.slice(0, lite ? 5 : 8).map(([x, z, s], i) => [x, 0, z, i * 1.9, s]) };
+  }, [id, lite]);
   const G = useMemo(() => ({ a: pohonPeneduh(7, lite), b: pohonPeneduh(23, lite), palem: palemKota(5, lite), palem2: palemKota(12, lite), perdu: perdu(9), rumput: rumpunRumput() }), [lite]);
   const M = useMemo(
     () => ({
@@ -205,7 +214,7 @@ function TumbuhanTunas({ lite }) {
           <Tanam geometry={g.daun} material={M.daun} list={P[k]} />
         </React.Fragment>
       ))}
-      {[G.palem, G.palem2].map((g, k) => (
+      {[G.palem, G.palem2].map((g, k) => Q[k].length > 0 && (
         <React.Fragment key={k}>
           <Tanam geometry={g.kayu} material={M.batang} list={Q[k]} solid />
           <Tanam geometry={g.daun} material={M.pelepah} list={Q[k]} />
@@ -329,7 +338,7 @@ function useBahan(baked) {
   return B;
 }
 
-const SOROT_TANAH = (() => {
+export const SOROT_TANAH = (() => {
   if (typeof document === 'undefined') return null;
   const c = document.createElement('canvas');
   c.width = c.height = 64;
@@ -343,7 +352,7 @@ const SOROT_TANAH = (() => {
   g.fillRect(0, 0, 64, 64);
   return new THREE.CanvasTexture(c);
 })();
-const RATA_GEO = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+export const RATA_GEO = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
 
 export function KotaTunas({ lite }) {
   const baked = useBakedProps();
@@ -375,7 +384,7 @@ export function KotaTunas({ lite }) {
           </mesh>
         ))}
       <Trotoar />
-      <TumbuhanTunas lite={lite} />
+      <Tumbuhan lite={lite} />
       <TiangListrik />
       <GambarTeater />
       <LampuTeater />
@@ -666,20 +675,25 @@ function LangitMalam() {
 
 const KERTAS = ['#ff8fb0', '#ffd27a', '#8ad0ff', '#c8a6ff', '#fff4dc'];
 const HUJAN_KERTAS = 14; // detik
+const depanTeater = (rnd) => diMuka(TEATER, (rnd() - 0.5) * 3.4, 0.7 + rnd() * 2.6);
 /** Kertas warna-warni dari atap teater saat malam debut dimulai. */
 function Confetti() {
-  const malam = malamDebut(useSyncExternalStore(subscribeTunas, getTunas));
+  return <HujanKertas aktif={malamDebut(useSyncExternalStore(subscribeTunas, getTunas))} tempat={depanTeater} tunda={GELAP_MS + 700} />;
+}
+
+/** Hujan kertas sekali tiap `aktif` menyala; `tempat(rnd)` → [x, z]. */
+export function HujanKertas({ aktif, tempat, tunda }) {
   const [on, setOn] = useState(false);
   useEffect(() => {
-    if (!malam || isMotionOff()) return undefined;
-    const a = setTimeout(() => setOn(true), GELAP_MS + 700);
-    const b = setTimeout(() => setOn(false), GELAP_MS + 700 + HUJAN_KERTAS * 1000);
+    if (!aktif || isMotionOff()) return undefined;
+    const a = setTimeout(() => setOn(true), tunda);
+    const b = setTimeout(() => setOn(false), tunda + HUJAN_KERTAS * 1000);
     return () => {
       clearTimeout(a);
       clearTimeout(b);
       setOn(false);
     };
-  }, [malam]);
+  }, [aktif, tunda]);
   const { geo, mat } = useMemo(() => {
     const rnd = makeRng(1612);
     const pos = [];
@@ -687,7 +701,7 @@ function Confetti() {
     const warna = [];
     const c = new THREE.Color();
     for (let i = 0; i < 220; i++) {
-      const [x, z] = diMuka(TEATER, (rnd() - 0.5) * 3.4, 0.7 + rnd() * 2.6);
+      const [x, z] = tempat(rnd);
       pos.push(x, 3.2, z);
       acak.push(rnd(), rnd(), rnd());
       warna.push(...c.set(KERTAS[i % KERTAS.length]).toArray());
@@ -712,7 +726,7 @@ function Confetti() {
         }`,
     });
     return { geo: g, mat: m };
-  }, []);
+  }, [tempat]);
   useEffect(() => () => {
     geo.dispose();
     mat.dispose();

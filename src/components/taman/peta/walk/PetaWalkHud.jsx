@@ -8,6 +8,7 @@
  */
 import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { JUDUL_BANDUNG, getKisah, subscribeKisah } from '../linimasa/kisahBandung';
+import { LANGKAH_SOROT, getSorot, subscribeSorot } from '../linimasa/jejakSorot';
 import { LANGKAH_TUNAS, getTunas, subscribeTunas } from '../linimasa/jejakTunas';
 import { LAMA_TEKS, LANGKAH, getJejak, subscribeJejak } from '../linimasa/jejak';
 import { KALIMAT, NAMA_ELI } from '../linimasa/namaStasiun';
@@ -217,9 +218,11 @@ function TeksKereta({ bus, isMobile, hidden }) {
   );
 }
 
-/** Lampu padam sejenak sebelum malam debut di Pulau Tunas (PulauTunas.jsx). */
+/** Lampu padam sejenak: malam debut (PulauTunas.jsx) dan panggung Sorot (PulauSorot.jsx). */
 function LampuPadam() {
-  const { padam } = useSyncExternalStore(subscribeTunas, getTunas);
+  const tunas = useSyncExternalStore(subscribeTunas, getTunas);
+  const sorot = useSyncExternalStore(subscribeSorot, getSorot);
+  const padam = tunas.padam || sorot.padam;
   return <div aria-hidden className={`pointer-events-none absolute inset-0 z-[15] bg-[#120c10] transition-opacity duration-700 ${padam ? 'opacity-100' : 'opacity-0'}`} />;
 }
 
@@ -316,6 +319,7 @@ export default function PetaWalkHud({
       {on && <LampuPadam />}
       {on && <TeksJejak isMobile={isMobile} hidden={paused} langganan={subscribeJejak} baca={getJejak} jumlah={LANGKAH.length} />}
       {on && <TeksJejak isMobile={isMobile} hidden={paused} langganan={subscribeTunas} baca={getTunas} jumlah={LANGKAH_TUNAS.length} />}
+      {on && <TeksJejak isMobile={isMobile} hidden={paused} langganan={subscribeSorot} baca={getSorot} jumlah={LANGKAH_SOROT.length} />}
 
       {isMobile && on && <TouchControls bus={bus} enabled={live} />}
 

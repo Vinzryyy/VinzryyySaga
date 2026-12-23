@@ -390,7 +390,8 @@ export function stationUnder(x, z, pad = 0) {
 export const LANDMARKS = [
   { id: 'theater', island: 'tunas', kind: 'theater', k: 2.4, a: 0.55, r: 1.5 },
   { id: 'aula', island: 'tunas', kind: 'aula', k: 2.7, a: -0.95, r: 1.1 },
-  { id: 'panggung', island: 'sorot', kind: 'panggung', k: 1.6, a: 0, r: 1.7 },
+  // Panggung konser di lapangan timur, menghadap bukit penonton.
+  { id: 'panggung', island: 'sorot', kind: 'panggung', pos: [-14.7, 29.7], r: 1.35 },
   { id: 'mercusuar', island: 'langit', kind: 'mercusuar', k: 3.9, a: 0.15, r: 0.7 },
   { id: 'kafe', island: 'langit', kind: 'kafe', k: 3.9, a: -1.2, r: 1.3 },
   // Titik kisah Eli (kartu KISAH): papan doa di dekat halte Tunas, ruang
@@ -406,6 +407,10 @@ export const LANDMARKS = [
     return { ...L, x: p.x, z: p.z, y: 0.18, rotY: S.rotY };
   }
   const I = ISLAND_BY_ID[L.island];
+  if (L.pos) {
+    const [x, z] = L.pos;
+    return { ...L, x, z, y: hillY(x, z), rotY: Math.atan2(I.hill.x - x, I.hill.z - z) };
+  }
   const base = Math.atan2(I.oz, I.ox) + L.a;
   const x = I.x + Math.cos(base) * L.k;
   const z = I.z + Math.sin(base) * L.k;
@@ -700,8 +705,8 @@ const BAB_DEFS = {
     ids: ['audition', 'sousenkyo-2018', 'class-a'],
   },
   panggung: {
-    name: 'Panggung Bukit',
-    place: 'Panggung kayu di puncak bukit, diterangi dua keranjang api.',
+    name: 'Panggung Sorot',
+    place: 'Panggung konser luar ruang di tepi laut, menghadap bukit yang menjadi tribunnya.',
     ids: ['show-100', 'first-senbatsu', 'new-formation-2021', 'darashinai-aishikata', 'show-200'],
   },
   mercusuar: {

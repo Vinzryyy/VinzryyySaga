@@ -88,7 +88,7 @@ export const KISAH_NAMA = {
 const LETAK = {
   bandung: [-1.3, -2.4],
   tunas: [1.8, -1.6],
-  sorot: [-0.8, -2.4],
+  sorot: [0.2, -3.1],
   langit: [0.9, -2.9],
   mimpi: [0.9, -3.1],
   senja: [0.9, -1.2],

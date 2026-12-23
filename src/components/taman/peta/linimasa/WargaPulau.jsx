@@ -42,8 +42,9 @@ import { townHour, useTownHour } from '../dayClock';
 import { PetaWalkContext } from '../walk/context';
 import { diam } from '../walk/suaraWarga';
 import { adaPada } from './daftarWarga';
-import { ANTRE_DEBUT, PEJALAN_PULAU, WARGA_PULAU } from './daftarWargaPulau';
+import { ANTRE_DEBUT, PEJALAN_PULAU, PENONTON_SOROT, WARGA_PULAU } from './daftarWargaPulau';
 import { aba, getTunas, malamDebut, poseAba, subscribeTunas } from './jejakTunas';
+import { adaPenonton, getSorot, malamSorot, subscribeSorot } from './jejakSorot';
 import { linimasaGroundY } from './layout';
 
 const SOFT = { walkIgnore: true, noCast: true, noShadow: true };
@@ -550,20 +551,34 @@ function Orang({ def, material, seed, urut, debut }) {
   );
 }
 
-const SEMUA = [...WARGA_PULAU, ...PEJALAN_PULAU, ...ANTRE_DEBUT].map((def, i, all) => ({
+const SEMUA = [...WARGA_PULAU, ...PEJALAN_PULAU, ...ANTRE_DEBUT, ...PENONTON_SOROT].map((def, i, all) => ({
   def,
   seed: (i * 0.618034 + 0.21) % 1,
   urut: def.regu ? all.filter((o) => o.regu === def.regu).indexOf(def) : 0,
 }));
+
+/** Panggung Sorot sepi: penontonnya baru hilang setelah layar gelap menutup. */
+function useKonser() {
+  const S = useSyncExternalStore(subscribeSorot, getSorot);
+  const kini = `${adaPenonton(S)}|${malamSorot(S)}`;
+  const [tampak, setTampak] = useState(kini);
+  useEffect(() => {
+    const a = setTimeout(() => setTampak(kini), 750);
+    return () => clearTimeout(a);
+  }, [kini]);
+  const [ada, malam] = tampak.split('|').map((v) => v === 'true');
+  return (def) => (def.konser ? ada && malam : def.pulau !== 'sorot' || def.regu !== 'sorak' || ada);
+}
 
 /** Warga satu pulau; dipasang TamanPulau selama kamera dekat. */
 export default function WargaPulau({ id, lite = false }) {
   useTownHour(); // menggambar ulang tiap menit, supaya yang pulang ikut hilang
   const jam = townHour();
   const debut = malamDebut(useSyncExternalStore(subscribeTunas, getTunas));
+  const konser = useKonser();
   const material = useMemo(() => figureMaterial(), []);
   useEffect(() => () => material.dispose(), [material]);
-  return SEMUA.filter(({ def }) => def.pulau === id && (!def.debut || debut) && (!lite || def.hp) && adaPada(def.jam, jam)).map(({ def, seed, urut }) => (
+  return SEMUA.filter(({ def }) => def.pulau === id && (!def.debut || debut) && konser(def) && (!lite || def.hp) && adaPada(def.jam, jam)).map(({ def, seed, urut }) => (
     <Orang key={def.id} def={def} seed={seed} urut={urut} material={material} debut={debut} />
   ));
 }

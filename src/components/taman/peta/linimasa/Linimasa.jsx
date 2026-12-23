@@ -26,6 +26,8 @@ import { CAR_OFF, SPEED, jamKereta, trainS } from './jadwalKereta';
 import { CAR_BOGIE, placeOnRail, railBaseY } from './badanRel';
 import JalanKonser from './JalanKonser';
 import { CeritaTunas, KotaTunas, LangitTunas } from './PulauTunas';
+import { CeritaSorot, KonserSorot } from './PulauSorot';
+import { dekatPanggung, diLapang, diUndakan, tanjakanDist } from './sorotTata';
 import { diKota } from './tunasTata';
 import JejakKecil from './JejakKecil';
 import KembangApi from './KembangApi';
@@ -92,15 +94,19 @@ const wave = (x, z) => Math.sin(x * 0.53 + 1.3) * Math.cos(z * 0.47 - 0.6) * 0.6
 // ------------------------------------------------------------ daratan
 
 const TUNAS = ISLANDS.find((i) => i.id === 'tunas');
-const diTunas = (x, z) => 1 - smooth(5.6, 7.4, Math.hypot(x - TUNAS.x, z - TUNAS.z));
+const SOROT = ISLANDS.find((I) => I.id === 'sorot');
+/** Dua pulau berumput halus sendiri (Tunas dan Sorot): 1 di tengahnya. */
+const diTunas = (x, z) => Math.max(1 - smooth(5.6, 7.4, Math.hypot(x - TUNAS.x, z - TUNAS.z)), 1 - smooth(5.9, 7.2, Math.hypot(x - SOROT.x, z - SOROT.z)));
 const RUMPUT_KOTA = new THREE.Color('#59633a');
 const TANAH_KOTA = new THREE.Color('#6b5b45');
+/** Lapangan penonton dan tanjakan seratus lampu di Pulau Sorot. */
+const terinjak = (x, z) => (dekatPanggung(x, z) ? Math.max(1 - smooth(0.2, 0.42, tanjakanDist(x, z)), diUndakan(x, z, 0.04) ? 0.7 : 0, diLapang(x, z, 0.05) ? 0.62 : 0) : 0);
 /** Tanah kota: rumput kusam, terinjak dan bertanah di dekat trotoar. */
 function tanahKota(x, z, out) {
   const k = diTunas(x, z) * smooth(0.62, 0.86, railDist(x, z));
   if (k <= 0) return out;
   const w = 0.5 + 0.5 * wave(x * 2.3 + 1, z * 2.3 - 4);
-  const injak = Math.max(diKota(x, z, 0.24) ? 0.75 : 0, 1 - smooth(0.36, 0.62, setapakDist(x, z)), 0.55 * smooth(0.6, 0.95, w));
+  const injak = Math.max(diKota(x, z, 0.24) ? 0.75 : 0, terinjak(x, z), 1 - smooth(0.36, 0.62, setapakDist(x, z)), 0.55 * smooth(0.6, 0.95, w));
   return out.lerp(RUMPUT_KOTA.clone().multiplyScalar(0.82 + 0.3 * w).lerp(TANAH_KOTA, injak), k * 0.92);
 }
 function landColor(x, z, d, y, out) {
@@ -1560,13 +1566,7 @@ function StasiunKota() {
 // per stasiun. Lentera kertas (badan menyala) dan lampu gantung dalam rumah
 // stasiun, di bingkai lokal masing-masing (sama dengan skrip).
 const PULAU = {
-  // Peron, teater, dan aula Pulau Tunas: PulauTunas.jsx.
-  sorot: {
-    piece: 'StasiunSorot',
-    chochin: [-0.48, 0.48].map((x) => [x, 1.118, -1.755]),
-    color: '#ffb6c8',
-    lamps: [[-0.25, 1.12, -0.98]],
-  },
+  // Pulau Tunas: PulauTunas.jsx. Pulau Sorot: PulauSorot.jsx.
   langit: { piece: 'StasiunLangit', chochin: [-0.48, 0.48].map((x) => [x, 1.118, -1.755]), lamps: [[-0.25, 1.12, -0.98]] },
   mimpi: {
     piece: 'StasiunMimpi',
@@ -1607,14 +1607,6 @@ function StasiunPulau() {
 // satu potongan per landmark, bingkai lokal sama dengan landmark() di atas.
 // chochin: badan lentera kertas yang menyala; glow: inti api/lampu.
 const BAB = {
-  panggung: {
-    piece: 'PanggungSorot',
-    chochin: [],
-    glow: [
-      [-0.85, 0.44, 0.85, 0.045],
-      [0.85, 0.44, 0.85, 0.045],
-    ],
-  },
   mercusuar: { piece: 'MercusuarLangit', chochin: [], glow: [[0, 2.4, 0, 0.09]] },
   kafe: { piece: 'KedaiLangit', chochin: [], glow: [] },
   'kisah-doa': { piece: 'RakDoa', chochin: [], glow: [[0.75, 0.25, 0.2, 0.02]] },
@@ -1771,6 +1763,10 @@ export default function Linimasa({ isMobile = false }) {
           <LangitTunas lite={lite} />
         </Model>
         <CeritaTunas />
+        <Model name="pulau-sorot-konser" island="sorot">
+          <KonserSorot lite={lite} />
+        </Model>
+        <CeritaSorot />
         <TamanPulau lite={lite} />
         <KembangApi lite={lite} />
         <IslandLoadDriver />

@@ -21,6 +21,7 @@ import SkyDome from '../kit/SkyDome';
 import { townMaterial } from '../kit/materials';
 import { basahi } from './cuaca';
 import { withNatureDetail } from '../kit/natureDetail';
+import { dekatPanggung } from './linimasa/sorotTata';
 import { ISLANDS, inStation, landY, linimasaGroundY, railDist, stationFloorY, STATIONS } from './linimasa/layout';
 import { bandungInset, worldToBandung } from './linimasa/bandung';
 import { dekatKonser } from './linimasa/konser';
@@ -244,11 +245,15 @@ function treeSpots(rng, count) {
   return out;
 }
 
-// Pohon di sekitar Pulau Tunas digambar TumbuhanTunas (linimasa/PulauTunas.jsx).
+// Pohon di sekitar Pulau Tunas dan Sorot digambar Tumbuhan (linimasa/PulauTunas.jsx).
 const TUNAS = ISLANDS.find((i) => i.id === 'tunas');
+const SOROT = ISLANDS.find((i) => i.id === 'sorot');
 const diTunas = (x, z) => Math.hypot(x - TUNAS.x, z - TUNAS.z) < 8.8;
+const diSorot = (x, z) => !diTunas(x, z) && Math.hypot(x - SOROT.x, z - SOROT.z) < 7.6;
 const JUMLAH_TERAS = (isMobile) => (isMobile ? 44 : 130);
 export const pohonTunas = (isMobile) => treeSpots(makeRng(1717), JUMLAH_TERAS(isMobile)).filter(([x, z]) => diTunas(x, z));
+/** Pohon Pulau Sorot, tanpa yang menghalangi panggung dan tribunnya. */
+export const pohonSorot = (isMobile) => treeSpots(makeRng(1717), JUMLAH_TERAS(isMobile)).filter(([x, z]) => diSorot(x, z) && !dekatPanggung(x, z, 0.45));
 
 // Tajuk = lima gumpalan kartu daun (atlas Lorong), dulu satu bola kitCrown.
 function buildTerraceTrees(count) {
@@ -261,7 +266,7 @@ function buildTerraceTrees(count) {
     const ry = rng() * Math.PI * 2;
     const tint = rng();
     const s = 0.7 + sr * 0.55;
-    if (diTunas(x, z)) continue;
+    if (diTunas(x, z) || diSorot(x, z)) continue;
     const v = trunks.length % 6;
     trunks.push(
       place(kitTrunk({ height: 1.2, r0: 0.11, r1: 0.06, seed: 700 + v, branches: 2 }).clone(), {

@@ -1,6 +1,6 @@
 /**
  * Taman di empat pulau bab, mengikuti rasa ceritanya: Tunas (pohon muda),
- * Sorot (lightstick menghadap panggung), Langit Biru (pohon ungu), Mimpi
+ * Sorot (panggung konser), Langit Biru (pohon ungu), Mimpi
  * (bunga dan selendang yang sama dengan Pulau Bandung). Data letak saja;
  * gambarnya di TamanPulau.jsx, modelnya dari pulau-bandung-alam.
  */
@@ -25,6 +25,7 @@ import {
 import { PAPAN_NAMA } from './namaStasiun';
 import { TARI_MIMPI } from './tariMimpi';
 import { dekY, jalurDist } from '../tanah';
+import { TANJAKAN, dekatPanggung, ruas } from './sorotTata';
 import { dekatBendaKota } from './tunasTata';
 
 export { TARI_MIMPI };
@@ -53,7 +54,7 @@ function clear(a, b) {
 }
 
 /** Ruas jalan [ax, az, bx, bz] dari tangga stasiun ke tiap tempat di sisi yang sama. */
-export const SETAPAK = ISLANDS.flatMap((I) => {
+export const SETAPAK = [...ISLANDS.flatMap((I) => {
   const nodes = STATIONS.filter(on(I.id)).map((S) => {
     const back = Math.min(...S.feet.map((f) => f[2]));
     return stationToWorld(S, STATION_SPEC[S.id].exit ?? 0, back - 0.12);
@@ -61,7 +62,7 @@ export const SETAPAK = ISLANDS.flatMap((I) => {
   const goal = [
     ...LINIMASA.moments.filter(on(I.id)).map((m) => front(m, 0.55)),
     ...PAPAN_NAMA.filter(on(I.id)).map((p) => front(p, 0.55)),
-    ...LANDMARKS.filter(on(I.id)).map((l) => front(l, l.r * 0.95)),
+    ...LANDMARKS.filter((l) => l.island === I.id && l.id !== 'panggung').map((l) => front(l, l.r * 0.95)),
   ].filter((p) => Number.isFinite(p.x));
   const out = [];
   for (;;) {
@@ -77,7 +78,7 @@ export const SETAPAK = ISLANDS.flatMap((I) => {
     nodes.push(best.g);
     goal.splice(goal.indexOf(best.g), 1);
   }
-});
+}), ...ruas([[-21.41, 26.26], ...TANJAKAN])]; // tanjakan seratus lampu Pulau Sorot
 
 export function setapakDist(x, z) {
   let best = Infinity;
@@ -103,7 +104,7 @@ const AVOID = [
 /** Boleh ditanami? `pad` = jarak bebas dari tepi benda yang sudah ada. */
 export function bolehTanam(x, z, pad) {
   if (linimasaSdf(x, z) > -0.28 || railDist(x, z) < 0.92 + pad || stationUnder(x, z, 0.1 + pad)) return false;
-  if (setapakDist(x, z) < 0.3 + pad * 0.6 || jalurDist(x, z) < 0.4 + pad * 0.6 || dekY(x, z, 0.3 + pad) !== null || dekatKonser(x, z, pad) || dekatBendaKota(x, z, pad)) return false;
+  if (setapakDist(x, z) < 0.3 + pad * 0.6 || jalurDist(x, z) < 0.4 + pad * 0.6 || dekY(x, z, 0.3 + pad) !== null || dekatKonser(x, z, pad) || dekatBendaKota(x, z, pad) || dekatPanggung(x, z, pad)) return false;
   // Warga yang berdiri tidak tertimbun semak.
   if (WARGA_PULAU.some((w) => Math.hypot(w.di[0] - x, w.di[1] - z) < 0.3 + pad * 0.5)) return false;
   // Ruang baca di depan papan tetap kosong.
@@ -201,26 +202,6 @@ export function tamanPulau(id, lite = false) {
         if (bolehTanam(x, z, 0)) add(n, x, z, 0.9 + rnd() * 0.25);
       }
     });
-  }
-  return out;
-}
-
-// ------------------------------------------------------------ lightstick Sorot
-
-/** Barisan [x, y, z, arah ke panggung, fase, warna 0..1] di depan panggung. */
-export function lightstickSorot(lite = false) {
-  const S = LANDMARKS.find((l) => l.id === 'panggung');
-  const rnd = makeRng(4848);
-  const out = [];
-  for (let row = 0; row < 5; row++) {
-    const r = S.r + 0.4 + row * 0.26;
-    const step = (lite ? 0.34 : 0.2) / r;
-    for (let a = -1.25 + (row % 2) * step * 0.5; a <= 1.25; a += step) {
-      const x = S.x + Math.sin(S.rotY + a) * r + (rnd() - 0.5) * 0.05;
-      const z = S.z + Math.cos(S.rotY + a) * r + (rnd() - 0.5) * 0.05;
-      if (Math.abs(a) * r < 0.36 || !bolehTanam(x, z, 0)) continue; // lorong tengah
-      out.push([x, hillY(x, z), z, S.rotY + a, rnd() * 6.283, rnd()]);
-    }
   }
   return out;
 }

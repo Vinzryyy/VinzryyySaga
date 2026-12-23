@@ -25,6 +25,7 @@ import { isMotionOff } from '../../../../lib/motionPref';
 import { BANGKU } from './bangku';
 import { tumpangan } from '../linimasa/naikAngkot';
 import { setJejak } from '../linimasa/jejak';
+import { setSorot } from '../linimasa/jejakSorot';
 import { setTunas } from '../linimasa/jejakTunas';
 import { WALK, WALK_LANDMARKS, WALK_SPAWNS } from './config';
 import { avoidActors, buildWalkGrid, createWalkGrid, findFreeSpot, moveInGrid, sampleSdf } from './walkGrid';
@@ -367,6 +368,7 @@ export default function PetaWalkController(props) {
         if (S) {
           s.ride = { fase: 'naik', t: 0, S, yaw: 0, sisi: 1, turun: null };
           setTunas({ teks: null });
+          setSorot({ teks: null });
           setJejak({ teks: null }); // kalimat jejak tidak menumpuk dengan kalimat di kereta
         }
       }

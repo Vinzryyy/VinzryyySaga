@@ -1,6 +1,6 @@
 /**
  * Taman di empat pulau bab (letak di letakTaman.js): pohon dan bunga, kelopak
- * (siang), kunang-kunang (malam), lightstick Pulau Sorot, dan selendang kedua
+ * (siang), kunang-kunang (malam), dan selendang kedua
  * di Pulau Mimpi. Meminjam model pulau-bandung-alam (tekstur kecil).
  *
  * Bunga dan yang bergerak hanya digambar saat kamera dekat. "Jeda animasi" /
@@ -17,13 +17,16 @@ import { TARI } from './bandung';
 import { Selendang } from './bandungHidup';
 import { getIslandLoad, subscribeIslandLoad } from './islandLoad';
 import { ISLANDS, linimasaSdf } from './layout';
-import { TARI_MIMPI, TEMA, lightstickSorot, tamanPulau } from './letakTaman';
+import { TARI_MIMPI, TEMA, tamanPulau } from './letakTaman';
 import WargaPulau from './WargaPulau';
 
 const SOFT = { walkIgnore: true, noCast: true, noShadow: true };
 const noRay = () => null;
 const POHON = new Set(['PinusA', 'PinusB', 'PohonUngu', 'PohonMerah']);
 const JAUH = new Set([...POHON, 'Semak', 'BatuA']);
+
+// Tumbuhannya digambar Tumbuhan (PulauTunas.jsx).
+const MANDIRI = new Set(['tunas', 'sorot']);
 
 function Tanaman({ geometry, material, list, solid }) {
   const ref = useRef(null);
@@ -49,7 +52,7 @@ function Taman({ id, lite, close }) {
   if (!baked) return null;
   baked.material.side = THREE.DoubleSide;
   return Object.entries(list).map(([n, l]) =>
-    baked.geo[n] && !(id === 'tunas' && n !== 'BatuA') && (close || JAUH.has(n)) ? <Tanaman key={n} geometry={baked.geo[n]} material={baked.material} list={l} solid={POHON.has(n)} /> : null,
+    baked.geo[n] && !(MANDIRI.has(id) && n !== 'BatuA') && (close || JAUH.has(n)) ? <Tanaman key={n} geometry={baked.geo[n]} material={baked.material} list={l} solid={POHON.has(n)} /> : null,
   );
 }
 
@@ -143,54 +146,6 @@ function Melayang({ I, fire, count, amount }) {
   return <points geometry={geo} material={mat} frustumCulled={false} userData={SOFT} raycast={noRay} />;
 }
 
-// ------------------------------------------------------------ lightstick
-
-const STICK = new THREE.CapsuleGeometry(0.014, 0.11, 3, 8).translate(0, 0.17, 0);
-const GRIP = new THREE.CylinderGeometry(0.01, 0.012, 0.11, 7).translate(0, 0.05, 0);
-const GRIP_MAT = new THREE.MeshStandardMaterial({ color: '#f1ece6', roughness: 0.6 });
-const WARNA = ['#ff5d8f', '#ff9ec0', '#fff0d8'];
-
-function Lightstick({ lite, night }) {
-  const list = useMemo(() => lightstickSorot(lite), [lite]);
-  const mat = useMemo(() => new THREE.MeshBasicMaterial({ toneMapped: false }), []);
-  useEffect(() => () => mat.dispose(), [mat]);
-  useEffect(() => {
-    mat.color.setScalar(0.82 + 0.5 * night);
-  }, [mat, night]);
-  const stick = useRef(null);
-  const grip = useRef(null);
-  const o = useMemo(() => new THREE.Object3D(), []);
-  const last = useRef(null);
-  useLayoutEffect(() => {
-    const c = new THREE.Color();
-    list.forEach((l, i) => stick.current.setColorAt(i, c.set(WARNA[Math.floor(l[5] * WARNA.length)])));
-    stick.current.instanceColor.needsUpdate = true;
-    last.current = null;
-  }, [list]);
-  useFrame(({ clock }) => {
-    const t = isMotionOff() ? 0 : clock.elapsedTime;
-    if (t === last.current) return;
-    last.current = t;
-    list.forEach(([x, y, z, r, f], i) => {
-      // Serempak seperti penonton, dengan sedikit selisih tiap orang.
-      o.position.set(x, y + 0.03 + 0.012 * Math.sin(t * 2.4 + f * 0.3), z);
-      o.rotation.set(0, r, 0.3 * Math.sin(t * 1.2 + f * 0.12));
-      o.updateMatrix();
-      stick.current.setMatrixAt(i, o.matrix);
-      grip.current.setMatrixAt(i, o.matrix);
-    });
-    stick.current.instanceMatrix.needsUpdate = true;
-    grip.current.instanceMatrix.needsUpdate = true;
-  });
-  const p = { frustumCulled: false, userData: SOFT, raycast: noRay };
-  return (
-    <>
-      <instancedMesh ref={stick} args={[STICK, mat, list.length]} {...p} />
-      <instancedMesh ref={grip} args={[GRIP, GRIP_MAT, list.length]} {...p} />
-    </>
-  );
-}
-
 // ------------------------------------------------------------ selendang Mimpi
 
 function SelendangMimpi({ night }) {
@@ -223,7 +178,6 @@ function Pulau({ I, lite, night }) {
       <Taman id={I.id} lite={lite} close={close} />
       {close && night < 0.75 && <Melayang I={I} count={lite ? 24 : 60} amount={0.95 * (1 - night)} />}
       {close && night > 0.25 && <Melayang I={I} fire count={lite ? 24 : 55} amount={night} />}
-      {close && I.id === 'sorot' && <Lightstick lite={lite} night={night} />}
       {close && <WargaPulau id={I.id} lite={lite} />}
       {close && I.id === 'mimpi' && TARI_MIMPI && <SelendangMimpi night={night} />}
     </>

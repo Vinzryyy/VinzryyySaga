@@ -13,6 +13,7 @@
  */
 import { LANDMARKS } from './layout';
 import { TARI_MIMPI } from './tariMimpi';
+import { diBukit, diPanggung } from './sorotTata';
 import { LANTAI, TEATER, diMuka } from './tunasTata';
 
 const L = Object.fromEntries(LANDMARKS.map((o) => [o.id, [o.x, o.z]]));
@@ -69,39 +70,39 @@ export const WARGA_PULAU = [
 
   // ------------------------------------------------------------ Sorot: menonton
   {
-    id: 'sorot-a', pulau: 'sorot', nama: 'Penonton paling depan', di: [-17.79, 26.66], hadap: L.panggung, gaya: 'sorak', regu: 'sorak', jam: [9, 24], hp: true,
-    kata: ['Aku datang dari subuh. Tempat ini sudah kutandai dengan sandal.', 'Panggungnya memang kosong. Aku latihan soraknya dulu!'],
-    spec: { body: 'big', outfit: 'shirt', hoodie: true, top: '#4a6a9a', bottom: '#33343e', gear: ['stick'], stick: '#ff9a3c', beard: 'janggut', skin: KULIT[4], hair: HITAM, hairStyle: 'curly', seed: 71 },
+    id: 'sorot-a', pulau: 'sorot', nama: 'Penonton paling depan', di: diPanggung(-0.55, 1.62), hadap: L.panggung, gaya: 'sorak', regu: 'sorak', jam: [9, 24], hp: true,
+    kata: ['Aku datang dari subuh. Tempat ini sudah kutandai dengan sandal.', 'Panggungnya masih kosong. Aku latihan soraknya dulu!'],
+    spec: { body: 'kekar', outfit: 'shirt', hoodie: true, top: '#4a6a9a', bottom: '#33343e', gear: ['stick'], stick: '#ff9a3c', beard: 'janggut', skin: KULIT[4], hair: HITAM, hairStyle: 'curly', seed: 71 },
   },
   {
-    id: 'sorot-b', pulau: 'sorot', nama: 'Temannya', di: [-18.19, 27.03], hadap: L.panggung, gaya: 'sorak', regu: 'sorak', jam: [9, 24], hp: true,
+    id: 'sorot-b', pulau: 'sorot', nama: 'Temannya', di: diPanggung(-1.12, 1.6), hadap: L.panggung, gaya: 'sorak', regu: 'sorak', jam: [9, 24], hp: true,
     kata: ['Ayunnya ke kiri dulu, baru kanan. Kalau kebalik, kita tabrakan.'],
-    spec: { body: 'slim', outfit: 'shirt', top: '#d99ab8', jacket: '#6a4a7a', bottom: '#e8e0d0', gear: ['stick', 'glasses'], stick: '#8ad0ff', skin: KULIT[3], hair: HITAM, hairStyle: 'hijab', hijab: '#6a4a7a', hairPin: '#f0c860', shoes: '#f0f0f0', seed: 72 },
+    spec: { body: 'ramping', outfit: 'shirt', top: '#d99ab8', jacket: '#6a4a7a', bottom: '#e8e0d0', gear: ['stick', 'glasses'], stick: '#8ad0ff', skin: KULIT[3], hair: HITAM, hairStyle: 'hijab', hijab: '#6a4a7a', hairPin: '#f0c860', shoes: '#f0f0f0', seed: 72 },
   },
   {
-    id: 'sorot-c', pulau: 'sorot', nama: 'Anak yang baru pertama menonton', di: [-17.05, 24.4], hadap: L.panggung, gaya: 'lompat', regu: 'sorak', jam: [9, 21],
+    id: 'sorot-c', pulau: 'sorot', nama: 'Anak yang baru pertama menonton', di: diPanggung(0.62, 1.7), hadap: L.panggung, gaya: 'lompat', regu: 'sorak', jam: [9, 21],
     kata: ['Dari sini kelihatan! Kalau lompat!'],
-    spec: { body: 'short', outfit: 'shirt', shorts: true, longSleeve: false, top: '#e86a4a', bottom: '#3a5a8a', gear: ['stick'], stick: '#ff7ab0', skin: KULIT[2], hair: COKELAT, hairStyle: 'spiky', shoes: '#f0f0f0', seed: 73 },
+    spec: { body: 'bocah', outfit: 'shirt', shorts: true, longSleeve: false, top: '#e86a4a', bottom: '#3a5a8a', gear: ['stick'], stick: '#ff7ab0', skin: KULIT[2], hair: COKELAT, hairStyle: 'spiky', shoes: '#f0f0f0', seed: 73 },
   },
   {
-    id: 'sorot-d', pulau: 'sorot', nama: 'Bapaknya', di: [-16.52, 24.7], hadap: L.panggung, gaya: 'tepuk', regu: 'sorak', jam: [9, 21],
+    id: 'sorot-d', pulau: 'sorot', nama: 'Bapaknya', di: diPanggung(1.12, 1.98), hadap: L.panggung, gaya: 'tepuk', regu: 'sorak', jam: [9, 21],
     kata: ['Katanya cuma mengantar. Ternyata aku yang hafal semua soraknya.'],
-    spec: { body: 'medium', outfit: 'shirt', top: '#8a5a34', accent: '#e0c088', pattern: 'batik', bottom: '#3a3432', beard: 'kumis', skin: KULIT[2], hair: HITAM, hairStyle: 'cropped', seed: 74 },
+    spec: { body: 'dewasa', outfit: 'shirt', top: '#8a5a34', accent: '#e0c088', pattern: 'batik', bottom: '#3a3432', beard: 'kumis', skin: KULIT[2], hair: HITAM, hairStyle: 'cropped', seed: 74 },
   },
   {
-    id: 'sorot-e', pulau: 'sorot', nama: 'Penonton santai', di: [-15.7, 25.14], hadap: L.panggung, gaya: 'sorak', regu: 'sorak', jam: [12, 24],
+    id: 'sorot-e', pulau: 'sorot', nama: 'Penonton santai', di: diBukit(1.57, 0.42), hadap: L.panggung, gaya: 'sorak', regu: 'sorak', jam: [12, 24],
     kata: ['Dari belakang justru enak. Lautan cahayanya kelihatan semua.'],
-    spec: { body: 'tall', outfit: 'dress', top: '#e8e0ec', accent: '#c86a8a', pattern: 'flowers', gear: ['stick', 'cap'], hatColor: '#c86a8a', stick: '#b6f08a', skin: KULIT[0], hair: '#5a3420', hairStyle: 'wavy', shoes: '#f0f0f0', seed: 75 },
+    spec: { body: 'dewasa', outfit: 'dress', top: '#e8e0ec', accent: '#c86a8a', pattern: 'flowers', gear: ['stick', 'cap'], hatColor: '#c86a8a', stick: '#b6f08a', skin: KULIT[0], hair: '#5a3420', hairStyle: 'wavy', shoes: '#f0f0f0', seed: 75 },
   },
   {
-    id: 'sorot-foto', pulau: 'sorot', nama: 'Tukang foto', di: [-19.33, 26.8], hadap: L.panggung, gaya: 'foto', jam: [8, 23], hp: true,
+    id: 'sorot-foto', pulau: 'sorot', nama: 'Tukang foto', di: diPanggung(-1.0, 2.35), hadap: L.panggung, gaya: 'foto', jam: [8, 23], hp: true,
     kata: ['Sebentar, tunggu angin. Nah, kelopaknya masuk bingkai.', 'Foto yang bagus itu sering datang setelah kameranya diturunkan.'],
-    spec: { body: 'medium', outfit: 'shirt', top: '#3a8a8a', bottom: '#4a4a50', gear: ['camera', 'cap'], hatColor: '#e0a03a', skin: KULIT[2], hair: HITAM, hairStyle: 'cropped', seed: 76 },
+    spec: { body: 'dewasa', outfit: 'shirt', top: '#3a8a8a', bottom: '#4a4a50', gear: ['camera', 'cap'], hatColor: '#e0a03a', skin: KULIT[2], hair: HITAM, hairStyle: 'cropped', seed: 76 },
   },
   {
-    id: 'sorot-kru', pulau: 'sorot', nama: 'Kru panggung', di: [-17.53, 29.73], hadap: L.panggung, gaya: 'jaga', jam: [7, 24],
+    id: 'sorot-kru', pulau: 'sorot', nama: 'Kru panggung', di: diPanggung(1.75, 1.05), hadap: L.panggung, gaya: 'jaga', jam: [7, 24],
     kata: ['Baut ketiga dari kiri suka longgar. Sudah kukencangkan dua kali.', 'Kalau tidak ada yang sadar aku di sini, berarti semuanya berjalan lancar.'],
-    spec: { body: 'tall', outfit: 'shirt', top: '#2f3038', bottom: '#2a2a30', gear: ['headphones', 'sling'], hatColor: '#50505a', accent: '#f0a03c', bag: '#5a4a3a', skin: KULIT[1], hair: HITAM, hairStyle: 'short', seed: 77 },
+    spec: { body: 'dewasa', outfit: 'shirt', top: '#2f3038', bottom: '#2a2a30', gear: ['headphones', 'sling'], hatColor: '#50505a', accent: '#f0a03c', bag: '#5a4a3a', skin: KULIT[1], hair: HITAM, hairStyle: 'short', seed: 77 },
   },
 
   // ------------------------------------------------------------ Langit Biru: lapang
@@ -194,9 +195,9 @@ export const PEJALAN_PULAU = [
   },
   {
     id: 'sorot-keliling', pulau: 'sorot', nama: 'Pengunjung baru', laju: 0.31, jam: [8, 23], hp: true,
-    rute: [[-18.44, 27.35, 6, -19.35, 28.68], [-21.27, 26.74], [-21.41, 26.26], [-22.34, 26.41], [-21.21, 28.52, 5, -21.72, 28.73]],
+    rute: [[-20.98, 28.7, 6, -14.7, 29.7], [-20.88, 27.85], [-21.0, 27.08], [-21.41, 26.26], [-22.03, 26.84], [-22.34, 26.41, 5, -22.88, 26.29]],
     kata: ['Aku baca papannya satu-satu. Biar terasa jalannya sejauh apa.'],
-    spec: { body: 'slim', outfit: 'dress', top: '#5a7ac0', jacket: null, accent: '#e8ecf8', pattern: 'dots', gear: ['backpack'], bag: '#e0a03a', skin: KULIT[0], hair: COKELAT, hairStyle: 'pony', socks: '#ffffff', shoes: '#c8503a', seed: 102 },
+    spec: { body: 'dewasa', outfit: 'dress', top: '#5a7ac0', jacket: null, accent: '#e8ecf8', pattern: 'dots', gear: ['backpack'], bag: '#e0a03a', skin: KULIT[0], hair: COKELAT, hairStyle: 'pony', socks: '#ffffff', shoes: '#c8503a', seed: 102 },
   },
   {
     id: 'langit-teh', pulau: 'langit', nama: 'Pembeli teh', laju: 0.33, jam: [7, 22],
@@ -226,3 +227,14 @@ export const ANTRE_DEBUT = [
   { p: [-1.9, 1.2], nama: 'Yang ikut temannya', gaya: 'sorak', kata: ['Awalnya cuma menemani. Sekarang aku yang deg-degan.'], spec: { body: 'dewasa', outfit: 'shirt', top: '#4f6fb0', jacket: '#2c3348', bottom: '#5a5048', gear: ['stick', 'glasses'], stick: '#8ad0ff', skin: KULIT[4], hair: HITAM, hairStyle: 'short', seed: 113 } },
   { p: [0.95, 1.35], nama: 'Pemegang karcis', gaya: 'sorak', kata: ['Karcisnya kusimpan di saku dalam. Sudah kucek empat kali.'], spec: { body: 'kekar', outfit: 'shirt', top: '#f0b04a', bottom: '#3c4a3a', gear: ['stick', 'cap'], stick: '#ff9a3c', hatColor: '#b04038', skin: KULIT[1], hair: HITAM, hairStyle: 'cropped', seed: 114 } },
 ].map(({ p, ...w }, i) => ({ ...w, id: `tunas-antre-${'abcd'[i]}`, pulau: 'tunas', di: diMuka(TEATER, ...p), hadap: PINTU, regu: 'antre', jam: [0, 24], hp: i < 3, debut: true }));
+
+/** Penonton yang memenuhi undakan selama panggungnya menyala (jejakSorot.js, adaPenonton). */
+export const PENONTON_SOROT = [
+  { p: [1.22, -0.72], nama: 'Penonton baris atas', kata: ['Dari atas sini, semuanya kelihatan.'], spec: { body: 'remaja', outfit: 'shirt', top: '#c8506a', bottom: '#2f3548', gear: ['stick'], stick: '#ff8ab0', skin: KULIT[1], hair: HITAM, hairStyle: 'pony', seed: 121 } },
+  { p: [1.22, 0.75], nama: 'Yang membawa kipas', kata: ['Kipasnya kubuat semalaman.'], spec: { body: 'dewasa', outfit: 'dress', top: '#6a86c8', gear: ['stick'], stick: '#8ad0ff', skin: KULIT[0], hair: COKELAT, hairStyle: 'wavy', shoes: '#f0f0f0', seed: 122 } },
+  { p: [1.57, -0.4], nama: 'Yang hafal semua lagu', kata: ['Bagian ini, tepuknya tiga kali.'], spec: { body: 'kekar', outfit: 'shirt', hoodie: true, top: '#3f4a5e', bottom: '#4a4038', gear: ['stick', 'cap'], hatColor: '#c8503a', stick: '#ffd27a', skin: KULIT[4], hair: HITAM, hairStyle: 'short', seed: 123 } },
+  { p: [1.57, -0.78], nama: 'Yang datang sendirian', kata: ['Datang sendirian, pulang punya teman.'], spec: { body: 'ramping', outfit: 'shirt', top: '#e8dcc8', jacket: '#4a6a5a', bottom: '#3a3a44', gear: ['stick', 'glasses'], stick: '#fff0d8', skin: KULIT[2], hair: HITAM, hairStyle: 'bob', seed: 124 } },
+  { p: [1.57, 0.8], nama: 'Ibu di baris tengah', kata: ['Anakku di depan. Aku cukup dari sini.'], spec: { body: 'dewasa', outfit: 'dress', longSkirt: true, top: '#a8607a', gear: ['stick'], stick: '#ff9a3c', skin: KULIT[3], hair: HITAM, hairStyle: 'hijab', hijab: '#e8d0b0', seed: 125 } },
+  { p: [1.92, -0.5], nama: 'Yang ikut berteriak', kata: ['Suaraku habis. Tidak apa-apa.'], spec: { body: 'remaja', outfit: 'shirt', top: '#f0b04a', bottom: '#34506a', gear: ['stick'], stick: '#b6f08a', skin: KULIT[0], hair: '#5a3420', hairStyle: 'spiky', seed: 126 } },
+  { p: [1.92, 0.5], nama: 'Yang menahan haru', kata: ['Lampunya terang sekali. Mataku jadi berair.'], spec: { body: 'dewasa', outfit: 'shirt', top: '#8a78b8', bottom: '#4a4a50', gear: ['stick'], stick: '#d8a8ff', skin: KULIT[1], hair: COKELAT, hairStyle: 'cropped', seed: 127 } },
+].map(({ p: [d, a], ...w }, i) => ({ ...w, id: `sorot-tribun-${'abcdefg'[i]}`, pulau: 'sorot', di: diBukit(d, a), hadap: L.panggung, gaya: 'sorak', regu: 'sorak', jam: [0, 24], hp: i % 2 === 0, konser: true }));

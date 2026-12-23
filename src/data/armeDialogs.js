@@ -901,7 +901,7 @@ export const ARME_DIALOGS = [
     category: 'jalan',
     label: 'Tiba di Pulau Sorot',
     trigger: { type: 'event', event: 'walk-near-pulau-sorot', once: true },
-    lines: ['Lihat panggung di atas bukit itu. Di sinilah dia mulai bersinar.'],
+    lines: ['Lihat panggung di depan bukit itu. Di sinilah dia mulai bersinar.'],
   },
   {
     id: 'jalan-pulau-langit',

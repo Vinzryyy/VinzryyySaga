@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { ISLANDS, linimasaSdf, linimasaStand, railDist, setLinimasaActive, stationUnder } from '../layout';
 import { PAPAN_NAMA } from '../namaStasiun';
-import { SETAPAK, TARI_MIMPI, TEMA, lightstickSorot, setapakDist, tamanPulau } from '../letakTaman';
+import { SETAPAK, TARI_MIMPI, TEMA, setapakDist, tamanPulau } from '../letakTaman';
 
 describe('taman empat pulau', () => {
   beforeAll(() => setLinimasaActive(true));
@@ -34,8 +34,7 @@ describe('taman empat pulau', () => {
     for (const [ax, az, bx, bz] of SETAPAK) for (let t = 0; t <= 1; t += 0.1) expect(linimasaStand(ax + (bx - ax) * t, az + (bz - az) * t)).toBe(true);
   });
 
-  it('selendang Mimpi dan lightstick Sorot punya tempat', () => {
+  it('selendang Mimpi punya tempat', () => {
     expect(TARI_MIMPI).toBeTruthy();
-    expect(lightstickSorot().length).toBeGreaterThan(30);
   });
 });

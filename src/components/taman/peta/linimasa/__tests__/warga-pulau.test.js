@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { ISLANDS, LANDMARKS, LINIMASA, islandSdf, linimasaGroundY, linimasaStand, railDist, setLinimasaActive, stationUnder } from '../layout';
-import { TARI_MIMPI, lightstickSorot, setapakDist, tamanPulau } from '../letakTaman';
+import { TARI_MIMPI, setapakDist, tamanPulau } from '../letakTaman';
 import { WARGA } from '../daftarWarga';
 import { PEJALAN_PULAU, WARGA_PULAU } from '../daftarWargaPulau';
 
@@ -41,7 +41,6 @@ describe('warga empat pulau bab', () => {
           for (const p of list) expect(r && jarak([p[0], p[2]], w.di) < r, `${w.id} ~ ${n}`).toBeFalsy();
         }
       }
-      for (const p of lightstickSorot()) expect(jarak([p[0], p[2]], w.di), w.id).toBeGreaterThan(0.18);
       for (const M of LINIMASA.moments) expect(jarak([M.x, M.z], w.di), `${w.id} ~ ${M.id}`).toBeGreaterThan(0.45);
       for (const L of LANDMARKS) expect(jarak([L.x, L.z], w.di), `${w.id} ~ ${L.id}`).toBeGreaterThan(L.r);
       expect(jarak([TARI_MIMPI.x, TARI_MIMPI.z], w.di), w.id).toBeGreaterThan(1.1);
