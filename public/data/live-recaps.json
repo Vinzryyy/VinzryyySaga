@@ -1,6 +1,115 @@
 {
   "recaps": [
     {
+      "id": "2026-12-23-idn-2",
+      "date": "2026-12-23",
+      "platform": "idn",
+      "title": "Annyeong",
+      "startedAt": "2026-12-23T08:47:15.060Z",
+      "durationSec": 318,
+      "comments": 211,
+      "commenters": 71,
+      "peak": {
+        "minute": 1,
+        "count": 70
+      },
+      "perMinute": [
+        21,
+        70,
+        54,
+        19,
+        31,
+        16
+      ],
+      "moments": [
+        {
+          "t": 82.5,
+          "reasons": [
+            "chat 3.0× lebih ramai"
+          ],
+          "commentCount": 54
+        }
+      ],
+      "chatWords": [
+        [
+          "diem",
+          34
+        ],
+        [
+          "diam",
+          25
+        ],
+        [
+          "dulu",
+          24
+        ],
+        [
+          "jangan",
+          12
+        ],
+        [
+          "dlu",
+          10
+        ],
+        [
+          "woyy",
+          9
+        ],
+        [
+          "budee",
+          8
+        ],
+        [
+          "diamm",
+          8
+        ],
+        [
+          "diemm",
+          8
+        ],
+        [
+          "bude",
+          7
+        ],
+        [
+          "budhe",
+          6
+        ],
+        [
+          "cewain",
+          6
+        ]
+      ],
+      "chatEmoji": [
+        [
+          "🥹",
+          3
+        ],
+        [
+          "🙏",
+          3
+        ],
+        [
+          "🥺",
+          2
+        ],
+        [
+          "🥲",
+          1
+        ],
+        [
+          "😫",
+          1
+        ],
+        [
+          "😁",
+          1
+        ]
+      ],
+      "talkWords": [],
+      "publishedAt": "2026-12-23T08:55:29.282Z"
+    },
+    {
       "id": "2026-12-23-idn",
       "date": "2026-12-23",
       "platform": "idn",
