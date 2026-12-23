@@ -89,6 +89,8 @@ import { useStableHandlers } from '../hooks/useStableHandlers';
 import '../components/taman/look/townShaders';
 import '../components/taman/kit/register';
 import LajuGambar, { tingkatDpr } from '../components/taman/kit/LajuGambar';
+import ModelJauh from '../components/taman/kit/ModelJauh';
+import PendarLampu from '../components/taman/peta/PendarLampu';
 import RoomShadows from '../components/taman/kit/RoomShadows';
 import WalkStartButton from '../components/taman/peta/walk/WalkStartButton';
 import {
@@ -992,6 +994,8 @@ const TamanPetaPage = () => {
             {/* Revamp: bayangan lembut otomatis (desktop). */}
             {!isMobile && <RoomShadows intensity={0.6} minCasterSize={0.45} updateEvery={walkPhase === 'on' ? 3 : 2} mapSize={1536} ikut={walkPhase === 'on' ? BAYANGAN_JALAN : null} />}
             <LajuGambar maks={dprMaks} dpr={dpr} onDpr={setDpr} pandang={walkPhase !== 'on' ? 0 : isMobile ? 0.009 : 0.005} />
+            {isMobile && <PendarLampu />}
+            {isMobile && walking && <ModelJauh />}
             <TamanScene
               hoveredPetakId={hoveredPetakId}
               hoveredCenter={hoveredCenter}

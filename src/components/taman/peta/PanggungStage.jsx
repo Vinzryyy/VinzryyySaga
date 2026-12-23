@@ -464,6 +464,7 @@ export default function PanggungStage({
         intensity={0.35 + night * 1.3}
         distance={3.4}
         decay={2}
+        userData={{ lampuAsli: true }}
       />
       {/* Penonton festival: warga duduk di bangku, berdiri di belakang,
           anak-anak di lantai depan. Panggung tetap kosong. */}
