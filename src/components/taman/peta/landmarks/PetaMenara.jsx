@@ -7,6 +7,7 @@ import { useFrame } from '@react-three/fiber';
 import { Html } from '@react-three/drei';
 import * as THREE from 'three';
 import MenaraJamModel, { MenaraJamBoundary } from '../MenaraJamModel';
+import LukisanMenara from '../LukisanMenara';
 import { lerp } from '../mathUtil';
 
 // PetaMenara — petak r4 di utara peta (z=-8, lebih jauh dari hub
@@ -495,6 +496,7 @@ export const PetaMenara = ({
       <MenaraJamBoundary fallback={legacyFallback}>
           <Suspense fallback={legacyFallback}>
             <MenaraJamModel night={1 - golden} hovered={hovered} />
+            <LukisanMenara />
           </Suspense>
         </MenaraJamBoundary>
 
