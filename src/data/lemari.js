@@ -27,6 +27,8 @@
  *   noOuter? true = a dress or top whose sleeves (or whole shape) don't fit
  *            under a jacket: putting a Luaran on takes it off, and putting
  *            it on takes the Luaran off
+ *   noHead?  true = a top with its hood up: putting it on takes the head
+ *            accessory off, and putting one on swaps it for a simple top
  *   suasana? on a background or a Set Panggung: the weather in the room
  *            (components/lemari/Suasana.jsx)
  *   shoesUnder? true = a dress whose skirt falls over tall boots: shoes are
@@ -54,7 +56,8 @@ export const wideSrc = (file) => `${ASSET_BASE}/wide/${file}.webp`;
 /** Width / height of the shared canvas (manifest.json `canvas`; a test checks they agree). */
 export const CANVAS_ASPECT = 1240 / 1754;
 
-export const BASE_LAYERS = { body: 'base_body' };
+/** `tudung`: Eli tanpa ujung rambut di luar bahu, untuk baju bertudung (`noHead`); `lengan`: tanpa ikal di ujung rambut, untuk lengan yang menutupi rambutnya (`tanpaIkal`). Dibuat scripts/lemari-neck.mjs. */
+export const BASE_LAYERS = { body: 'base_body', tudung: 'base_body-tudung', lengan: 'base_body-lengan' };
 
 /** Wardrobe tabs, in display order. */
 export const SLOTS = [
@@ -171,6 +174,9 @@ const stage = { credit: ILLUSTRATION, tags: ['panggung'], unlock: null, draft: f
  */
 const daily = { credit: ILLUSTRATION, unlock: null, draft: false, added: '2026-12-07' };
 
+/** The second batch of the same everyday commission, same canvas. */
+const komisi = { ...daily, added: '2026-12-23' };
+
 /**
  * Clothes and accessories from VRoid Studio's preset items (pixiv's own;
  * free to use, also commercially), recoloured, posed to the base and
@@ -229,6 +235,12 @@ export const LEMARI_ITEMS = [
   { ...vroid, id: 'dress-jaket-lavender', slot: 'dress', name: 'Jaket Bertudung Lavender', file: 'dress_jaket-lavender', tags: ['santai'], added: '2026-11-30', noOuter: true },
   { ...daily, id: 'dress-rajut-cokelat', slot: 'dress', name: 'Gaun Rajut Cokelat', file: 'dress_rajut-cokelat', tags: ['santai', 'manis'], noOuter: true },
   { ...daily, id: 'dress-pinafore-hitam', slot: 'dress', name: 'Pinafore Hitam & Blus', file: 'dress_pinafore-hitam', tags: ['formal', 'manis'] },
+  { ...komisi, id: 'dress-gingham-pink', slot: 'dress', name: 'Gaun Gingham Pink', file: 'dress_gingham-pink', tanpaIkal: true, tags: ['manis', 'seitansai'], noOuter: true },
+  { ...komisi, id: 'dress-bunga-kuning', slot: 'dress', name: 'Gaun Panjang Bunga Kuning', file: 'dress_bunga-kuning', tanpaIkal: true, tags: ['manis', 'santai'], shoesUnder: true, noOuter: true },
+  { ...komisi, id: 'dress-renda-putih', slot: 'dress', name: 'Gaun Panjang Renda Putih', file: 'dress_renda-putih', tags: ['manis', 'formal'], shoesUnder: true, noOuter: true },
+  { ...komisi, id: 'dress-kotak-navy', slot: 'dress', name: 'Gaun Kotak Navy', file: 'dress_kotak-navy', tags: ['manis', 'formal'], noOuter: true },
+  { ...komisi, id: 'dress-kerah-biru', slot: 'dress', name: 'Gaun Biru Kerah Putih', file: 'dress_kerah-biru', tags: ['manis', 'santai'], noOuter: true },
+  { ...komisi, id: 'dress-halter-hitam', slot: 'dress', name: 'Gaun Halter Hitam', file: 'dress_halter-hitam', tags: ['formal', 'panggung'], shoesUnder: true },
 
   { ...stage, id: 'top-kaos-hitam', slot: 'top', name: 'Kaos Hitam', file: 'top_kaos-hitam', tags: ['santai'] },
   { ...daily, id: 'top-blus-biru-muda', slot: 'top', name: 'Blus Biru Muda', file: 'top_blus-biru-muda', tags: ['manis'], noOuter: true },
@@ -244,6 +256,8 @@ export const LEMARI_ITEMS = [
   // share links use it.
   { ...daily, id: 'outer-kardigan-krem', slot: 'top', name: 'Kardigan Krem', file: 'top_kardigan-krem', tags: ['santai', 'manis'], noOuter: true },
   { ...daily, id: 'top-sweater-garis-navy', slot: 'top', name: 'Sweater Garis Navy', file: 'top_sweater-garis-navy', tags: ['santai'], noOuter: true },
+  { ...komisi, id: 'top-hoodie-kucing', slot: 'top', name: 'Hoodie Kucing Putih', file: 'top_hoodie-kucing', tags: ['santai', 'manis'], noOuter: true, noHead: true },
+  { ...komisi, id: 'top-sweater-rajut-krem', slot: 'top', name: 'Sweater Rajut Krem', file: 'top_sweater-rajut-krem', tanpaIkal: true, tags: ['santai', 'manis'], noOuter: true },
 
   // Luaran, digambar Armeniaca (scripts/lemari-luaran/luaran.mjs): selalu
   // terbuka di depan, jadi baju di dalamnya tetap kelihatan.
@@ -260,11 +274,18 @@ export const LEMARI_ITEMS = [
   { ...daily, id: 'bottom-jogger-abu', slot: 'bottom', name: 'Celana Jogger Abu', file: 'bottom_jogger-abu', tags: ['santai'] },
   { ...daily, id: 'bottom-kargo-krem', slot: 'bottom', name: 'Celana Kargo Krem', file: 'bottom_kargo-krem', tags: ['santai', 'festival'] },
   { ...daily, id: 'bottom-celana-pendek-hitam', slot: 'bottom', name: 'Celana Pendek Hitam', file: 'bottom_celana-pendek-hitam', tags: ['santai'] },
+  { ...komisi, id: 'bottom-rok-peach', slot: 'bottom', name: 'Rok Flare Peach', file: 'bottom_rok-peach', tags: ['manis', 'santai'] },
+  { ...komisi, id: 'bottom-celana-pendek-putih', slot: 'bottom', name: 'Celana Pendek Putih', file: 'bottom_celana-pendek-putih', tags: ['santai'] },
+  { ...komisi, id: 'bottom-kargo-pendek-hitam', slot: 'bottom', name: 'Kargo Pendek Hitam', file: 'bottom_kargo-pendek-hitam', tags: ['santai', 'festival'] },
 
   { ...daily, id: 'legs-kaus-kaki-putih', slot: 'legs', name: 'Kaus Kaki Putih', file: 'legs_kaus-kaki-putih', tags: ['santai'] },
   { ...daily, id: 'legs-kaus-kaki-kerut', slot: 'legs', name: 'Kaus Kaki Kerut', file: 'legs_kaus-kaki-kerut', tags: ['manis', 'santai'] },
   { ...daily, id: 'legs-kaus-kaki-renda', slot: 'legs', name: 'Kaus Kaki Renda', file: 'legs_kaus-kaki-renda', tags: ['manis'] },
   { ...daily, id: 'legs-stoking-hitam', slot: 'legs', name: 'Stoking Hitam Tipis', file: 'legs_stoking-hitam', tags: ['formal', 'panggung'] },
+  { ...komisi, id: 'legs-kaus-kaki-lipat', slot: 'legs', name: 'Kaus Kaki Lipat', file: 'legs_kaus-kaki-lipat', tags: ['manis', 'santai'] },
+  { ...komisi, id: 'legs-kaus-kaki-hitam', slot: 'legs', name: 'Kaus Kaki Hitam', file: 'legs_kaus-kaki-hitam', tags: ['santai'] },
+  { ...komisi, id: 'legs-overknee-putih', slot: 'legs', name: 'Kaus Kaki Panjang Putih', file: 'legs_overknee-putih', tags: ['manis'] },
+  { ...komisi, id: 'legs-overknee-hitam', slot: 'legs', name: 'Kaus Kaki Panjang Hitam', file: 'legs_overknee-hitam', tags: ['formal', 'manis'] },
 
   { ...stage, id: 'shoes-boots-hitam', slot: 'shoes', name: 'Ankle Boots Hitam', file: 'shoes_boots-hitam', setId: 'ntmu-isshou', tags: ['panggung', 'hujan'] },
   { ...stage, id: 'shoes-boots-tali-hitam', slot: 'shoes', name: 'Boots Tali Hitam', file: 'shoes_boots-tali-hitam', setId: 'ame-no-pianist' },
@@ -290,6 +311,11 @@ export const LEMARI_ITEMS = [
   { ...daily, id: 'shoes-boots-selutut-hitam', slot: 'shoes', name: 'Boots Selutut Hitam', file: 'shoes_boots-selutut-hitam', tags: ['formal', 'hujan'] },
   { ...daily, id: 'shoes-loafer-hitam', slot: 'shoes', name: 'Loafer Hitam', file: 'shoes_loafer-hitam', tags: ['santai', 'manis'] },
   { ...daily, id: 'shoes-flat-pita-hitam', slot: 'shoes', name: 'Flat Pita Hitam', file: 'shoes_flat-pita-hitam', tags: ['manis'] },
+  { ...komisi, id: 'shoes-flat-pita-pink', slot: 'shoes', name: 'Flat Pita Pink', file: 'shoes_flat-pita-pink', tags: ['manis'] },
+  { ...komisi, id: 'shoes-strap-krem', slot: 'shoes', name: 'Sepatu Strap Krem', file: 'shoes_strap-krem', tags: ['santai', 'manis'] },
+  { ...komisi, id: 'shoes-strap-hitam', slot: 'shoes', name: 'Sepatu Strap Hitam', file: 'shoes_strap-hitam', tags: ['santai'] },
+  { ...komisi, id: 'shoes-flat-lancip-putih', slot: 'shoes', name: 'Flat Lancip Putih', file: 'shoes_flat-lancip-putih', tags: ['formal', 'manis'] },
+  { ...komisi, id: 'shoes-flat-lancip-hitam', slot: 'shoes', name: 'Flat Lancip Hitam', file: 'shoes_flat-lancip-hitam', tags: ['formal'] },
 
   // Simple vector accessories by Armeniaca, after things that belong to Eli
   // and her fans; `note` is shown when one is worn.
@@ -310,6 +336,10 @@ export const LEMARI_ITEMS = [
   { id: 'acc-baret', slot: 'accHead', name: 'Baret Burgundy', file: 'acc-head_baret', credit: 'Armeniaca', tags: ['santai', 'formal'], unlock: null, draft: false, note: 'Baret burgundy, warna utama Armeniaca.' },
   { id: 'acc-topi-pesta', slot: 'accHead', name: 'Topi Pesta', file: 'acc-head_topi-pesta', credit: 'Armeniaca', tags: ['seitansai', 'manis'], unlock: null, draft: false, note: 'Topi pesta untuk seitansai Eli, 15 Juni.' },
   { ...daily, id: 'acc-bando-cokelat', slot: 'accHead', name: 'Bando Cokelat', file: 'acc-head_bando-cokelat', tags: ['santai', 'manis'] },
+  { ...komisi, id: 'acc-pita-besar-putih', slot: 'accHead', name: 'Pita Besar Putih', file: 'acc-head_pita-besar-putih', tags: ['manis', 'formal'] },
+  { ...komisi, id: 'acc-jepit-pita-pink', slot: 'accHead', name: 'Jepit Pita Pink', file: 'acc-head_jepit-pita-pink', tags: ['manis'] },
+  { ...komisi, id: 'acc-bando-biru', slot: 'accHead', name: 'Bando Biru', file: 'acc-head_bando-biru', tags: ['manis', 'santai'] },
+  { ...komisi, id: 'acc-bando-hijau', slot: 'accHead', name: 'Bando Hijau Muda', file: 'acc-head_bando-hijau', tags: ['manis', 'santai'] },
   { id: 'acc-kalung-aprikot', slot: 'accNeck', name: 'Kalung Bunga Aprikot', file: 'acc-neck_kalung-aprikot', credit: 'Armeniaca', tags: ['manis', 'formal'], unlock: null, draft: false, note: 'Bunga aprikot, asal nama Armeniaca (Prunus armeniaca).' },
   { id: 'acc-kalung-lembayung', slot: 'accNeck', name: 'Kalung Lembayung Senja', file: 'acc-neck_kalung-lembayung', credit: 'Armeniaca', tags: ['formal'], unlock: null, draft: false, note: 'Liontin warna senja, dari kiasan lembayung senja di catchphrase Eli.' },
   { id: 'acc-kalung-mutiara', slot: 'accNeck', name: 'Kalung Mutiara Laut', file: 'acc-neck_kalung-mutiara', credit: 'Armeniaca', tags: ['mermaid', 'formal'], unlock: null, draft: false, note: 'Untaian mutiara dengan kerang kecil, untuk Eli si mermaid.' },

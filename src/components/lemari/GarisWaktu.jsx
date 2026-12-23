@@ -67,8 +67,8 @@ const GarisWaktu = ({ shows, idx, onIdx, dibuka, catatan, onCatatan, onBerikut, 
             if (i < 0) return null;
             const buka = dibuka.includes(k.id);
             return (
-              <span key={k.id} className="absolute bottom-0 top-0 w-0.5 -translate-x-1/2 bg-[#e3bd6a]" style={{ left: posisi(i) }}>
-                <span className={`absolute -top-0.5 left-1/2 h-2.5 w-2.5 -translate-x-1/2 rotate-45 border border-[#e3bd6a] ${buka ? 'bg-[#e3bd6a]' : 'bg-[#1c1012]'}`} />
+              <span key={k.id} className="absolute bottom-0 top-0 w-px -translate-x-1/2 bg-[#e3bd6a]/70 lg:w-0.5 lg:bg-[#e3bd6a]" style={{ left: posisi(i) }}>
+                <span className={`absolute -top-0.5 left-1/2 h-1.5 w-1.5 -translate-x-1/2 rotate-45 lg:h-2.5 lg:w-2.5 border border-[#e3bd6a] ${buka ? 'bg-[#e3bd6a]' : 'bg-[#1c1012]'}`} />
               </span>
             );
           })}

@@ -115,6 +115,9 @@ export const wearItem = (outfit, item, items = LEMARI_ITEMS) => {
     for (const slot of outerClash(next, items)) next = removeSlot(next, slot);
   }
   if (item.noOuter && next.outer) next = removeSlot(next, 'outer');
+  if (item.noHead && next.accHead) next = removeSlot(next, 'accHead');
+  // Hiasan kepala tidak muat di atas tudung: bajunya diganti yang sederhana.
+  if (item.slot === 'accHead' && next.top && items.find((i) => i.id === next.top)?.noHead) next = { ...dropTint(next, 'top'), top: OUTER_PARTNERS.top };
   return next;
 };
 
@@ -135,6 +138,26 @@ export const wearOuter = (outfit, item, items = LEMARI_ITEMS) => {
     swapped.push(partner.name);
   }
   return { outfit: next, swapped };
+};
+
+/**
+ * Eli tidak pernah tinggal memakai kemben atau celana hitam dasarnya: tanpa
+ * gaun, atasan atau bawahan yang kosong diisi yang sederhana (OUTER_PARTNERS).
+ * Mengembalikan { outfit, diisi: nama yang ditambahkan }; gaya yang sudah
+ * lengkap dikembalikan apa adanya.
+ */
+export const lengkapi = (outfit, items = LEMARI_ITEMS) => {
+  let next = outfit;
+  const diisi = [];
+  if (!outfit.dress) {
+    for (const slot of ['top', 'bottom']) {
+      const partner = !next[slot] && items.find((i) => i.id === OUTER_PARTNERS[slot]);
+      if (!partner) continue;
+      next = wearItem(next, partner, items);
+      diisi.push(partner.name);
+    }
+  }
+  return { outfit: next, diisi };
 };
 
 /** Take off whatever is in `slot` (the background stays). */
@@ -314,7 +337,10 @@ export const layerOrder = (outfit, items = LEMARI_ITEMS) => {
 export const layersFor = (outfit, items = LEMARI_ITEMS) => {
   const map = byId(items);
   return layerOrder(outfit, items).map((slot) => {
-    if (slot === 'body') return { file: BASE_LAYERS.body, filter: null };
+    if (slot === 'body') {
+      const badan = map.get(outfit.top)?.noHead ? 'tudung' : [outfit.top, outfit.dress].some((id) => map.get(id)?.tanpaIkal) ? 'lengan' : 'body';
+      return { file: BASE_LAYERS[badan], filter: null };
+    }
     const item = map.get(outfit[slot]);
     if (!item) return null;
     const tint = tintOf(outfit, slot, items);

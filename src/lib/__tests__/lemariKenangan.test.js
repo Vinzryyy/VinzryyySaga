@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { LEMARI_ITEMS } from '../../data/lemari';
+import { LEMARI_ITEMS, LEMARI_SETS } from '../../data/lemari';
 import { KENANGAN } from '../../data/lemariKenangan';
 import { CATATAN_MAX, bacaKenangan, gayaHari, kenanganBerikut, setHari, tahunan, tulisKenangan, urutShow } from '../lemariKenangan';
 
@@ -56,6 +56,53 @@ describe('Kenangan', () => {
     expect(no(400).setlist).toBe('Ramune no Nomikata');
     expect(hari(no(300).date, no(400).date)).toBeGreaterThan(730);
   });
+  it('fakta kostum lainnya cocok dengan catatan show', () => {
+    const ke = (set, n) => denganSet(set).findIndex((s) => s.no === n) + 1;
+    const center = (set) => denganSet(set).find((s) => s.position === 'Center')?.no;
+
+    const x = denganSet('manatsu');
+    expect(x[0].no).toBe(160);
+    expect(hari(x[0].date, x.at(-1).date)).toBeGreaterThan(4 * 365.25);
+    expect(center('manatsu')).toBe(230);
+    expect(ke('manatsu', 230)).toBe(24);
+    expect(no(230).partner).toBe('Kathrina, Lyn, Callie');
+    expect(x.at(-1).no).toBe(338);
+    expect(x).toHaveLength(45);
+    expect(x.slice(-4).every((s) => s.position === 'Center')).toBe(true);
+
+    expect(denganSet('rkj')[0]).toMatchObject({ no: 188, partner: 'Sisca, Oniel' });
+    expect(center('rkj')).toBe(306);
+    expect(ke('rkj', 306)).toBe(28);
+    expect(no(306).partner).toBe('Daisy, Greesel');
+    expect(no(344)).toMatchObject({ note: '#EliNoDoubutsuen', date: '2025-06-22' });
+    expect(hari('2025-06-15', no(344).date)).toBe(7);
+
+    const n = denganSet('ntmu-isshou');
+    expect(n[0]).toMatchObject({ no: 241, note: '#RamuneRefilled' });
+    expect(no(257)).toMatchObject({ note: '#Eli23Journey', partner: 'Muthe, Lia, Indira, Adel' });
+    expect(hari('2023-06-15', no(257).date)).toBe(2);
+    expect(n).toHaveLength(19);
+    expect(n.at(-1)).toMatchObject({ no: 291, position: 'Center', partner: 'Adel, Greesel, Indah, Lia' });
+
+    const a = denganSet('ame-no-pianist');
+    expect(a[0]).toMatchObject({ no: 325, partner: 'Marsha, Raisha' });
+    expect(ke('ame-no-pianist', 357)).toBe(10);
+    expect(no(357).date < '2025-10-01' && a[0].date === '2025-02-01').toBe(true);
+    expect(no(383)).toMatchObject({ partner: 'Marsha, Lyn', note: 'Shonichi sebagai member team dream' });
+
+    const c = denganSet('sahabat-atau-cinta');
+    expect(c[0]).toMatchObject({ no: 360, partner: 'Kathrina', note: 'Shonichi Eli Pertaruhan Cinta' });
+    expect(c.find((s) => s.partner === 'Christy').no).toBe(370);
+    expect(shows.filter((s) => s.date.startsWith('2025')).at(-1).no).toBe(370);
+    expect(no(390).date).toBe('2026-06-21');
+    expect(LEMARI_SETS.find((s) => s.id === 'sahabat-atau-cinta').moment.text).toContain('bersama Christy, termasuk di show ulang tahunnya sendiri pada 21 Juni 2026');
+
+    expect(denganSet('kinjirareta').map((s) => s.no)).toEqual([384]);
+    expect(no(384)).toMatchObject({ partner: 'Greesel', setlist: 'Dream Bakudan', note: 'Shonichi Setlist' });
+  });
+  it('setiap Set Panggung punya kenangan', () => {
+    for (const s of LEMARI_SETS) expect(KENANGAN.some((k) => k.set === s.id), s.id).toBe(true);
+  });
 });
 
 describe('garis waktu', () => {
@@ -76,7 +123,7 @@ describe('garis waktu', () => {
   });
   it('mencari kenangan berikutnya, lalu kembali ke awal, sampai habis', () => {
     expect(kenanganBerikut(shows, 0, []).id).toBe('bola-tenis');
-    expect(kenanganBerikut(shows, shows.indexOf(no(300)), []).id).toBe('payung');
+    expect(kenanganBerikut(shows, shows.indexOf(no(300)), []).id).toBe('kunci');
     expect(kenanganBerikut(shows, shows.length - 1, []).id).toBe('bola-tenis');
     expect(kenanganBerikut(shows, 0, KENANGAN.map((k) => k.id))).toBeNull();
     expect(kenanganBerikut(shows, shows.indexOf(no(8)), KENANGAN.slice(1).map((k) => k.id)).id).toBe('bola-tenis');

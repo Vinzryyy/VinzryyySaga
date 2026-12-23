@@ -2,7 +2,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { cwd } from 'node:process';
 import { describe, expect, it } from 'vitest';
-import { ABOUT_MAX, BASE_CREDIT, BASE_LAYERS, CANVAS_ASPECT, COLORWAYS, DEFAULT_BG, DEFAULT_SET, LAYER_ORDER, LEMARI_IN_HUB, LEMARI_ITEMS, LEMARI_SETS, NEW_DAYS, SIDE_SLOTS, SIDE_SUFFIX, SLOTS, TINTS } from '../../data/lemari';
+import { ABOUT_MAX, BASE_CREDIT, BASE_LAYERS, CANVAS_ASPECT, COLORWAYS, DEFAULT_BG, DEFAULT_SET, LAYER_ORDER, LEMARI_IN_HUB, LEMARI_ITEMS, LEMARI_SETS, NEW_DAYS, OUTER_PARTNERS, SIDE_SLOTS, SIDE_SUFFIX, SLOTS, TINTS } from '../../data/lemari';
 import { PAGES } from '../pageMeta';
 import {
   applySet,
@@ -11,6 +11,7 @@ import {
   clearSlot,
   colourFile,
   decodeOutfit,
+  lengkapi,
   defaultOutfit,
   describeOutfit,
   encodeOutfit,
@@ -348,7 +349,7 @@ describe('real wardrobe data', () => {
       expect(item.credit, item.id).toBeTruthy();
       if (item.added !== undefined) expect(item.added, item.id).toMatch(/^20\d\d-[01]\d-[0-3]\d$/);
     }
-    expect(manifest.files[BASE_LAYERS.body]).toBeTruthy();
+    for (const f of Object.values(BASE_LAYERS)) expect(manifest.files[f], f).toBeTruthy();
     expect(ids.has(DEFAULT_BG)).toBe(true);
   });
 
@@ -471,5 +472,44 @@ describe('real wardrobe data', () => {
       expect(set.about.trim().length, set.id).toBeGreaterThan(0);
       expect(set.about.length, set.id).toBeLessThanOrEqual(ABOUT_MAX);
     }
+  });
+});
+
+describe('tanpaIkal', () => {
+  it('lengan yang menutupi rambut memakai dasar tanpa ikal', () => {
+    const pakai = (id) => layersFor(wearItem(defaultOutfit(), LEMARI_ITEMS.find((i) => i.id === id))).map((l) => l.file);
+    expect(pakai('top-sweater-rajut-krem')).toContain(BASE_LAYERS.lengan);
+    expect(pakai('dress-gingham-pink')).toContain(BASE_LAYERS.lengan);
+    expect(pakai('dress-renda-putih')).toContain(BASE_LAYERS.body);
+  });
+});
+
+describe('lengkapi', () => {
+  const item = (id) => LEMARI_ITEMS.find((i) => i.id === id);
+  it('tanpa gaun, atasan dan bawahan selalu terisi', () => {
+    const gaun = wearItem(defaultOutfit(), item('dress-gingham-pink'));
+    expect(lengkapi(gaun)).toEqual({ outfit: gaun, diisi: [] });
+    const celana = lengkapi(wearItem(gaun, item('bottom-celana-pendek-putih')));
+    expect(celana.outfit).toMatchObject({ top: OUTER_PARTNERS.top, bottom: 'bottom-celana-pendek-putih' });
+    expect(celana.diisi).toEqual(['Kamisol Putih']);
+    expect(lengkapi(wearItem(gaun, item('top-hoodie-kucing'))).outfit).toMatchObject({ top: 'top-hoodie-kucing', bottom: OUTER_PARTNERS.bottom });
+    expect(lengkapi(clearSlot(gaun, 'dress')).outfit).toMatchObject(OUTER_PARTNERS);
+  });
+  it('semua Set Panggung sudah lengkap', () => {
+    for (const s of LEMARI_SETS) expect(lengkapi(applySet(defaultOutfit(), s)).diisi, s.id).toEqual([]);
+  });
+});
+
+describe('tudung (noHead)', () => {
+  const item = (id) => LEMARI_ITEMS.find((i) => i.id === id);
+  it('hoodie melepas hiasan kepala, dan hiasan kepala mengganti hoodie', () => {
+    const berpita = wearItem(defaultOutfit(), item('acc-pita-besar-putih'));
+    const hoodie = wearItem(berpita, item('top-hoodie-kucing'));
+    expect(hoodie.accHead).toBeUndefined();
+    const lagi = wearItem(hoodie, item('acc-pita-besar-putih'));
+    expect(lagi.accHead).toBe('acc-pita-besar-putih');
+    expect(lagi.top).toBe(OUTER_PARTNERS.top);
+    expect(layersFor(hoodie).map((l) => l.file)).toContain(BASE_LAYERS.tudung);
+    expect(layersFor(lagi).map((l) => l.file)).toContain(BASE_LAYERS.body);
   });
 });

@@ -1,0 +1,45 @@
+/**
+ * Kategori laci Lemari Eli: empat kelompok besar, masing-masing dengan
+ * beberapa laci. Laci = satu slot baju, atau laci khusus (Set, Kenangan, …).
+ */
+import { LEMARI_ITEMS, SLOTS } from '../data/lemari';
+
+const slot = (key) => {
+  const s = SLOTS.find((x) => x.key === key);
+  return { ...s, label: s.label.replace(/^Aksesori\s+/, ''), panjang: s.label };
+};
+const adaIsi = (t) => !SLOTS.some((s) => s.key === t.key) || LEMARI_ITEMS.some((i) => i.slot === t.key);
+
+export const KELOMPOK = [
+  {
+    id: 'set',
+    label: 'Set',
+    icon: 'ri-sparkling-2-line',
+    laci: [{ key: 'sets', label: 'Set Panggung', icon: 'ri-sparkling-2-line' }, slot('bg')],
+  },
+  { id: 'baju', label: 'Baju', icon: 'ri-t-shirt-line', laci: ['dress', 'top', 'bottom', 'outer', 'legs', 'shoes'].map(slot) },
+  {
+    id: 'aksesori',
+    label: 'Aksesori',
+    icon: 'ri-vip-crown-2-line',
+    laci: [...['accHead', 'accNeck', 'accHand'].map(slot), { key: 'wajah', label: 'Wajah', icon: 'ri-emotion-happy-line' }],
+  },
+  {
+    id: 'cerita',
+    label: 'Cerita',
+    icon: 'ri-history-line',
+    laci: [
+      { key: 'kenangan', label: 'Kenangan', icon: 'ri-history-line' },
+      { key: 'harian', label: 'Hari Ini', icon: 'ri-calendar-event-line' },
+      { key: 'gayaku', label: 'Gayaku', icon: 'ri-heart-3-line' },
+    ],
+  },
+]
+  .map((k) => ({ ...k, laci: k.laci.filter(adaIsi) }))
+  .filter((k) => k.laci.length);
+
+/** Semua laci, urut seperti di layar. */
+export const LACI = KELOMPOK.flatMap((k) => k.laci);
+
+/** Kelompok tempat sebuah laci, atau null (laci Acak). */
+export const kelompokDari = (key) => KELOMPOK.find((k) => k.laci.some((t) => t.key === key)) || null;

@@ -1,6 +1,7 @@
 /**
- * Lemari Kenangan: sembilan benda kecil di garis waktu show Eli (versi
- * percobaan: tiga kostum, tiga benda). Setiap fakta berasal dari
+ * Lemari Kenangan: benda kecil di garis waktu show Eli, tiga untuk tiap
+ * kostum. Kinjirareta Futari baru satu, karena baru satu show yang lagu
+ * unitnya tercatat. Setiap fakta berasal dari
  * public/data/eli-show-log.json atau cerita kostum di data/lemari.js, dan
  * diuji di lib/__tests__/lemariKenangan.test.js. Bendanya simbol yang
  * digambar Armeniaca, bukan barang milik Eli.
@@ -18,4 +19,20 @@ export const KENANGAN = [
   { id: 'payung', set: 'manazashi-sayonara', show: 309, nama: 'Payung Biru', letak: [15, 88], cerita: 'Duet Manazashi Sayonara yang pertama, bersama Adel. Lagunya berlatar hujan, jadi payungnya kami taruh di sini.' },
   { id: 'gelang-kembar', set: 'manazashi-sayonara', show: 375, nama: 'Gelang Kembar', letak: [84, 90], cerita: 'Empat show dalam sembilan hari, keempatnya duet bersama Indah. Ini yang keempat.' },
   { id: 'buket', set: 'manazashi-sayonara', show: 400, nama: 'Buket Bunga', letak: [15, 89], cerita: 'Show ke-400. Setlistnya Ramune no Nomikata, sama dengan show ke-300 dua tahun sebelumnya.' },
+  { id: 'mawar-natal', set: 'manatsu', show: 160, nama: 'Mawar Natal', letak: [84, 90], cerita: 'Pertama kali Eli membawakan Manatsu no Christmas Rose. Ia terus membawakannya selama lebih dari empat tahun.' },
+  { id: 'lonceng', set: 'manatsu', show: 230, nama: 'Lonceng Emas', letak: [15, 90], cerita: 'Kali ke-24, dan untuk pertama kalinya Eli di tengah lagu ini, bersama Kathrina, Lyn, dan Callie.' },
+  { id: 'bola-salju', set: 'manatsu', show: 338, nama: 'Bola Salju', letak: [84, 90], cerita: 'Kali ke-45 dan yang terakhir di catatan kami. Di empat show terakhirnya dengan lagu ini, Eli selalu di tengah.' },
+  { id: 'gembok', set: 'rkj', show: 188, nama: 'Gembok Hati', letak: [15, 90], cerita: 'Pertama kali Eli membawakan lagu tentang larangan jatuh cinta ini, bersama Sisca dan Oniel.' },
+  { id: 'kunci', set: 'rkj', show: 306, nama: 'Kunci Kecil', letak: [84, 90], cerita: 'Kali ke-28, dan untuk pertama kalinya Eli di tengah lagu ini, bersama Daisy dan Greesel.' },
+  { id: 'boneka-kelinci', set: 'rkj', show: 344, nama: 'Boneka Kelinci', letak: [15, 90], cerita: 'Show #EliNoDoubutsuen, seminggu sesudah ulang tahun Eli. Doubutsuen artinya kebun binatang.' },
+  { id: 'kartu-kenalan', set: 'ntmu-isshou', show: 241, nama: 'Kartu Kenalan', letak: [84, 90], cerita: 'Pertama kali Eli membawakan Nice To Meet You, di show bernama #RamuneRefilled.' },
+  { id: 'kue', set: 'ntmu-isshou', show: 257, nama: 'Kue Ulang Tahun', letak: [15, 90], cerita: 'Show #Eli23Journey, dua hari sesudah ulang tahun Eli, bersama Muthe, Lia, Indira, dan Adel.' },
+  { id: 'foto-berlima', set: 'ntmu-isshou', show: 291, nama: 'Foto Berlima', letak: [84, 90], cerita: 'Kali ke-19 dan yang terakhir di catatan kami. Eli di tengah, bersama Adel, Greesel, Indah, dan Lia.' },
+  { id: 'piano', set: 'ame-no-pianist', show: 325, nama: 'Piano Mungil', letak: [15, 90], cerita: 'Pertama kali Eli membawakan Ame no Pianist, bersama Marsha dan Raisha.' },
+  { id: 'partitur', set: 'ame-no-pianist', show: 357, nama: 'Partitur Hujan', letak: [84, 90], cerita: 'Kali kesepuluh Eli membawakan lagu ini, belum genap delapan bulan sejak yang pertama.' },
+  { id: 'lampu-bulan', set: 'ame-no-pianist', show: 383, nama: 'Lampu Bulan', letak: [15, 90], cerita: 'Show pertama Eli sebagai member Team Dream, bersama Marsha dan Lyn. Lampunya untuk mimpi yang baru.' },
+  { id: 'dua-cangkir', set: 'sahabat-atau-cinta', show: 360, nama: 'Dua Cangkir', letak: [84, 90], cerita: 'Show pertama Eli di setlist Pertaruhan Cinta, berduet bersama Kathrina. Cangkirnya dua, untuk dua sahabat.' },
+  { id: 'syal', set: 'sahabat-atau-cinta', show: 370, nama: 'Syal Berdua', letak: [15, 90], cerita: 'Pertama kali Eli membawakan duet ini bersama Christy, di show terakhirnya tahun 2025.' },
+  { id: 'mahkota', set: 'sahabat-atau-cinta', show: 390, nama: 'Mahkota Ulang Tahun', letak: [84, 90], cerita: 'Show ulang tahun Eli sendiri, dan ia membawakan duet ini lagi bersama Christy.' },
+  { id: 'perahu', set: 'kinjirareta', show: 384, nama: 'Perahu Danau', letak: [15, 90], cerita: 'Shonichi Dream Bakudan, berduet bersama Greesel. Di lagunya, dua orang pergi ke danau yang sunyi.' },
 ];

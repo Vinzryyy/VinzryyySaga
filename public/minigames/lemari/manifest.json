@@ -68,11 +68,19 @@
       "width": 1240,
       "height": 1754
     },
+    "acc-head_bando-biru": {
+      "width": 1240,
+      "height": 1754
+    },
     "acc-head_bando-cokelat": {
       "width": 1240,
       "height": 1754
     },
     "acc-head_bando-emas": {
+      "width": 1240,
+      "height": 1754
+    },
+    "acc-head_bando-hijau": {
       "width": 1240,
       "height": 1754
     },
@@ -100,11 +108,19 @@
       "width": 1240,
       "height": 1754
     },
+    "acc-head_jepit-pita-pink": {
+      "width": 1240,
+      "height": 1754
+    },
     "acc-head_mahkota-bunga-aprikot": {
       "width": 1240,
       "height": 1754
     },
     "acc-head_mahkota-seitansai": {
+      "width": 1240,
+      "height": 1754
+    },
+    "acc-head_pita-besar-putih": {
       "width": 1240,
       "height": 1754
     },
@@ -324,6 +340,14 @@
       "width": 1240,
       "height": 1754
     },
+    "base_body-lengan": {
+      "width": 1240,
+      "height": 1754
+    },
+    "base_body-tudung": {
+      "width": 1240,
+      "height": 1754
+    },
     "base_body": {
       "width": 1240,
       "height": 1754
@@ -364,6 +388,10 @@
       "width": 1240,
       "height": 1754
     },
+    "bottom_celana-pendek-putih": {
+      "width": 1240,
+      "height": 1754
+    },
     "bottom_jins-cutbray": {
       "width": 1240,
       "height": 1754
@@ -376,7 +404,15 @@
       "width": 1240,
       "height": 1754
     },
+    "bottom_kargo-pendek-hitam": {
+      "width": 1240,
+      "height": 1754
+    },
     "bottom_rok-lipit-hitam": {
+      "width": 1240,
+      "height": 1754
+    },
+    "bottom_rok-peach": {
       "width": 1240,
       "height": 1754
     },
@@ -385,6 +421,10 @@
       "height": 1754
     },
     "dress_ame-no-pianist": {
+      "width": 1240,
+      "height": 1754
+    },
+    "dress_bunga-kuning": {
       "width": 1240,
       "height": 1754
     },
@@ -408,6 +448,10 @@
       "width": 1240,
       "height": 1754
     },
+    "dress_gingham-pink": {
+      "width": 1240,
+      "height": 1754
+    },
     "dress_gothic-kelelawar-biru-muda": {
       "width": 1240,
       "height": 1754
@@ -428,6 +472,10 @@
       "width": 1240,
       "height": 1754
     },
+    "dress_halter-hitam": {
+      "width": 1240,
+      "height": 1754
+    },
     "dress_jaket-lavender": {
       "width": 1240,
       "height": 1754
@@ -436,7 +484,15 @@
       "width": 1240,
       "height": 1754
     },
+    "dress_kerah-biru": {
+      "width": 1240,
+      "height": 1754
+    },
     "dress_kinjirareta": {
+      "width": 1240,
+      "height": 1754
+    },
+    "dress_kotak-navy": {
       "width": 1240,
       "height": 1754
     },
@@ -576,6 +632,10 @@
       "width": 1240,
       "height": 1754
     },
+    "dress_renda-putih": {
+      "width": 1240,
+      "height": 1754
+    },
     "dress_rkj": {
       "width": 1240,
       "height": 1754
@@ -596,7 +656,15 @@
       "width": 1240,
       "height": 1754
     },
+    "legs_kaus-kaki-hitam": {
+      "width": 1240,
+      "height": 1754
+    },
     "legs_kaus-kaki-kerut": {
+      "width": 1240,
+      "height": 1754
+    },
+    "legs_kaus-kaki-lipat": {
       "width": 1240,
       "height": 1754
     },
@@ -605,6 +673,14 @@
       "height": 1754
     },
     "legs_kaus-kaki-renda": {
+      "width": 1240,
+      "height": 1754
+    },
+    "legs_overknee-hitam": {
+      "width": 1240,
+      "height": 1754
+    },
+    "legs_overknee-putih": {
       "width": 1240,
       "height": 1754
     },
@@ -752,7 +828,19 @@
       "width": 1240,
       "height": 1754
     },
+    "shoes_flat-lancip-hitam": {
+      "width": 1240,
+      "height": 1754
+    },
+    "shoes_flat-lancip-putih": {
+      "width": 1240,
+      "height": 1754
+    },
     "shoes_flat-pita-hitam": {
+      "width": 1240,
+      "height": 1754
+    },
+    "shoes_flat-pita-pink": {
       "width": 1240,
       "height": 1754
     },
@@ -852,6 +940,14 @@
       "width": 1240,
       "height": 1754
     },
+    "shoes_strap-hitam": {
+      "width": 1240,
+      "height": 1754
+    },
+    "shoes_strap-krem": {
+      "width": 1240,
+      "height": 1754
+    },
     "shoes_tali-bordir-biru-muda": {
       "width": 1240,
       "height": 1754
@@ -892,6 +988,10 @@
       "width": 1240,
       "height": 1754
     },
+    "top_hoodie-kucing": {
+      "width": 1240,
+      "height": 1754
+    },
     "top_kamisol-abu": {
       "width": 1240,
       "height": 1754
@@ -917,6 +1017,10 @@
       "height": 1754
     },
     "top_sweater-lilac": {
+      "width": 1240,
+      "height": 1754
+    },
+    "top_sweater-rajut-krem": {
       "width": 1240,
       "height": 1754
     }

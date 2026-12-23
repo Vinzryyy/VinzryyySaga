@@ -35,9 +35,9 @@ Halaman ini layar penuh seperti fashion game, bukan halaman web biasa:
 - **Panggung**: lampu sorot dan debu cahaya, dengan tepi digelapkan. Figur Eli setinggi ruang yang tersisa, dengan tepi kanvas memudar.
 - **Latar lebar**: latar yang punya versi lebar (`wide: true` di data, saat ini baru Panggung Teater) digambar tajam memenuhi panggung, setinggi bingkai figur dan di tengah yang sama, jadi lantainya pas di bawah kaki. Sumbernya `assets/lemari/wide/bg_<id>.svg`, dibuat oleh `scripts/lemari-wide/<id>.mjs` dalam satuan kanvas latar aslinya (2480×3507, sumbu figur x 1166, kaki di y 3296), selebar 3,2× tingginya. `scripts/build-lemari-assets.mjs` merendernya ke `public/minigames/lemari/wide/` (tinggi 1400 px) dan mencatatnya di `manifest.wide`. Latar tanpa versi lebar tetap memakai cara lama: kanvas potret dengan tepi memudar dan latar kabur di sekelilingnya. Kartu dan thumbnail tetap memakai versi potret. Cutscene juga memakai versi lebar kalau ada.
 - **Tirai depan** di tepi layar (komponen `Drape`) dengan tali emas dan rumbai, di atas latar dan di bawah laci serta header. Tirai tidak digambar di latar lebar, supaya selalu terlihat di layar sempit maupun lebar.
-- **Laci** di bawah: kategori berupa ikon (di layar lebar jadi rel di kiri panggung), baris konteks (warna, tangan, sakelar cutscene), dan barisan item berupa ikon besar dengan nama satu baris. Roda mouse menggulir laci ke samping.
+- **Laci** di bawah: empat kelompok (`KELOMPOK` di `src/lib/lemariKelompok.js`: Set, Baju, Aksesori, Cerita; di layar lebar jadi rel di kiri panggung), deretan laci kelompok itu (titik emas = sedang dipakai; kembali ke kelompok membuka laci terakhirnya), baris konteks (warna, tangan, sakelar cutscene), dan barisan item berupa ikon besar dengan nama satu baris. Roda mouse menggulir laci ke samping.
 - **Cerita kostum**: kartu di kanan panggung di layar lebar, lembar dari bawah di ponsel.
-- **Kartu**: lembar "Simpan kartu" dengan pratinjau, bentuk, nama, dan tombol simpan.
+- **Kartu**: lembar "Simpan kartu" dengan pratinjau, bentuk, ukuran, nama, dan tombol simpan.
 - Setiap ganti item memunculkan kilau bintang emas dan figur yang sesaat lebih terang. Keduanya mati saat "Jeda animasi" atau reduced motion aktif.
 - Navbar situs disembunyikan selama di Lemari dan kembali seperti semula saat keluar. Footer dan tombol "Jeda animasi" global juga tidak tampil, karena header ruang ganti punya tombol jedanya sendiri.
 
@@ -50,16 +50,16 @@ Halaman ini layar penuh seperti fashion game, bukan halaman web biasa:
 - **Wajah** (`src/data/lemariWajah.js`, digambar `components/lemari/Wajah.jsx` di atas base_body tanpa mengubah berkasnya): enam belas ekspresi dari potongan mata, alis, mulut, pipi, dan tanda di samping kepala. Bawaannya mengikuti lagu (`EKSPRESI_SET`), bisa dipilih sendiri di tab Wajah, dan ikut tercetak di kartu. Gambar kode ini disetujui pemilik situs pada 23 Desember 2026, sebagai pengecualian dari `prinsip-armeniaca.md` nomor 1.
 - **Gerak** (`Figur` di `pages/Lemari.jsx`, `.lm-gerak` di `index.css`): tiap ekspresi punya gerak badan dan kepala. Gambarnya dipotong di garis leher (y 345 dari 1754) dan bagian atasnya hanya `skewX`/`scaleY` dengan poros di garis itu, jadi sambungannya tidak bergeser; jangan pakai `rotate` atau geseran di sana. Mati saat Jeda animasi atau reduced motion.
 - **Lagu**: selama cuplikan diputar Eli bergoyang (`goyangLagu`: riang, manis, lembut; mengikuti suasana lagu, bukan ketukannya), lalu membungkuk dan lampu meredup saat cuplikannya usai. Untuk YouTube, statusnya dibaca lewat postMessage `enablejsapi`. Di ponsel lembar cerita mengecil selama lagu diputar.
-- **Bingkai kartu**: seluruh badan atau setengah badan (`dekat` di `CardStage`).
+- **Bingkai kartu**: seluruh badan atau setengah badan (`dekat` di `components/lemari/Kartu.jsx`). **Ukuran**: Post 4:5 (1080×1350) atau Story 9:16 (1080×1920, wajah dan tulisan dijauhkan dari tepi atas dan bawah). Latar kartu memakai versi lebar.
 - **Elus kepala**: hanya kepala yang bisa disentuh. Urutannya `ELUSAN` di `lemariWajah.js`; hitungan mulai lagi setelah 2,6 detik.
 - **Suara** (`src/lib/lemariSfx.js`): kain, sepatu, kotak musik, hujan, angin; semuanya disintesis Web Audio, tanpa berkas dan tanpa suara orang. Memakai tombol suara mini game yang sama, dan suasananya diam saat lagu atau cutscene berjalan.
 - **Reaksi**: Eli bernapas, berkedip, dan tersenyum sambil berputar, melompat, bergoyang, atau mengangguk menurut apa yang diganti (`REAKSI` di `Lemari.jsx`).
 
-## Kenangan (percobaan)
+## Kenangan
 
 Tab **Kenangan** adalah garis waktu semua show di `public/data/eli-show-log.json`. Menggeser penggeser mengganti kostum (`setHari`), panggung, dan suasana ke hari itu tanpa mengubah gaya pemain; `?show=300` membuka satu show. Show yang lagunya belum punya kostum memakai baju latihan, dan show yang lagu unitnya kosong ditulis "belum tercatat", tidak ditebak.
 
-- **Benda kenangan** (`src/data/lemariKenangan.js`, gambar di `components/lemari/BendaKenangan.jsx`): sembilan benda untuk tiga kostum. Bendanya simbol, faktanya dari catatan show; setiap fakta di ceritanya diuji di `lemariKenangan.test.js`. Menambah benda = menambah tesnya.
+- **Benda kenangan** (`src/data/lemariKenangan.js`, gambar di `components/lemari/BendaKenangan.jsx`): 25 benda, tiga untuk tiap kostum. Kinjirareta Futari baru satu, karena baru satu show yang lagu unitnya tercatat; tambah lagi kalau catatannya sudah ada. Album mengelompokkannya per kostum. Bendanya simbol, faktanya dari catatan show; setiap fakta di ceritanya diuji di `lemariKenangan.test.js`. Menambah benda = menambah tesnya.
 - **Kenanganmu**: catatan pemain per show, sampai 100 karakter, hanya di browser (`armeniaca_lemari_kenangan`). Kalau diisi, jadi kalimat di kartu.
 
 ## Luaran
@@ -147,7 +147,7 @@ a YouTube player can't be hidden or played as audio only.
   mirror images there). An item whose mirror image would read wrong brings
   its own `assets/lemari/<file>-kiri` file, which wins: the watch moves its
   face without mirroring it, so the hands still read 15.06.
-- **Bentuk kartu:** Klasik, Polaroid, Tiket Teater (`TEMPLATES` in the page),
+- **Bentuk kartu:** Klasik, Polaroid, Tiket Teater (`TEMPLATES` in `components/lemari/Kartu.jsx`),
   with a live preview beside the choice. On phones the card section comes
   after the wardrobe, so the sticky stage never covers it.
 - **Urungkan:** button or Ctrl/Cmd+Z, last 30 changes (`pushHistory`).
@@ -272,6 +272,16 @@ a layer on the wrong canvas can't slip in.
   base_body's canvas a piece is scaled by 1 / 1.283 and placed at
   (−31, 159), found by fitting the tights to the base's legs. The repo keeps
   only the web-size result; the originals stay in the admin's Drive folder.
+- **Second batch of everyday clothes** (added 23 December 2026, `komisi` in
+  the data): six dresses, two tops, three bottoms, four pairs of socks, five
+  pairs of shoes and four head accessories, from the same illustrator on the
+  same 3072 × 4096 canvas, so placed the same way. The inside of the cat
+  hoodie's hood, of two collars and of the black cargo shorts' waist is cut
+  out by `scripts/lemari-neck.mjs`. The hoodie has its hood up (`noHead`): it
+  isn't worn with a head accessory. The cloth drawn hanging from its hood
+  down to the chest (it hid Eli's long hair) is cut off too, and Eli is drawn
+  from `base_body-tudung` under it: the base without the hair outside her
+  shoulders.
 - **Simple vector drawings by Armeniaca** in `assets/lemari/*.svg`: thirty-one
   accessories, drawn in the 342 × 730 draft base's units and moved onto the
   illustrated base with one transform (both bases have the same proportions).
@@ -345,6 +355,21 @@ The first five dresses (Gaun Mawar Mutiara, Yukata Biru Muda, Seragam
 Kardigan Peach, Jaket Bertudung Lavender, and the cheongsam lolita in mint)
 are VRoid's pastel versions. All eleven are in `dresses.cjs`, so one
 `render`, `compose` and `install` remakes every dress.
+
+## Sisi dalam kain
+
+Ilustrator menggambar juga sisi dalam bagian belakang baju, yang lalu tampak di
+bawah tepi depannya (rok panjang renda, karet sweater, lubang kaki celana).
+`scripts/lemari-neck.mjs` memotongnya dan menggaris sambungannya. Periksa tepi
+bawah setiap baju baru dari dekat. Lengan yang menutupi rambut memakai
+`tanpaIkal`, supaya ikal ujung rambut tidak tampak seperti coretan lepas.
+
+## Selalu berpakaian
+
+Tanpa gaun, atasan dan bawahan yang kosong diisi yang sederhana
+(`lengkapi` di `src/lib/lemari.js`, isinya `OUTER_PARTNERS`), jadi Eli tidak
+pernah tinggal memakai kemben atau celana hitam gambar dasarnya. Halaman
+memakainya di setiap perubahan, link bagikan, dan gaya yang tersimpan.
 
 ## Leher
 

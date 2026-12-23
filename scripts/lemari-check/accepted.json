@@ -23,8 +23,13 @@
   },
   "neck:dress-gothic-kelelawar": {
     "status": "ok",
-    "why": "Choker renda hitam dan tali silang, bagian depan kostum.",
-    "hash": "cc340844aa1e"
+    "why": "Choker dan pita silang di depan leher; yang berubah hanya serpihan rok di luar pergelangan",
+    "hash": "a5d3e50fb3b8"
+  },
+  "neck:dress-halter-hitam": {
+    "status": "ok",
+    "why": "Kerah halter di depan; bagian dalam dan tepi belakangnya sudah dilubangi (lemari-neck)",
+    "hash": "0d4b6af33100"
   },
   "neck:dress-jaket-lavender": {
     "status": "ok",
@@ -35,6 +40,16 @@
     "status": "ok",
     "why": "Kerah kemeja dan dasi pita. Bagian dalam kerahnya sudah dipotong (scripts/lemari-neck.mjs, 8 Des 2026).",
     "hash": "64bc81743e23"
+  },
+  "neck:dress-kerah-biru": {
+    "status": "ok",
+    "why": "Kerah lebar di bahu, leher dan dada atas terbuka",
+    "hash": "3b6b433779df"
+  },
+  "neck:dress-kotak-navy": {
+    "status": "ok",
+    "why": "Kerah kemeja di depan; bagian dalam kerah belakang sudah dilubangi (lemari-neck)",
+    "hash": "1835eb55c370"
   },
   "neck:dress-lolita-cheongsam": {
     "status": "ok",
@@ -140,6 +155,11 @@
     "why": "Kerah bulat kaos hitam di balik sifon.",
     "hash": "d981813722bb"
   },
+  "neck:top-hoodie-kucing": {
+    "status": "ok",
+    "why": "dilihat 1:1: leher dan rambut tampak wajar di dalam tudung",
+    "hash": "810b1ebaa905"
+  },
   "neck:top-kaos-hitam": {
     "status": "ok",
     "why": "Kerah bulat kaos.",
@@ -160,9 +180,18 @@
     "why": "Sweater satu bahu; leher bebas.",
     "hash": "709666f473ce"
   },
+  "neck:top-sweater-rajut-krem": {
+    "status": "ok",
+    "why": "dilihat 1:1: kerah rajut pas di leher",
+    "hash": "1d06c4f2c8b0"
+  },
   "socks:legs-kaus-kaki-kerut": {
     "status": "ok",
     "why": "Kaus kaki kerut memang lebih lebar dari kaki."
+  },
+  "socks:legs-kaus-kaki-lipat": {
+    "status": "ok",
+    "why": "Lipatan dan kerutannya memang lebih lebar dari kaki"
   },
   "tube:dress-manazashi-sayonara": {
     "status": "ok",
