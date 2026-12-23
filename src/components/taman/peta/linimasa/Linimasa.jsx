@@ -18,6 +18,8 @@ import { BakedPiece, BakedPropsProvider, useBakedPiece } from '../../kit/BakedPr
 import { getKisahRead, subscribeKisahRead } from './kisahRead';
 import { NAMA_LANDMARKS } from './namaStasiun';
 import PapanNama from './PapanNama';
+import PapanStasiun from './PapanStasiun';
+import HiasanSenja from './HiasanSenja';
 import { JADWAL, POSTER, fontsReady, inkTexture } from './papanTeks';
 import { getIslandLoad, getIslandNear, makeIslandLoader, resetIslandLoad, subscribeIslandLoad } from './islandLoad';
 import { availableOf, getLentera, subscribeLentera } from './lenteraHarapan';
@@ -1589,6 +1591,7 @@ function StasiunPulau() {
           <BakedPiece name={P.piece}>
             <StationFallback S={S} />
           </BakedPiece>
+          <PapanStasiun id={S.id} piece={P.piece} />
           {P.chochin.map((p) => (
             <mesh key={p.join()} geometry={CHOCHIN_GEO} position={p} userData={{ walkIgnore: true, noCast: true }}>
               <meshBasicMaterial color={P.color || '#ffb27a'} toneMapped={false} />
@@ -1750,6 +1753,7 @@ export default function Linimasa({ isMobile = false }) {
         <Model name="linimasa">
           <LinimasaProps />
         </Model>
+        <HiasanSenja lite={lite} />
         <Model name="penanda">
           <LenteraHarapan />
         </Model>
