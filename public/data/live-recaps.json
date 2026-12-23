@@ -1,6 +1,59 @@
 {
   "recaps": [
     {
+      "id": "2026-12-23-idn-3",
+      "date": "2026-12-23",
+      "platform": "idn",
+      "title": "Annyeong",
+      "startedAt": "2026-12-23T09:23:29.769Z",
+      "durationSec": 66,
+      "comments": 3,
+      "commenters": 3,
+      "peak": {
+        "minute": 0,
+        "count": 2
+      },
+      "perMinute": [
+        2,
+        1
+      ],
+      "moments": [],
+      "chatWords": [],
+      "chatEmoji": [
+        [
+          "😿",
+          1
+        ]
+      ],
+      "talkWords": [
+        [
+          "hao",
+          2
+        ],
+        [
+          "kasih",
+          2
+        ],
+        [
+          "masa",
+          2
+        ],
+        [
+          "mbak",
+          2
+        ],
+        [
+          "sarah",
+          2
+        ],
+        [
+          "terima",
+          2
+        ]
+      ],
+      "publishedAt": "2026-12-23T09:25:29.238Z"
+    },
+    {
       "id": "2026-12-23-idn-2",
       "date": "2026-12-23",
       "platform": "idn",
