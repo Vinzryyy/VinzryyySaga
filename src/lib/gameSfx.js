@@ -33,7 +33,8 @@ export const subscribeSound = (fn) => {
   return () => listeners.delete(fn);
 };
 
-const audio = () => {
+/** The one AudioContext the games share (null when unsupported); lib/lemariSfx.js uses it too. */
+export const soundContext = () => {
   if (ctx && ctx.state !== 'closed') {
     if (ctx.state === 'suspended') ctx.resume().catch(() => {});
     return ctx;
@@ -144,7 +145,7 @@ const HAPTICS = {
 /** Fire-and-forget. Silently does nothing if muted or unsupported. */
 export const sfx = (name, opts) => {
   if (!readSoundOn()) return;
-  const c = audio();
+  const c = soundContext();
   if (c && RECIPES[name]) {
     try {
       RECIPES[name](c, opts);

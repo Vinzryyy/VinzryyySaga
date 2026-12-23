@@ -91,7 +91,7 @@ const socksRoom = C.dilate(regions.legs, 4);
 const findings = [];
 const add = (f) => findings.push({ ...f, mark: f.mark ? C.pixels(f.mark) : null });
 const name = (id) => byId.get(id)?.name || id;
-const kept = { dress: new Map(), bottom: new Map(), shoes: new Map() };
+const kept = { dress: new Map(), bottom: new Map(), shoes: new Map(), top: new Map(), outer: new Map() };
 const needPairs = !only || [...only].some((id) => kept[byId.get(id).slot]);
 let layers = 0;
 
@@ -204,6 +204,17 @@ for (const [shoeId, shoe] of kept.shoes) {
   }
 }
 
+// A Luaran must cover the sleeves and shoulders of what is worn under it.
+for (const [outerId, outer] of kept.outer) {
+  for (const [id, garment] of [...kept.dress, ...kept.top]) {
+    if (!involved([outerId, id]) || !together(id, outerId)) continue;
+    pairs++;
+    const r = C.sleevesPeek(garment, outer);
+    if (r.n > LIMITS.sleeve) add({ items: [id, outerId], outfit: { [byId.get(id).slot]: id, outer: outerId }, key: `sleeve:${id}+${outerId}`, check: 'sleeve', level: 'problem', box: [360, 330, 450, 330], zoom: 1, mark: r.mark,
+      text: `Lengan atau bahu ${name(id)} menyembul dari ${name(outerId)} (${r.n} piksel). Tandai bajunya noOuter, atau longgarkan luarannya.` });
+  }
+}
+
 // ── Decisions ─────────────────────────────────────────────────────────
 const matchKey = (entryKey, key) => {
   if (entryKey === key) return true;
@@ -243,7 +254,7 @@ const unused = only ? [] : Object.keys(accepted).filter((k) => !findings.some((f
 
 // ── Summary ───────────────────────────────────────────────────────────
 const seconds = ((Date.now() - started) / 1000).toFixed(1);
-console.log(`Lemari Eli: ${layers} layer, ${pairs} pasangan sepatu diperiksa${only ? ` (hanya ${[...only].join(', ')})` : ''} dalam ${seconds} detik.`);
+console.log(`Lemari Eli: ${layers} layer, ${pairs} pasangan diperiksa${only ? ` (hanya ${[...only].join(', ')})` : ''} dalam ${seconds} detik.`);
 if (open.length) {
   console.log(`\n✗ ${open.length} perlu dicek:`);
   for (const f of open) console.log(`  ${f.key}${f.decision?.changed ? ' (gambarnya berubah sejak dicek)' : ''}\n    ${f.text}`);
@@ -360,7 +371,7 @@ body{font:15px/1.5 system-ui,sans-serif;margin:24px;color:#222;background:#f4f1e
 figure.review{border-left-color:#e0a100}figure img{max-width:100%;display:block;margin:0 auto 8px;image-rendering:pixelated}figure .row img{max-width:calc(50% - 5px);margin:0 0 8px}figure .row img:only-child{max-width:100%;margin:0 auto 8px}figcaption p{margin:4px 0}
 .why{color:#555;font-style:italic}code{display:block;background:#f0f0f0;padding:4px 6px;border-radius:4px;font-size:12px;overflow-x:auto}
 .ok figure{border-left-color:#3a9a4a}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-start}.row img{background:#fff;border-radius:8px;image-rendering:pixelated}small{color:#777}
-</style></head><body><h1>Pemeriksaan Lemari Eli</h1><p>${layers} layer dan ${pairs} pasangan sepatu diperiksa, ${new Date().toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' })}. Warna magenta di gambar = bagian yang bermasalah atau yang perlu dilihat.</p>
+</style></head><body><h1>Pemeriksaan Lemari Eli</h1><p>${layers} layer dan ${pairs} pasangan diperiksa, ${new Date().toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' })}. Warna magenta di gambar = bagian yang bermasalah atau yang perlu dilihat.</p>
 ${open.length ? '' : '<p><b>Semua beres:</b> tidak ada temuan yang belum diputuskan.</p>'}
 ${await section('Perlu dicek', open, '<p>Perbaiki gambarnya, atau kalau memang benar seperti itu, catat dengan perintah di bawah setiap kartu (alasannya ditulis). Kuning = perlu dilihat orang (leher). Merah = kemungkinan besar salah.</p>')}
 ${previews}

@@ -41,6 +41,31 @@ Halaman ini layar penuh seperti fashion game, bukan halaman web biasa:
 - Setiap ganti item memunculkan kilau bintang emas dan figur yang sesaat lebih terang. Keduanya mati saat "Jeda animasi" atau reduced motion aktif.
 - Navbar situs disembunyikan selama di Lemari dan kembali seperti semula saat keluar. Footer dan tombol "Jeda animasi" global juga tidak tampil, karena header ruang ganti punya tombol jedanya sendiri.
 
+## Hari Ini, Gayaku, Acak, suasana, reaksi
+
+- **Hari Ini** (`src/data/lemariTantangan.js`): satu ajakan berdandan per hari kalender Jakarta, bergiliran, sama untuk semua orang. Tidak ada nilai atau peringkat; hasilnya kartu dengan judul dan kalimat tantangan. Laci menawarkan ide item: yang disebut di `ide`, lalu yang tag-nya cocok.
+- **Gayaku**: rak sampai 12 gaya di browser (`armeniaca_lemari_gaya`, isinya kode yang sama dengan link). Simpan lewat tombol hati atau kartu pertama di laci; hapus bisa dibatalkan.
+- **Acak**: tombolnya langsung mengacak lalu membuka laci tema (Bebas, Manis, Panggung, Harian, Gelap) dan kunci "Tetap" (Baju, Sepatu, Aksesori, Latar). `acakGaya` di `src/lib/lemariGaya.js` memilih menurut `tags` dan mencocokkan warna dari `src/data/lemariWarna.json`, yang ditulis `npm run build-lemari`.
+- **Suasana** (`components/lemari/Suasana.jsx`): `suasana` pada Set Panggung (berlaku di latar set itu) atau pada latar: hujan, salju, kelopak, hati, bintang, cahaya. Mati saat "Jeda animasi" atau gerak dikurangi.
+- **Wajah** (`src/data/lemariWajah.js`, digambar `components/lemari/Wajah.jsx` di atas base_body tanpa mengubah berkasnya): enam belas ekspresi dari potongan mata, alis, mulut, pipi, dan tanda di samping kepala. Bawaannya mengikuti lagu (`EKSPRESI_SET`), bisa dipilih sendiri di tab Wajah, dan ikut tercetak di kartu. Gambar kode ini disetujui pemilik situs pada 23 Desember 2026, sebagai pengecualian dari `prinsip-armeniaca.md` nomor 1.
+- **Gerak** (`Figur` di `pages/Lemari.jsx`, `.lm-gerak` di `index.css`): tiap ekspresi punya gerak badan dan kepala. Gambarnya dipotong di garis leher (y 345 dari 1754) dan bagian atasnya hanya `skewX`/`scaleY` dengan poros di garis itu, jadi sambungannya tidak bergeser; jangan pakai `rotate` atau geseran di sana. Mati saat Jeda animasi atau reduced motion.
+- **Lagu**: selama cuplikan diputar Eli bergoyang (`goyangLagu`: riang, manis, lembut; mengikuti suasana lagu, bukan ketukannya), lalu membungkuk dan lampu meredup saat cuplikannya usai. Untuk YouTube, statusnya dibaca lewat postMessage `enablejsapi`. Di ponsel lembar cerita mengecil selama lagu diputar.
+- **Bingkai kartu**: seluruh badan atau setengah badan (`dekat` di `CardStage`).
+- **Elus kepala**: hanya kepala yang bisa disentuh. Urutannya `ELUSAN` di `lemariWajah.js`; hitungan mulai lagi setelah 2,6 detik.
+- **Suara** (`src/lib/lemariSfx.js`): kain, sepatu, kotak musik, hujan, angin; semuanya disintesis Web Audio, tanpa berkas dan tanpa suara orang. Memakai tombol suara mini game yang sama, dan suasananya diam saat lagu atau cutscene berjalan.
+- **Reaksi**: Eli bernapas, berkedip, dan tersenyum sambil berputar, melompat, bergoyang, atau mengangguk menurut apa yang diganti (`REAKSI` di `Lemari.jsx`).
+
+## Kenangan (percobaan)
+
+Tab **Kenangan** adalah garis waktu semua show di `public/data/eli-show-log.json`. Menggeser penggeser mengganti kostum (`setHari`), panggung, dan suasana ke hari itu tanpa mengubah gaya pemain; `?show=300` membuka satu show. Show yang lagunya belum punya kostum memakai baju latihan, dan show yang lagu unitnya kosong ditulis "belum tercatat", tidak ditebak.
+
+- **Benda kenangan** (`src/data/lemariKenangan.js`, gambar di `components/lemari/BendaKenangan.jsx`): sembilan benda untuk tiga kostum. Bendanya simbol, faktanya dari catatan show; setiap fakta di ceritanya diuji di `lemariKenangan.test.js`. Menambah benda = menambah tesnya.
+- **Kenanganmu**: catatan pemain per show, sampai 100 karakter, hanya di browser (`armeniaca_lemari_kenangan`). Kalau diisi, jadi kalimat di kartu.
+
+## Luaran
+
+Enam jaket vektor dari `scripts/lemari-luaran/luaran.mjs` (`node scripts/lemari-luaran/luaran.mjs`, lalu `npm run build-lemari`). Semuanya terbuka di depan. Baju berlengan lebar ditandai `noOuter: true` dan tidak pernah dipakai bersama luaran: yang terakhir dipasang menang, dan `wearOuter` memasang pasangan sederhana (`OUTER_PARTNERS`) sebagai gantinya. `check-lemari` memeriksa setiap pasangan yang boleh (`sleeve:<baju>+<luaran>`).
+
 ## Cutscene "Masuk Panggung"
 
 Wearing a Set Panggung (that isn't already worn) plays a short cutscene
@@ -104,8 +129,9 @@ a YouTube player can't be hidden or played as audio only.
   the item: changing or removing the item drops it. In the wardrobe grid a
   worn colourway shows its colour. Draw tintable items in neutral or
   black-and-white tones so the colours come out clean.
-- **Baru:** an item with `added: 'YYYY-MM-DD'` comes first in its tab with a
-  "Baru" label for `NEW_DAYS` (30) days, then takes its place in data order.
+- **Baru:** an item with `added: 'YYYY-MM-DD'` comes first in its tab for
+  `NEW_DAYS` (30) days, then takes its place in data order.
+  Only the latest delivery (the newest `added` date) carries the "Baru" label.
 - **Sisi tangan:** in Aksesori Tangan, "Pakai di tangan: Kiri | Kanan" (as
   seen on screen) moves the accessory to the other wrist, because some
   costumes have their own piece on the right one (Kinjirareta's ruffle). The

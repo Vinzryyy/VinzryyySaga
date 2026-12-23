@@ -101,10 +101,34 @@
     "why": "Kerah silang yukata. Bagian dalam kerahnya sudah dipotong (scripts/lemari-neck.mjs, 8 Des 2026).",
     "hash": "28ddc46a19ac"
   },
+  "neck:outer-blazer": {
+    "status": "ok",
+    "why": "Sisi depan kerah jaket yang terbuka, di kiri dan kanan leher. Bagian dalam kerah belakang tidak digambar."
+  },
+  "neck:outer-hoodie": {
+    "status": "ok",
+    "why": "Sisi depan kerah jaket yang terbuka, di kiri dan kanan leher. Bagian dalam kerah belakang tidak digambar."
+  },
+  "neck:outer-jaket-denim": {
+    "status": "ok",
+    "why": "Sisi depan kerah jaket yang terbuka, di kiri dan kanan leher. Bagian dalam kerah belakang tidak digambar."
+  },
+  "neck:outer-jas-hujan": {
+    "status": "ok",
+    "why": "Sisi depan kerah jaket yang terbuka, di kiri dan kanan leher. Bagian dalam kerah belakang tidak digambar."
+  },
   "neck:outer-kardigan-krem": {
     "status": "ok",
     "why": "Kerah kardigan dengan kerah bulat kaos hitam di dalamnya (8 Des 2026).",
     "hash": "29ce6b44de18"
+  },
+  "neck:outer-kardigan-rajut": {
+    "status": "ok",
+    "why": "Sisi depan kerah jaket yang terbuka, di kiri dan kanan leher. Bagian dalam kerah belakang tidak digambar."
+  },
+  "neck:outer-varsity": {
+    "status": "ok",
+    "why": "Sisi depan kerah jaket yang terbuka, di kiri dan kanan leher. Bagian dalam kerah belakang tidak digambar."
   },
   "neck:top-blus-biru-muda": {
     "status": "ok",

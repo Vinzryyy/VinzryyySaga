@@ -179,6 +179,7 @@ export default function SetCutscene({ set, stage, bgSrc, wideBgSrc = null, audio
       aria-modal="true"
       aria-label={`Masuk panggung: ${set.name}`}
       onClick={finish}
+      data-lemari-cutscene
       className={`fixed inset-0 z-[2147483000] cursor-pointer select-none overflow-hidden bg-[#0d0807] transition-opacity duration-[450ms] ${phase === 'out' ? 'opacity-0' : 'opacity-100'} animate-[lc-fade_350ms_ease-out]`}
     >
       {/* Panggung: latar + figur, gelap sampai tirai membuka. */}

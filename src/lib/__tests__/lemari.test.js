@@ -86,6 +86,8 @@ describe('matchSet', () => {
     expect(matchSet({ bg: 'bg-a', dress: 'dress-a', shoes: 'shoes-a' }, sets)).toEqual({ set: sets[0], modified: false });
     expect(matchSet({ bg: 'bg-a', dress: 'dress-a' }, sets)).toEqual({ set: sets[0], modified: true });
     expect(matchSet({ bg: 'bg-a', top: 'top-a' }, sets)).toBeNull();
+    // Its shoes alone are not that costume.
+    expect(matchSet({ bg: 'bg-a', top: 'top-a', shoes: 'shoes-a' }, sets)).toBeNull();
   });
 });
 

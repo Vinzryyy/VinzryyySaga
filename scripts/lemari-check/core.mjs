@@ -24,6 +24,7 @@ export const LIMITS = {
   neckCover: 0.03, // share of Eli's neck and upper-chest skin a garment covers before a person must look
   baseShow: 60, // tube top or shorts pixels left showing
   baseSheer: 300, // tube top or shorts pixels seen through a half-transparent garment
+  sleeve: 260, // garment pixels sticking out of a jacket's sleeves
   pair: 150, // shoe pixels in the wrong place, per pair of items
   colour: 200, // pixels whose alpha differs between an item's colours by more than 64
   haze: 800, // almost invisible pixels away from the garment
@@ -422,6 +423,22 @@ export const shoesHidden = (shoe, over, below = 869) => {
       if (shoe[i] > 128 && over[i] > 128) {
         n++;
         mark[i] = 1;
+      }
+    }
+  }
+  return { n, mark };
+};
+
+/** Garment pixels beside a jacket worn over it: puffy sleeves and shoulders, from the collar down to the elbow (y 340-640). */
+export const sleevesPeek = (garment, outer) => {
+  const mark = new Uint8Array(N);
+  let n = 0;
+  for (let y = 340; y < 640; y++) {
+    for (let x = 0; x < W; x++) {
+      const i = y * W + x;
+      if (Math.abs(x - AXIS) > 95 && garment[i] > 128 && outer[i] < 100) {
+        mark[i] = 1;
+        n++;
       }
     }
   }

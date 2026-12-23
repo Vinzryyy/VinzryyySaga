@@ -10,6 +10,9 @@
  *     geta or barefoot) takes other shoes off, and putting other shoes on
  *     takes it off; a random look never pairs them, and a share link that
  *     does (saved before the rule) keeps the dress;
+ *   - a dress or top that doesn't fit under a jacket (`noOuter`: puffy or
+ *     wide sleeves) and a Luaran are never worn together: the last one put
+ *     on wins, and a share link keeps the garment;
  *   - there is always a background;
  *   - a colour (tint) belongs to the item in its slot: changing or
  *     removing the item drops it, and an item takes only its own colours
@@ -20,7 +23,7 @@
  *     link only while something is worn there.
  */
 
-import { BASE_CREDIT, BASE_LAYERS, COLORWAYS, DEFAULT_BG, DEFAULT_SET, DEFAULT_SIDE, LAYER_ORDER, LEMARI_ITEMS, LEMARI_SETS, NEW_DAYS, SIDES, SIDE_SLOTS, SIDE_SUFFIX, TINTS } from '../data/lemari.js';
+import { BASE_CREDIT, BASE_LAYERS, COLORWAYS, DEFAULT_BG, DEFAULT_SET, DEFAULT_SIDE, LAYER_ORDER, LEMARI_ITEMS, LEMARI_SETS, NEW_DAYS, OUTER_PARTNERS, SIDES, SIDE_SLOTS, SIDE_SUFFIX, TINTS } from '../data/lemari.js';
 
 export const NAME_MAX = 24;
 
@@ -49,6 +52,14 @@ export const isNewItem = (item, today) => {
   const days = (Date.parse(today) - Date.parse(item.added)) / 86400000;
   return days >= 0 && days < NEW_DAYS;
 };
+
+/**
+ * Whether `item` carries the "Baru" label: only the latest arrivals (the
+ * newest `added` date in the wardrobe), so the label stays rare. Older new
+ * items still come first in their tab.
+ */
+export const isLatestItem = (item, today, items = LEMARI_ITEMS) =>
+  isNewItem(item, today) && item.added === items.reduce((max, i) => (isNewItem(i, today) && i.added > max ? i.added : max), '');
 
 /** A wardrobe tab's items: the new ones first (newest first), then the rest, in data order. Locked items are left out. */
 export const slotItems = (slot, today, items = LEMARI_ITEMS) => {
@@ -86,6 +97,9 @@ const shoesFit = (outfit, shoes, items) => {
   return !only || only.includes(shoes.id);
 };
 
+/** The slots whose garment doesn't fit under a Luaran. */
+const outerClash = (outfit, items) => ['dress', 'top'].filter((slot) => outfit[slot] && items.find((i) => i.id === outfit[slot])?.noOuter);
+
 /** Put `item` on (no toggling). Returns a new outfit. */
 export const wearItem = (outfit, item, items = LEMARI_ITEMS) => {
   if (!item) return outfit;
@@ -97,8 +111,30 @@ export const wearItem = (outfit, item, items = LEMARI_ITEMS) => {
     next = removeSlot(next, 'dress');
   } else if (item.slot === 'shoes' && !shoesFit(outfit, item, items)) {
     next = removeSlot(next, 'dress');
+  } else if (item.slot === 'outer') {
+    for (const slot of outerClash(next, items)) next = removeSlot(next, slot);
   }
+  if (item.noOuter && next.outer) next = removeSlot(next, 'outer');
   return next;
+};
+
+/**
+ * Put a Luaran on. A garment that doesn't fit under it comes off, and a
+ * simple one (OUTER_PARTNERS) takes its place, so Eli is never left in the
+ * base's plain black. Returns { outfit, swapped: names put on instead }.
+ */
+export const wearOuter = (outfit, item, items = LEMARI_ITEMS) => {
+  const clash = outerClash(outfit, items);
+  let next = wearItem(outfit, item, items);
+  const partners = clash.includes('dress') ? ['top', 'bottom'] : clash;
+  const swapped = [];
+  for (const slot of partners) {
+    const partner = items.find((i) => i.id === OUTER_PARTNERS[slot]);
+    if (!partner) continue;
+    next = wearItem(next, partner, items);
+    swapped.push(partner.name);
+  }
+  return { outfit: next, swapped };
 };
 
 /** Take off whatever is in `slot` (the background stays). */
@@ -178,7 +214,8 @@ export const openingOutfit = (saved, items = LEMARI_ITEMS, sets = LEMARI_SETS) =
  * Which set the outfit shows, if any:
  *   { set, modified: false } when exactly the set's clothes are worn,
  *   uncoloured; { set, modified: true } when some of a set's clothes are
- *   worn with other changes; or null.
+ *   worn with other changes; or null. Its shoes or accessory alone don't
+ *   make it that costume: at least its dress, top or bottom must be on.
  */
 export const matchSet = (outfit, sets = LEMARI_SETS) => {
   const worn = new Set(wornEntries(outfit).filter(([slot]) => slot !== 'bg').map(([, id]) => id));
@@ -186,7 +223,7 @@ export const matchSet = (outfit, sets = LEMARI_SETS) => {
   let best = null;
   for (const set of sets) {
     const hits = set.items.filter((id) => worn.has(id)).length;
-    if (!hits) continue;
+    if (!hits || !['dress', 'top', 'bottom'].some((slot) => outfit[slot] && set.items.includes(outfit[slot]))) continue;
     const exact = hits === set.items.length && worn.size === set.items.length;
     if (exact && !tinted) return { set, modified: false };
     if (!best || hits > best.hits) best = { set, hits };
@@ -213,6 +250,7 @@ export const randomOutfit = (items = LEMARI_ITEMS, rng = Math.random) => {
   // Shoes most of the time (only those the dress goes with); extras now and then.
   const onlyShoes = map.get(outfit.dress)?.onlyShoes;
   for (const slot of ['shoes', 'legs', 'outer', 'accHead', 'accNeck', 'accHand']) {
+    if (slot === 'outer' && outerClash(outfit, items).length) continue;
     if (rng() < (slot === 'shoes' ? 0.85 : 0.4)) outfit = wearItem(outfit, pick(slot, slot === 'shoes' ? onlyShoes : null), items);
   }
   for (const [slot, id] of wornEntries(outfit)) {
@@ -247,6 +285,7 @@ export const decodeOutfit = (value, items = LEMARI_ITEMS) => {
       if (!item || item.unlock) return;
       // A look saved before the yukata's rule keeps the yukata, not the shoes.
       if (item.slot === 'shoes' && !shoesFit(outfit, item, items)) return;
+      if (item.slot === 'outer' && outerClash(outfit, items).length) return;
       outfit = wearItem(outfit, item, items);
       for (const mod of mods.slice(0, 2)) {
         outfit = SIDES.some((s) => s.id === mod) ? setSide(outfit, item.slot, mod) : setTint(outfit, item.slot, mod, items);

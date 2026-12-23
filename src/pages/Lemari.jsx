@@ -13,9 +13,13 @@ import { Link, useSearchParams } from 'react-router-dom';
 import Seo from '../components/Seo';
 import { PAGES } from '../lib/pageMeta';
 import SetCutscene, { readCutscenePref, readSongPref, shouldPlayCutscene, startCutsceneSong, writeCutscenePref, writeSongPref } from '../components/lemari/SetCutscene';
+import BendaKenangan from '../components/lemari/BendaKenangan';
+import GarisWaktu from '../components/lemari/GarisWaktu';
+import Suasana from '../components/lemari/Suasana';
+import Wajah from '../components/lemari/Wajah';
 import { countPlay } from '../lib/playCounter';
 import { claimGameBuah } from '../lib/gameRewards';
-import { CANVAS_ASPECT, LEMARI_ITEMS, LEMARI_SETS, SIDES, SIDE_SLOTS, SLOTS, fullSrc, thumbSrc, wideSrc } from '../data/lemari';
+import { BASE_LAYERS, CANVAS_ASPECT, LEMARI_ITEMS, LEMARI_SETS, SIDES, SIDE_SLOTS, SLOTS, fullSrc, miniSrc, thumbSrc, wideSrc } from '../data/lemari';
 import {
   NAME_MAX,
   applySet,
@@ -26,12 +30,11 @@ import {
   decodeOutfit,
   describeOutfit,
   encodeOutfit,
-  isNewItem,
+  isLatestItem,
   layersFor,
   matchSet,
   openingOutfit,
   pushHistory,
-  randomOutfit,
   readSaved,
   sameLook,
   setSide,
@@ -42,9 +45,35 @@ import {
   tintOf,
   todayJakarta,
   toggleItem,
+  wearOuter,
   wornEntries,
   writeSaved,
 } from '../lib/lemari';
+import {
+  GAYA_MAX,
+  KUNCI,
+  TEMA,
+  acakGaya,
+  bacaAcak,
+  bacaRak,
+  bacaTantanganSelesai,
+  bacaDekat,
+  bacaWajah,
+  hapusGaya,
+  ideTantangan,
+  tambahGaya,
+  tantanganHari,
+  tulisAcak,
+  tulisRak,
+  tulisTantanganSelesai,
+  tulisDekat,
+  tulisWajah,
+} from '../lib/lemariGaya';
+import { EKSPRESI, EKSPRESI_SET, JEDA_ELUS, goyangLagu, wajahElus } from '../data/lemariWajah';
+import { KENANGAN } from '../data/lemariKenangan';
+import { bacaKenangan, gayaHari, kenanganBerikut, kenanganDi, muatShow, tanggalHari, tulisKenangan } from '../lib/lemariKenangan';
+import { readSoundOn, writeSoundOn } from '../lib/gameSfx';
+import { bunyi, putarSuasana } from '../lib/lemariSfx';
 import { btnGhost, btnPrimary } from '../components/minigames/shared';
 import { useMotionOff } from '../components/ui/MotionToggle';
 import { isMotionOff, setMotionOff } from '../lib/motionPref';
@@ -61,8 +90,16 @@ const itemById = new Map(LEMARI_ITEMS.map((i) => [i.id, i]));
 // Tabs: Set Panggung first, then only the slots that have items.
 const TABS = [
   ...(LEMARI_SETS.length ? [{ key: 'sets', label: 'Set Panggung', icon: 'ri-sparkling-2-line' }] : []),
+  { key: 'kenangan', label: 'Kenangan', icon: 'ri-history-line' },
+  { key: 'harian', label: 'Hari Ini', icon: 'ri-calendar-event-line' },
+  { key: 'gayaku', label: 'Gayaku', icon: 'ri-heart-3-line' },
+  { key: 'wajah', label: 'Wajah', icon: 'ri-emotion-happy-line' },
   ...SLOTS.filter((s) => LEMARI_ITEMS.some((i) => i.slot === s.key)),
 ];
+/** Laci tanpa tab: dibuka oleh tombol Acak. */
+const ACAK = { key: 'acak', label: 'Acak', icon: 'ri-shuffle-line' };
+/** Laci yang isinya bukan satu slot baju. */
+const KHUSUS = new Set(['sets', 'kenangan', 'harian', 'gayaku', 'wajah', 'acak']);
 const COMING = SLOTS.filter((s) => !LEMARI_ITEMS.some((i) => i.slot === s.key)).map((s) => s.label);
 
 const initialOutfit = (params) => {
@@ -163,22 +200,52 @@ const Sparkles = ({ seed }) => (
 
 /**
  * The stacked figure. `animate` fades a layer in when it changes; `skip`
- * leaves one layer out (the background, when the room draws it wide).
+ * leaves one layer out (the background, when the room draws it wide);
+ * `src` picks the size of the files, `wajah` is drawn on her face.
  */
-const Stage = ({ outfit, className = '', animate = true, skip = null }) => (
+const Stage = ({ outfit, className = '', animate = true, skip = null, src = fullSrc, wajah = null }) => (
   <div className={`relative ${className}`} style={{ aspectRatio: CANVAS_ASPECT }}>
     {layersFor(outfit).filter((l) => l.file !== skip).map(({ file, filter }) => (
-      <img
-        key={file}
-        src={fullSrc(file)}
-        alt=""
-        draggable="false"
-        style={filter ? { filter } : undefined}
-        className={`absolute inset-0 h-full w-full select-none object-contain transition-[filter] duration-300 ${animate ? 'motion-safe:animate-[lemari-in_220ms_ease-out]' : ''}`}
-      />
+      <React.Fragment key={file}>
+        <img
+          src={src(file)}
+          alt=""
+          draggable="false"
+          style={filter ? { filter } : undefined}
+          className={`absolute inset-0 h-full w-full select-none object-contain transition-[filter] duration-300 ${animate ? 'motion-safe:animate-[lemari-in_220ms_ease-out]' : ''}`}
+        />
+        {file === BASE_LAYERS.body && wajah}
+      </React.Fragment>
     ))}
   </div>
 );
+
+/**
+ * Eli yang bergerak sesuai ekspresinya (kelas lm-gerak di index.css). Gambarnya
+ * satu lembar, jadi dipotong di garis pinggang dan leher: bagian di atasnya
+ * condong dan mengangguk dengan poros di garis itu, sehingga sambungannya
+ * tidak pernah bergeser.
+ */
+const PINGGANG = (600 / 1754) * 100;
+const LEHER = (345 / 1754) * 100;
+const Figur = ({ outfit, skip, gerak, wajah, diam }) => {
+  if (diam) return <Stage outfit={outfit} className="h-full w-full" skip={skip} wajah={wajah} />;
+  return (
+    <div data-gerak={gerak} className="lm-gerak relative h-full w-full">
+      <div className="absolute inset-0" style={{ clipPath: `inset(${PINGGANG - 0.05}% -20% -5% -20%)` }}>
+        <Stage outfit={outfit} className="h-full w-full" skip={skip} />
+      </div>
+      <div className="lm-torso absolute inset-0" style={{ transformOrigin: `47% ${PINGGANG}%` }}>
+        <div className="absolute inset-0" style={{ clipPath: `inset(${LEHER - 0.05}% -20% ${100 - PINGGANG - 0.05}% -20%)` }}>
+          <Stage outfit={outfit} className="h-full w-full" skip={skip} />
+        </div>
+        <div className="lm-kepala absolute inset-0" style={{ clipPath: `inset(-10% -20% ${100 - LEHER - 0.05}% -20%)`, transformOrigin: `47% ${LEHER}%` }}>
+          <Stage outfit={outfit} className="h-full w-full" skip={skip} wajah={wajah} />
+        </div>
+      </div>
+    </div>
+  );
+};
 
 /** Card templates for "Simpan kartu". */
 const TEMPLATES = [
@@ -188,26 +255,29 @@ const TEMPLATES = [
 ];
 
 /** The figure with its background blurred behind, for the cards. */
-const CardStage = ({ outfit, radius = 22, border = '1px solid rgba(124,45,52,0.15)' }) => {
+const CardStage = ({ outfit, ekspresi, dekat = false, radius = 22, border = '1px solid rgba(124,45,52,0.15)' }) => {
   const bgFile = itemById.get(outfit.bg)?.file;
   return (
     <div style={{ position: 'relative', flex: 1, minHeight: 0, borderRadius: radius, overflow: 'hidden', border, display: 'flex', justifyContent: 'center', background: '#efe2cf' }}>
       {bgFile && <img src={fullSrc(bgFile)} alt="" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', opacity: 0.8, filter: 'blur(24px)', transform: 'scale(1.1)' }} />}
-      <Stage outfit={outfit} animate={false} className="h-full" />
+      {/* Setengah badan: kepala sampai pinggang, wajah di tengah. */}
+      <div style={dekat ? { position: 'absolute', height: '250%', aspectRatio: CANVAS_ASPECT, left: '50%', top: '-7%', transform: 'translateX(-47%)' } : { position: 'relative', height: '100%', aspectRatio: CANVAS_ASPECT }}>
+        <Stage outfit={outfit} animate={false} className="h-full w-full" wajah={<Wajah ekspresi={ekspresi} diam />} />
+      </div>
     </div>
   );
 };
 
 /** Off-screen 540×675 board, captured at 2× (1080×1350, IG portrait). */
-const CardBoard = ({ template, outfit, setLabel, about, name }) => {
+const CardBoard = ({ template, outfit, ekspresi, dekat, setLabel, about, name, tanggal }) => {
   const title = setLabel || 'Gaya pilihanku';
-  const today = dayFmt.format(new Date());
+  const today = tanggal || dayFmt.format(new Date());
 
   if (template === 'polaroid') {
     return (
       <div style={{ width: 540, height: 675, background: '#e9dcc8', fontFamily: SANS, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
         <div style={{ width: 440, height: 600, background: '#fffdf8', padding: '22px 22px 0', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', boxShadow: '0 18px 40px rgba(58,40,24,0.25)', transform: 'rotate(-2deg)' }}>
-          <CardStage outfit={outfit} radius={2} border="none" />
+          <CardStage outfit={outfit} ekspresi={ekspresi} dekat={dekat} radius={2} border="none" />
           <div style={{ minHeight: 118, padding: '8px 0', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', textAlign: 'center', color: '#3a2818' }}>
             <div style={{ fontFamily: SERIF, fontStyle: 'italic', fontWeight: 600, fontSize: 30, lineHeight: 1.05 }}>{title}</div>
             {about && <div style={{ ...ABOUT_STYLE, maxWidth: 370, fontSize: 11.5 }}>{about}</div>}
@@ -228,7 +298,7 @@ const CardBoard = ({ template, outfit, setLabel, about, name }) => {
             <span style={{ fontFamily: SERIF, fontSize: 18 }}>Armeniaca<span style={{ color: '#e3bd6a' }}>.</span></span>
           </div>
           <div style={{ flex: 1, minHeight: 0, padding: '16px 22px 0', display: 'flex' }}>
-            <CardStage outfit={outfit} radius={12} border="1px solid rgba(227,189,106,0.5)" />
+            <CardStage outfit={outfit} ekspresi={ekspresi} dekat={dekat} radius={12} border="1px solid rgba(227,189,106,0.5)" />
           </div>
           <div style={{ padding: '14px 22px 18px', display: 'grid', gridTemplateColumns: '1fr auto', gap: 12, alignItems: 'end' }}>
             <div>
@@ -255,7 +325,7 @@ const CardBoard = ({ template, outfit, setLabel, about, name }) => {
         <span style={{ fontFamily: SERIF, fontSize: 18, letterSpacing: 0, color: '#3a2818' }}>Armeniaca<span style={{ color: '#7c2d34' }}>.</span></span>
       </div>
       <div style={{ marginTop: 14, flex: 1, minHeight: 0, display: 'flex' }}>
-        <CardStage outfit={outfit} />
+        <CardStage outfit={outfit} ekspresi={ekspresi} dekat={dekat} />
       </div>
       <div style={{ marginTop: 14 }}>
         <div style={{ fontFamily: SERIF, fontWeight: 900, fontSize: 26, lineHeight: 1.05, letterSpacing: '-0.02em' }}>{title}</div>
@@ -286,7 +356,7 @@ let playingPreview = null;
  * A 30-second preview of the song's official release: Apple's own file,
  * loaded only when tapped, with a link to the song on Apple Music.
  */
-const SongPreview = ({ listen }) => {
+const SongPreview = ({ listen, onLagu }) => {
   const audioRef = useRef(null);
   const [state, setState] = useState('idle'); // idle | loading | playing | paused | error
   const [progress, setProgress] = useState(0);
@@ -294,8 +364,11 @@ const SongPreview = ({ listen }) => {
   // Stop when the costume changes or the story closes.
   useEffect(() => {
     const audio = audioRef.current;
-    return () => audio?.pause();
-  }, []);
+    return () => {
+      audio?.pause();
+      onLagu(null);
+    };
+  }, [onLagu]);
 
   const toggle = async () => {
     const audio = audioRef.current;
@@ -316,7 +389,7 @@ const SongPreview = ({ listen }) => {
 
   const playing = state === 'playing';
   return (
-    <div className="mt-3 flex items-center gap-3 rounded-xl border border-[#d4a574]/40 bg-white/70 p-2 pr-3">
+    <div data-pemutar className="mt-3 flex items-center gap-3 rounded-xl border border-[#d4a574]/40 bg-white/70 p-2 pr-3">
       <button
         type="button"
         onClick={toggle}
@@ -341,11 +414,18 @@ const SongPreview = ({ listen }) => {
         ref={audioRef}
         src={listen.preview}
         preload="none"
-        onPlaying={() => setState('playing')}
-        onPause={() => setState((s) => (s === 'error' ? s : 'paused'))}
+        onPlaying={() => {
+          setState('playing');
+          onLagu('main');
+        }}
+        onPause={(e) => {
+          setState((s) => (s === 'error' ? s : 'paused'));
+          if (!e.currentTarget.ended) onLagu(null);
+        }}
         onEnded={() => {
           setState('idle');
           setProgress(0);
+          onLagu('usai');
         }}
         onTimeUpdate={(e) => setProgress(e.currentTarget.currentTime / (e.currentTarget.duration || 30))}
         onError={() => setState('error')}
@@ -354,16 +434,40 @@ const SongPreview = ({ listen }) => {
   );
 };
 
+const YT = 'https://www.youtube-nocookie.com';
 /**
  * A fan upload of the song on YouTube (songs with no official release):
  * the youtube-nocookie player opens on tap, from the start to `end`.
  */
-const VideoClip = ({ listen }) => {
+const VideoClip = ({ listen, onLagu }) => {
   const [open, setOpen] = useState(false);
+  const frameRef = useRef(null);
+  // Pemutar YouTube mengabari statusnya lewat postMessage (enablejsapi), tanpa skrip tambahan.
+  useEffect(() => {
+    if (!open) return undefined;
+    const dengar = (e) => {
+      if (e.origin !== YT || e.source !== frameRef.current?.contentWindow) return;
+      let info;
+      try {
+        info = JSON.parse(e.data).info;
+      } catch {
+        return;
+      }
+      const st = info?.playerState;
+      if (st === 1) onLagu('main');
+      else if (st === 0) onLagu('usai');
+      else if (st === 2) onLagu(null);
+    };
+    window.addEventListener('message', dengar);
+    return () => {
+      window.removeEventListener('message', dengar);
+      onLagu(null);
+    };
+  }, [open, onLagu]);
   const watch = `https://www.youtube.com/watch?v=${listen.youtube}`;
-  const src = `https://www.youtube-nocookie.com/embed/${listen.youtube}?autoplay=1&rel=0&modestbranding=1&playsinline=1&start=${listen.start || 0}${listen.end ? `&end=${listen.end}` : ''}`;
+  const src = `${YT}/embed/${listen.youtube}?enablejsapi=1&origin=${encodeURIComponent(window.location.origin)}&autoplay=1&rel=0&modestbranding=1&playsinline=1&start=${listen.start || 0}${listen.end ? `&end=${listen.end}` : ''}`;
   return (
-    <div className="mt-3 rounded-xl border border-[#d4a574]/40 bg-white/70 p-2">
+    <div data-pemutar className="mt-3 rounded-xl border border-[#d4a574]/40 bg-white/70 p-2">
       <div className="flex items-center gap-3 pr-1">
         <button
           type="button"
@@ -390,6 +494,8 @@ const VideoClip = ({ listen }) => {
       {open && (
         <div className="mt-2 aspect-video overflow-hidden rounded-lg bg-black">
           <iframe
+            ref={frameRef}
+            onLoad={() => frameRef.current?.contentWindow?.postMessage('{"event":"listening"}', YT)}
             src={src}
             title={`${listen.title} (YouTube)`}
             className="h-full w-full"
@@ -404,7 +510,7 @@ const VideoClip = ({ listen }) => {
 };
 
 /** "Cerita kostum": what the song tells, and when Eli wore the costume. */
-const CostumeStory = ({ set, id, className = '' }) => (
+const CostumeStory = ({ set, id, onLagu, className = '' }) => (
   <aside id={id} className={`rounded-2xl border border-[#d4a574]/30 bg-[#fdf6ee] p-4 ${className}`}>
     <p className="inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-[0.3em] text-[#9a5b4a]">
       <i className="ri-history-line text-sm" aria-hidden="true" /> Cerita kostum · {set.name}
@@ -418,7 +524,7 @@ const CostumeStory = ({ set, id, className = '' }) => (
         </span>
       </p>
     )}
-    {set.listen && (set.listen.youtube ? <VideoClip key={set.id} listen={set.listen} /> : <SongPreview key={set.id} listen={set.listen} />)}
+    {set.listen && (set.listen.youtube ? <VideoClip key={set.id} listen={set.listen} onLagu={onLagu} /> : <SongPreview key={set.id} listen={set.listen} onLagu={onLagu} />)}
     {set.moment ? (
       <p className="mt-3 text-sm leading-relaxed text-[#3a2818]">
         {set.moment.text}{' '}
@@ -432,23 +538,166 @@ const CostumeStory = ({ set, id, className = '' }) => (
   </aside>
 );
 
+/**
+ * Cara Eli bereaksi, menurut apa yang berubah: berputar untuk gaun atau
+ * satu set, melompat kecil untuk sepatu, bergoyang untuk atasan, bawahan,
+ * dan luaran, mengangguk untuk aksesori.
+ */
+const REAKSI = {
+  putar: { ms: 760, bingkai: [{ transform: 'scaleX(1)' }, { transform: 'scaleX(0.06)', filter: 'brightness(1.25)', offset: 0.28 }, { transform: 'scaleX(1.03)', offset: 0.62 }, { transform: 'scaleX(1)' }] },
+  lompat: { ms: 680, bingkai: [{ transform: 'none' }, { transform: 'scaleY(0.975)', offset: 0.16 }, { transform: 'translateY(-3.2%) scaleY(1.012)', offset: 0.42 }, { transform: 'scaleY(0.982)', offset: 0.72 }, { transform: 'none' }] },
+  goyang: { ms: 760, bingkai: [{ transform: 'none', filter: 'brightness(1.15)' }, { transform: 'rotate(-1.5deg)', offset: 0.28 }, { transform: 'rotate(1.2deg)', offset: 0.62 }, { transform: 'none', filter: 'brightness(1)' }] },
+  angguk: { ms: 520, bingkai: [{ transform: 'none' }, { transform: 'scaleY(0.986)', offset: 0.35 }, { transform: 'scaleY(1.004)', offset: 0.7 }, { transform: 'none' }] },
+};
+const reaksiUntuk = (a, b) => {
+  const beda = (...slots) => slots.some((s) => a[s] !== b[s]);
+  if (beda('dress')) return 'putar';
+  if (beda('shoes', 'legs')) return beda('top', 'bottom') ? 'putar' : 'lompat';
+  if (beda('top', 'bottom', 'outer')) return 'goyang';
+  if (beda('accHead', 'accNeck', 'accHand')) return 'angguk';
+  return null;
+};
+
+/** Ukuran kartu item: lebih besar di layar lebar yang cukup tinggi. */
+const LEBAR_ITEM = 'w-[5.75rem] sm:w-[6.25rem] lg:w-[7.25rem] [@media(min-width:1024px)_and_(max-height:760px)]:w-[6.25rem]';
+const LEBAR_SET = 'w-[6.25rem] sm:w-[6.75rem] lg:w-[8.25rem] [@media(min-width:1024px)_and_(max-height:760px)]:w-[6.75rem]';
+const NAMA_ITEM = 'mt-1 line-clamp-2 min-h-[2.1rem] px-0.5 text-center text-[10.5px] font-bold leading-[1.05rem] lg:text-xs lg:leading-[1.05rem]';
+
+/** Satu item di laci. */
+const KartuItem = ({ item, outfit, fresh, onPick }) => {
+  const worn = outfit[item.slot] === item.id;
+  return (
+    <button
+      type="button"
+      aria-pressed={worn}
+      aria-label={item.name}
+      title={item.name}
+      onClick={() => onPick(item)}
+      className={`group relative flex ${LEBAR_ITEM} flex-col rounded-2xl p-1.5 transition-all hover:-translate-y-0.5 ${worn ? TILE_ON : TILE_OFF}`}
+    >
+      <span className="relative block aspect-square overflow-hidden rounded-xl bg-gradient-to-b from-[#f6e7d2] to-[#e2c9a8]">
+        <img
+          src={thumbSrc(worn ? colourFile(item, outfit.tints?.[item.slot]) : item.file)}
+          alt=""
+          loading="lazy"
+          className="absolute inset-0 h-full w-full object-contain p-1 transition-transform duration-300 group-hover:scale-105"
+        />
+        {worn && <i className="ri-check-line absolute left-1 top-1 rounded-full bg-[#e3bd6a] px-1 text-xs text-[#2a1416]" aria-hidden="true" />}
+        {(fresh || item.draft) && (
+          <span className="absolute bottom-1 right-1 flex gap-0.5">
+            {fresh && <span className="rounded-full bg-[#f3c969] px-1.5 py-0.5 text-[8.5px] font-black uppercase tracking-[0.1em] text-[#3a2818] shadow-sm">Baru</span>}
+            {item.draft && <span className="rounded-full bg-white/90 px-1 text-[8.5px] font-bold text-[#6b4a35]">draft</span>}
+          </span>
+        )}
+      </span>
+      <span className={`${NAMA_ITEM} ${worn ? 'text-[#f0cf83]' : 'text-white/80'}`}>{item.name}</span>
+    </button>
+  );
+};
+
+/** Bunyi untuk perubahan gaya: menurut reaksi Eli, atau latarnya saja. */
+const BUNYI = { putar: 'putar', lompat: 'sepatu', goyang: 'kain', angguk: 'aksesori' };
+/** Lagu atau video sedang diputar: suasana mengalah. */
+const adaLagu = () => Boolean((playingPreview && !playingPreview.paused) || document.querySelector('iframe[src*="youtube"], [data-lemari-cutscene]'));
+
+const JUDUL_LEMBAR = { card: 'Simpan kartu', info: 'Cerita kostum', benda: 'Kenangan', album: 'Album kenangan' };
+const SIMBOL = 'Bendanya simbol yang digambar Armeniaca. Tanggal dan teman panggungnya dari catatan show.';
+
+/** Satu benda kenangan yang dibuka. */
+const KartuBenda = ({ k, show, sisa, onLanjut, onAlbum }) => (
+  <div className="rounded-2xl bg-[#fdf6ee] p-5 text-[#3a2818] sm:flex sm:items-center sm:gap-6">
+    <div className="mx-auto w-32 flex-shrink-0 rounded-full bg-[radial-gradient(closest-side,#ffe9b8,transparent)] p-2 sm:w-44">
+      <BendaKenangan id={k.id} className="w-full" />
+    </div>
+    <div className="mt-3 sm:mt-0">
+      {show && <p className="text-xs font-bold text-[#9a5b4a]">{tanggalHari(show.date)} · Show ke-{show.no}</p>}
+      <p className="mt-1 font-header text-2xl font-black leading-tight">{k.nama}</p>
+      <p className="mt-2 text-[15px] leading-relaxed">{k.cerita}</p>
+      <div className="mt-4 flex flex-wrap gap-2">
+        <button type="button" className={btnPrimary} onClick={sisa ? onLanjut : onAlbum}>{sisa ? 'Kenangan berikutnya' : 'Buka album'}</button>
+      </div>
+      <p className="mt-3 text-[11px] leading-snug text-[#6b4a35]/80">{SIMBOL}</p>
+    </div>
+  </div>
+);
+
+/** Semua kenangan: yang belum dibuka masih bayangan. Di bawahnya, catatan pemain sendiri. */
+const AlbumKenangan = ({ shows, ingatan, onPilih }) => {
+  const catatan = shows.filter((s) => ingatan.catatan[s.no]);
+  return (
+    <>
+      <ul className="grid grid-cols-3 gap-2 sm:gap-3">
+        {KENANGAN.map((k) => {
+          const buka = ingatan.dibuka.includes(k.id);
+          const show = shows.find((s) => s.no === k.show);
+          return (
+            <li key={k.id}>
+              <button type="button" onClick={() => onPilih(k)} aria-label={buka ? `${k.nama}, buka lagi` : `Kenangan ${show?.date.slice(0, 4)} yang belum dibuka, pergi ke harinya`} className={`flex h-full w-full flex-col items-center rounded-2xl p-2 text-center transition-transform hover:-translate-y-0.5 ${buka ? 'bg-[#fdf6ee] text-[#3a2818]' : 'bg-white/[0.06] text-white/70'}`}>
+                <BendaKenangan id={k.id} className={`w-16 sm:w-20 ${buka ? '' : 'opacity-30 brightness-0 invert'}`} />
+                <span className="mt-1 text-xs font-bold leading-tight">{buka ? k.nama : 'Belum dibuka'}</span>
+                <span className="mt-0.5 text-[11px] opacity-75">{show?.date.slice(0, 4)}</span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+      {catatan.length > 0 && (
+        <div className="mt-4 border-t border-white/10 pt-3">
+          <p className="text-xs font-bold text-[#e3bd6a]">Kenanganmu</p>
+          <ul className="mt-1.5 space-y-2">
+            {catatan.map((s) => (
+              <li key={s.no} className="text-sm leading-snug">
+                <span className="text-[11px] text-white/60">{tanggalHari(s.date)}</span>
+                <br />
+                {ingatan.catatan[s.no]}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      <p className="mt-4 text-[11px] leading-snug text-white/60">{SIMBOL} Semuanya tersimpan di browser ini saja.</p>
+    </>
+  );
+};
+
 const Lemari = () => {
   const [params, setParams] = useSearchParams();
-  const [outfit, setOutfit] = useState(() => initialOutfit(params));
+  // `pilihan` = gaya pemain; di tab Kenangan panggung menampilkan gaya show yang dipilih, tanpa mengubahnya.
+  const [pilihan, setOutfit] = useState(() => initialOutfit(params));
   const [name, setName] = useState(() => readSaved()?.name || '');
   const [template, setTemplate] = useState(() => (TEMPLATES.some((t) => t.id === readSaved()?.template) ? readSaved().template : 'klasik'));
   const [history, setHistory] = useState([]);
   // "Baru" items: counted once per visit, in Jakarta's calendar.
   const [today] = useState(todayJakarta);
-  const [tab, setTab] = useState(TABS[0]?.key);
+  const [tab, setTab] = useState(() => (/^\d+$/.test(params.get('show') || '') ? 'kenangan' : TABS[0]?.key));
+  const kenangan = tab === 'kenangan';
+  const [shows, setShows] = useState(null); // null = belum dimuat, [] = gagal
+  const [hariIdx, setHariIdx] = useState(0);
+  const [ingatan, setIngatan] = useState(bacaKenangan); // { dibuka, catatan }
+  const [bendaId, setBendaId] = useState(null);
+  const hari = (kenangan && shows?.[hariIdx]) || null;
+  const outfit = useMemo(() => (hari ? gayaHari(hari) : pilihan), [hari, pilihan]);
+  const benda = hari ? kenanganDi(hari.no) : null;
   const [status, setStatus] = useState('idle'); // card: idle | capturing | done | error
   const [copied, setCopied] = useState(false);
   const [panelOpen, setPanelOpen] = useState(true); // wide screens: the story card beside the stage
   const [sheet, setSheet] = useState(null); // 'card' | 'info' (phones) | null
+  // Rak gaya, pilihan Acak, tantangan hari ini, dan pesan singkat.
+  const [rak, setRak] = useState(bacaRak);
+  const [acak, setAcak] = useState(bacaAcak);
+  const tantangan = useMemo(() => tantanganHari(today), [today]);
+  const ide = useMemo(() => ideTantangan(tantangan), [tantangan]);
+  const [ikut, setIkut] = useState(false);
+  const [selesaiHari, setSelesaiHari] = useState(bacaTantanganSelesai);
+  const [pesan, setPesan] = useState(null); // { teks, aksi?: { label, fn } }
+  const [kilas, setKilas] = useState(null); // ekspresi sesaat
+  const [suara, setSuara] = useState(readSoundOn);
   const [sparkTick, setSparkTick] = useState(0); // bumps on every change: sparkle + "pop"
+  const [dekat, setDekat] = useState(bacaDekat); // kartu setengah badan
   const cardRef = useRef(null);
   const tabRefs = useRef([]);
   const figureRef = useRef(null);
+  const lembarRef = useRef(null);
   const stageAreaRef = useRef(null);
   // The figure's frame: as tall as the stage, unless the stage is too narrow.
   // The wide background is drawn at the same height and centre, so its floor
@@ -473,31 +722,70 @@ const Lemari = () => {
     return () => window.removeEventListener('keydown', onKey);
   }, [sheet]);
 
-  // The figure brightens and settles for a moment after each change.
+  // Eli bereaksi sesaat setelah gayanya berubah, sambil tersenyum sipit.
+  const reaksiRef = useRef(null);
+  const kilasRef = useRef(null);
   useEffect(() => {
-    if (!sparkTick || isMotionOff() || !figureRef.current?.animate) return;
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
-    figureRef.current.animate(
-      [
-        { transform: 'scale(1.02)', filter: 'brightness(1.22)' },
-        { transform: 'scale(1)', filter: 'brightness(1)' },
-      ],
-      { duration: 520, easing: 'cubic-bezier(.2,.8,.2,1)' },
-    );
+    if (!sparkTick || !REAKSI[reaksiRef.current] || isMotionOff()) return undefined;
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return undefined;
+    const { bingkai, ms } = REAKSI[reaksiRef.current];
+    figureRef.current?.animate?.(bingkai, { duration: ms, easing: 'cubic-bezier(.3,.7,.3,1)' });
+    if (kilasRef.current) setKilas(kilasRef.current);
+    const id = setTimeout(() => setKilas(null), 1500);
+    return () => clearTimeout(id);
   }, [sparkTick]);
 
+  // Pesan singkat hilang sendiri.
+  useEffect(() => {
+    if (!pesan) return undefined;
+    const id = setTimeout(() => setPesan(null), pesan.aksi ? 6500 : 3200);
+    return () => clearTimeout(id);
+  }, [pesan]);
+
   const match = useMemo(() => matchSet(outfit), [outfit]);
+  // Ekspresi: pilihan pemain, atau mengikuti lagunya; show ke-300 dan ke-400 selalu ceria.
+  const [wajahPilihan, setWajahPilihan] = useState(bacaWajah);
+  const ekspresi = wajahPilihan || ([300, 400].includes(hari?.no) ? 'ceria' : match && EKSPRESI_SET[match.set.id]) || (hari ? 'semangat' : 'senyum');
+  const pilihWajah = (id) => {
+    setWajahPilihan(id);
+    tulisWajah(id);
+    setKilas(null);
+    bunyi('aksesori');
+  };
+  // Cuplikan lagu: Eli bergoyang selama diputar, lalu memberi salam saat usai.
+  const [lagu, setLagu] = useState(null); // null | 'main' | 'salam' | 'senyum'
+  const onLagu = useCallback((st) => {
+    if (st !== 'usai') setLagu(st);
+    else setLagu(isMotionOff() || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? null : 'salam');
+  }, []);
+  useEffect(() => {
+    if (lagu !== 'salam' && lagu !== 'senyum') return undefined;
+    const id = setTimeout(() => setLagu(lagu === 'salam' ? 'senyum' : null), lagu === 'salam' ? 2600 : 2200);
+    return () => clearTimeout(id);
+  }, [lagu]);
+  // Mengelus kepala Eli: malu, senang, lalu ngambek kalau keterusan.
+  const [elus, setElus] = useState(0);
+  useEffect(() => {
+    if (!elus) return undefined;
+    const id = setTimeout(() => setElus(0), JEDA_ELUS);
+    return () => clearTimeout(id);
+  }, [elus]);
+  const elusKepala = () => {
+    const ke = elus + 1;
+    setElus(ke);
+    bunyi('elus', { ke, ngambek: wajahElus(ke) === 'ngambek' });
+  };
   const alt = useMemo(() => describeOutfit(outfit), [outfit]);
   const wornDraft = wornEntries(outfit).some(([, id]) => itemById.get(id)?.draft);
   const setLabel = match ? `${match.set.name}${match.modified ? ' (modifikasi)' : ''}` : null;
-  const encoded = encodeOutfit(outfit);
+  const encoded = encodeOutfit(pilihan);
   const bgFile = itemById.get(outfit.bg)?.file;
   const wideBg = Boolean(itemById.get(outfit.bg)?.wide);
 
   // Remember the look and keep the address shareable.
   useEffect(() => {
-    writeSaved(outfit, name, template);
-  }, [outfit, name, template]);
+    writeSaved(pilihan, name, template);
+  }, [pilihan, name, template]);
 
   // Cutscene "Masuk Panggung" saat memakai Set Panggung (bisa dimatikan).
   const [cutscene, setCutscene] = useState(null); // { set, outfit }
@@ -521,20 +809,135 @@ const Lemari = () => {
 
   /** Every change goes through here so it can be undone. */
   const change = (fn) => {
-    const next = fn(outfit);
-    if (sameLook(next, outfit)) return;
+    const next = fn(pilihan);
+    // Dari garis waktu, mengubah gaya berarti kembali ke lemari.
+    if (kenangan) setTab('sets');
+    if (sameLook(next, pilihan)) return;
     countPlay('lemari');
-    setHistory((h) => pushHistory(h, outfit));
+    setHistory((h) => pushHistory(h, pilihan));
+    reaksiRef.current = reaksiUntuk(outfit, next);
+    if (reaksiRef.current || outfit.bg !== next.bg) bunyi(BUNYI[reaksiRef.current] || 'latar');
+    kilasRef.current = 'ceria';
+    if (!reaksiRef.current) setKilas(null);
     setOutfit(next);
     setSparkTick((t) => t + 1);
   };
+  /** Ketuk item di laci. Luaran melepas baju yang tidak muat di bawahnya dan menggantinya dengan yang sederhana. */
+  const pilihItem = (item) => {
+    if (item.slot !== 'outer' || outfit.outer === item.id) {
+      const lepas = item.noOuter && outfit.outer && outfit[item.slot] !== item.id;
+      if (lepas) setPesan({ teks: `${itemById.get(outfit.outer).name} dilepas, tidak muat` });
+      change((o) => toggleItem(o, item));
+      return;
+    }
+    const { outfit: next, swapped } = wearOuter(outfit, item);
+    change(() => next);
+    if (swapped.length) setPesan({ teks: `Baju diganti: ${swapped.join(' + ')}` });
+  };
+  const acakkan = (pilihan = acak) => {
+    // Beberapa tarikan, supaya hasilnya tidak pernah sama dengan yang sedang dipakai.
+    let next = outfit;
+    for (let i = 0; i < 6 && sameLook(next, outfit); i++) next = acakGaya({ outfit, ...pilihan });
+    change(() => next);
+  };
+  const ubahAcak = (baru) => {
+    setAcak(baru);
+    tulisAcak(baru);
+  };
+
+  // Kenangan: catatan show dimuat saat tabnya dibuka; ?show=300 langsung ke show itu.
+  const muatKenangan = useCallback(() => {
+    setShows(null);
+    muatShow().then(
+      (list) => {
+        const minta = Number(params.get('show')) || KENANGAN[0].show;
+        setHariIdx(Math.max(0, list.findIndex((s) => s.no === minta)));
+        setShows(list);
+      },
+      () => setShows([]),
+    );
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (kenangan && !shows) muatKenangan();
+  }, [kenangan]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Kostum semua set disiapkan, supaya bajunya tidak kosong saat garis waktu digeser.
+  useEffect(() => {
+    if (!kenangan) return undefined;
+    const gambar = LEMARI_SETS.flatMap((s) => s.items).map((id) => {
+      const img = new Image();
+      img.src = fullSrc(itemById.get(id).file);
+      return img;
+    });
+    return () => gambar.splice(0);
+  }, [kenangan]);
+  const keHari = (i) => {
+    const s = shows[i];
+    if (!s || i === hariIdx) return;
+    const ganti = reaksiUntuk(outfit, gayaHari(s));
+    setHariIdx(i);
+    bunyi('detik', { di: i / Math.max(1, shows.length - 1) });
+    // Menemukan benda yang belum dibuka: kaget senang.
+    const k = kenanganDi(s.no);
+    kilasRef.current = k && !ingatan.dibuka.includes(k.id) ? 'kaget' : null;
+    if (ganti || kilasRef.current) {
+      reaksiRef.current = ganti || 'lompat';
+      setSparkTick((t) => t + 1);
+    }
+  };
+  const ubahIngatan = (next) => {
+    setIngatan(next);
+    tulisKenangan(next);
+  };
+  const cariKenangan = () => {
+    const k = kenanganBerikut(shows, hariIdx, ingatan.dibuka);
+    if (!k) setSheet('album');
+    else if (k.show === hari.no) bukaBenda(k);
+    else keHari(shows.findIndex((s) => s.no === k.show));
+  };
+  const bukaBenda = (k) => {
+    if (!ingatan.dibuka.includes(k.id)) ubahIngatan({ ...ingatan, dibuka: [...ingatan.dibuka, k.id] });
+    setBendaId(k.id);
+    setSheet('benda');
+    bunyi('kenangan', { ke: KENANGAN.indexOf(k) });
+  };
+  const catat = (teks) => {
+    const catatan = { ...ingatan.catatan, [hari.no]: teks };
+    if (!teks.trim()) delete catatan[hari.no];
+    ubahIngatan({ ...ingatan, catatan });
+  };
+
+  const simpanRak = (next) => {
+    setRak(next);
+    return tulisRak(next);
+  };
+  const tersimpan = rak.some((g) => sameLook(g, outfit));
+  const simpanGaya = () => {
+    if (tersimpan) {
+      setPesan({ teks: 'Gaya ini sudah ada di Gayaku.' });
+      return;
+    }
+    if (rak.length >= GAYA_MAX) {
+      setPesan({ teks: 'Rak penuh. Hapus satu dulu di Gayaku.' });
+      return;
+    }
+    const awet = simpanRak(tambahGaya(rak, outfit));
+    bunyi('simpan');
+    setPesan({ teks: awet ? 'Disimpan di Gayaku.' : 'Tersimpan, tapi hanya untuk kunjungan ini.' });
+  };
+  const buangGaya = (g) => {
+    const lama = rak;
+    simpanRak(hapusGaya(rak, g));
+    setPesan({ teks: 'Gaya dihapus dari rak.', aksi: { label: 'Batalkan', fn: () => simpanRak(lama) } });
+  };
+
   const undo = useCallback(() => {
+    if (kenangan) return;
     setHistory((h) => {
       if (!h.length) return h;
       setOutfit(h.at(-1));
       return h.slice(0, -1);
     });
-  }, []);
+  }, [kenangan]);
   useEffect(() => {
     const onKey = (e) => {
       if ((e.metaKey || e.ctrlKey) && !e.shiftKey && e.key.toLowerCase() === 'z' && !/^(INPUT|TEXTAREA)$/.test(e.target?.tagName)) {
@@ -546,8 +949,15 @@ const Lemari = () => {
     return () => window.removeEventListener('keydown', onKey);
   }, [undo]);
   useEffect(() => {
-    if (params.get('o') !== encoded) setParams({ o: encoded }, { replace: true });
-  }, [encoded]); // eslint-disable-line react-hooks/exhaustive-deps
+    // Garis waktu digeser cepat: alamat ditulis setelah berhenti (browser membatasi jumlahnya).
+    if (kenangan && !hari) return undefined;
+    const next = hari ? { show: String(hari.no) } : { o: encoded };
+    const id = setTimeout(() => {
+      const [k, v] = Object.entries(next)[0];
+      if (params.get(k) !== v) setParams(next, { replace: true });
+    }, hari ? 350 : 0);
+    return () => clearTimeout(id);
+  }, [encoded, hari, kenangan]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const onTabKey = (e, idx) => {
     const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
@@ -558,7 +968,7 @@ const Lemari = () => {
     tabRefs.current[next]?.focus();
   };
 
-  const shareUrl = `https://${SITE}${PATH}?o=${encoded}`;
+  const shareUrl = `https://${SITE}${PATH}?${hari ? `show=${hari.no}` : `o=${encoded}`}`;
   const copyLink = async () => {
     try {
       await navigator.clipboard.writeText(shareUrl);
@@ -572,7 +982,7 @@ const Lemari = () => {
   const saveCard = useCallback(async () => {
     if (!cardRef.current) return;
     setStatus('capturing');
-    const filename = `lemari-eli-${template}-${new Date().toISOString().slice(0, 10)}.png`;
+    const filename = `lemari-eli-${template}-${today}.png`;
     try {
       if (document.fonts?.ready) await document.fonts.ready;
       await Promise.all([...cardRef.current.querySelectorAll('img')].map((img) => (img.complete ? null : img.decode().catch(() => null))));
@@ -581,6 +991,11 @@ const Lemari = () => {
       if (!blob) throw new Error('empty image');
       // A look saved as a card pays the day's arcade buah (lib/gameRewards.js).
       claimGameBuah('lemari', 1);
+      bunyi('kamera');
+      if (ikut) {
+        setSelesaiHari(today);
+        tulisTantanganSelesai(today);
+      }
       const file = new File([blob], filename, { type: 'image/png' });
       if (navigator.share && navigator.canShare?.({ files: [file] })) {
         try {
@@ -610,7 +1025,12 @@ const Lemari = () => {
       setStatus('error');
       setTimeout(() => setStatus('idle'), 3000);
     }
-  }, [template]);
+  }, [template, ikut, today]);
+
+  // Judul dan kalimat kartu: Set Panggung, lalu tantangan yang diikuti.
+  const judulKartu = hari ? `Show ke-${hari.no}` : ikut && !(match && !match.modified) ? tantangan.judul : setLabel;
+  const catatanHari = hari ? ingatan.catatan[hari.no] || '' : '';
+  const kalimatKartu = hari ? catatanHari.trim() || `${match?.set.name || hari.unitSong || 'Theater'}, di setlist ${hari.setlist}.` : ikut ? `Tantangan hari ini: ${tantangan.ajakan}` : match?.set.about;
 
   const cardLabel = { idle: 'Simpan kartu', capturing: 'Menyiapkan…', done: 'Tersimpan ✓', error: 'Gagal, coba lagi' }[status];
 
@@ -618,7 +1038,7 @@ const Lemari = () => {
   // stage on wide screens, after the wardrobe on phones.
   const cardSection = (
     <div className="flex flex-col items-center gap-4 sm:flex-row sm:items-start">
-      <CardPreview template={template} outfit={outfit} setLabel={setLabel} about={match?.set.about} name={cleanName(name)} />
+      <CardPreview template={template} outfit={outfit} ekspresi={ekspresi} dekat={dekat} setLabel={judulKartu} about={kalimatKartu} tanggal={hari ? tanggalHari(hari.date) : undefined} name={cleanName(name)} />
       <div className="w-full min-w-0 flex-1">
         <p className="text-[10px] font-black uppercase tracking-[0.2em] text-[color:var(--retro-text-muted)]">Bentuk kartu</p>
         <div role="radiogroup" aria-label="Bentuk kartu" className="mt-1.5 flex flex-wrap gap-2">
@@ -634,6 +1054,25 @@ const Lemari = () => {
               }`}
             >
               <i className={`${t.icon} text-sm`} aria-hidden="true" /> {t.label}
+            </button>
+          ))}
+        </div>
+        <div role="radiogroup" aria-label="Bingkai kartu" className="mt-2 flex flex-wrap gap-2">
+          {[[false, 'Seluruh badan', 'ri-user-line'], [true, 'Setengah badan', 'ri-zoom-in-line']].map(([v, label, icon]) => (
+            <button
+              key={label}
+              type="button"
+              role="radio"
+              aria-checked={dekat === v}
+              onClick={() => {
+                setDekat(v);
+                tulisDekat(v);
+              }}
+              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-bold transition-colors ${
+                dekat === v ? 'border-[color:var(--retro-burgundy)] bg-[color:var(--retro-burgundy)] text-[color:var(--retro-cream)]' : 'border-[color:var(--retro-brown-dark)]/12 bg-white/70 text-[color:var(--retro-text-primary)] hover:border-[color:var(--retro-burgundy)]/40'
+              }`}
+            >
+              <i className={`${icon} text-sm`} aria-hidden="true" /> {label}
             </button>
           ))}
         </div>
@@ -663,13 +1102,17 @@ const Lemari = () => {
   const infoBody = (
     <>
       {match ? (
-        <CostumeStory set={match.set} />
+        <CostumeStory set={match.set} onLagu={onLagu} />
+      ) : hari ? (
+        <p className="rounded-2xl border border-[#d4a574]/30 bg-[#fdf6ee] p-4 text-sm leading-relaxed text-[#6b4a35]">
+          <b>{hari.unitSong || hari.setlist}.</b> {hari.unitSong ? 'Kostum lagu ini belum ada di lemari' : 'Lagu unit Eli di show ini belum tercatat'}, jadi Eli memakai baju latihan.
+        </p>
       ) : (
         <p className="rounded-2xl border border-[#d4a574]/30 bg-[#fdf6ee] p-4 text-sm leading-relaxed text-[#6b4a35]">
           <i className="ri-sparkling-2-line text-[color:var(--retro-burgundy)]" aria-hidden="true" /> Pakai satu <b>Set Panggung</b> untuk membaca cerita kostumnya: lagu apa, dan kapan Eli memakainya.
         </p>
       )}
-      {tab !== 'sets' && itemById.get(outfit[tab])?.note && (
+      {!KHUSUS.has(tab) && itemById.get(outfit[tab])?.note && (
         <p className="mt-3 flex gap-1.5 rounded-2xl bg-black/30 p-3 text-xs leading-relaxed text-white/80">
           <i className={`${tab === 'bg' ? 'ri-map-pin-2-line' : 'ri-sparkling-line'} mt-0.5 text-[#e3bd6a]`} aria-hidden="true" />
           <span>
@@ -681,8 +1124,29 @@ const Lemari = () => {
       {COMING.length > 0 && <p className="mt-2 text-[11px] text-white/55">Segera hadir: {COMING.join(', ')}.</p>}
     </>
   );
-  const activeTab = TABS.find((t) => t.key === tab);
-  const tabColours = tab !== 'sets' ? coloursOf(itemById.get(outfit[tab])) : [];
+  // Di ponsel, lembar cerita mengecil selama lagu diputar supaya Eli terlihat bergoyang.
+  const intip = sheet === 'info' && Boolean(lagu);
+  useEffect(() => {
+    if (intip) lembarRef.current?.querySelector('[data-pemutar]')?.scrollIntoView({ block: 'center' });
+  }, [intip]);
+  const activeTab = tab === 'acak' ? ACAK : TABS.find((t) => t.key === tab);
+  const suasana = (match?.set.bg === outfit.bg && match.set.suasana) || itemById.get(outfit.bg)?.suasana || null;
+  // Bunyi suasana; berhenti bersama "Jeda animasi", seperti gambarnya.
+  const tampil = elus ? wajahElus(elus) : lagu === 'salam' ? 'tenang' : lagu === 'senyum' ? 'ceria' : !motionOff && kilas && !(kilas === 'ceria' && ekspresi !== 'senyum') ? kilas : ekspresi;
+  const gerak = elus ? tampil : lagu === 'salam' ? 'salam' : lagu === 'main' && match ? goyangLagu(match.set.id) : tampil;
+  const suasanaBunyi = motionOff ? null : suasana;
+  useEffect(() => (suasanaBunyi ? putarSuasana(suasanaBunyi, adaLagu) : undefined), [suasanaBunyi]);
+  const ubahSuara = () => {
+    writeSoundOn(!suara);
+    setSuara(!suara);
+    if (!suara) bunyi('aksesori');
+  };
+  const tombolSuara = (kelas) => (
+    <button type="button" className={kelas} onClick={ubahSuara} aria-pressed={suara} aria-label={suara ? 'Matikan suara' : 'Nyalakan suara'} title={suara ? 'Matikan suara' : 'Nyalakan suara'}>
+      <i className={`${suara ? 'ri-volume-up-line' : 'ri-volume-mute-line'} text-lg`} aria-hidden="true" />
+    </button>
+  );
+  const tabColours = !KHUSUS.has(tab) ? coloursOf(itemById.get(outfit[tab])) : [];
 
   return (
     <div className="relative flex h-[100dvh] w-full select-none flex-col overflow-hidden bg-[#170c0e] text-[#f6ece2]" style={{ fontFamily: SANS }}>
@@ -707,21 +1171,28 @@ const Lemari = () => {
             <span className="hidden rounded-full bg-[#e3bd6a]/20 px-1.5 py-0.5 font-sans text-[9px] sm:inline font-black uppercase tracking-[0.2em] text-[#e3bd6a]">Beta</span>
           </h1>
           <p className="mt-1 truncate text-[11px] text-white/65 sm:text-xs">
-            {setLabel ? (
+            {hari ? (
+              <>
+                <i className="ri-history-line text-[#e3bd6a]" aria-hidden="true" /> Show ke-{hari.no}
+              </>
+            ) : setLabel && !(ikut && match?.modified) ? (
               <>
                 <i className="ri-sparkling-2-line text-[#e3bd6a]" aria-hidden="true" /> {setLabel}
               </>
             ) : (
-              'Gaya pilihanmu'
+              ikut ? `Tantangan: ${tantangan.judul}` : 'Gaya pilihanmu'
             )}
           </p>
         </div>
         <div className="ml-auto flex flex-shrink-0 items-center gap-1 sm:gap-1.5">
-          <button type="button" className={ICON_BTN} onClick={() => change(() => randomOutfit())} aria-label="Acak" title="Acak">
+          <button type="button" className={ICON_BTN} onClick={() => { acakkan(); setTab('acak'); }} aria-label="Acak" title="Acak">
             <i className="ri-shuffle-line text-lg" aria-hidden="true" />
           </button>
-          <button type="button" className={ICON_BTN} onClick={undo} disabled={!history.length} aria-label="Urungkan" title="Urungkan (Ctrl/⌘ Z)" aria-keyshortcuts="Control+Z Meta+Z">
+          <button type="button" className={ICON_BTN} onClick={undo} disabled={!history.length || kenangan} aria-label="Urungkan" title="Urungkan (Ctrl/⌘ Z)" aria-keyshortcuts="Control+Z Meta+Z">
             <i className="ri-arrow-go-back-line text-lg" aria-hidden="true" />
+          </button>
+          <button type="button" className={`${ICON_BTN_SM} ${tersimpan ? 'text-[#f29aa8]' : ''}`} onClick={simpanGaya} aria-label={tersimpan ? 'Gaya ini sudah di Gayaku' : 'Simpan ke Gayaku'} title={tersimpan ? 'Sudah di Gayaku' : 'Simpan ke Gayaku'}>
+            <i className={`${tersimpan ? 'ri-heart-3-fill' : 'ri-heart-3-line'} text-lg`} aria-hidden="true" />
           </button>
           <button type="button" className={ICON_BTN_SM} onClick={() => change(() => startingOutfit())} aria-label="Reset" title="Reset">
             <i className="ri-refresh-line text-lg" aria-hidden="true" />
@@ -738,6 +1209,7 @@ const Lemari = () => {
           >
             <i className="ri-history-line text-lg" aria-hidden="true" />
           </button>
+          {tombolSuara(ICON_BTN_SM)}
           <button type="button" className={ICON_BTN} onClick={() => setMotionOff(!motionOff)} aria-pressed={motionOff} aria-label={motionOff ? 'Putar animasi' : 'Jeda animasi'} title={motionOff ? 'Putar animasi' : 'Jeda animasi'}>
             <i className={`${motionOff ? 'ri-play-circle-line' : 'ri-pause-circle-line'} text-lg`} aria-hidden="true" />
           </button>
@@ -775,9 +1247,11 @@ const Lemari = () => {
           className="pointer-events-none absolute inset-0"
           style={{ background: 'conic-gradient(from 180deg at 50% -12%, transparent 0deg 158deg, rgba(255,236,196,0.16) 170deg, rgba(255,244,220,0.24) 180deg, rgba(255,236,196,0.16) 190deg, transparent 202deg 360deg)' }}
         />
+        {suasana && !motionOff && <Suasana key={`b-${suasana}`} jenis={suasana} />}
+        {/* Lampu panggung meredup selama salam penutup. */}
+        <div aria-hidden="true" className={`pointer-events-none absolute inset-0 bg-black transition-opacity duration-700 ${lagu === 'salam' && !motionOff ? 'opacity-60' : 'opacity-0'}`} />
         <div className="absolute inset-0 flex items-end justify-center">
           <div
-            ref={figureRef}
             role="img"
             aria-label={alt}
             className="relative h-full max-w-full"
@@ -787,15 +1261,51 @@ const Lemari = () => {
               ...(wideBg ? null : NARROW_MASK),
             }}
           >
-            <Stage outfit={outfit} className="h-full w-full" skip={wideBg ? bgFile : null} />
+            {!wideBg && bgFile && <img src={fullSrc(bgFile)} alt="" draggable="false" className="absolute inset-0 h-full w-full select-none object-contain" />}
+            <div ref={figureRef} className="relative h-full w-full" style={{ transformOrigin: '47% 94%' }}>
+            <div className={`h-full w-full ${motionOff ? '' : 'origin-[47%_94%] motion-safe:animate-[lm-napas_4.4s_ease-in-out_infinite]'}`}>
+              <Figur outfit={outfit} skip={bgFile} gerak={gerak} diam={motionOff} wajah={<Wajah ekspresi={tampil} diam={motionOff} />} />
+            </div>
+            </div>
           </div>
         </div>
+        <div className="pointer-events-none absolute inset-0 z-10 flex items-end justify-center">
+          <div className="relative h-full max-w-full" style={{ aspectRatio: CANVAS_ASPECT, ...(frame ? { width: frame.w, height: frame.h } : null) }}>
+            <button
+              type="button"
+              onClick={elusKepala}
+              aria-label="Elus kepala Eli"
+              className="pointer-events-auto absolute touch-manipulation rounded-[45%] outline-none focus-visible:ring-2 focus-visible:ring-[#e3bd6a]"
+              style={{ left: '38%', top: '5.5%', width: '18%', height: '14%', WebkitTapHighlightColor: 'transparent' }}
+            />
+          </div>
+        </div>
+        {/* Benda kenangan di samping kaki Eli. */}
+        {benda && (
+          <div className="pointer-events-none absolute inset-0 z-10 flex items-end justify-center">
+            <div className="relative h-full max-w-full" style={{ aspectRatio: CANVAS_ASPECT, ...(frame ? { width: frame.w, height: frame.h } : null) }}>
+              <button
+                key={benda.id}
+                type="button"
+                onClick={() => bukaBenda(benda)}
+                aria-label={`Buka kenangan: ${benda.nama}`}
+                title={benda.nama}
+                className="pointer-events-auto absolute w-[17%] min-w-[3.25rem] -translate-x-1/2 -translate-y-[78%] transition-transform hover:scale-110 active:scale-95 motion-safe:animate-[lemari-in_400ms_ease-out]"
+                style={{ left: `${benda.letak[0]}%`, top: `${benda.letak[1]}%` }}
+              >
+                <span aria-hidden="true" className={`absolute -inset-[35%] rounded-full ${motionOff ? '' : 'motion-safe:animate-pulse'}`} style={{ background: 'radial-gradient(closest-side, rgba(255,226,150,0.55), transparent)' }} />
+                <BendaKenangan id={benda.id} className="relative w-full drop-shadow-[0_6px_6px_rgba(0,0,0,0.45)]" />
+              </button>
+            </div>
+          </div>
+        )}
         {!wideBg && <div
           aria-hidden="true"
           className="pointer-events-none absolute bottom-[1%] left-1/2 h-[9%] w-[min(52vh,80vw)] -translate-x-1/2 rounded-[50%]"
           style={{ background: 'radial-gradient(closest-side, rgba(255,232,190,0.28), transparent)' }}
         />}
-        {!motionOff && (
+        {suasana && !motionOff && <Suasana key={`d-${suasana}`} jenis={suasana} depan />}
+        {!motionOff && !suasana && (
           <div aria-hidden="true" className="pointer-events-none absolute inset-0 motion-reduce:hidden">
             {Array.from({ length: 12 }, (_, i) => (
               <span
@@ -814,6 +1324,28 @@ const Lemari = () => {
             {infoBody}
           </aside>
         )}
+        {/* Tombol suara di ponsel: header sudah penuh. */}
+        {tombolSuara('absolute left-12 top-2 z-20 flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-black/45 text-white/90 sm:hidden')}
+        {/* Pesan singkat (rak, luaran). */}
+        <div role="status" aria-live="polite" className="pointer-events-none absolute inset-x-0 bottom-0.5 z-20 flex justify-center px-3 lg:bottom-1">
+          {pesan && (
+            <p className="pointer-events-auto flex max-w-full items-center gap-2 rounded-full border border-[#e3bd6a]/40 bg-[#1c1012]/90 px-3.5 py-0.5 text-[11.5px] leading-snug text-[#f6ece2] shadow-2xl backdrop-blur motion-safe:animate-[lc-fade_200ms_ease-out]">
+              <span>{pesan.teks}</span>
+              {pesan.aksi && (
+                <button
+                  type="button"
+                  className="flex-shrink-0 rounded-full px-2 py-0.5 font-black text-[#f0cf83] hover:bg-white/10"
+                  onClick={() => {
+                    pesan.aksi.fn();
+                    setPesan(null);
+                  }}
+                >
+                  {pesan.aksi.label}
+                </button>
+              )}
+            </p>
+          )}
+        </div>
       </main>
 
       {/* Tirai depan di tepi layar (di atas latar, di bawah laci dan header). */}
@@ -828,7 +1360,7 @@ const Lemari = () => {
           role="tablist"
           aria-label="Lemari"
           aria-orientation="horizontal"
-          className="flex gap-1.5 overflow-x-auto px-3 pt-2.5 sm:px-5 lg:absolute lg:bottom-[calc(100%+0.75rem)] lg:max-h-[calc(100dvh-4rem-100%-1.5rem)] lg:flex-col lg:gap-1 lg:overflow-y-auto lg:rounded-3xl lg:border lg:border-white/10 lg:bg-[#1c1012]/75 lg:p-1.5 lg:shadow-2xl lg:backdrop-blur-md lg:left-[max(1rem,calc(min(11vw,170px)-2rem))] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          className="flex gap-1.5 overflow-x-auto px-3 pt-2.5 sm:px-5 lg:absolute lg:bottom-[calc(100%+0.75rem)] lg:max-h-[calc(100dvh-4rem-100%-1.5rem)] lg:flex-col lg:gap-0 lg:overflow-y-auto lg:rounded-3xl lg:border lg:border-white/10 lg:bg-[#1c1012]/75 lg:p-1.5 lg:shadow-2xl lg:backdrop-blur-md lg:left-[max(1rem,calc(min(11vw,170px)-2rem))] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
           {TABS.map((t, idx) => {
             const on = tab === t.key;
@@ -843,24 +1375,47 @@ const Lemari = () => {
                 aria-controls="lemari-panel"
                 aria-label={t.label}
                 title={t.label}
-                tabIndex={on ? 0 : -1}
+                tabIndex={on || (tab === 'acak' && idx === 0) ? 0 : -1}
                 onClick={() => setTab(t.key)}
                 onKeyDown={(e) => onTabKey(e, idx)}
-                className={`flex h-14 w-[3.9rem] flex-shrink-0 flex-col items-center justify-center gap-0.5 rounded-2xl text-[10px] font-bold transition-all lg:h-12 ${
+                className={`flex h-14 w-[3.9rem] flex-shrink-0 flex-col items-center justify-center gap-0.5 rounded-2xl text-[10px] font-bold transition-all lg:h-[2.15rem] lg:gap-px ${
                   on ? 'bg-gradient-to-b from-[#f0cf83] to-[#c8952a] text-[#2a1416] shadow-[0_4px_16px_rgba(227,189,106,0.35)]' : 'text-white/70 hover:bg-white/10 hover:text-white'
                 }`}
               >
-                <i className={`${t.icon} text-xl leading-none`} aria-hidden="true" />
+                <i className={`${t.icon} text-xl leading-none lg:text-lg lg:leading-none`} aria-hidden="true" />
                 <span className="leading-none">{shortLabel(t.label)}</span>
               </button>
             );
           })}
         </div>
 
-        <div id="lemari-panel" role="tabpanel" aria-labelledby={`lemari-tab-${tab}`}>
+        <div id="lemari-panel" role="tabpanel" {...(tab === 'acak' ? { 'aria-label': 'Acak' } : { 'aria-labelledby': `lemari-tab-${tab}` })}>
           {/* Baris konteks: nama laci, tangan, warna, cutscene. */}
           <div className="flex min-h-11 items-center gap-x-4 gap-y-1.5 overflow-x-auto px-3 pt-2 sm:px-5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            <p className="flex-shrink-0 text-[10px] font-black uppercase tracking-[0.28em] text-[#e3bd6a]">{activeTab?.label}</p>
+            <p className="flex-shrink-0 text-[10px] font-black uppercase tracking-[0.28em] text-[#e3bd6a] lg:text-xs">{activeTab?.label}</p>
+            {tab === 'acak' && (
+              <div role="group" aria-label="Yang tetap dipakai saat mengacak" className="flex flex-shrink-0 items-center gap-1.5 text-[11px] text-white/70">
+                <span>Tetap:</span>
+                {KUNCI.map((k) => {
+                  const on = acak.kunci.includes(k.id);
+                  return (
+                    <button
+                      key={k.id}
+                      type="button"
+                      aria-pressed={on}
+                      onClick={() => ubahAcak({ ...acak, kunci: on ? acak.kunci.filter((x) => x !== k.id) : [...acak.kunci, k.id] })}
+                      className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 font-bold transition-colors ${on ? 'border-[#e3bd6a] bg-[#e3bd6a] text-[#2a1416]' : 'border-white/20 text-white/80 hover:border-white/45'}`}
+                    >
+                      <i className={on ? 'ri-lock-line' : 'ri-lock-unlock-line'} aria-hidden="true" /> {k.label}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+            {hari && <p className="flex-shrink-0 text-[11px] text-white/65">Show ke-{hari.no} dari {shows.length}<span className="max-sm:hidden"> yang tercatat sampai {tanggalHari(shows.at(-1).date).replace(/^\S+ /, '')}</span></p>}
+            {tab === 'wajah' && <p className="flex-shrink-0 text-[11px] text-white/65">Ikut tercetak di kartu · coba elus kepala Eli</p>}
+            {tab === 'gayaku' && <p className="flex-shrink-0 text-[11px] text-white/65">{rak.length} dari {GAYA_MAX} · tersimpan di browser ini</p>}
+            {tab === 'harian' && <p className="flex-shrink-0 text-[11px] text-white/65">{selesaiHari === today ? 'Sudah jadi kartu hari ini. Boleh bikin versi lain.' : 'Satu ajakan baru setiap hari, tanpa nilai.'}</p>}
             {tab === 'sets' && (
               <label className="inline-flex flex-shrink-0 cursor-pointer items-center gap-2 text-[11px] text-white/70">
                 <input
@@ -947,13 +1502,39 @@ const Lemari = () => {
             )}
           </div>
 
-          {/* Barisan item: ikon besar, nama satu baris. */}
-          <ul
+          {/* Barisan item: ikon besar, nama dua baris. */}
+          {kenangan && (
+            <div className="h-[10.75rem] sm:h-[11.25rem] lg:h-[12.5rem] [@media(min-width:1024px)_and_(max-height:760px)]:h-[11.25rem]">
+              {hari ? (
+                <GarisWaktu
+                  shows={shows}
+                  idx={hariIdx}
+                  onIdx={keHari}
+                  dibuka={ingatan.dibuka}
+                  catatan={catatanHari}
+                  onCatatan={catat}
+                  onBerikut={cariKenangan}
+                  onAlbum={() => setSheet('album')}
+                  onPakai={() => change(() => outfit)}
+                />
+              ) : (
+                <p className="flex h-full items-center justify-center gap-3 px-5 text-center text-sm text-white/70">
+                  {shows ? (
+                    <>
+                      Catatan show tidak bisa dimuat.
+                      <button type="button" onClick={muatKenangan} className="rounded-full border border-white/25 px-3 py-1 font-bold text-white hover:border-white/50">Coba lagi</button>
+                    </>
+                  ) : 'Membuka catatan show…'}
+                </p>
+              )}
+            </div>
+          )}
+          {!kenangan && <ul
             onWheel={(e) => {
               // Mouse wheel scrolls the drawer sideways.
               if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) e.currentTarget.scrollLeft += e.deltaY;
             }}
-            className="flex h-[9.75rem] snap-x scroll-px-3 items-start gap-2.5 overflow-x-auto px-3 pb-3 pt-2 sm:h-[10.5rem] sm:scroll-px-5 sm:px-5 lg:gap-3 [scrollbar-width:thin] [scrollbar-color:rgba(227,189,106,0.35)_transparent]"
+            className="flex h-[10.75rem] snap-x scroll-px-3 items-start gap-2.5 overflow-x-auto px-3 pb-3 pt-2 sm:h-[11.25rem] sm:scroll-px-5 sm:px-5 lg:h-[12.5rem] lg:gap-3 lg:[justify-content:safe_center] [@media(min-width:1024px)_and_(max-height:760px)]:h-[11.25rem] [scrollbar-width:thin] [scrollbar-color:rgba(227,189,106,0.35)_transparent]"
           >
             {tab === 'sets'
               ? LEMARI_SETS.map((set) => {
@@ -967,7 +1548,7 @@ const Lemari = () => {
                         aria-label={`${set.name}: ${set.items.map((id) => itemById.get(id)?.name).join(', ')}`}
                         title={set.name}
                         onClick={() => wearSet(set)}
-                        className={`group flex w-[6.25rem] flex-col rounded-2xl p-1.5 text-left transition-all hover:-translate-y-0.5 sm:w-[6.75rem] ${active ? TILE_ON : TILE_OFF}`}
+                        className={`group flex ${LEBAR_SET} flex-col rounded-2xl p-1.5 text-left transition-all hover:-translate-y-0.5 ${active ? TILE_ON : TILE_OFF}`}
                       >
                         <span className="relative block aspect-square overflow-hidden rounded-xl bg-gradient-to-b from-[#f6e7d2] to-[#e2c9a8]">
                           <img src={thumbSrc(itemById.get(main)?.file)} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-contain p-1 transition-transform duration-300 group-hover:scale-105" />
@@ -978,11 +1559,108 @@ const Lemari = () => {
                           </span>
                           {active && <i className="ri-check-line absolute left-1 top-1 rounded-full bg-[#e3bd6a] px-1 text-xs text-[#2a1416]" aria-hidden="true" />}
                         </span>
-                        <span className="mt-1.5 line-clamp-2 px-0.5 font-header text-[12.5px] font-black leading-tight text-[#fbeee0]">{set.name}</span>
+                        <span className="mt-1.5 line-clamp-2 px-0.5 font-header text-[12.5px] lg:text-sm font-black leading-tight text-[#fbeee0]">{set.name}</span>
                       </button>
                     </li>
                   );
                 })
+              : tab === 'harian' ? (
+                <>
+                  <li className="flex-shrink-0 snap-start">
+                    <div className="flex h-[8.6rem] w-[17rem] flex-col justify-between rounded-2xl bg-gradient-to-br from-[#7c2d34] to-[#4d1820] p-3 ring-1 ring-[#e3bd6a]/50 lg:h-[10.2rem] lg:w-[21rem] [@media(min-width:1024px)_and_(max-height:760px)]:h-[8.6rem]">
+                      <div>
+                        <p className="font-header text-lg font-black leading-tight text-[#fbeee0] lg:text-xl">{tantangan.judul}</p>
+                        <p className="mt-1 text-xs leading-snug text-white/85 lg:text-[13px]">{tantangan.ajakan}</p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (ikut) setSheet('card');
+                          else {
+                            setIkut(true);
+                            setPesan({ teks: 'Dandani Eli, lalu jadikan kartu.' });
+                          }
+                        }}
+                        className="inline-flex items-center justify-center gap-1.5 self-start rounded-full bg-gradient-to-b from-[#f0cf83] to-[#c8952a] px-4 py-1.5 text-xs font-black text-[#2a1416] active:scale-95"
+                      >
+                        <i className={ikut ? 'ri-image-add-line' : 'ri-sparkling-2-line'} aria-hidden="true" /> {ikut ? 'Jadikan kartu' : 'Ikut tantangan'}
+                      </button>
+                    </div>
+                  </li>
+                  {ide.map((item) => (
+                    <li key={item.id} className="flex-shrink-0 snap-start">
+                      <KartuItem item={item} outfit={outfit} onPick={pilihItem} />
+                    </li>
+                  ))}
+                </>
+              )
+              : tab === 'gayaku' ? (
+                <>
+                  <li className="flex-shrink-0 snap-start">
+                    <button type="button" onClick={simpanGaya} disabled={tersimpan} className={`flex ${LEBAR_ITEM} flex-col rounded-2xl p-1.5 transition-all enabled:hover:-translate-y-0.5 ${tersimpan ? TILE_ON : TILE_OFF}`}>
+                      <span className="flex aspect-square w-full items-center justify-center rounded-xl border border-dashed border-[#e3bd6a]/60 text-[#e3bd6a]">
+                        <i className={`${tersimpan ? 'ri-heart-3-fill' : 'ri-heart-add-line'} text-2xl`} aria-hidden="true" />
+                      </span>
+                      <span className={`${NAMA_ITEM} text-white/85`}>{tersimpan ? 'Sudah tersimpan' : 'Simpan gaya ini'}</span>
+                    </button>
+                  </li>
+                  {rak.map((g) => {
+                    const on = sameLook(g, outfit);
+                    const m = matchSet(g);
+                    const nama = m && !m.modified ? m.set.name : describeOutfit(g).replace(/^Eli memakai /, '');
+                    return (
+                      <li key={encodeOutfit(g)} className="relative flex-shrink-0 snap-start">
+                        <button type="button" aria-pressed={on} aria-label={`Pakai gaya: ${nama}`} title={nama} onClick={() => change(() => g)} className={`block w-[5.6rem] rounded-2xl p-1.5 transition-all hover:-translate-y-0.5 lg:w-[7rem] [@media(min-width:1024px)_and_(max-height:760px)]:w-[5.6rem] ${on ? TILE_ON : TILE_OFF}`}>
+                          <Stage outfit={g} src={miniSrc} animate={false} className="overflow-hidden rounded-xl" />
+                        </button>
+                        <button type="button" onClick={() => buangGaya(g)} aria-label={`Hapus gaya: ${nama}`} title="Hapus" className="absolute right-0 top-0 flex h-7 w-7 items-center justify-center rounded-full bg-black/70 text-white/85 ring-1 ring-white/20 hover:bg-[#7c2d34]">
+                          <i className="ri-close-line text-sm" aria-hidden="true" />
+                        </button>
+                      </li>
+                    );
+                  })}
+                  {!rak.length && <li className="max-w-[15rem] self-center text-xs leading-relaxed text-white/65">Suka satu padanan? Simpan di sini, lalu pakai lagi kapan saja dengan sekali ketuk.</li>}
+                </>
+              )
+              : tab === 'wajah' ? [{ id: null, label: 'Ikuti lagu' }, ...EKSPRESI].map((e) => {
+                const on = wajahPilihan === e.id;
+                return (
+                  <li key={e.id || 'lagu'} className="flex-shrink-0 snap-start">
+                    <button type="button" aria-pressed={on} onClick={() => pilihWajah(e.id)} className={`flex ${LEBAR_ITEM} flex-col rounded-2xl p-1.5 transition-all hover:-translate-y-0.5 ${on ? TILE_ON : TILE_OFF}`}>
+                      <span className="relative block aspect-square overflow-hidden rounded-xl bg-gradient-to-b from-[#f6e7d2] to-[#e2c9a8]">
+                        {/* Potongan wajah dari base_body: 190 piksel kanvas mulai (488, 146). */}
+                        <span className="absolute" style={{ width: `${(1240 / 190) * 100}%`, aspectRatio: CANVAS_ASPECT, left: `${(-488 / 190) * 100}%`, top: `${(-146 / 190) * 100}%` }}>
+                          <img src={fullSrc(BASE_LAYERS.body)} alt="" className="absolute inset-0 h-full w-full max-w-none" />
+                          <Wajah ekspresi={e.id || (match && EKSPRESI_SET[match.set.id]) || 'senyum'} diam />
+                        </span>
+                        {!e.id && <i className="ri-music-2-line absolute bottom-1 right-1 rounded-full bg-[#7c2d34] px-1 text-xs text-white" aria-hidden="true" />}
+                      </span>
+                      <span className={`${NAMA_ITEM} ${on ? 'text-[#f0cf83]' : 'text-white/80'}`}>{e.label}</span>
+                    </button>
+                  </li>
+                );
+              })
+              : tab === 'acak' ? TEMA.map((t) => {
+                const on = acak.tema === t.id;
+                return (
+                  <li key={t.id} className="flex-shrink-0 snap-start">
+                    <button
+                      type="button"
+                      aria-pressed={on}
+                      onClick={() => {
+                        const baru = { ...acak, tema: t.id };
+                        ubahAcak(baru);
+                        acakkan(baru);
+                      }}
+                      className={`flex h-[8.6rem] w-[7.5rem] flex-col items-center justify-center gap-1.5 rounded-2xl p-2 text-center transition-all hover:-translate-y-0.5 lg:h-[10.2rem] lg:w-[10rem] [@media(min-width:1024px)_and_(max-height:760px)]:h-[8.6rem] ${on ? TILE_ON : TILE_OFF}`}
+                    >
+                      <i className={`${t.icon} text-3xl ${on ? 'text-[#f0cf83]' : 'text-white/80'}`} aria-hidden="true" />
+                      <span className="font-header text-base font-black text-[#fbeee0]">{t.label}</span>
+                      <span className="text-[10.5px] leading-snug text-white/70 lg:text-xs">{t.kata}</span>
+                    </button>
+                  </li>
+                );
+              })
               : (
                 <>
                   {tab !== 'bg' && (
@@ -992,70 +1670,43 @@ const Lemari = () => {
                         aria-pressed={!outfit[tab]}
                         aria-label={`Tanpa ${activeTab?.label || ''}`.trim()}
                         onClick={() => change((o) => clearSlot(o, tab))}
-                        className={`flex w-[5.25rem] flex-col rounded-2xl p-1.5 transition-all hover:-translate-y-0.5 sm:w-24 ${!outfit[tab] ? TILE_ON : TILE_OFF}`}
+                        className={`flex ${LEBAR_ITEM} flex-col rounded-2xl p-1.5 transition-all hover:-translate-y-0.5 ${!outfit[tab] ? TILE_ON : TILE_OFF}`}
                       >
                         <span className="flex aspect-square items-center justify-center rounded-xl border border-dashed border-white/25 text-white/55">
                           <i className="ri-close-circle-line text-2xl" aria-hidden="true" />
                         </span>
-                        <span className="mt-1 truncate text-center text-[10.5px] font-bold text-white/70">Tanpa</span>
+                        <span className="mt-1 min-h-[2.1rem] truncate text-center text-[10.5px] font-bold leading-[1.05rem] text-white/70 lg:text-xs lg:leading-[1.05rem]">Tanpa</span>
                       </button>
                     </li>
                   )}
-                  {slotItems(tab, today).map((item) => {
-                    const worn = outfit[item.slot] === item.id;
-                    const fresh = isNewItem(item, today);
-                    return (
-                      <li key={item.id} className="flex-shrink-0 snap-start">
-                        <button
-                          type="button"
-                          aria-pressed={worn}
-                          aria-label={item.name}
-                          title={item.name}
-                          onClick={() => change((o) => toggleItem(o, item))}
-                          className={`group relative flex w-[5.25rem] flex-col rounded-2xl p-1.5 transition-all hover:-translate-y-0.5 sm:w-24 ${worn ? TILE_ON : TILE_OFF}`}
-                        >
-                          <span className="relative block aspect-square overflow-hidden rounded-xl bg-gradient-to-b from-[#f6e7d2] to-[#e2c9a8]">
-                            <img
-                              src={thumbSrc(worn ? colourFile(item, outfit.tints?.[item.slot]) : item.file)}
-                              alt=""
-                              loading="lazy"
-                              className="absolute inset-0 h-full w-full object-contain p-1 transition-transform duration-300 group-hover:scale-105"
-                            />
-                            {worn && <i className="ri-check-line absolute left-1 top-1 rounded-full bg-[#e3bd6a] px-1 text-xs text-[#2a1416]" aria-hidden="true" />}
-                            {(fresh || item.draft) && (
-                              <span className="absolute right-1 top-1 flex gap-0.5">
-                                {fresh && <span className="rounded-full bg-[#f3c969] px-1.5 py-0.5 text-[8.5px] font-black uppercase tracking-[0.1em] text-[#3a2818] shadow-sm">Baru</span>}
-                                {item.draft && <span className="rounded-full bg-white/90 px-1 text-[8.5px] font-bold text-[#6b4a35]">draft</span>}
-                              </span>
-                            )}
-                          </span>
-                          <span className={`mt-1 truncate px-0.5 text-center text-[10.5px] font-bold ${worn ? 'text-[#f0cf83]' : 'text-white/75'}`}>{item.name}</span>
-                        </button>
-                      </li>
-                    );
-                  })}
+                  {slotItems(tab, today).map((item) => (
+                    <li key={item.id} className="flex-shrink-0 snap-start">
+                      <KartuItem item={item} outfit={outfit} fresh={isLatestItem(item, today)} onPick={pilihItem} />
+                    </li>
+                  ))}
                 </>
               )}
-          </ul>
+          </ul>}
         </div>
       </section>
 
       {/* LEMBAR: kartu (semua layar) dan cerita kostum (ponsel). */}
       {sheet && (
         <div
-          className="absolute inset-0 z-40 flex items-end justify-center bg-black/60 backdrop-blur-[2px] sm:items-center motion-safe:animate-[lc-fade_200ms_ease-out]"
+          className={`absolute inset-0 z-40 flex items-end justify-center transition-colors sm:items-center motion-safe:animate-[lc-fade_200ms_ease-out] ${intip ? '' : 'bg-black/60 backdrop-blur-[2px]'}`}
           onClick={() => setSheet(null)}
         >
           <div
             role="dialog"
             aria-modal="true"
-            aria-label={sheet === 'card' ? 'Simpan kartu' : 'Cerita kostum'}
+            aria-label={JUDUL_LEMBAR[sheet]}
             onClick={(e) => e.stopPropagation()}
-            className={`max-h-[88dvh] w-full overflow-y-auto rounded-t-3xl p-4 shadow-2xl sm:max-w-2xl sm:rounded-3xl sm:p-5 ${sheet === 'card' ? 'bg-[color:var(--retro-bg-primary)] text-[color:var(--retro-text-primary)]' : 'bg-[#1c1012] text-[#f6ece2]'}`}
+            ref={lembarRef}
+            className={`${intip ? 'max-h-[34dvh]' : 'max-h-[88dvh]'} w-full overflow-y-auto rounded-t-3xl p-4 shadow-2xl sm:max-w-2xl sm:rounded-3xl sm:p-5 ${sheet === 'card' ? 'bg-[color:var(--retro-bg-primary)] text-[color:var(--retro-text-primary)]' : 'bg-[#1c1012] text-[#f6ece2]'}`}
           >
             <div className="mb-3 flex items-center justify-between">
               <p className={`text-[10px] font-black uppercase tracking-[0.28em] ${sheet === 'card' ? 'text-[color:var(--retro-burgundy)]' : 'text-[#e3bd6a]'}`}>
-                {sheet === 'card' ? 'Simpan kartu' : 'Cerita kostum'}
+                {JUDUL_LEMBAR[sheet]}
               </p>
               <button type="button" autoFocus onClick={() => setSheet(null)} aria-label="Tutup" className="flex h-8 w-8 items-center justify-center rounded-full hover:bg-black/10">
                 <i className="ri-close-line text-lg" aria-hidden="true" />
@@ -1080,6 +1731,29 @@ const Lemari = () => {
                   </button>
                 </div>
               </>
+            ) : sheet === 'benda' ? (
+              <KartuBenda
+                k={KENANGAN.find((x) => x.id === bendaId)}
+                show={shows?.find((s) => s.no === KENANGAN.find((x) => x.id === bendaId)?.show)}
+                sisa={KENANGAN.length - ingatan.dibuka.length}
+                onLanjut={() => {
+                  setSheet(null);
+                  cariKenangan();
+                }}
+                onAlbum={() => setSheet('album')}
+              />
+            ) : sheet === 'album' ? (
+              <AlbumKenangan
+                shows={shows || []}
+                ingatan={ingatan}
+                onPilih={(k) => {
+                  keHari(shows.findIndex((s) => s.no === k.show));
+                  if (ingatan.dibuka.includes(k.id)) {
+                    setBendaId(k.id);
+                    setSheet('benda');
+                  } else setSheet(null);
+                }}
+              />
             ) : (
               infoBody
             )}
@@ -1090,7 +1764,7 @@ const Lemari = () => {
       {/* Off-screen card for "Simpan kartu" (capture the inner board, not the moved holder). */}
       <div aria-hidden="true" style={{ position: 'fixed', left: -10000, top: 0, pointerEvents: 'none' }}>
         <div ref={cardRef}>
-          <CardBoard template={template} outfit={outfit} setLabel={setLabel} about={match?.set.about} name={cleanName(name)} />
+          <CardBoard template={template} outfit={outfit} ekspresi={ekspresi} dekat={dekat} setLabel={judulKartu} about={kalimatKartu} tanggal={hari ? tanggalHari(hari.date) : undefined} name={cleanName(name)} />
         </div>
       </div>
 
@@ -1101,7 +1775,7 @@ const Lemari = () => {
           audio={cutscene.audio}
           bgSrc={itemById.get(cutscene.outfit.bg)?.file ? fullSrc(itemById.get(cutscene.outfit.bg).file) : null}
           wideBgSrc={itemById.get(cutscene.outfit.bg)?.wide ? wideSrc(itemById.get(cutscene.outfit.bg).file) : null}
-          stage={<Stage outfit={cutscene.outfit} animate={false} className="h-full" skip={itemById.get(cutscene.outfit.bg)?.wide ? itemById.get(cutscene.outfit.bg).file : null} />}
+          stage={<Stage outfit={cutscene.outfit} animate={false} className="h-full" wajah={<Wajah ekspresi={wajahPilihan || EKSPRESI_SET[cutscene.set.id]} diam />} skip={itemById.get(cutscene.outfit.bg)?.wide ? itemById.get(cutscene.outfit.bg).file : null} />}
           onDone={endCutscene}
         />
       )}

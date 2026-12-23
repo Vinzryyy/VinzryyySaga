@@ -24,6 +24,11 @@
  *   onlyShoes? the only shoes a dress is worn with, else barefoot (the
  *            yukata: its geta or none): putting it on takes other shoes
  *            off, and putting other shoes on takes it off
+ *   noOuter? true = a dress or top whose sleeves (or whole shape) don't fit
+ *            under a jacket: putting a Luaran on takes it off, and putting
+ *            it on takes the Luaran off
+ *   suasana? on a background or a Set Panggung: the weather in the room
+ *            (components/lemari/Suasana.jsx)
  *   shoesUnder? true = a dress whose skirt falls over tall boots: shoes are
  *            drawn under it, not over it (see LAYER_ORDER)
  */
@@ -137,6 +142,12 @@ export const NEW_DAYS = 30;
 
 export const DEFAULT_BG = 'bg-studio';
 
+/** What Eli wears under a Luaran when the garment she had on doesn't fit under it. */
+export const OUTER_PARTNERS = { top: 'top-kamisol-putih', bottom: 'bottom-jins-cutbray' };
+
+/** A small whole-canvas copy of every layer, for the looks on the "Gayaku" shelf. */
+export const miniSrc = (file) => `${ASSET_BASE}/mini/${file}.webp`;
+
 /**
  * The Set Panggung a first visit opens with, and Reset goes back to:
  * Eli's current costume (Kinjirareta Futari, Dream Bakudan), so the page
@@ -169,6 +180,9 @@ const daily = { credit: ILLUSTRATION, unlock: null, draft: false, added: '2026-1
  */
 const vroid = { credit: 'Model 3D: VRoid Studio (pixiv), dipaskan Armeniaca', unlock: null, draft: false };
 
+/** Jackets and cardigans drawn as vectors for the game. */
+const luaran = { credit: 'Armeniaca', unlock: null, draft: false, added: '2026-12-23' };
+
 // Colour lists for `colorways` (the item's own file first). A VRoid dress
 // isn't made again in a colour close to its own, and a dark one not in kuning.
 const PASTEL = ['asli', 'pink', 'lavender', 'biru-muda', 'mint'];
@@ -183,53 +197,62 @@ export const LEMARI_ITEMS = [
   { id: 'bg-studio', slot: 'bg', name: 'Studio Krem', file: 'bg_studio', credit: 'Armeniaca', tags: ['santai'], unlock: null, draft: false, wide: true },
   { id: 'bg-teater', slot: 'bg', name: 'Panggung Teater', file: 'bg_teater', credit: 'Armeniaca', tags: ['panggung'], unlock: null, draft: false, wide: true, note: 'Theater JKT48 di fX Sudirman, Jakarta: panggung sebagian besar show Eli.' },
   { id: 'bg-teater-sementara', slot: 'bg', name: 'Teater Sementara', file: 'bg_teater-sementara', credit: 'Armeniaca', tags: ['panggung'], unlock: null, draft: false, wide: true, note: 'Teater Sementara di Surabaya dan Yogyakarta. Show ke-300 Eli digelar di Teater Sementara Surabaya, 7 Juli 2024.' },
-  { id: 'bg-konser', slot: 'bg', name: 'Panggung Konser', file: 'bg_konser', credit: 'Armeniaca', tags: ['panggung', 'konser'], unlock: null, draft: false, wide: true, note: 'Panggung besar seperti Konser Raya Indosiar, Musikaria, dan Request Hour.' },
-  { id: 'bg-festival-prambanan', slot: 'bg', name: 'Festival Prambanan', file: 'bg_festival-prambanan', credit: 'Armeniaca', tags: ['panggung', 'festival', 'hujan'], unlock: null, draft: false, wide: true, note: 'Eli tampil di Prambanan Jazz (6 Juli 2025) dan Electriczone Prambanan (6 Desember 2025).' },
-  { id: 'bg-seitansai', slot: 'bg', name: 'Seitansai', file: 'bg_seitansai', credit: 'Armeniaca', tags: ['seitansai', 'manis'], unlock: null, draft: false, wide: true, note: 'Show ulang tahun di teater. Seitansai Eli terbaru digelar 21 Juni 2026.' },
-  { id: 'bg-meet-greet', slot: 'bg', name: 'Meet & Greet', file: 'bg_meet-greet', credit: 'Armeniaca', tags: ['manis'], unlock: null, draft: false, wide: true, note: 'Meet & Greet, tempat penggemar bertemu Eli langsung.' },
-  { id: 'bg-kamar-live', slot: 'bg', name: 'Kamar Live', file: 'bg_kamar-live', credit: 'Armeniaca', tags: ['santai'], unlock: null, draft: false, wide: true, note: 'Sudut kamar saat live, seperti cermin pink di live Eli 25 November 2026.' },
+  { id: 'bg-konser', slot: 'bg', name: 'Panggung Konser', file: 'bg_konser', credit: 'Armeniaca', tags: ['panggung', 'konser'], unlock: null, draft: false, wide: true, suasana: 'cahaya', note: 'Panggung besar seperti Konser Raya Indosiar, Musikaria, dan Request Hour.' },
+  { id: 'bg-festival-prambanan', slot: 'bg', name: 'Festival Prambanan', file: 'bg_festival-prambanan', credit: 'Armeniaca', tags: ['panggung', 'festival', 'hujan'], unlock: null, draft: false, wide: true, suasana: 'hujan', note: 'Eli tampil di Prambanan Jazz (6 Juli 2025) dan Electriczone Prambanan (6 Desember 2025).' },
+  { id: 'bg-seitansai', slot: 'bg', name: 'Seitansai', file: 'bg_seitansai', credit: 'Armeniaca', tags: ['seitansai', 'manis'], unlock: null, draft: false, wide: true, suasana: 'kelopak', note: 'Show ulang tahun di teater. Seitansai Eli terbaru digelar 21 Juni 2026.' },
+  { id: 'bg-meet-greet', slot: 'bg', name: 'Meet & Greet', file: 'bg_meet-greet', credit: 'Armeniaca', tags: ['manis'], unlock: null, draft: false, wide: true, suasana: 'hati', note: 'Meet & Greet, tempat penggemar bertemu Eli langsung.' },
+  { id: 'bg-kamar-live', slot: 'bg', name: 'Kamar Live', file: 'bg_kamar-live', credit: 'Armeniaca', tags: ['santai'], unlock: null, draft: false, wide: true, suasana: 'bintang', note: 'Sudut kamar saat live, seperti cermin pink di live Eli 25 November 2026.' },
 
   // Stage costumes. The illustrator drew each look as one file; it was split
   // into its dress and its shoes (scripts/split-lemari-look.mjs).
-  { ...stage, id: 'dress-ntmu-isshou', slot: 'dress', name: 'Dress Nice To Meet You', file: 'dress_ntmu-isshou', setId: 'ntmu-isshou', tags: ['panggung', 'formal'], tintable: true },
-  { ...stage, id: 'dress-ame-no-pianist', slot: 'dress', name: 'Dress Ame no Pianist', file: 'dress_ame-no-pianist', setId: 'ame-no-pianist' },
-  { ...stage, id: 'dress-kinjirareta', slot: 'dress', name: 'Dress Kinjirareta', file: 'dress_kinjirareta', setId: 'kinjirareta', tintable: true, shoesUnder: true },
-  { ...stage, id: 'dress-manatsu', slot: 'dress', name: 'Dress Manatsu', file: 'dress_manatsu', setId: 'manatsu' },
+  { ...stage, id: 'dress-ntmu-isshou', slot: 'dress', name: 'Dress Nice To Meet You', file: 'dress_ntmu-isshou', setId: 'ntmu-isshou', tags: ['panggung', 'formal'], tintable: true, noOuter: true },
+  { ...stage, id: 'dress-ame-no-pianist', slot: 'dress', name: 'Dress Ame no Pianist', file: 'dress_ame-no-pianist', setId: 'ame-no-pianist', noOuter: true },
+  { ...stage, id: 'dress-kinjirareta', slot: 'dress', name: 'Dress Kinjirareta', file: 'dress_kinjirareta', setId: 'kinjirareta', tintable: true, shoesUnder: true, noOuter: true },
+  { ...stage, id: 'dress-manatsu', slot: 'dress', name: 'Dress Manatsu', file: 'dress_manatsu', setId: 'manatsu', noOuter: true },
   { ...stage, id: 'dress-manazashi-sayonara', slot: 'dress', name: 'Dress Manazashi Sayonara', file: 'dress_manazashi-sayonara', setId: 'manazashi-sayonara' },
   { ...stage, id: 'dress-rkj', slot: 'dress', name: 'Dress RKJ', file: 'dress_rkj', setId: 'rkj' },
-  { ...stage, id: 'dress-sahabat-atau-cinta', slot: 'dress', name: 'Dress Sahabat atau Cinta', file: 'dress_sahabat-atau-cinta', setId: 'sahabat-atau-cinta', shoesUnder: true },
-  { ...stage, id: 'dress-usotsuki-na-dachou', slot: 'dress', name: 'Dress Usotsuki na Dachou', file: 'dress_usotsuki-na-dachou', setId: 'usotsuki-na-dachou' },
-  { ...stage, id: 'dress-wimbledon', slot: 'dress', name: 'Dress Wimbledon', file: 'dress_wimbledon', setId: 'wimbledon' },
+  { ...stage, id: 'dress-sahabat-atau-cinta', slot: 'dress', name: 'Dress Sahabat atau Cinta', file: 'dress_sahabat-atau-cinta', setId: 'sahabat-atau-cinta', shoesUnder: true, noOuter: true },
+  { ...stage, id: 'dress-usotsuki-na-dachou', slot: 'dress', name: 'Dress Usotsuki na Dachou', file: 'dress_usotsuki-na-dachou', setId: 'usotsuki-na-dachou', noOuter: true },
+  { ...stage, id: 'dress-wimbledon', slot: 'dress', name: 'Dress Wimbledon', file: 'dress_wimbledon', setId: 'wimbledon', noOuter: true },
   // VRoid dresses. Tights, stockings and socks are Eli's own legs from the
   // base, recoloured (striped for the apron dress), so they always fit her.
-  { ...vroid, id: 'dress-lolita-kue', slot: 'dress', name: 'Gaun Lolita Kue', file: 'dress_lolita-kue', tags: ['manis', 'seitansai'], colorways: PASTEL_NOT_PINK, added: '2026-11-30' },
-  { ...vroid, id: 'dress-celemek-renda', slot: 'dress', name: 'Gaun Celemek Renda', file: 'dress_celemek-renda', tags: ['manis'], colorways: PASTEL_NOT_BLUE, added: '2026-11-30' },
+  { ...vroid, id: 'dress-lolita-kue', slot: 'dress', name: 'Gaun Lolita Kue', file: 'dress_lolita-kue', tags: ['manis', 'seitansai'], colorways: PASTEL_NOT_PINK, added: '2026-11-30', noOuter: true },
+  { ...vroid, id: 'dress-celemek-renda', slot: 'dress', name: 'Gaun Celemek Renda', file: 'dress_celemek-renda', tags: ['manis'], colorways: PASTEL_NOT_BLUE, added: '2026-11-30', noOuter: true },
   { ...vroid, id: 'dress-pesta-bordir', slot: 'dress', name: 'Gaun Pesta Bordir', file: 'dress_pesta-bordir', tags: ['formal', 'konser'], colorways: PASTEL, added: '2026-11-30' },
   { ...vroid, id: 'dress-off-shoulder', slot: 'dress', name: 'Gaun Off-Shoulder', file: 'dress_off-shoulder', tags: ['formal', 'manis'], colorways: PASTEL_NOT_PINK, added: '2026-11-30' },
-  { ...vroid, id: 'dress-gothic-kelelawar', slot: 'dress', name: 'Gaun Gothic Kelelawar', file: 'dress_gothic-kelelawar', tags: ['panggung', 'festival'], colorways: PASTEL, added: '2026-11-30' },
-  { ...vroid, id: 'dress-maid', slot: 'dress', name: 'Gaun Maid', file: 'dress_maid', tags: ['manis'], colorways: PASTEL_NOT_PINK, added: '2026-11-30' },
-  { ...vroid, id: 'dress-lolita-cheongsam', slot: 'dress', name: 'Gaun Lolita Cheongsam', file: 'dress_lolita-cheongsam', tags: ['manis', 'formal'], colorways: LOLITA, added: '2026-11-30' },
-  { ...vroid, id: 'dress-mawar-mutiara-pink', slot: 'dress', name: 'Gaun Mawar Mutiara', file: 'dress_mawar-mutiara-pink', tags: ['manis', 'formal'], added: '2026-11-30' },
-  { ...vroid, id: 'dress-yukata-biru', slot: 'dress', name: 'Yukata Biru Muda', file: 'dress_yukata-biru', tags: ['festival', 'manis'], added: '2026-11-30', onlyShoes: ['shoes-geta-pink'] },
-  { ...vroid, id: 'dress-kardigan-peach', slot: 'dress', name: 'Seragam Kardigan Peach', file: 'dress_kardigan-peach', tags: ['santai'], added: '2026-11-30' },
-  { ...vroid, id: 'dress-jaket-lavender', slot: 'dress', name: 'Jaket Bertudung Lavender', file: 'dress_jaket-lavender', tags: ['santai'], added: '2026-11-30' },
-  { ...daily, id: 'dress-rajut-cokelat', slot: 'dress', name: 'Gaun Rajut Cokelat', file: 'dress_rajut-cokelat', tags: ['santai', 'manis'] },
+  { ...vroid, id: 'dress-gothic-kelelawar', slot: 'dress', name: 'Gaun Gothic Kelelawar', file: 'dress_gothic-kelelawar', tags: ['panggung', 'festival'], colorways: PASTEL, added: '2026-11-30', noOuter: true },
+  { ...vroid, id: 'dress-maid', slot: 'dress', name: 'Gaun Maid', file: 'dress_maid', tags: ['manis'], colorways: PASTEL_NOT_PINK, added: '2026-11-30', noOuter: true },
+  { ...vroid, id: 'dress-lolita-cheongsam', slot: 'dress', name: 'Gaun Lolita Cheongsam', file: 'dress_lolita-cheongsam', tags: ['manis', 'formal'], colorways: LOLITA, added: '2026-11-30', noOuter: true },
+  { ...vroid, id: 'dress-mawar-mutiara-pink', slot: 'dress', name: 'Gaun Mawar Mutiara', file: 'dress_mawar-mutiara-pink', tags: ['manis', 'formal'], added: '2026-11-30', noOuter: true },
+  { ...vroid, id: 'dress-yukata-biru', slot: 'dress', name: 'Yukata Biru Muda', file: 'dress_yukata-biru', tags: ['festival', 'manis'], added: '2026-11-30', onlyShoes: ['shoes-geta-pink'], noOuter: true },
+  { ...vroid, id: 'dress-kardigan-peach', slot: 'dress', name: 'Seragam Kardigan Peach', file: 'dress_kardigan-peach', tags: ['santai'], added: '2026-11-30', noOuter: true },
+  { ...vroid, id: 'dress-jaket-lavender', slot: 'dress', name: 'Jaket Bertudung Lavender', file: 'dress_jaket-lavender', tags: ['santai'], added: '2026-11-30', noOuter: true },
+  { ...daily, id: 'dress-rajut-cokelat', slot: 'dress', name: 'Gaun Rajut Cokelat', file: 'dress_rajut-cokelat', tags: ['santai', 'manis'], noOuter: true },
   { ...daily, id: 'dress-pinafore-hitam', slot: 'dress', name: 'Pinafore Hitam & Blus', file: 'dress_pinafore-hitam', tags: ['formal', 'manis'] },
 
   { ...stage, id: 'top-kaos-hitam', slot: 'top', name: 'Kaos Hitam', file: 'top_kaos-hitam', tags: ['santai'] },
-  { ...daily, id: 'top-blus-biru-muda', slot: 'top', name: 'Blus Biru Muda', file: 'top_blus-biru-muda', tags: ['manis'] },
+  { ...daily, id: 'top-blus-biru-muda', slot: 'top', name: 'Blus Biru Muda', file: 'top_blus-biru-muda', tags: ['manis'], noOuter: true },
   // Sheer: a black inner tee (the commissioned Kaos Hitam, clipped to the
   // blouse) is baked into the file, so the base's tube top never shows through.
-  { ...daily, id: 'top-blus-sifon-putih', slot: 'top', name: 'Blus Sifon Putih', file: 'top_blus-sifon-putih', tags: ['manis', 'santai'] },
+  { ...daily, id: 'top-blus-sifon-putih', slot: 'top', name: 'Blus Sifon Putih', file: 'top_blus-sifon-putih', tags: ['manis', 'santai'], noOuter: true },
   { ...daily, id: 'top-kamisol-putih', slot: 'top', name: 'Kamisol Putih', file: 'top_kamisol-putih', tags: ['santai'] },
   { ...daily, id: 'top-kamisol-abu', slot: 'top', name: 'Kamisol Abu', file: 'top_kamisol-abu', tags: ['santai'] },
   { ...daily, id: 'top-rib-krem', slot: 'top', name: 'Atasan Rib Krem', file: 'top_rib-krem', tags: ['santai'] },
-  { ...daily, id: 'top-sweater-lilac', slot: 'top', name: 'Sweater Off-Shoulder Lilac', file: 'top_sweater-lilac', tags: ['santai', 'manis'] },
+  { ...daily, id: 'top-sweater-lilac', slot: 'top', name: 'Sweater Off-Shoulder Lilac', file: 'top_sweater-lilac', tags: ['santai', 'manis'], noOuter: true },
   // Worn as a top with a black inner tee baked in (like the sheer blouse), so
   // no other top's sleeves stick out from under it. The id keeps "outer-":
   // share links use it.
-  { ...daily, id: 'outer-kardigan-krem', slot: 'top', name: 'Kardigan Krem', file: 'top_kardigan-krem', tags: ['santai', 'manis'] },
-  { ...daily, id: 'top-sweater-garis-navy', slot: 'top', name: 'Sweater Garis Navy', file: 'top_sweater-garis-navy', tags: ['santai'] },
+  { ...daily, id: 'outer-kardigan-krem', slot: 'top', name: 'Kardigan Krem', file: 'top_kardigan-krem', tags: ['santai', 'manis'], noOuter: true },
+  { ...daily, id: 'top-sweater-garis-navy', slot: 'top', name: 'Sweater Garis Navy', file: 'top_sweater-garis-navy', tags: ['santai'], noOuter: true },
+
+  // Luaran, digambar Armeniaca (scripts/lemari-luaran/luaran.mjs): selalu
+  // terbuka di depan, jadi baju di dalamnya tetap kelihatan.
+  { ...luaran, id: 'outer-jaket-denim', slot: 'outer', name: 'Jaket Denim', file: 'outer_jaket-denim', tags: ['santai', 'festival'], colorways: ['biru-muda', 'navy', 'hitam'] },
+  { ...luaran, id: 'outer-kardigan-rajut', slot: 'outer', name: 'Kardigan Rajut Panjang', file: 'outer_kardigan-rajut', tags: ['santai', 'manis'], colorways: ['kuning', 'pink', 'lavender', 'mint'] },
+  { ...luaran, id: 'outer-blazer', slot: 'outer', name: 'Blazer Burgundy', file: 'outer_blazer', tags: ['formal', 'panggung'], colorways: ['merah', 'hitam', 'navy', 'pink'], note: 'Burgundy, warna utama Armeniaca.' },
+  { ...luaran, id: 'outer-varsity', slot: 'outer', name: 'Jaket Varsity E', file: 'outer_varsity', tags: ['santai', 'konser'], colorways: ['navy', 'merah', 'hitam', 'mint'], note: 'E untuk Eli.' },
+  { ...luaran, id: 'outer-hoodie', slot: 'outer', name: 'Hoodie Ritsleting', file: 'outer_hoodie', tags: ['santai'], colorways: ['lavender', 'pink', 'biru-muda', 'hitam'] },
+  { ...luaran, id: 'outer-jas-hujan', slot: 'outer', name: 'Jas Hujan', file: 'outer_jas-hujan', tags: ['hujan', 'santai', 'manis'], colorways: ['kuning', 'biru-muda', 'pink'] },
 
   { ...daily, id: 'bottom-rok-lipit-hitam', slot: 'bottom', name: 'Rok Lipit Hitam', file: 'bottom_rok-lipit-hitam', tags: ['manis'] },
   { ...daily, id: 'bottom-rok-tali-lilac', slot: 'bottom', name: 'Rok Mini Lilac', file: 'bottom_rok-tali-lilac', tags: ['santai', 'manis'] },
@@ -372,6 +395,7 @@ export const LEMARI_SETS = [
     name: 'Ame no Pianist',
     items: ['dress-ame-no-pianist', 'shoes-boots-tali-hitam'],
     bg: 'bg-teater',
+    suasana: 'hujan',
     about: 'Patah hati pertama: diputus halus oleh pacar yang lebih dewasa, ditemani rintik hujan.',
     listen: {
       title: 'Sang Pianis Hujan',
@@ -407,6 +431,7 @@ export const LEMARI_SETS = [
     name: 'Manatsu no Christmas Rose',
     items: ['dress-manatsu', 'shoes-boots-tali-hitam-lancip'],
     bg: 'bg-teater',
+    suasana: 'salju',
     about: 'Mawar Natal di musim panas membuatnya teringat ciuman pertama dan cinta yang kandas.',
     listen: {
       title: 'Mawar Natal Musim Panas',
@@ -424,6 +449,7 @@ export const LEMARI_SETS = [
     name: 'Manazashi Sayonara',
     items: ['dress-manazashi-sayonara', 'shoes-sandal-hak-hitam'],
     bg: 'bg-teater',
+    suasana: 'hujan',
     about: 'Putus di tengah hujan: ia memilih melepas kekasihnya supaya tak makin melukainya.',
     listen: { title: 'Menatapmu, Sayonara', youtube: 'WL28NFtXS0I', channel: 'Bread Talking', end: 90 },
     moment: {

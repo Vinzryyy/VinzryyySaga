@@ -13,6 +13,9 @@
  *     halved (or more) while it is taller than MAX_HEIGHT;
  *   - writes thumb/<name>.webp: the item cropped to its own pixels and fit
  *     into 240×240, for the wardrobe grid;
+ *   - writes mini/<name>.webp: the whole canvas 300 px tall, for the looks
+ *     saved on the "Gayaku" shelf, and src/data/lemariWarna.json: each
+ *     layer's main colour, which Acak uses to match clothes;
  *   - writes full/<name>-kiri.webp for every hand accessory: the item on
  *     the other wrist. Hand accessories are drawn on the right wrist as seen
  *     on screen, and base_body's arms are mirror images about the figure's
@@ -42,6 +45,7 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const SRC = resolve(ROOT, 'assets/lemari');
 const OUT = resolve(ROOT, 'public/minigames/lemari');
 const THUMB = 240;
+const MINI_HEIGHT = 300;
 const ASPECT_TOLERANCE = 0.005;
 // The stage is at most 680 px tall and the card figure about 1040 px, so
 // 1800 px stays sharp on 2x screens. Whole steps (1/2, 1/3) keep lines crisp.
@@ -69,6 +73,28 @@ const aspect = base.width / base.height;
 
 mkdirSync(resolve(OUT, 'full'), { recursive: true });
 mkdirSync(resolve(OUT, 'thumb'), { recursive: true });
+mkdirSync(resolve(OUT, 'mini'), { recursive: true });
+
+/** The layer's main colour as [hue 0-360, saturation 0-100, lightness 0-100], from its opaque pixels. */
+const warna = {};
+const mainColour = async (png) => {
+  const { data } = await sharp(png).resize({ height: MINI_HEIGHT }).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  let [r, g, b, count] = [0, 0, 0, 0];
+  for (let i = 0; i < data.length; i += 4) {
+    if (data[i + 3] < 200) continue;
+    r += data[i];
+    g += data[i + 1];
+    b += data[i + 2];
+    count++;
+  }
+  if (!count) return [0, 0, 50];
+  [r, g, b] = [r, g, b].map((v) => v / count / 255);
+  const [max, min] = [Math.max(r, g, b), Math.min(r, g, b)];
+  const [l, d] = [(max + min) / 2, max - min];
+  const h = !d ? 0 : max === r ? ((g - b) / d + 6) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return [Math.round(h * 60), Math.round(d ? (d / (1 - Math.abs(2 * l - 1))) * 100 : 0), Math.round(l * 100)];
+};
+const mini = (png, name) => sharp(png).resize({ height: MINI_HEIGHT }).webp({ quality: 80 }).toFile(resolve(OUT, 'mini', `${name}.webp`));
 
 const names = new Set(files.map((f) => basename(f, extname(f))));
 // x → 2·axis − x on the web canvas: flop (x → width − x), then shift left by width − 2·axis.
@@ -81,8 +107,8 @@ const mirrored = async (png) => {
 };
 
 const errors = [];
-const manifest = {};
-for (const file of files) {
+const built = {};
+const buildLayer = async (file) => {
   const name = basename(file, extname(file));
   const isSvg = /\.svg$/i.test(file);
   // SVGs are drawn at the source canvas size; render them at least as large as the web canvas.
@@ -92,16 +118,18 @@ for (const file of files) {
   const ratio = meta.width / meta.height;
   if (Math.abs(ratio - aspect) / aspect > ASPECT_TOLERANCE) {
     errors.push(`${file}: ${meta.width}×${meta.height} is not on the base canvas (${canvas.width}×${canvas.height} ratio).`);
-    continue;
+    return;
   }
   // Resize in its own pass: sharp runs resize before other steps in one pipeline.
   const full = await sharp(buf).resize(canvas.width, canvas.height, { fit: 'fill' }).png().toBuffer();
   await sharp(full).webp({ quality: 88, alphaQuality: 100 }).toFile(resolve(OUT, 'full', `${name}.webp`));
-  manifest[name] = { width: canvas.width, height: canvas.height };
+  await mini(full, name);
+  if (name !== 'base_body') warna[name] = await mainColour(full);
+  built[name] = { width: canvas.width, height: canvas.height };
   console.log(`  ${name}  ${meta.width}×${meta.height} → ${canvas.width}×${canvas.height}`);
   // A side copy (a hand accessory's own file for the other wrist) only ever shows on the stage, so it
   // needs no thumbnail. Any other name that happens to end in "-kiri" is an item of its own and gets one.
-  if (name.endsWith(SIDE_SUFFIX) && MIRRORED.test(name) && names.has(name.slice(0, -SIDE_SUFFIX.length))) continue;
+  if (name.endsWith(SIDE_SUFFIX) && MIRRORED.test(name) && names.has(name.slice(0, -SIDE_SUFFIX.length))) return;
   // Thumbnail: crop to the item's own pixels (backgrounds stay whole).
   const thumbSrc = name.startsWith('bg_') ? sharp(buf) : sharp(buf).trim({ threshold: 1 });
   await thumbSrc
@@ -109,10 +137,24 @@ for (const file of files) {
     .webp({ quality: 85 })
     .toFile(resolve(OUT, 'thumb', `${name}.webp`));
   if (MIRRORED.test(name) && !names.has(`${name}${SIDE_SUFFIX}`)) {
-    await (await mirrored(full)).webp({ quality: 88, alphaQuality: 100 }).toFile(resolve(OUT, 'full', `${name}${SIDE_SUFFIX}.webp`));
-    manifest[`${name}${SIDE_SUFFIX}`] = { width: canvas.width, height: canvas.height };
+    const other = await (await mirrored(full)).png().toBuffer();
+    await sharp(other).webp({ quality: 88, alphaQuality: 100 }).toFile(resolve(OUT, 'full', `${name}${SIDE_SUFFIX}.webp`));
+    await mini(other, `${name}${SIDE_SUFFIX}`);
+    built[`${name}${SIDE_SUFFIX}`] = { width: canvas.width, height: canvas.height };
     console.log(`  ${name}${SIDE_SUFFIX}  mirrored for the other wrist`);
   }
+};
+
+// Four layers at a time; the lists are written in file order, so a rebuild
+// gives the same files whatever finishes first.
+const queue = [...files];
+await Promise.all(Array.from({ length: 4 }, async () => {
+  while (queue.length) await buildLayer(queue.shift());
+}));
+const manifest = {};
+for (const file of files) {
+  const name = basename(file, extname(file));
+  for (const key of [name, `${name}${SIDE_SUFFIX}`]) if (built[key]) manifest[key] = built[key];
 }
 
 if (errors.length) {
@@ -159,7 +201,7 @@ for (const f of readdirSync(resolve(OUT, 'wide'))) {
 }
 
 // Built files whose source was removed or renamed would otherwise stay in public/.
-for (const dir of ['full', 'thumb']) {
+for (const dir of ['full', 'thumb', 'mini']) {
   for (const f of readdirSync(resolve(OUT, dir))) {
     if (f.endsWith('.webp') && !manifest[basename(f, '.webp')]) {
       rmSync(resolve(OUT, dir, f));
@@ -168,5 +210,6 @@ for (const dir of ['full', 'thumb']) {
   }
 }
 
+writeFileSync(resolve(ROOT, 'src/data/lemariWarna.json'), `{\n${Object.keys(manifest).filter((k) => warna[k]).map((k) => [k, warna[k]]).map(([k, v]) => `  ${JSON.stringify(k)}: ${JSON.stringify(v)}`).join(',\n')}\n}\n`);
 writeFileSync(resolve(OUT, 'manifest.json'), `${JSON.stringify({ canvas, files: manifest, wide }, null, 2)}\n`);
 console.log(`Wrote ${Object.keys(manifest).length} layer(s) to public/minigames/lemari/.`);
