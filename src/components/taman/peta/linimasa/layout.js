@@ -626,7 +626,7 @@ export const STORY = {
     name: 'Pulau Sorot',
     eyebrow: 'Bab II · Bersinar · 2019–2021',
     longDesc:
-      'Bukit dengan panggung di puncaknya. Show ke-100, Senbatsu pertama lewat "Rapsodi", lalu era baru bersama formasi New Era.',
+      'Panggung di tepi laut, dengan bukit sebagai tribunnya. Show ke-100, Senbatsu pertama lewat "Rapsodi", lalu era baru bersama formasi New Era.',
     accent: '#ff9ec0',
   },
   langit: {

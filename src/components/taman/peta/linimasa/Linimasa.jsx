@@ -24,7 +24,7 @@ import { JADWAL, POSTER, fontsReady, inkTexture } from './papanTeks';
 import { getIslandLoad, getIslandNear, makeIslandLoader, resetIslandLoad, subscribeIslandLoad } from './islandLoad';
 import { availableOf, getLentera, subscribeLentera } from './lenteraHarapan';
 import { BANDUNG } from './bandung';
-import { CAR_OFF, SPEED, jamKereta, trainS } from './jadwalKereta';
+import { CAR_OFF, SPEED, jamKereta, posisiKereta, trainS } from './jadwalKereta';
 import { CAR_BOGIE, placeOnRail, railBaseY } from './badanRel';
 import JalanKonser from './JalanKonser';
 import { CeritaTunas, KotaTunas, LangitTunas } from './PulauTunas';
@@ -829,7 +829,7 @@ function TrainModel({ pieces }) {
   useFrame(({ clock, camera, size, gl }, dt) => {
     // Dev: window.__keretaDT memajukan jadwal (memotret kedatangan/keberangkatan).
     const dev = import.meta.env.DEV ? window.__keretaDT || 0 : 0;
-    const { s, dir, next, rem } = trainS(jamKereta(clock.elapsedTime) + dev);
+    const { s, dir, next, rem } = dev ? trainS(jamKereta(clock.elapsedTime) + dev) : posisiKereta(clock.elapsedTime);
     const S = st.current;
     // Jarak bertanda: roda berputar mundur saat kereta didorong pulang.
     const ds = S.prev !== null ? s - S.prev : 0;
@@ -979,7 +979,7 @@ function TrainBlockout() {
     [loco, car, mat],
   );
   useFrame(({ clock }) => {
-    const { s } = trainS(jamKereta(clock.elapsedTime));
+    const { s } = posisiKereta(clock.elapsedTime);
     [
       [locoRef.current, 1.15],
       [carRef.current, 0],

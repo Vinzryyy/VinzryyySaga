@@ -33,7 +33,7 @@ describe('jejak kaki kecil di Bandung', () => {
     const T = LANGKAH.at(-1);
     const naik = KERETA_LANDMARKS.find((q) => q.id === 'kereta-bandung');
     const w = bandungToWorld(T.x, T.z);
-    expect(naik.label).toContain('Tunas');
+    expect(naik.label).toBe('Mau naik kereta?');
     expect(Math.hypot(w.x - naik.x, w.z - naik.z)).toBeLessThan(0.1);
     for (const mulai of [0, 40, 90, 160, 233]) {
       jemputKereta(mulai, 'bandung', 7);

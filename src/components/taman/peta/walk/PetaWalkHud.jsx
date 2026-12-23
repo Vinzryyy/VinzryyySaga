@@ -7,6 +7,8 @@
  * tombol masuknya ada di WalkStartButton.jsx.
  */
 import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { TUJUAN } from './tujuan';
+import { useAdaTeks } from '../linimasa/adaTeks';
 import { JUDUL_BANDUNG, getKisah, subscribeKisah } from '../linimasa/kisahBandung';
 import { LANGKAH_SOROT, getSorot, subscribeSorot } from '../linimasa/jejakSorot';
 import { LANGKAH_TUNAS, getTunas, subscribeTunas } from '../linimasa/jejakTunas';
@@ -178,6 +180,46 @@ function TeksKereta({ bus, isMobile, hidden }) {
     };
   }, [bus]);
   if (!r || hidden) return null;
+  if (r.ruas.includes('>') && r.rute)
+    return (
+      <>
+        <Kalimat r={r} isMobile={isMobile} />
+        <JalurKereta key={r.rute.ke} bus={bus} rute={r.rute} isMobile={isMobile} />
+      </>
+    );
+  return <Kalimat r={r} isMobile={isMobile} />;
+}
+
+/** Garis jalur selama perjalanan: stasiun yang dilewati, dan titik keretanya (--s diisi pengendali). */
+function JalurKereta({ bus, rute, isMobile }) {
+  const { from, to, ke } = rute;
+  const kiri = `calc((var(--s) - ${from}) / ${to - from} * 100%)`;
+  const lewat = TUJUAN.filter((T) => (T.s - from) * (T.s - to) <= 0.5 || T.id === ke);
+  return (
+    <div
+      ref={(el) => {
+        bus.hud.jalur = el;
+      }}
+      aria-hidden="true"
+      className={`pointer-events-none absolute left-1/2 z-20 -translate-x-1/2 rounded-full bg-black/45 px-6 backdrop-blur-sm ${isMobile ? 'bottom-[78px] portrait:bottom-[244px] w-[min(46vw,340px)] py-3' : 'bottom-7 w-[420px] py-4'}`}
+      style={{ '--s': from }}
+    >
+      <div className="relative h-[3px] rounded-full bg-white/25">
+        <div className="absolute inset-y-0 left-0 rounded-full bg-white/80" style={{ width: kiri }} />
+        {lewat.map((T) => (
+          <span
+            key={T.id}
+            className={`absolute top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full ${T.id === ke ? 'h-4 w-4 ring-2 ring-white' : 'h-2.5 w-2.5'}`}
+            style={{ left: `${Math.min(100, Math.max(0, ((T.s - from) / (to - from)) * 100))}%`, background: T.warna }}
+          />
+        ))}
+        <i className="ri-train-line absolute top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#fff6e8] px-1 text-sm leading-5 text-[#2a1f30]" style={{ left: kiri }} />
+      </div>
+    </div>
+  );
+}
+
+function Kalimat({ r, isMobile }) {
   const nama = r.ruas[0] === '@' ? NAMA_ELI[r.ruas.slice(1)] : null;
   const k = KALIMAT[r.ruas];
   const lama = nama && NAMA_ELI[r.lalu?.split('>')[0]]?.nama;
@@ -280,6 +322,7 @@ export default function PetaWalkHud({
 }) {
   const on = phase === 'on';
   const live = on && !paused;
+  const adaTeks = useAdaTeks();
   // Label ajakan di titik pandang berganti mengikuti arah pandang.
   useSyncExternalStore(subscribeJelajah, () => getJelajah().bidik);
   const prompt = promptId ? WALK_LANDMARKS.find((l) => l.id === promptId) : null;
@@ -383,7 +426,7 @@ export default function PetaWalkHud({
       )}
 
       {/* Petunjuk kontrol */}
-      {live && !isMobile && ((!locked && !dragLook) || hintFresh) && (
+      {live && !isMobile && promptId !== 'kereta-turun' && ((!locked && !dragLook) || hintFresh) && (
         <div className="pointer-events-none absolute bottom-8 left-1/2 -translate-x-1/2 z-20 px-4 py-2 rounded-full bg-black/40 backdrop-blur-sm ring-1 ring-white/10 text-white/70 text-[11px] whitespace-nowrap flex items-center gap-3">
           {dragLook && !locked ? (
             <>
@@ -429,7 +472,7 @@ export default function PetaWalkHud({
           )}
         </div>
       )}
-      {live && isMobile && hintFresh && (
+      {live && isMobile && hintFresh && !adaTeks && promptId !== 'kereta-turun' && (
         <div className="pointer-events-none absolute top-16 left-1/2 -translate-x-1/2 z-20 w-[min(88vw,340px)] px-4 py-2 rounded-2xl bg-black/45 backdrop-blur-sm ring-1 ring-white/10 text-white/75 text-[11px] text-center leading-relaxed">
           Geser di kiri untuk berjalan, geser di kanan untuk menoleh. Ketuk benda di dekatmu untuk menyapanya.
         </div>

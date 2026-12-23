@@ -87,6 +87,86 @@ export function tahanKereta(elapsed, dt, id) {
   return true;
 }
 
+// ------------------------------------------------------------ langsung ke tujuan
+
+/** Kecepatan rata-rata dan batas lama perjalanan langsung (tanpa singgah). */
+const LAJU_LANGSUNG = 2.6;
+const TUTUP_PINTU = 1.8;
+let langsung = null;
+export const lamaLangsung = (jarak) => Math.min(30, Math.max(6, Math.abs(jarak) / LAJU_LANGSUNG));
+
+/** Kereta berangkat ke stasiun `ke` tanpa singgah, dari tempatnya sekarang. */
+export function mulaiLangsung(elapsed, ke) {
+  const S = STATIONS.find((q) => q.id === ke);
+  if (!S) return;
+  const k = posisiKereta(elapsed);
+  const to = stopC(S);
+  const i = STATIONS.indexOf(S);
+  langsung = {
+    ke,
+    to,
+    from: k.s,
+    at: k.dir === 0 ? k.at : null,
+    // Ruas terakhir sebelum tujuan: kalimat perjalanannya yang dipakai.
+    dari: STATIONS[i + (to >= k.s ? -1 : 1)]?.id ?? k.at,
+    t0: elapsed + (k.dir === 0 ? TUTUP_PINTU : 0),
+    dur: lamaLangsung(to - k.s),
+    next: S.island || S.id,
+  };
+}
+export const tujuanLangsung = () => langsung?.ke ?? null;
+/** Awal dan akhir perjalanan langsung (jarak rel), untuk garis jalur di layar. */
+export const ruteLangsung = () => langsung && { from: langsung.from, to: langsung.to, ke: langsung.ke };
+
+const JAUH_DATANG = 20; // jarak mulai kereta yang dipanggil: di luar pandangan dari peron
+const LAJU_DATANG = 3.6;
+/**
+ * Penjaga memanggil kereta kembali ke stasiun `id`: datang dari arahnya
+ * sekarang, lalu menunggu di sana sampai mulaiLangsung atau akhiriLangsung.
+ */
+export function panggilDatang(elapsed, id) {
+  const S = STATIONS.find((q) => q.id === id);
+  if (!S) return;
+  const k = posisiKereta(elapsed);
+  const to = stopC(S);
+  const dasar = { ke: id, to, at: null, dari: null, next: S.island || S.id };
+  if (k.dir === 0 && k.at === id) {
+    langsung = { ...dasar, from: to, t0: elapsed - 1.5, dur: 0 };
+    return;
+  }
+  if (langsung?.ke === id) return; // sudah di jalan
+  const ujung = (arah) => Math.min(stopC(STATIONS.at(-1)), Math.max(stopC(STATIONS[0]), to + arah * JAUH_DATANG));
+  let from = k.s;
+  if (Math.abs(from - to) > JAUH_DATANG) {
+    const arah = Math.sign(from - to);
+    from = ujung(arah);
+  }
+  langsung = { ...dasar, from, t0: elapsed, dur: Math.max(2, Math.abs(to - from) / LAJU_DATANG) };
+}
+
+/** Akhiri: kereta tinggal di stasiun tujuan dan jadwal biasa berlanjut dari sana. */
+export function akhiriLangsung(elapsed) {
+  if (!langsung) return;
+  const leg = LEGS.find((l) => l.at === langsung.ke);
+  langsung = null;
+  geser += leg.start + 0.01 - (jamKereta(elapsed) % LOOP);
+}
+
+/** Keadaan kereta sekarang: perjalanan langsung bila ada, selain itu menurut jadwal. */
+export function posisiKereta(elapsed) {
+  if (!langsung) return trainS(jamKereta(elapsed));
+  const { ke, to, from, at, dari, t0, dur, next } = langsung;
+  const t = elapsed - t0;
+  if (t < 0) return { s: from, dir: 0, next, rem: -t, at };
+  if (t >= dur) return { s: to, dir: 0, next, at: ke, tiba: t - dur };
+  // Berangkat dan mengerem halus, tengahnya berkecepatan tetap.
+  const f = t / dur;
+  const A = 0.2;
+  const v = 1 / (1 - A);
+  const g = f < A ? (v * f * f) / (2 * A) : f > 1 - A ? 1 - (v * (1 - f) ** 2) / (2 * A) : v * (f - A / 2);
+  return { s: from + (to - from) * g, dir: Math.sign(to - from), next, dari, ke, dur };
+}
+
 // ------------------------------------------------------------ penumpang
 
 const rider = { dari: null, tunggu: 0, at: null };
@@ -101,6 +181,7 @@ export function setPenumpang(dari) {
  * Di stasiun singgah, jamnya ditahan sebentar supaya sempat menekan "Turun".
  */
 export function jalanPenumpang(elapsed, dt) {
+  if (langsung) return { ...posisiKereta(elapsed), turun: null };
   const k = trainS(jamKereta(elapsed));
   if (k.dir !== 0) {
     rider.at = null;
@@ -123,18 +204,20 @@ export const PERON = { x: 1, z: 0.28 };
 
 /** Ajakan mode jalan: satu titik naik per stasiun, dan satu untuk turun (tanpa tempat). */
 export const KERETA_LANDMARKS = [
-  ...STATIONS.map((S, i) => ({
+  ...STATIONS.map((S) => ({
     id: `kereta-${S.id}`,
-    label: STATIONS[i + 1] ? `Naik kereta ke ${STATIONS[i + 1].name}` : 'Naik kereta pulang',
+    label: 'Mau naik kereta?',
     x: S.x + S.c * PERON.x + S.sn * PERON.z,
     z: S.z - S.sn * PERON.x + S.c * PERON.z,
-    radius: 1.05,
+    radius: 1.2,
+    // Menghadap penjaga di peron: menang dari papan stasiun di sebelahnya.
+    dulu: 0.6,
     lini: true,
   })),
   {
     id: 'kereta-turun',
     get label() {
-      return `Turun di ${NAMA[rider.at] ?? 'stasiun ini'}`;
+      return langsung ? `Langsung sampai di ${NAMA[langsung.ke]}` : `Turun di ${NAMA[rider.at] ?? 'stasiun ini'}`;
     },
     x: 1e6,
     z: 1e6,

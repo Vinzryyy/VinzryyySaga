@@ -82,7 +82,7 @@ export default function ModeFoto({ bus, isMobile, live }) {
       } else if (e.code === 'Enter' || e.code === 'Space') {
         if (t?.tagName === 'BUTTON') return;
         if (!e.repeat) A.ambil();
-      } else if (!/^Key[EGBP]$/.test(e.code)) return;
+      } else if (!/^Key[EGBPM]$/.test(e.code)) return;
       // Tombol lain di kota tidak ikut menanggapi.
       e.preventDefault();
       e.stopImmediatePropagation();

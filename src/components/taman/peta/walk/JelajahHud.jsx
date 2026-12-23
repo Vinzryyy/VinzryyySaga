@@ -60,7 +60,7 @@ export default function JelajahHud({ bus, isMobile, live }) {
     const t = kenal()
       ? 0
       : setTimeout(() => {
-          if (!kenal() && !getKisah().lepas) kabari('Mau ke mana dulu?', isMobile ? 'Ketuk Angin, nanti ia menunjukkan jalan.' : 'Tekan G, nanti angin menunjukkan jalan.');
+          if (!kenal() && !getKisah().lepas && !bus.jalan?.ride) kabari('Mau ke mana dulu?', isMobile ? 'Ketuk Angin, nanti ia menunjukkan jalan.' : 'Tekan G, nanti angin menunjukkan jalan.');
         }, 16000);
     return () => {
       window.removeEventListener('keydown', onKey);

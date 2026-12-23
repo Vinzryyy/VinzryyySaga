@@ -6,6 +6,7 @@
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
 import CatatanJelajah from '../walk/CatatanJelajah';
 import { getJelajah, subscribeJelajah } from '../walk/jelajah';
+import { useAdaTeks } from './adaTeks';
 import { CAPS, getCaps, subscribeCaps } from './capStasiun';
 
 const BULAN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
@@ -154,9 +155,15 @@ export default function CapBook({ isMobile, open, onOpen, onClose }) {
     for (const k of Object.keys(caps)) seen.current.add(k);
     if (!n) return undefined;
     setFresh(CAPS.find((c) => c.id === n));
+    return undefined;
+  }, [caps]);
+  const teks = useAdaTeks();
+  const tunda = isMobile && teks;
+  useEffect(() => {
+    if (!fresh || tunda) return undefined;
     const t = setTimeout(() => setFresh(null), 4200);
     return () => clearTimeout(t);
-  }, [caps]);
+  }, [fresh, tunda]);
   // Fokus pindah ke tombol tutup saat buku dibuka, kembali ke tombol buku
   // saat ditutup; Tab tidak keluar dari buku; Esc/B menutup.
   useEffect(() => {
@@ -203,7 +210,7 @@ export default function CapBook({ isMobile, open, onOpen, onClose }) {
         </span>
       </button>
 
-      {fresh && !open && (
+      {fresh && !open && !tunda && (
         <div role="status" className={`pointer-events-none absolute z-20 ${isMobile ? 'right-4 top-[68px]' : 'right-8 bottom-24'} flex items-center gap-3 rounded-2xl bg-[#f6ecd8]/95 px-4 py-3 shadow-xl ring-1 ring-black/10`} style={{ animation: 'capIn .35s ease-out' }}>
           <div style={{ animation: 'capThunk .55s cubic-bezier(.3,1.4,.5,1) .15s both' }}>
             <CapSvg cap={fresh} size={isMobile ? 64 : 80} />

@@ -42,7 +42,7 @@ import { townHour, useTownHour } from '../dayClock';
 import { PetaWalkContext } from '../walk/context';
 import { diam } from '../walk/suaraWarga';
 import { adaPada } from './daftarWarga';
-import { ANTRE_DEBUT, PEJALAN_PULAU, PENONTON_SOROT, WARGA_PULAU } from './daftarWargaPulau';
+import { PENJAGA_STASIUN, ANTRE_DEBUT, PEJALAN_PULAU, PENONTON_SOROT, WARGA_PULAU } from './daftarWargaPulau';
 import { aba, getTunas, malamDebut, poseAba, subscribeTunas } from './jejakTunas';
 import { adaPenonton, getSorot, malamSorot, subscribeSorot } from './jejakSorot';
 import { linimasaGroundY } from './layout';
@@ -375,6 +375,15 @@ function Orang({ def, material, seed, urut, debut }) {
     };
   }, [hover]);
   useEffect(() => () => JALAN.delete(def.id), [def]);
+  // Memanggil kereta, melepas yang berangkat, menyambut yang tiba: melambai.
+  useEffect(() => {
+    if (!def.stasiun) return undefined;
+    const panggil = (e) => {
+      if (e.detail === def.stasiun) st.current.lambai = 1.9;
+    };
+    window.addEventListener('stasiun:panggil', panggil);
+    return () => window.removeEventListener('stasiun:panggil', panggil);
+  }, [def]);
 
   const m = fig.m;
   const gear = def.spec.gear ?? [];
@@ -519,6 +528,11 @@ function Orang({ def, material, seed, urut, debut }) {
 
   const klik = (e) => {
     e.stopPropagation();
+    if (def.stasiun && walking) {
+      // Penjaga stasiun: halaman membuka pilihan tujuan (TamanPeta).
+      window.dispatchEvent(new CustomEvent('stasiun:naik', { detail: def.stasiun }));
+      return;
+    }
     if (bicara < 0) {
       tutupLain?.();
       st.current.lambai = 1.9;
@@ -551,7 +565,7 @@ function Orang({ def, material, seed, urut, debut }) {
   );
 }
 
-const SEMUA = [...WARGA_PULAU, ...PEJALAN_PULAU, ...ANTRE_DEBUT, ...PENONTON_SOROT].map((def, i, all) => ({
+const SEMUA = [...WARGA_PULAU, ...PEJALAN_PULAU, ...ANTRE_DEBUT, ...PENONTON_SOROT, ...PENJAGA_STASIUN].map((def, i, all) => ({
   def,
   seed: (i * 0.618034 + 0.21) % 1,
   urut: def.regu ? all.filter((o) => o.regu === def.regu).indexOf(def) : 0,

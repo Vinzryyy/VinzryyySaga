@@ -11,7 +11,7 @@
  * teman: yang sesekali ditengok (duduk bersebelahan).
  * regu: yang seregu bergerak serempak atau mengobrol bergiliran.
  */
-import { LANDMARKS } from './layout';
+import { LANDMARKS, STATIONS, stationToWorld } from './layout';
 import { TARI_MIMPI } from './tariMimpi';
 import { diBukit, diPanggung } from './sorotTata';
 import { LANTAI, TEATER, diMuka } from './tunasTata';
@@ -238,3 +238,23 @@ export const PENONTON_SOROT = [
   { p: [1.92, -0.5], nama: 'Yang ikut berteriak', kata: ['Suaraku habis. Tidak apa-apa.'], spec: { body: 'remaja', outfit: 'shirt', top: '#f0b04a', bottom: '#34506a', gear: ['stick'], stick: '#b6f08a', skin: KULIT[0], hair: '#5a3420', hairStyle: 'spiky', seed: 126 } },
   { p: [1.92, 0.5], nama: 'Yang menahan haru', kata: ['Lampunya terang sekali. Mataku jadi berair.'], spec: { body: 'dewasa', outfit: 'shirt', top: '#8a78b8', bottom: '#4a4a50', gear: ['stick'], stick: '#d8a8ff', skin: KULIT[1], hair: COKELAT, hairStyle: 'cropped', seed: 127 } },
 ].map(({ p: [d, a], ...w }, i) => ({ ...w, id: `sorot-tribun-${'abcdefg'[i]}`, pulau: 'sorot', di: diBukit(d, a), hadap: L.panggung, gaya: 'sorak', regu: 'sorak', jam: [0, 24], hp: i % 2 === 0, konser: true }));
+
+/**
+ * Penjaga di peron tiap stasiun pulau: memanggil kereta dan menanyakan tujuan
+ * (stasiun: id-nya). Kota dan Bandung sudah punya petugas sendiri.
+ */
+const PENJAGA = [
+  ['tunas', 'tunas', [1.08, -0.36], ['Sudah selesai latihannya? Sebentar, keretanya kupanggil.'], { body: 'medium', skin: KULIT[2], hair: HITAM, hairStyle: 'bob', seed: 121 }],
+  ['sorot', 'sorot', [1.64, -0.08], ['Habis konser biasanya ramai. Sebentar, keretanya kupanggil.'], { body: 'kekar', skin: KULIT[4], hair: HITAM, hairStyle: 'cropped', beard: 'kumis', seed: 122 }],
+  ['langit', 'langit', [1.64, -0.08], ['Dari sini lautnya kelihatan terus. Sebentar, keretanya kupanggil.'], { body: 'ramping', skin: KULIT[0], hair: COKELAT, hairStyle: 'pony', seed: 123 }],
+  ['mimpi', 'mimpi', [1.7, -0.08], ['Jangan lupa barang bawaannya. Sebentar, keretanya kupanggil.'], { body: 'medium', skin: KULIT[3], hair: HITAM, hairStyle: 'cropped', gear: ['beret', 'glasses'], seed: 124 }],
+  ['senja', 'mimpi', [1.5, 0], ['Dari ujung jalur pun selalu ada jalan pulang. Sebentar, keretanya kupanggil.'], { body: 'elder', skin: KULIT[1], hair: '#d8d4cc', hairStyle: 'cropped', seed: 125 }],
+];
+export const PENJAGA_STASIUN = PENJAGA.map(([id, pulau, p, kata, spec]) => {
+  const S = STATIONS.find((q) => q.id === id);
+  const w = (x, z) => Object.values(stationToWorld(S, x, z));
+  return {
+    id: `penjaga-${id}`, stasiun: id, pulau, nama: 'Penjaga stasiun', di: w(...p), hadap: w(0.3, 0.32), gaya: 'jaga', jam: [0, 24], hp: true, kata,
+    spec: { outfit: 'shirt', top: '#2f4a6a', bottom: '#26303f', cuff: '#d9b46a', gear: ['beret'], hatColor: '#26303f', shoes: '#1f1a18', ...spec },
+  };
+});

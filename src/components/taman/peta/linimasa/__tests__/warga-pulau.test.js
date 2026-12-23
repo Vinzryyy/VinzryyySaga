@@ -2,7 +2,8 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { ISLANDS, LANDMARKS, LINIMASA, islandSdf, linimasaGroundY, linimasaStand, railDist, setLinimasaActive, stationUnder } from '../layout';
 import { TARI_MIMPI, setapakDist, tamanPulau } from '../letakTaman';
 import { WARGA } from '../daftarWarga';
-import { PEJALAN_PULAU, WARGA_PULAU } from '../daftarWargaPulau';
+import { KERETA_LANDMARKS } from '../jadwalKereta';
+import { PEJALAN_PULAU, PENJAGA_STASIUN, WARGA_PULAU } from '../daftarWargaPulau';
 
 const semua = [...WARGA_PULAU, ...PEJALAN_PULAU];
 const jarak = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
@@ -45,6 +46,20 @@ describe('warga empat pulau bab', () => {
       for (const L of LANDMARKS) expect(jarak([L.x, L.z], w.di), `${w.id} ~ ${L.id}`).toBeGreaterThan(L.r);
       expect(jarak([TARI_MIMPI.x, TARI_MIMPI.z], w.di), w.id).toBeGreaterThan(1.1);
       for (const o of WARGA_PULAU.slice(i + 1)) expect(jarak(o.di, w.di), `${w.id} ${o.id}`).toBeGreaterThan(0.5);
+    }
+  });
+
+  it('penjaga stasiun berdiri di peron, di luar jalur kereta dan titik naik', () => {
+    setLinimasaActive(true);
+    for (const w of PENJAGA_STASIUN) {
+      expect(railDist(...w.di), w.id).toBeGreaterThan(0.55);
+      expect(stationUnder(...w.di, 0)?.id ?? stationUnder(...w.di, 0), w.id).toBeTruthy();
+      expect(linimasaStand(...w.di), w.id).toBe(true);
+      const naik = KERETA_LANDMARKS.find((q) => q.id === `kereta-${w.stasiun}`);
+      const d = jarak([naik.x, naik.z], w.di);
+      expect(d, w.id).toBeGreaterThan(0.5);
+      expect(d, w.id).toBeLessThan(naik.radius);
+      expect(w.kata.join(' ')).not.toMatch(/\b(eli|helisma|jkt48)\b/i);
     }
   });
 

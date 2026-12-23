@@ -124,8 +124,13 @@ export function createWalkBus() {
     pose: null,
     orbitPose: null,
     interactAt: null,
-    // Naik/turun Kereta Kenangan (diisi pengendali): (id ajakan 'kereta-…') => void
+    // Turun dari Kereta Kenangan, atau lewati perjalanannya (diisi pengendali): ('kereta-turun') => void
     kereta: null,
+    // Naik kereta langsung ke stasiun pilihan (PindahPulau): (id stasiun) => void
+    pergi: null,
+    // Penjaga memanggil kereta ke stasiun: (id) => void; keretaTiba() = sudah berhenti di sana
+    panggil: null,
+    keretaTiba: null,
     // Keadaan pengendali (peta tabrakan, sedang naik kereta) untuk AnginJelajah.
     jalan: null,
     // Angin penuntun: tiup ke yang belum ditemukan, atau ikuti pilihan di titik pandang.
@@ -137,7 +142,7 @@ export function createWalkBus() {
     jepret: null,
     // Kunci kursor pernah ditolak di halaman ini → mode seret.
     lockFailed: false,
-    hud: { cross: null, crossLabel: null, gelap: null, ruas: null, nama: null },
+    hud: { cross: null, crossLabel: null, gelap: null, ruas: null, nama: null, jalur: null },
   };
 }
 

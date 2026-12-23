@@ -65,6 +65,7 @@ import { NYALA_ID, ambilCahaya, kabarCahaya, kartuKonser, nyalakanPanggung } fro
 import { kabarKelopak } from '../components/taman/kit/kelopakRuang';
 import { getJelajah, kabari } from '../components/taman/peta/walk/jelajah';
 import { lakukan } from '../components/taman/peta/acara';
+import { useAdaTeks } from '../components/taman/peta/linimasa/adaTeks';
 import CapBook from '../components/taman/peta/linimasa/CapBook';
 
 // Momen Jalan Linimasa per id (termasuk kelulusan di teras).
@@ -92,6 +93,7 @@ import LajuGambar, { tingkatDpr } from '../components/taman/kit/LajuGambar';
 import ModelJauh from '../components/taman/kit/ModelJauh';
 import PendarLampu from '../components/taman/peta/PendarLampu';
 import RoomShadows from '../components/taman/kit/RoomShadows';
+import PindahPulau from '../components/taman/peta/walk/PindahPulau';
 import WalkStartButton from '../components/taman/peta/walk/WalkStartButton';
 import {
   clearWalkResume,
@@ -190,6 +192,18 @@ const TamanPetaPage = () => {
     if (Object.keys(getCaps()).length || getJelajah().ketemu.size) setCapBookOpen(true);
   }, []);
   const closeCapBook = useCallback(() => setCapBookOpen(false), []);
+  // Daftar tujuan kereta terbuka: menjeda mode jalan juga.
+  const [pindahOpen, setPindahOpen] = useState(false);
+  const openPindah = useCallback(() => setPindahOpen(true), []);
+  const adaTeks = useAdaTeks();
+  const closePindah = useCallback(() => setPindahOpen(false), []);
+  // Di peron: penjaga memanggil keretanya kembali sambil menanyakan tujuan.
+  const [penjaga, setPenjaga] = useState(null);
+  const openStasiun = (id) => {
+    walkBus.panggil?.(id);
+    setPenjaga(id);
+    openPindah();
+  };
   // Naik setelah Lentera Harapan dilepas, supaya label tombol E ikut berganti.
   const [, setLenteraTick] = useState(0);
   // Pop-up menulis harapan, dan kabar "lentera baru" (tiap 20 kartu dibaca).
@@ -769,7 +783,9 @@ const TamanPetaPage = () => {
   };
   const handleWalkActivate = (id) => {
     if (id.startsWith('kereta-')) {
-      walkBus.kereta?.(id);
+      // Di peron: pilih tujuannya dulu.
+      if (id === 'kereta-turun') walkBus.kereta?.(id);
+      else openStasiun(id.slice('kereta-'.length));
       return;
     }
     if (id.startsWith('duduk-')) {
@@ -946,21 +962,35 @@ const TamanPetaPage = () => {
   });
 
   const walkPaused = Boolean(
-    selectedPetak || petakPreview || revealed || showCompletion || milestoneReveal || fadingOut || capBookOpen || lenteraForm,
+    selectedPetak || petakPreview || revealed || showCompletion || milestoneReveal || fadingOut || capBookOpen || pindahOpen || lenteraForm,
   );
   const walkSceneKey = `${armeniacaCount}:${discovered.size}`;
+
+  // Penjaga stasiun diklik langsung.
+  useEffect(() => {
+    if (walkPhase !== 'on' || walkPaused) return undefined;
+    const naik = (e) => openStasiun(e.detail);
+    window.addEventListener('stasiun:naik', naik);
+    return () => window.removeEventListener('stasiun:naik', naik);
+    // openStasiun hanya memakai bus dan penyetel state yang tetap.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [walkPhase, walkPaused]);
 
   // Tombol B di mode jalan: buka buku cap (tutupnya diurus CapBook sendiri).
   useEffect(() => {
     if (walkPhase !== 'on' || walkPaused) return undefined;
     const onKey = (e) => {
       const t = e.target;
-      if (e.code !== 'KeyB' || e.repeat || (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable))) return;
-      openCapBook();
+      if (!['KeyB', 'KeyM'].includes(e.code) || e.repeat || e.metaKey || e.ctrlKey || (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable))) return;
+      if (e.code === 'KeyB') openCapBook();
+      else if (e.code === 'KeyM') {
+        setPenjaga(null);
+        openPindah();
+      }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [walkPhase, walkPaused, openCapBook]);
+  }, [walkPhase, walkPaused, openCapBook, openPindah]);
 
   return (
     <>
@@ -1125,7 +1155,7 @@ const TamanPetaPage = () => {
           rapat={isMobile && walking}
           discovered={discovered}
           armeniacaCount={armeniacaCount}
-          modalOpen={Boolean(petakPreview) || Boolean(revealed) || capBookOpen}
+          modalOpen={Boolean(petakPreview) || Boolean(revealed) || capBookOpen || pindahOpen}
         />
         <DiscoveryRevealCard def={revealed} onClose={dismissReveal} />
         <DiscoveryCompletionCard
@@ -1143,7 +1173,7 @@ const TamanPetaPage = () => {
         <ArmeMascot
           armeniacaCount={armeniacaCount}
           flyInActive={flyInActive}
-          modalOpen={Boolean(selectedPetak) || Boolean(petakPreview) || Boolean(revealed) || capBookOpen}
+          modalOpen={(isMobile && walking && (adaTeks || walkPrompt === 'kereta-turun')) || Boolean(selectedPetak) || Boolean(petakPreview) || Boolean(revealed) || capBookOpen || pindahOpen}
           isMobile={isMobile}
           walkQuiet={walking && isMobile}
         />
@@ -1209,6 +1239,19 @@ const TamanPetaPage = () => {
           )}
           {walkPhase === 'on' && (!walkPaused || capBookOpen) && (
             <CapBook isMobile={isMobile} open={capBookOpen} onOpen={openCapBook} onClose={closeCapBook} />
+          )}
+          {walkPhase === 'on' && walkReady && (!walkPaused || pindahOpen) && (
+            <PindahPulau
+              isMobile={isMobile}
+              open={pindahOpen}
+              penjaga={penjaga}
+              bus={walkBus}
+              onOpen={() => {
+                setPenjaga(null);
+                openPindah();
+              }}
+              onClose={closePindah}
+            />
           )}
           </Suspense>
         )}

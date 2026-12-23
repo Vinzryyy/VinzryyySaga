@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { setBandungReady } from '../bandung';
-import { KERETA_LANDMARKS, LEGS, LOOP, jalanPenumpang, jamKereta, panggilKereta, setPenumpang, trainS } from '../jadwalKereta';
+import { KERETA_LANDMARKS, LEGS, LOOP, akhiriLangsung, jalanPenumpang, jamKereta, mulaiLangsung, panggilDatang, panggilKereta, posisiKereta, setPenumpang, trainS } from '../jadwalKereta';
 import { STATIONS, linimasaStand, setLinimasaActive } from '../layout';
 
 afterEach(() => {
@@ -53,12 +53,64 @@ describe('Kereta Kenangan', () => {
     expect(el - tiba).toBeLessThan(20);
   });
 
+  it('langsung ke tujuan dari dan ke stasiun mana pun: mulus, tanpa singgah, paling lama setengah menit', () => {
+    let el = 300;
+    const dt = 1 / 30;
+    for (const A of STATIONS)
+      for (const B of STATIONS) {
+        if (A === B) continue;
+        panggilKereta(el, A.id);
+        setPenumpang(A.id);
+        mulaiLangsung(el, B.id);
+        const t0 = el;
+        let k = posisiKereta(el);
+        expect(k.at).toBe(A.id);
+        while (!(k.tiba > 0) && el < t0 + 60) {
+          const lalu = k.s;
+          k = jalanPenumpang((el += dt), dt);
+          expect(Math.abs(k.s - lalu)).toBeLessThan(0.2);
+          expect(k.turun).toBe(null);
+          if (k.dir === 0 && !k.tiba) expect(k.at).toBe(A.id);
+        }
+        expect(k.at, `${A.id} ke ${B.id}`).toBe(B.id);
+        expect(el - t0).toBeLessThan(33);
+        akhiriLangsung(el);
+        // Jadwal biasa berlanjut dari stasiun itu, tanpa melompat.
+        expect(posisiKereta(el).at).toBe(B.id);
+        expect(Math.abs(posisiKereta(el).s - k.s)).toBeLessThan(0.01);
+      }
+  });
+
+  it('dipanggil penjaga: kereta datang ke peron, menunggu, lalu bisa berangkat ke tujuan', () => {
+    let el = 700;
+    for (const A of STATIONS)
+      for (const mula of [0, 31, 77, 140, 201]) {
+        el += mula;
+        panggilDatang(el, A.id);
+        const t0 = el;
+        let k = posisiKereta(el);
+        while (!(k.tiba > 0) && el < t0 + 20) {
+          const lalu = k.s;
+          k = posisiKereta((el += 1 / 30));
+          expect(Math.abs(k.s - lalu)).toBeLessThan(0.25);
+        }
+        expect(k.at).toBe(A.id);
+        expect(el - t0).toBeLessThan(6);
+        expect(posisiKereta(el + 60).at).toBe(A.id); // menunggu selama belum dipilih
+        const B = STATIONS.find((q) => q !== A);
+        mulaiLangsung(el, B.id);
+        expect(posisiKereta(el).s).toBeCloseTo(k.s, 5);
+        akhiriLangsung(el);
+        expect(posisiKereta(el).at).toBe(B.id);
+      }
+  });
+
   it('titik naik ada di peron tiap stasiun', () => {
     setLinimasaActive(true);
     setBandungReady(true);
     for (const S of STATIONS) {
       const L = KERETA_LANDMARKS.find((q) => q.id === `kereta-${S.id}`);
-      expect(L.label).toMatch(/^Naik kereta/);
+      expect(L.label).toBe('Mau naik kereta?');
       if (S.id !== 'kota') expect(linimasaStand(L.x, L.z), S.id).toBe(true);
     }
   });
