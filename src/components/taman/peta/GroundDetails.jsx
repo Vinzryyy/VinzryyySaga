@@ -11,9 +11,6 @@
  *     "Tempat orang banyak ngumpul" feel.
  *
  * Tier B — texture variation:
- *   - GrassVariationPatches: 36 flat discs random positions, alternating
- *     antara lush green (#5a8a4a) dan dry yellow-green (#a8a878).
- *     Pecah uniform green tanpa add vertical objects.
  *   - PebbleScatter: 20 small sphere pebbles di non-landmark areas.
  *
  * Tier C — atmospheric details:
@@ -30,6 +27,7 @@ import { useFrame } from '@react-three/fiber';
 import { PetaWalkContext } from './walk/context';
 import * as THREE from 'three';
 import '../kit/register';
+import { terpakai } from './town/tataLetak';
 
 // ── Tier A — Dirt Paths ─────────────────────────────────────────────
 // 6 curved paths radial dari trampled-circle Pohon edge (R=2.2) ke
@@ -352,73 +350,6 @@ const TrampledCircle = () => (
   </group>
 );
 
-// ── Tier B — Grass Variation Patches ─────────────────────────────────
-// 36 flat discs di random positions, alternating lush green vs dry
-// yellow-green. Pecah uniform green tanpa add vertical clutter.
-// Deterministic seeded positions — stable across reload.
-const GRASS_PATCH_COUNT = 36;
-// Grass color tiers — 4 variations untuk natural texture variety.
-// User feedback: 3-4 grass colors push score from uniform green.
-// Distribution: 40% lush (vibrant), 25% medium (default-ish), 20% dry
-// yellow, 15% amber (parched). Lush most common (recovery feel), amber
-// least (sparse withered patches).
-const GRASS_VARIANTS = [
-  { color: '#5a8a4a', opacity: 0.4 },   // 0: Lush green
-  { color: '#7aa45a', opacity: 0.38 },  // 1: Medium green
-  { color: '#a8a878', opacity: 0.32 },  // 2: Dry yellow-green
-  { color: '#c4b88a', opacity: 0.3 },   // 3: Amber/parched tan
-];
-
-const GRASS_PATCHES = (() => {
-  const patches = [];
-  for (let i = 0; i < GRASS_PATCH_COUNT; i++) {
-    const s1 = ((i * 2654435761) % 1009) / 1009;
-    const s2 = ((i * 1597463) % 991) / 991;
-    const s3 = ((i * 8675309) % 1013) / 1013;
-    const angle = (i / GRASS_PATCH_COUNT) * Math.PI * 2 + s1 * 0.8;
-    const radius = 1.5 + s2 * 8;
-    const x = Math.cos(angle) * radius;
-    const z = Math.sin(angle) * radius;
-    const size = 0.5 + s3 * 0.7;
-    // Variant distribution via s3 threshold:
-    //   0.0-0.40 → 0 lush (40%)
-    //   0.40-0.65 → 1 medium (25%)
-    //   0.65-0.85 → 2 dry yellow (20%)
-    //   0.85-1.0 → 3 amber (15%)
-    const variantIdx =
-      s3 < 0.4 ? 0 : s3 < 0.65 ? 1 : s3 < 0.85 ? 2 : 3;
-    patches.push({ x, z, size, variantIdx });
-  }
-  return patches;
-})();
-
-const GrassVariationPatches = ({ isMobile = false }) => {
-  const items = isMobile ? GRASS_PATCHES.slice(0, 22) : GRASS_PATCHES;
-  return (
-    <>
-      {items.map((p, i) => {
-        const variant = GRASS_VARIANTS[p.variantIdx];
-        return (
-          <mesh
-            key={`grass-p-${i}`}
-            rotation={[-Math.PI / 2, 0, 0]}
-            position={[p.x, 0.009, p.z]}
-          >
-            <circleGeometry args={[p.size, 12]} />
-            <meshStandardMaterial
-              color={variant.color}
-              roughness={0.95}
-              transparent
-              opacity={variant.opacity}
-              depthWrite={false}
-            />
-          </mesh>
-        );
-      })}
-    </>
-  );
-};
-
 // ── Tier B — Pebble Scatter ─────────────────────────────────────────
 // 20 small spheres scattered di non-landmark areas. Pebbles low-poly
 // (sphere args 6,5) hemat tris. Position safe via deterministic seed
@@ -446,7 +377,7 @@ const PEBBLE_DEFS = (() => {
       z = Math.sin(angle) * r;
       tries++;
       if (tries > 10) break;
-    } while (safe.some(([sx, sz]) => Math.hypot(x - sx, z - sz) < 1.5));
+    } while (safe.some(([sx, sz]) => Math.hypot(x - sx, z - sz) < 1.5) || terpakai(x, z, 0));
     const s3 = ((i * 8675309) % 1013) / 1013;
     defs.push({
       x,
@@ -461,7 +392,7 @@ const PEBBLE_DEFS = (() => {
   }
   return defs;
 })();
-const PEBBLE_COLORS = ['#6a6258', '#7a7268', '#5a5248'];
+const PEBBLE_COLORS = ['#b8ae9c', '#c8bfae', '#a69d8c'];
 
 // Cluster bonus pebbles — 8 small secondary pebbles paired ke existing
 // PEBBLE_DEFS at offset 0.15-0.25 unit. Natural arrangement feel (pebbles
@@ -616,10 +547,7 @@ const GroundDetails = ({ isMobile = false }) => {
       {/* DirtPaths dihapus per user — zen garden style stepping stones
           tanpa dirt band underneath. Stones jadi standalone navigasi
           visual across grass. */}
-      <PathSteppingStones />
       <PathEndGlows />
-      <TrampledCircle />
-      <GrassVariationPatches isMobile={isMobile} />
       <PebbleScatter isMobile={isMobile} />
       <LeafPiles isMobile={isMobile} />
     </>

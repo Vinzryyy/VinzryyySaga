@@ -17,10 +17,12 @@ import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from 'react'
 import * as THREE from 'three';
 import { useFrame, useThree } from '@react-three/fiber';
 import { getBakedVersion, subscribeBaked } from '../../kit/BakedProps';
-import { islandGroundY, islandWalkLimit } from '../PetaIsland';
+import { islandGroundY, islandStand } from '../PetaIsland';
 import { CAR_BOGIE, placeOnRail } from '../linimasa/badanRel';
 import { PERON, jalanPenumpang, jamKereta, panggilKereta, setPenumpang, trainS } from '../linimasa/jadwalKereta';
 import { STATIONS, linimasaActive, linimasaStand, railAt, stationToWorld } from '../linimasa/layout';
+import { isMotionOff } from '../../../../lib/motionPref';
+import { BANGKU } from './bangku';
 import { WALK, WALK_LANDMARKS, WALK_SPAWNS } from './config';
 import { avoidActors, buildWalkGrid, createWalkGrid, findFreeSpot, moveInGrid, sampleSdf } from './walkGrid';
 
@@ -145,7 +147,7 @@ function walkFilterHits(hits, scene, raycaster) {
 }
 
 function canStand(x, z) {
-  return Math.hypot(x, z) <= islandWalkLimit(x, z, 0) - 0.1 || linimasaStand(x, z);
+  return islandStand(x, z) || linimasaStand(x, z);
 }
 
 // ------------------------------------------------------- naik kereta
@@ -169,7 +171,7 @@ function nearestLandmark(x, z, fx, fz) {
   let best = null;
   let bestScore = Infinity;
   for (const L of WALK_LANDMARKS) {
-    if (L.lini && !linimasaActive()) continue;
+    if ((L.lini && !linimasaActive()) || L.mati) continue;
     let px;
     let pz;
     if (L.seg) {
@@ -245,6 +247,7 @@ export default function PetaWalkController(props) {
       suppressClick: false,
       fogW: 0,
       ride: null,
+      duduk: null,
     };
   }
 
@@ -346,10 +349,11 @@ export default function PetaWalkController(props) {
     };
     bus.interactAt = (ndcX, ndcY) => {
       const L = latest.current;
-      if (L.phase !== 'on' || L.paused) return;
+      if (L.phase !== 'on' || L.paused || bus.foto) return;
       dispatchAt(ndcX, ndcY);
     };
 
+    bus.jalan = s;
     bus.kereta = (id) => {
       const L = latest.current;
       if (L.phase !== 'on' || L.paused || !s.grid.ready) return;
@@ -359,6 +363,17 @@ export default function PetaWalkController(props) {
         const S = STATIONS.find((q) => `kereta-${q.id}` === id);
         if (S) s.ride = { fase: 'naik', t: 0, S, yaw: 0, sisi: 1, turun: null };
       }
+    };
+
+    bus.duduk = (id) => {
+      const L = latest.current;
+      if (L.phase !== 'on' || L.paused || s.ride) return;
+      if (s.duduk) {
+        s.duduk.bangun = true;
+        return;
+      }
+      const b = BANGKU.find((q) => q.id === id);
+      if (b) s.duduk = { b, k: 0, t: 0, diam: 0, x0: s.x, z0: s.z, y0: s.y, bangun: false };
     };
 
     const interact = () => {
@@ -477,8 +492,9 @@ export default function PetaWalkController(props) {
       const dragged = d.moved > 4;
       // Mode seret: klik biasa jatuh ke benda di bawah kursor (R3F),
       // hanya klik penutup seretan yang ditelan.
-      if (bus.lockFailed) {
-        s.suppressClick = dragged;
+      if (bus.lockFailed || bus.foto) {
+        // Mode foto: klik di layar bukan menyapa, dan kursor tetap bebas.
+        s.suppressClick = dragged || Boolean(bus.foto);
         return;
       }
       // Klik sesudah pointerup ini milik mode jalan, bukan benda di scene.
@@ -538,7 +554,9 @@ export default function PetaWalkController(props) {
       get().setEvents({ compute: prevCompute, filter: prevFilter });
       raycaster.far = Infinity;
       bus.interactAt = null;
+      bus.jalan = null;
       bus.kereta = null;
+      bus.duduk = null;
       if (s.ride) setPenumpang(null);
       const f = scene.fog;
       const o = latest.current.orbitFog;
@@ -567,6 +585,7 @@ export default function PetaWalkController(props) {
       setPenumpang(null);
       bus.hud.ruas?.(null);
     }
+    s.duduk = null;
     if (bus.hud.gelap) bus.hud.gelap.style.opacity = 0;
     if (document.pointerLockElement === gl.domElement) document.exitPointerLock?.();
     const o = bus.orbitPose;
@@ -690,6 +709,12 @@ export default function PetaWalkController(props) {
       s.pitch -= s.lookDY * WALK.lookSpeed + look.dy * WALK.touchLookSpeed;
       s.pitch = clamp(s.pitch, -WALK.pitchLimit, WALK.pitchLimit);
     }
+    const menoleh = Math.abs(s.lookDX) + Math.abs(s.lookDY) + Math.abs(look.dx) + Math.abs(look.dy) > 0;
+    const fovT = walkFov(state.size) / (bus.foto?.zoom ?? 1);
+    if (Math.abs(camera.fov - fovT) > 0.05) {
+      camera.fov = damp(camera.fov, fovT, 6, dt);
+      camera.updateProjectionMatrix();
+    }
     s.lookDX = 0;
     s.lookDY = 0;
     look.dx = 0;
@@ -771,6 +796,43 @@ export default function PetaWalkController(props) {
       if (bus.hud.gelap) bus.hud.gelap.style.opacity = Math.max(0, s.terang / GELAP);
     }
 
+    // 3c. Duduk di bangku: turun pelan, lalu pandangan hanyut sendiri sampai disentuh.
+    if (s.duduk) {
+      const D = s.duduk;
+      const { b } = D;
+      const kk = s.keys;
+      if (active && D.k >= 1 && (kk.f || kk.b || kk.l || kk.r || Math.hypot(bus.joy.x, bus.joy.y) > 0.3)) D.bangun = true;
+      D.k = clamp(D.k + (D.bangun ? -dt : dt) / 0.9, 0, 1);
+      D.t += dt;
+      const e = smoother(D.k);
+      const mauYaw = Math.atan2(-b.ux, -b.uz);
+      const beda = (a) => Math.atan2(Math.sin(a - s.yaw), Math.cos(a - s.yaw));
+      D.diam = menoleh || bus.foto || !active ? 0 : D.diam + dt;
+      if (D.k < 1 && !D.bangun) {
+        s.yaw += beda(mauYaw) * Math.min(1, dt * 5);
+        s.pitch = damp(s.pitch, 0, 5, dt);
+      } else if (D.diam > 3 && !D.bangun && !isMotionOff()) {
+        const w = Math.min(1, (D.diam - 3) / 4) * dt * 0.3;
+        s.yaw += beda(mauYaw + 0.6 * Math.sin(D.t * 0.11)) * w;
+        s.pitch += (0.02 + 0.05 * Math.sin(D.t * 0.17) - s.pitch) * w;
+      }
+      s.vx = 0;
+      s.vz = 0;
+      const napas = isMotionOff() ? 0 : 0.003 * Math.sin(D.t * 1.5);
+      camera.position.set(D.x0 + (b.x - D.x0) * e, D.y0 + (islandGroundY(b.x, b.z) + 0.55 + napas - D.y0) * e, D.z0 + (b.z - D.z0) * e);
+      camera.quaternion.copy(poseQuat(s.yaw, s.pitch, _q));
+      if (bus.pose) Object.assign(bus.pose, { x: s.x, z: s.z, yaw: s.yaw, pitch: s.pitch });
+      const id = active && !D.bangun && D.k >= 1 ? 'duduk-berdiri' : null;
+      if (id !== s.promptId) {
+        s.promptId = id;
+        P.onPrompt?.(id);
+      }
+      s.aimHit = false;
+      if (bus.hud.cross && bus.hud.cross.dataset.aim !== '0') bus.hud.cross.dataset.aim = '0';
+      if (D.bangun && D.k <= 0) s.duduk = null;
+      return;
+    }
+
     // 4. Melangkah.
     let ix = 0;
     let iz = 0;
@@ -804,33 +866,27 @@ export default function PetaWalkController(props) {
       moveInGrid(s.grid, s.x, s.z, s.vx * dt, s.vz * dt, WALK.radius, _out);
       let nx = _out.x;
       let nz = _out.z;
-      const r = Math.hypot(nx, nz);
-      const lim = islandWalkLimit(nx, nz);
-      if (r > lim && !linimasaStand(nx, nz)) {
-        if (linimasaStand(s.x, s.z)) {
-          // Di Jalan Linimasa / jembatan: meluncur di sepanjang tepi.
-          if (linimasaStand(nx, s.z)) nz = s.z;
-          else if (linimasaStand(s.x, nz)) nx = s.x;
-          else {
-            // Tepi miring (jembatan bambu, tangga batu): coba belok sedikit.
-            const mx = nx - s.x;
-            const mz = nz - s.z;
-            nx = s.x;
-            nz = s.z;
-            for (const a of [0.5, -0.5, 1, -1]) {
-              const c = Math.cos(a) * Math.cos(a);
-              const e = Math.sin(a) * Math.cos(a);
-              const tx = s.x + mx * c - mz * e;
-              const tz = s.z + mx * e + mz * c;
-              if (!linimasaStand(tx, tz)) continue;
-              nx = tx;
-              nz = tz;
-              break;
-            }
-          }
-        } else {
-          nx *= lim / r;
-          nz *= lim / r;
+      // Garis air, tepi jembatan dan dermaga: meluncur di sepanjang tepinya.
+      if (!canStand(nx, nz) && !canStand(s.x, s.z)) {
+        // Terlanjur di air: hanya boleh melangkah ke tanah yang lebih tinggi.
+        if (islandGroundY(nx, nz) <= islandGroundY(s.x, s.z)) {
+          nx = s.x;
+          nz = s.z;
+        }
+      } else if (!canStand(nx, nz)) {
+        const mx = nx - s.x;
+        const mz = nz - s.z;
+        nx = s.x;
+        nz = s.z;
+        for (const a of [0.5, -0.5, 1, -1, 1.4, -1.4]) {
+          const c = Math.cos(a) * Math.cos(a);
+          const e = Math.sin(a) * Math.cos(a);
+          const tx = s.x + mx * c - mz * e;
+          const tz = s.z + mx * e + mz * c;
+          if (!canStand(tx, tz)) continue;
+          nx = tx;
+          nz = tz;
+          break;
         }
       }
       s.bobPhase += (Math.hypot(nx - s.x, nz - s.z) / WALK.stepLength) * Math.PI;
@@ -853,11 +909,6 @@ export default function PetaWalkController(props) {
     const sway = Math.sin(s.bobPhase) * s.bobAmp * 0.5;
     camera.position.set(s.x + rx * sway, s.y + bobY, s.z + rz * sway);
     camera.quaternion.copy(poseQuat(s.yaw, s.pitch, _q));
-    const fovT = walkFov(state.size);
-    if (Math.abs(camera.fov - fovT) > 0.05) {
-      camera.fov = damp(camera.fov, fovT, 6, dt);
-      camera.updateProjectionMatrix();
-    }
     if (!bus.pose) bus.pose = { x: 0, z: 0, yaw: 0, pitch: 0 };
     bus.pose.x = s.x;
     bus.pose.z = s.z;

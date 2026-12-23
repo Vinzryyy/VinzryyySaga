@@ -16,6 +16,7 @@ import {
 import { stoneLanternGeometries } from '../../kit/stoneLantern';
 import { BakedPiece } from '../../kit/BakedProps';
 import { benchGeometry, crateGeometry, foldingChairGeometry } from '../../kit/streetFurniture';
+import { BANGKU_JAM, GUDANG_PASAR, KIOS, LONCENG, PAPAN_ARAH, PETI_PASAR, SUMUR } from './tataLetak';
 
 // WaterWell — communal village well, stone circular base + wooden
 // roof on 4 posts + bucket gantung dari rope. Reveal di m6 (telaga
@@ -29,10 +30,9 @@ export const WaterWell = ({ count }) => {
     bucketRef.current.rotation.z = Math.sin(t * 0.5) * 0.08;
   });
   if (count < MAP_THRESHOLDS.r3Restore) return null;
-  // Safe position — between Telaga (-7,-1) and AirMancur (-3,3.5),
-  // di belakang CenterTree zone. Avoid landmark exclusions.
+  // Di tepi jalan barat (tataLetak.js).
   return (
-    <group position={[-5.5, 0, 2.5]} rotation={[0, 0.4, 0]}>
+    <group position={SUMUR.pos} rotation={[0, SUMUR.rot, 0]}>
       <BakedPiece name="Sumur">
       {/* Stone base — circular well rim */}
       <mesh position={[0, 0.2, 0]}>
@@ -129,7 +129,7 @@ const KitShoro = () => {
     }
   });
   return (
-    <group position={[2, 0, 4.5]} rotation={[0, -0.3, 0]}>
+    <group position={LONCENG.pos} rotation={[0, LONCENG.rot, 0]}>
       <BakedPiece name="Shoro">
         <mesh geometry={set.body} material={festivalBodyMaterial()} />
       </BakedPiece>
@@ -169,7 +169,7 @@ export const TownSignpost = ({ count }) => {
   if (count < MAP_THRESHOLDS.r4Restore) return null;
   // Safe position — di south interior, dekat lorong tapi gak nutupin
   return (
-    <group position={[3, 0, 5.5]} rotation={[0, 0.4, 0]}>
+    <group position={PAPAN_ARAH.pos} rotation={[0, PAPAN_ARAH.rot, 0]}>
       <BakedPiece name="PapanArah">
       {/* Vertical post */}
       <mesh position={[0, 0.8, 0]}>
@@ -214,11 +214,7 @@ export const TownSignpost = ({ count }) => {
 // MarketStalls — 3 stalls dekat Lorong entry, formed mini pasar/bazaar.
 // Reveal saat m65 (panggung restored, ekonomi kembali jalan).
 // Positions clear dari AirMancur, Panggung, Lorong corridor.
-const MARKET_STALL_DEFS = [
-  { pos: [-1.5, 0, 6.5], rot: 0.3, color: '#a83838' },     // SW of lorong
-  { pos: [3.5, 0, 7], rot: -0.5, color: '#7a3838' },       // SE, away from Panggung
-  { pos: [-3, 0, 8.5], rot: 0.6, color: '#a85828' },       // S further, near Gerbang
-];
+const MARKET_STALL_DEFS = KIOS; // dua deret di jalan pasar (tataLetak.js)
 // Kios pasar kit (kota pulih): tenda kanvas bergaris berjumbai, meja
 // papan, peti buah, rak botol, dagangan gantung, lentera kecil.
 const KitMarketStall = ({ pos, rot, idx, color }) => {
@@ -281,17 +277,21 @@ const WoodenBench = ({ pos, rot = 0, tone = 'natural' }) => (
 //   6500 (post r3 telaga): bangku telaga + 1 gerbang bench
 const WOODEN_BENCH_DEFS = [
   // Tier A (4500) — audience seating depan Panggung (panggung di SE ~[5, 0, 5])
-  { pos: [3.2, 0, 4.5], rot: Math.PI * 0.65, appearAt: 4500, tone: 'aged' },
-  { pos: [4.5, 0, 3.2], rot: Math.PI * 0.55, appearAt: 4500, tone: 'aged' },
+  // Di luar pelataran: di dalamnya sudah ada bangku lengkung + penontonnya.
+  { pos: [6.8, 0, 2.75], rot: -Math.PI * 0.215, appearAt: 4500, tone: 'aged' },
+  { pos: [5.5, 0, 1.3], rot: -Math.PI * 0.043, appearAt: 4500, tone: 'aged' },
   // Tier B (5500) — plaza benches dekat air mancur (plaza center)
-  { pos: [2.2, 0, -2.2], rot: Math.PI * 0.25, appearAt: 5500, tone: 'natural' },
-  { pos: [-2.2, 0, -2.2], rot: -Math.PI * 0.25, appearAt: 5500, tone: 'natural' },
+  // menghadap Pohon; yang timur bergeser dari jalan ke kampung.
+  { pos: [2.95, 0, -1.6], rot: -Math.PI * 0.342, appearAt: 5500, tone: 'natural' },
+  { pos: [-2.95, 0, -1.6], rot: Math.PI * 0.342, appearAt: 5500, tone: 'natural' },
   // Tier C (6500) — sebelah Telaga (W) + welcome bench dekat Gerbang
   // Di luar kaki tanggul telaga (jari-jari ±2,1 dari [-7, 0, -1]),
   // menghadap air. Dulu [-6, 0, -1.5]: di dalam bibir silinder lama,
   // jadi cuma sandarannya yang menyembul seperti kotak kayu.
   { pos: [-4.75, 0, -1.55], rot: -Math.PI * 0.5, appearAt: 6500, tone: 'natural' },
   { pos: [-1.8, 0, 8.5], rot: Math.PI, appearAt: 6500, tone: 'painted' },
+  // Taman jam matahari, menghadap laut utara.
+  { ...BANGKU_JAM, appearAt: 6500, tone: 'natural' },
   { pos: [1.8, 0, 8.5], rot: Math.PI, appearAt: 6500, tone: 'painted' },
 ];
 
@@ -363,17 +363,16 @@ const CrateStack = ({ pos, rot = 0, tone = 'natural' }) => {
 const AMBIENT_PROP_DEFS = [
   // Folding chairs — extra audience seating depan Panggung (extra
   // overflow setelah benches), pasar area
-  { kind: 'chair', pos: [3.5, 0, 5.5], rot: Math.PI * 0.6, appearAt: 5000, tone: 'painted' },
-  { kind: 'chair', pos: [5.0, 0, 4.0], rot: Math.PI * 0.5, appearAt: 5000, tone: 'painted' },
-  { kind: 'chair', pos: [-3.5, 0, 3.5], rot: Math.PI * 1.3, appearAt: 5500, tone: 'natural' },
+  { kind: 'chair', pos: [4.5, 0, 1.35], rot: Math.PI * 0.043, appearAt: 5000, tone: 'painted' },
+  { kind: 'chair', pos: [7.65, 0, 3.45], rot: -Math.PI * 0.33, appearAt: 5000, tone: 'painted' },
+  // Di tepi kolam, menghadap air (dulu berdiri di dalamnya).
+  { kind: 'chair', pos: [-3.75, 0, 5.4], rot: Math.PI * 0.895, appearAt: 5500, tone: 'natural' },
   // Single crates scattered — depan pasar (delivery), pinggir gerbang
-  { kind: 'crate', pos: [-4.2, 0, -3.5], rot: 0.3, appearAt: 5000, tone: 'natural', fill: 'oranges' },
-  { kind: 'crate', pos: [4.5, 0, -3.8], rot: -0.4, appearAt: 5000, tone: 'aged' },
-  { kind: 'crate', pos: [-2.5, 0, 8.2], rot: 0.6, appearAt: 6000, tone: 'natural', fill: 'greens' },
+  ...GUDANG_PASAR,
+  { kind: 'crate', pos: [6.85, 0, -4.2], rot: -0.4, appearAt: 5000, tone: 'aged' },
+  ...PETI_PASAR,
   // Crate stacks — clusters di pasar area, gerbang area
-  { kind: 'stack', pos: [-5.0, 0, -4.5], rot: 0.2, appearAt: 5500, tone: 'natural' },
   { kind: 'stack', pos: [5.5, 0, -2.5], rot: -0.3, appearAt: 5500, tone: 'aged' },
-  { kind: 'stack', pos: [2.8, 0, 9.2], rot: Math.PI * 0.1, appearAt: 7000, tone: 'natural' },
 ];
 
 export const AmbientProps = ({ count }) => {

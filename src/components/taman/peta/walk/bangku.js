@@ -1,0 +1,51 @@
+/**
+ * Bangku yang bisa diduduki pengunjung di mode jalan. (x, z) dudukan, (ux, uz)
+ * arah pandang. Bangku kanan Gerbang milik nenek (TownVillagers.jsx).
+ */
+import { BANDUNG, bandungToWorld } from '../linimasa/bandung';
+import { linimasaActive } from '../linimasa/layout';
+import { pantai } from './jelajah';
+import { KAMPUNG } from '../town/tataLetak';
+
+const hadap = (x, z, rot, extra) => ({ x, z, ux: Math.sin(rot), uz: Math.cos(rot), ...extra });
+const PI = Math.PI;
+const diBandung = (x, z, r, id) => ({ ...hadap(0, 0, r + PI + BANDUNG.rotY), ...bandungToWorld(x, z), id, lini: true });
+/** Batang kayu di pantai, menghadap laut (digambar KejutanPantai.jsx). */
+export const KAYU = [72, 292].map((deg) => {
+  const p = pantai(deg, 20.1);
+  const r = Math.hypot(p.x, p.z);
+  return { id: `duduk-pantai-${deg}`, ...p, ux: p.x / r, uz: p.z / r, dari: -0.5 };
+});
+export const BANGKU = [
+  // Sama dengan WOODEN_BENCH_DEFS (town/street.jsx).
+  hadap(6.8, 2.75, -PI * 0.215, { id: 'duduk-panggung-a', min: 4500 }),
+  hadap(5.5, 1.3, -PI * 0.043, { id: 'duduk-panggung-b', min: 4500 }),
+  hadap(2.95, -1.6, -PI * 0.342, { id: 'duduk-pohon-a', min: 5500 }),
+  hadap(-2.95, -1.6, PI * 0.342, { id: 'duduk-pohon-b', min: 5500 }),
+  hadap(-4.75, -1.55, -PI * 0.5, { id: 'duduk-telaga', min: 6500 }),
+  hadap(-1.8, 8.5, PI, { id: 'duduk-gerbang', min: 6500 }),
+  // Bangku melingkar di pohon kampung (town/KotaHidup.jsx), sisi yang menghadap Pohon.
+  hadap(KAMPUNG.x - 0.3, KAMPUNG.z + 0.3, -PI / 4, { id: 'duduk-kampung', min: 6000 }),
+  diBandung(2.2, -3.9, 0, 'duduk-bandung-a'),
+  diBandung(4.3, -3.9, 0, 'duduk-bandung-b'),
+  ...KAYU,
+];
+let count = 0;
+/** Siraman sekarang: bangku kota muncul bertahap. */
+export const setSiraman = (n) => {
+  count = n;
+};
+export const bangkuAda = (b) => (!b.lini || linimasaActive()) && count >= (b.min ?? 0);
+
+export const BANGKU_LANDMARKS = BANGKU.map((b) => ({
+  id: b.id,
+  label: 'Duduk sebentar',
+  // Batang pantai didekati dari darat (dari < 0), bangku dari depannya.
+  x: b.x + b.ux * (b.dari ?? 0.35),
+  z: b.z + b.uz * (b.dari ?? 0.35),
+  radius: 0.62,
+  lini: b.lini,
+  get mati() {
+    return !bangkuAda(b);
+  },
+}));

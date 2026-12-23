@@ -1,0 +1,213 @@
+/**
+ * Warga empat pulau bab (Tunas, Sorot, Langit Biru, Mimpi): siapa, di mana,
+ * sedang apa, dan apa katanya. Modul murni; yang menggambar WargaPulau.jsx.
+ * Koordinat dunia; titik berdiri dipilih bebas dari tanaman, papan dan rel
+ * (dijaga warga-pulau.test.js), jalur pejalan mengikuti SETAPAK.
+ *
+ * Semua tokoh umum dan karangan: tidak ada keluarga, teman, atau kenangan
+ * Eli yang dikarang lewat mulut mereka.
+ *
+ * jam: [mulai, selesai] WIB (selesai boleh lewat 24). hp: ikut tampil di HP.
+ * teman: yang sesekali ditengok (duduk bersebelahan).
+ * regu: yang seregu bergerak serempak atau mengobrol bergiliran.
+ */
+import { LANDMARKS } from './layout';
+import { TARI_MIMPI } from './tariMimpi';
+
+const L = Object.fromEntries(LANDMARKS.map((o) => [o.id, [o.x, o.z]]));
+const KAIN = [TARI_MIMPI.x, TARI_MIMPI.z];
+const PELATIH = [-4.93, 30.23];
+const TENGAH = [-4.63, 29.78];
+
+const KULIT = ['#e8c8a8', '#d8b08a', '#c99a72', '#e2bd98', '#b8845c'];
+const HITAM = '#1d1712';
+const COKELAT = '#3a2418';
+
+export const WARGA_PULAU = [
+  // ------------------------------------------------------------ Tunas: berlatih
+  {
+    id: 'tunas-pelatih', pulau: 'tunas', nama: 'Pelatih tari', di: PELATIH, hadap: TENGAH, gaya: 'latihan', regu: 'latihan', jam: [6, 22], hp: true,
+    kata: ['Satu, dua, tiga, empat! Bahunya jangan tegang.', 'Salah langkah tidak apa-apa. Yang penting langkah berikutnya tetap jalan.', 'Ulang dari awal, ya. Pelan dulu, baru pakai musik.'],
+    spec: { body: 'slim', outfit: 'shirt', top: '#f0ead8', jacket: '#3f7f8f', bottom: '#2f3542', skin: KULIT[1], hair: HITAM, hairStyle: 'pony', hairPin: '#f0c860', shoes: '#f0f0f0', seed: 61 },
+  },
+  {
+    id: 'tunas-murid-a', pulau: 'tunas', nama: 'Murid baru', di: [-5.31, 29.86], hadap: PELATIH, gaya: 'latihan', regu: 'latihan', jam: [6, 21.5], hp: true,
+    kata: ['Kakiku sudah hafal. Tanganku yang belum.', 'Besok aku mau datang lebih pagi.'],
+    spec: { body: 'teen', outfit: 'shirt', hoodie: true, top: '#d99ab8', bottom: '#4a4a5a', skin: KULIT[0], hair: COKELAT, hairStyle: 'braid', shoes: '#f0f0f0', seed: 62 },
+  },
+  {
+    id: 'tunas-murid-b', pulau: 'tunas', nama: 'Murid ceria', di: [-4.56, 29.77], hadap: PELATIH, gaya: 'latihan', regu: 'latihan', jam: [6, 21.5],
+    kata: ['Aku ketinggalan setengah ketukan, tapi senyumku tepat waktu!'],
+    spec: { body: 'short', outfit: 'shirt', longSleeve: false, shorts: true, top: '#f2c84a', accent: '#ffffff', pattern: 'bands', bottom: '#4a6a9a', skin: KULIT[4], hair: HITAM, hairStyle: 'curly', shoes: '#e05a4a', seed: 63 },
+  },
+  {
+    id: 'tunas-murid-c', pulau: 'tunas', nama: 'Murid pendiam', di: [-4.01, 29.72], hadap: PELATIH, gaya: 'latihan', regu: 'latihan', jam: [6, 21.5],
+    kata: ['...tujuh, delapan. Eh, maaf, aku sedang menghitung.'],
+    spec: { body: 'teen', outfit: 'dress', longSkirt: true, top: '#7fa08a', skin: KULIT[3], hair: HITAM, hairStyle: 'hijab', hijab: '#e8d6c0', shoes: '#f0f0f0', seed: 64 },
+  },
+  {
+    id: 'tunas-sapu', pulau: 'tunas', nama: 'Penjaga teater', di: [-6.16, 30.55], hadap: [-5.9, 29.9], gaya: 'sapu', jam: [5, 20], hp: true,
+    kata: ['Panggung boleh berdebu semalam. Paginya harus kinclong lagi.', 'Lampunya kunyalakan sebelum magrib. Biar yang datang tahu, di sini ada yang menunggu.'],
+    spec: { body: 'stout', outfit: 'shirt', top: '#6a7a4a', bottom: '#4a4036', gear: ['broom', 'cap'], hatColor: '#8a4a34', beard: 'kumis', skin: KULIT[2], hair: '#4a4440', hairStyle: 'cropped', seed: 65 },
+  },
+  {
+    id: 'tunas-siram', pulau: 'tunas', nama: 'Perawat pohon', di: [-3.4, 33.9], hadap: [-3.83, 34.16], gaya: 'siram', jam: [5.5, 18.5],
+    kata: ['Pinus ini dulu setinggi lututku.', 'Disiram sedikit saja, tapi tiap hari. Pohon tidak suka buru-buru.'],
+    spec: { body: 'medium', outfit: 'shirt', top: '#e8dcc0', overall: '#5a7a5a', bottom: '#5a7a5a', gear: ['bucket', 'ladle', 'brim'], hatColor: '#c8a25a', skin: KULIT[1], hair: COKELAT, hairStyle: 'bob', seed: 66 },
+  },
+  {
+    id: 'tunas-baca', pulau: 'tunas', nama: 'Kutu buku', di: [-2.3, 30.9], hadap: [-3.3, 30.7], gaya: 'baca', lesehan: 'sila', jam: [8, 21],
+    kata: ['Sst. Tokohnya baru saja sampai di stasiun.'],
+    spec: { body: 'short', outfit: 'shirt', top: '#8a6ac0', bottom: '#3a4a6a', gear: ['book', 'glasses'], book: '#c8503a', skin: KULIT[0], hair: '#5a3420', hairStyle: 'spiky', shoes: '#e8e4da', seed: 67 },
+  },
+
+  // ------------------------------------------------------------ Sorot: menonton
+  {
+    id: 'sorot-a', pulau: 'sorot', nama: 'Penonton paling depan', di: [-17.79, 26.66], hadap: L.panggung, gaya: 'sorak', regu: 'sorak', jam: [9, 24], hp: true,
+    kata: ['Aku datang dari subuh. Tempat ini sudah kutandai dengan sandal.', 'Panggungnya memang kosong. Aku latihan soraknya dulu!'],
+    spec: { body: 'big', outfit: 'shirt', hoodie: true, top: '#4a6a9a', bottom: '#33343e', gear: ['stick'], stick: '#ff9a3c', beard: 'janggut', skin: KULIT[4], hair: HITAM, hairStyle: 'curly', seed: 71 },
+  },
+  {
+    id: 'sorot-b', pulau: 'sorot', nama: 'Temannya', di: [-18.19, 27.03], hadap: L.panggung, gaya: 'sorak', regu: 'sorak', jam: [9, 24], hp: true,
+    kata: ['Ayunnya ke kiri dulu, baru kanan. Kalau kebalik, kita tabrakan.'],
+    spec: { body: 'slim', outfit: 'shirt', top: '#d99ab8', jacket: '#6a4a7a', bottom: '#e8e0d0', gear: ['stick', 'glasses'], stick: '#8ad0ff', skin: KULIT[3], hair: HITAM, hairStyle: 'hijab', hijab: '#6a4a7a', hairPin: '#f0c860', shoes: '#f0f0f0', seed: 72 },
+  },
+  {
+    id: 'sorot-c', pulau: 'sorot', nama: 'Anak yang baru pertama menonton', di: [-17.05, 24.4], hadap: L.panggung, gaya: 'lompat', regu: 'sorak', jam: [9, 21],
+    kata: ['Dari sini kelihatan! Kalau lompat!'],
+    spec: { body: 'short', outfit: 'shirt', shorts: true, longSleeve: false, top: '#e86a4a', bottom: '#3a5a8a', gear: ['stick'], stick: '#ff7ab0', skin: KULIT[2], hair: COKELAT, hairStyle: 'spiky', shoes: '#f0f0f0', seed: 73 },
+  },
+  {
+    id: 'sorot-d', pulau: 'sorot', nama: 'Bapaknya', di: [-16.52, 24.7], hadap: L.panggung, gaya: 'tepuk', regu: 'sorak', jam: [9, 21],
+    kata: ['Katanya cuma mengantar. Ternyata aku yang hafal semua soraknya.'],
+    spec: { body: 'medium', outfit: 'shirt', top: '#8a5a34', accent: '#e0c088', pattern: 'batik', bottom: '#3a3432', beard: 'kumis', skin: KULIT[2], hair: HITAM, hairStyle: 'cropped', seed: 74 },
+  },
+  {
+    id: 'sorot-e', pulau: 'sorot', nama: 'Penonton santai', di: [-15.7, 25.14], hadap: L.panggung, gaya: 'sorak', regu: 'sorak', jam: [12, 24],
+    kata: ['Dari belakang justru enak. Lautan cahayanya kelihatan semua.'],
+    spec: { body: 'tall', outfit: 'dress', top: '#e8e0ec', accent: '#c86a8a', pattern: 'flowers', gear: ['stick', 'cap'], hatColor: '#c86a8a', stick: '#b6f08a', skin: KULIT[0], hair: '#5a3420', hairStyle: 'wavy', shoes: '#f0f0f0', seed: 75 },
+  },
+  {
+    id: 'sorot-foto', pulau: 'sorot', nama: 'Tukang foto', di: [-19.33, 26.8], hadap: L.panggung, gaya: 'foto', jam: [8, 23], hp: true,
+    kata: ['Sebentar, tunggu angin. Nah, kelopaknya masuk bingkai.', 'Foto yang bagus itu sering datang setelah kameranya diturunkan.'],
+    spec: { body: 'medium', outfit: 'shirt', top: '#3a8a8a', bottom: '#4a4a50', gear: ['camera', 'cap'], hatColor: '#e0a03a', skin: KULIT[2], hair: HITAM, hairStyle: 'cropped', seed: 76 },
+  },
+  {
+    id: 'sorot-kru', pulau: 'sorot', nama: 'Kru panggung', di: [-17.53, 29.73], hadap: L.panggung, gaya: 'jaga', jam: [7, 24],
+    kata: ['Baut ketiga dari kiri suka longgar. Sudah kukencangkan dua kali.', 'Kalau tidak ada yang sadar aku di sini, berarti semuanya berjalan lancar.'],
+    spec: { body: 'tall', outfit: 'shirt', top: '#2f3038', bottom: '#2a2a30', gear: ['headphones', 'sling'], hatColor: '#50505a', accent: '#f0a03c', bag: '#5a4a3a', skin: KULIT[1], hair: HITAM, hairStyle: 'short', seed: 77 },
+  },
+
+  // ------------------------------------------------------------ Langit Biru: lapang
+  {
+    id: 'langit-mercu', pulau: 'langit', nama: 'Penjaga mercusuar', di: [-30.44, 18.24], hadap: [-29.3, 17.9], gaya: 'jaga', jam: [4, 25], hp: true,
+    kata: ['Lampunya berputar pelan. Kapal tidak butuh terang yang tergesa.', 'Sudah tiga puluh tahun aku naik tangga itu. Tangganya yang makin panjang.'],
+    spec: { body: 'elder', outfit: 'shirt', top: '#e8e0d0', jacket: '#2f4a6a', bottom: '#3a3a44', gear: ['cap'], hatColor: '#24364e', beard: 'janggut', skin: KULIT[1], hair: '#d8d4cc', hairStyle: 'cropped', seed: 81 },
+  },
+  {
+    id: 'langit-barista', pulau: 'langit', nama: 'Penjaga kedai teh', di: [-26.07, 20.15], hadap: [-27, 19.6], gaya: 'panggil', jam: [7, 22], hp: true,
+    kata: ['Mari, tehnya baru diseduh. Ada melati, ada yang pahit.', 'Kursi yang menghadap laut kosong satu, tuh.'],
+    spec: { body: 'medium', outfit: 'kebaya', top: '#c8506a', skirt: '#6a4028', skirtAccent: '#e0b878', skirtPattern: 'batik', skin: KULIT[2], hair: HITAM, hairStyle: 'bun', hairPin: '#f0c860', seed: 82 },
+  },
+  {
+    id: 'langit-obrol-a', pulau: 'langit', nama: 'Kawan lama', di: [-28.08, 19.66], hadap: [-26.96, 19.85], gaya: 'ngobrol', regu: 'kedai', jam: [8, 22.5],
+    kata: ['Dia bilang lima menit lagi. Itu setengah jam yang lalu.', 'Biarlah. Tehnya juga belum habis.'],
+    spec: { body: 'slim', outfit: 'shirt', top: '#d8e0e8', jacket: '#5a6a4a', bottom: '#5a4a3a', gear: ['sling'], skin: KULIT[0], hair: '#5a3420', hairStyle: 'wavy', seed: 83 },
+  },
+  {
+    id: 'langit-obrol-b', pulau: 'langit', nama: 'Kawan yang banyak cerita', di: [-26.96, 19.85], hadap: [-28.08, 19.66], gaya: 'ngobrol', regu: 'kedai', jam: [8, 22.5],
+    kata: ['Jadi begini ceritanya. Eh, sampai mana tadi?'],
+    spec: { body: 'big', outfit: 'shirt', top: '#c8a03c', accent: '#8a5a24', pattern: 'checks', bottom: '#3a4a5a', beard: 'janggut', skin: KULIT[1], hair: COKELAT, hairStyle: 'short', seed: 84 },
+  },
+  {
+    id: 'langit-lukis', pulau: 'langit', nama: 'Pelukis langit', di: [-29.77, 13.39], hadap: [-30.6, 12.4], gaya: 'baca', jam: [6, 19],
+    kata: ['Birunya ganti terus. Baru dicampur, sudah beda lagi.', 'Yang ini kuberi judul "Hampir". Karena memang hampir.'],
+    spec: { body: 'tall', outfit: 'shirt', top: '#ebe4d2', overall: '#4f6f9a', bottom: '#4f6f9a', gear: ['beret', 'book'], hatColor: '#8a3a4a', book: '#e8d8b0', skin: KULIT[3], hair: COKELAT, hairStyle: 'bob', seed: 85 },
+  },
+  {
+    id: 'langit-regang', pulau: 'langit', nama: 'Pelari pagi', di: [-26.08, 13.73], hadap: [-25, 12.6], gaya: 'regang', jam: [5, 20],
+    kata: ['Keliling pulau sudah dua kali. Yang kedua sambil jalan, sih.'],
+    spec: { body: 'medium', outfit: 'shirt', shorts: true, longSleeve: false, top: '#3fae9a', bottom: '#2f3542', gear: ['headband'], bandColor: '#f0c84a', skin: KULIT[4], hair: HITAM, hairStyle: 'curly', shoes: '#f06a4a', seed: 86 },
+  },
+  {
+    id: 'langit-lihat', pulau: 'langit', nama: 'Pemandang awan', di: [-27.8, 15.7], hadap: [-28.8, 15.4], gaya: 'langit', lesehan: 'rebah', jam: [7, 24], hp: true,
+    kata: ['Itu kereta. Bukan, itu ikan. Sekarang jadi kereta lagi.'],
+    spec: { body: 'teen', outfit: 'shirt', top: '#f0ead8', jacket: '#c8483c', bottom: '#3a4a6a', gear: ['headphones'], accent: '#f0c84a', skin: KULIT[0], hair: HITAM, hairStyle: 'spiky', shoes: '#f0f0f0', seed: 87 },
+  },
+
+  // ------------------------------------------------------------ Mimpi: perayaan
+  {
+    id: 'mimpi-anak-a', pulau: 'mimpi', nama: 'Penari kecil', di: [-33.6, 3.4], hadap: KAIN, gaya: 'kain', regu: 'kain', jam: [7, 21], hp: true,
+    kata: ['Aku ikuti kainnya. Kalau dia naik, aku naik!'],
+    spec: { body: 'short', outfit: 'dress', top: '#e0566a', accent: '#ffe6b0', pattern: 'flowers', longSleeve: false, skin: KULIT[1], hair: HITAM, hairStyle: 'twin', hairPin: '#f0c84a', socks: '#ffffff', shoes: '#b83a4a', seed: 91 },
+  },
+  {
+    id: 'mimpi-anak-b', pulau: 'mimpi', nama: 'Kakaknya', di: [-31.6, 1.6], hadap: KAIN, gaya: 'kain', regu: 'kain', jam: [7, 21],
+    kata: ['Dia duluan yang menari. Aku cuma menemani. Tapi seru juga.'],
+    spec: { body: 'teen', outfit: 'shirt', top: '#f4ead0', overall: '#7a5a9a', bottom: '#7a5a9a', longSleeve: false, skin: KULIT[1], hair: HITAM, hairStyle: 'braid', hairPin: '#f0c84a', shoes: '#f0f0f0', seed: 92 },
+  },
+  {
+    id: 'mimpi-ibu', pulau: 'mimpi', nama: 'Ibu mereka', di: [-32.2, 1.3], hadap: KAIN, gaya: 'tepuk', regu: 'kain', jam: [7, 21], hp: true,
+    kata: ['Dari tadi belum mau pulang. Ya sudah, satu putaran lagi.'],
+    spec: { body: 'medium', outfit: 'dress', longSkirt: true, top: '#4f7f9a', skin: KULIT[1], hair: HITAM, hairStyle: 'hijab', hijab: '#e8a08a', seed: 93 },
+  },
+  {
+    id: 'mimpi-bunga', pulau: 'mimpi', nama: 'Tukang bunga', di: [-33.2, 9], hadap: [-33.8, 8.2], gaya: 'siram', jam: [5.5, 19],
+    kata: ['Yang merah untuk sambutan, yang ungu untuk pamitan.', 'Bunga tidak tahu hari apa ini. Dia mekar saja.'],
+    spec: { body: 'elder', outfit: 'kebaya', top: '#7a9a5a', skirt: '#3f3a5a', skirtAccent: '#c8b8e0', skirtPattern: 'batik', gear: ['bucket', 'ladle', 'caping'], skin: KULIT[2], hair: '#c8c4bc', hairStyle: 'bun', seed: 94 },
+  },
+  {
+    id: 'mimpi-dua-a', pulau: 'mimpi', nama: 'Penumpang kereta', di: [-31.82, 6.2], hadap: [-35.6, 7.5], teman: [-31.82, 5.67], gaya: 'ngobrol', regu: 'penumpang', lesehan: 'sila', jam: [6, 24], hp: true,
+    kata: ['Kereta berikutnya saja, ya? Senjanya belum selesai.'],
+    spec: { body: 'slim', outfit: 'shirt', hoodie: true, top: '#e8b04a', bottom: '#5a4a6a', skin: KULIT[3], hair: '#4a2a1c', hairStyle: 'bob', shoes: '#f0f0f0', seed: 95 },
+  },
+  {
+    id: 'mimpi-dua-b', pulau: 'mimpi', nama: 'Teman seperjalanannya', di: [-31.82, 5.67], hadap: [-35.6, 7.0], teman: [-31.82, 6.2], gaya: 'ngobrol', regu: 'penumpang', lesehan: 'lututSatu', sisi: -1, jam: [6, 24], hp: true,
+    kata: ['Kamu bilang begitu juga di tiga kereta sebelumnya.'],
+    spec: { body: 'tall', outfit: 'shirt', top: '#e8e8e0', jacket: '#4a5a7a', bottom: '#3a3a44', gear: ['glasses'], skin: KULIT[2], hair: HITAM, hairStyle: 'spiky', seed: 96 },
+  },
+  {
+    id: 'mimpi-musik', pulau: 'mimpi', nama: 'Remaja berheadphone', di: [-32.38, 7.52], hadap: [-31.2, 6.9], gaya: 'irama', jam: [9, 24.5],
+    kata: ['Hah? Oh, maaf, tidak dengar. Lagunya lagi di bagian bagus.'],
+    spec: { body: 'teen', outfit: 'shirt', hoodie: true, top: '#6a9a8a', bottom: '#33343e', gear: ['headphones'], accent: '#ff7ab0', skin: KULIT[4], hair: HITAM, hairStyle: 'curly', shoes: '#f0f0f0', seed: 97 },
+  },
+  {
+    id: 'mimpi-kakek', pulau: 'mimpi', nama: 'Kakek penunggu senja', di: [-28.6, 1.4], hadap: [-29.8, 1.6], gaya: 'jaga', jam: [15, 20],
+    kata: ['Tiap sore aku ke sini. Mataharinya yang datang terlambat, bukan aku.'],
+    spec: { body: 'elder', outfit: 'shirt', top: '#8a5a34', accent: '#e0c088', pattern: 'batik', bottom: '#3a3432', gear: ['peci'], beard: 'kumis', skin: KULIT[2], hair: '#d8d4cc', hairStyle: 'cropped', seed: 98 },
+  },
+];
+
+/** Bolak-balik di jalan setapak: [x, z, singgah (detik), hadap x, hadap z]. */
+export const PEJALAN_PULAU = [
+  {
+    id: 'tunas-surat', pulau: 'tunas', nama: 'Pengantar surat', laju: 0.36, jam: [6, 20], hp: true,
+    rute: [[-8.66, 30.32, 2, -7.75, 29.74], [-6.03, 31.26], [-4.22, 31.71], [-5.4, 33.27], [-6.0, 33.46], [-6.6, 33.62], [-7.0, 33.71], [-7.7, 33.83, 5, -8.01, 34.28]],
+    kata: ['Surat untuk Aula Belajar. Tebal sekali, pasti isinya kabar baik.', 'Aku hafal semua papan di pulau ini. Kakiku yang baca duluan.'],
+    spec: { body: 'medium', outfit: 'shirt', top: '#e08a3c', bottom: '#3f4a5a', gear: ['cap', 'sling'], hatColor: '#b8542c', bag: '#6a4a30', skin: KULIT[2], hair: HITAM, hairStyle: 'short', seed: 101 },
+  },
+  {
+    id: 'sorot-keliling', pulau: 'sorot', nama: 'Pengunjung baru', laju: 0.31, jam: [8, 23], hp: true,
+    rute: [[-18.44, 27.35, 6, -19.35, 28.68], [-21.27, 26.74], [-21.41, 26.26], [-22.34, 26.41], [-21.21, 28.52, 5, -21.72, 28.73]],
+    kata: ['Aku baca papannya satu-satu. Biar terasa jalannya sejauh apa.'],
+    spec: { body: 'slim', outfit: 'dress', top: '#5a7ac0', jacket: null, accent: '#e8ecf8', pattern: 'dots', gear: ['backpack'], bag: '#e0a03a', skin: KULIT[0], hair: COKELAT, hairStyle: 'pony', socks: '#ffffff', shoes: '#c8503a', seed: 102 },
+  },
+  {
+    id: 'langit-teh', pulau: 'langit', nama: 'Pembeli teh', laju: 0.33, jam: [7, 22],
+    rute: [[-27.49, 20.11, 7, -27.26, 21.32], [-28.06, 18.86], [-28.99, 18.75], [-28.87, 20.05], [-30.37, 19.68], [-30.95, 18.77], [-31.1, 16.28, 6, -31.61, 16.08]],
+    kata: ['Teh dari kedai, diminum dekat mercusuar. Itu resepku.'],
+    spec: { body: 'stout', outfit: 'shirt', top: '#a8c0d8', jacket: '#7a4a3a', bottom: '#4a4a50', beard: 'kumis', gear: ['brim'], hatColor: '#6a5a4a', skin: KULIT[1], hair: '#4a4440', hairStyle: 'cropped', seed: 103 },
+  },
+  {
+    id: 'langit-jalan', pulau: 'langit', nama: 'Pejalan pulau', laju: 0.35, jam: [6, 23], hp: true,
+    rute: [[-28.91, 14.83, 5, -29.1, 14.31], [-28.81, 17.28], [-28.99, 18.75], [-28.87, 20.05, 5, -29.05, 20.57]],
+    kata: ['Langitnya lapang sekali hari ini. Rasanya ingin jalan sedikit lagi.'],
+    spec: { body: 'tall', outfit: 'dress', longSkirt: true, top: '#8a7ab8', skin: KULIT[3], hair: HITAM, hairStyle: 'hijab', hijab: '#d8c8f0', gear: ['sling'], bag: '#c88a4a', seed: 104 },
+  },
+  {
+    id: 'mimpi-tamu', pulau: 'mimpi', nama: 'Tamu dari jauh', laju: 0.35, jam: [6, 24], hp: true,
+    rute: [[-31.78, 8.6, 2, -30.5, 8.4], [-32.32, 8.14], [-34.6, 9.05, 5, -34.93, 9.49], [-34.45, 2.81, 5, -34.88, 2.48], [-34.07, 1.57], [-32.88, 0.63, 5, -33.03, 0.1]],
+    kata: ['Dari Stasiun Kota sampai ujung rel. Akhirnya sampai juga.', 'Pulaunya paling jauh, tapi rasanya paling dekat.'],
+    spec: { body: 'medium', outfit: 'shirt', top: '#e8e0c8', jacket: '#8a5a3a', bottom: '#4a5a4a', gear: ['backpack', 'camera'], bag: '#4a7a6a', skin: KULIT[4], hair: HITAM, hairStyle: 'curly', seed: 105 },
+  },
+];

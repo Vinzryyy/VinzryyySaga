@@ -6,10 +6,14 @@
  * Dimuat terpisah (React.lazy di pages/TamanPeta.jsx) saat mode jalan dipakai;
  * tombol masuknya ada di WalkStartButton.jsx.
  */
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { LAMA_TEKS, LANGKAH, getJejak, subscribeJejak } from '../linimasa/jejak';
 import { KALIMAT, NAMA_ELI } from '../linimasa/namaStasiun';
 import { WALK_LANDMARKS } from './config';
 import { pill } from './hudStyle';
+import { getJelajah, subscribeJelajah } from './jelajah';
+import JelajahHud from './JelajahHud';
+import ModeFoto from './ModeFoto';
 
 const HUD_CSS = `
 .pw-cross{width:0;height:0}
@@ -135,7 +139,7 @@ function TouchControls({ bus, enabled }) {
   return (
     <>
       <div
-        className="absolute inset-0 z-10"
+        className="pw-sentuh absolute inset-0 z-10"
         style={{ touchAction: 'none', pointerEvents: enabled ? 'auto' : 'none' }}
         onTouchStart={onStart}
         onTouchMove={onMove}
@@ -211,6 +215,29 @@ function TeksKereta({ bus, isMobile, hidden }) {
   );
 }
 
+/** Kalimat di perhentian jejak kaki kecil Pulau Bandung (linimasa/jejak.js). */
+function TeksJejak({ isMobile, hidden }) {
+  const { teks: T, at } = useSyncExternalStore(subscribeJejak, getJejak);
+  if (!T || hidden) return null;
+  return (
+    <div
+      key={T.id}
+      aria-live="polite"
+      className={`pw-ruas pointer-events-none absolute left-1/2 -translate-x-1/2 z-20 w-[min(86vw,620px)] text-center text-[#fff6e8] ${
+        isMobile ? 'top-[14%]' : 'top-[10%]'
+      }`}
+      style={{ animation: `pw-ruas ${LAMA_TEKS}s ease-in-out both` }}
+    >
+      {T.judul && <p className="mb-1 text-xs md:text-sm text-white/80">{T.judul}</p>}
+      <p className="font-header text-xl md:text-3xl leading-snug" style={{ textWrap: 'balance' }}>
+        {T.kutip ? `“${T.kutip}”` : T.teks}
+      </p>
+      {at >= 0 && T.id !== 'penutup' && <p className="mt-2 text-xs text-white/90">Jejak {at + 1} dari {LANGKAH.length}</p>}
+      {T.kutip && <p className="mt-2 text-xs md:text-sm text-white/90">@H_EliJKT48 · {T.tanggal}</p>}
+    </div>
+  );
+}
+
 export default function PetaWalkHud({
   phase,
   isMobile,
@@ -225,6 +252,8 @@ export default function PetaWalkHud({
 }) {
   const on = phase === 'on';
   const live = on && !paused;
+  // Label ajakan di titik pandang berganti mengikuti arah pandang.
+  useSyncExternalStore(subscribeJelajah, () => getJelajah().bidik);
   const prompt = promptId ? WALK_LANDMARKS.find((l) => l.id === promptId) : null;
   // Petunjuk singkat setelah kursor terkunci / pindah ke mode seret /
   // di awal sesi HP.
@@ -255,7 +284,10 @@ export default function PetaWalkHud({
         style={{ opacity: 0 }}
       />
 
+      {on && <JelajahHud bus={bus} isMobile={isMobile} live={live && ready} />}
+      {on && <ModeFoto bus={bus} isMobile={isMobile} live={live && ready} />}
       {on && <TeksKereta bus={bus} isMobile={isMobile} hidden={paused} />}
+      {on && <TeksJejak isMobile={isMobile} hidden={paused} />}
 
       {isMobile && on && <TouchControls bus={bus} enabled={live} />}
 
@@ -308,12 +340,12 @@ export default function PetaWalkHud({
           type="button"
           onClick={() => onActivate(prompt.id)}
           className={`${pill} pw-rise absolute left-1/2 z-20 ${
-            isMobile ? 'bottom-[184px] h-12 px-5 text-sm' : 'bottom-24 h-11 px-4 text-sm'
+            isMobile ? 'bottom-5 portrait:bottom-[184px] h-12 px-5 text-sm' : 'bottom-24 h-11 px-4 text-sm'
           } flex items-center gap-2.5`}
           style={{ transform: 'translateX(-50%)' }}
         >
           {!isMobile && <span className={keycap}>E</span>}
-          {isMobile && <i className={`${prompt.id.startsWith('kereta-') ? 'ri-train-line' : 'ri-door-open-line'} text-base text-amber-200/90`} />}
+          {isMobile && <i className={`${prompt.id.startsWith('kereta-') ? 'ri-train-line' : prompt.id.startsWith('pandang-') ? 'ri-windy-line' : prompt.id.startsWith('duduk-') ? 'ri-armchair-line' : 'ri-door-open-line'} text-base text-amber-200/90`} />}
           <span className="whitespace-nowrap">{prompt.label}</span>
         </button>
       )}

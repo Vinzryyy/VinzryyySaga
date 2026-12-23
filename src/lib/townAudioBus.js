@@ -166,3 +166,19 @@ export const subscribeDuckFactor = (cb) => {
   window.addEventListener(EVENT, onCustom);
   return () => window.removeEventListener(EVENT, onCustom);
 };
+
+// ── Faktor tempat (in-memory) ──────────────────────────────────────
+// Musik kota mengecil di pantai dan dekat angklung, penuh di pusat kota
+// (walk/SuaraTempat.jsx). Terpisah dari duck supaya tidak saling menimpa.
+let _tempat = 1;
+const tempatCb = new Set();
+export const readTempat = () => _tempat;
+export function writeTempat(v) {
+  if (v === _tempat) return;
+  _tempat = v;
+  tempatCb.forEach((cb) => cb(v));
+}
+export function subscribeTempat(cb) {
+  tempatCb.add(cb);
+  return () => tempatCb.delete(cb);
+}

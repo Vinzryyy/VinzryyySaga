@@ -48,7 +48,7 @@ const ROPE = '#9a8358';
 /* Pembantu                                                            */
 /* ------------------------------------------------------------------ */
 /** Silinder polos dari A ke B. */
-function rod(A, B, r0, r1, hex, radial = 8) {
+export function rod(A, B, r0, r1, hex, radial = 8) {
   _a.set(B[0] - A[0], B[1] - A[1], B[2] - A[2]);
   const g = new THREE.CylinderGeometry(r1, r0, _a.length(), radial, 1, false);
   paint(g, hex);
@@ -74,13 +74,13 @@ function woodRod(A, B, r0, r1, base, alt, seed, radial = 10) {
 }
 
 /** Tali melengkung lewat titik-titik. */
-function ropeTube(points, r = 0.004, hex = ROPE) {
+export function ropeTube(points, r = 0.004, hex = ROPE) {
   const curve = new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(...p)));
   return paint(new THREE.TubeGeometry(curve, Math.max(6, points.length * 6), r, 5, false), hex);
 }
 
 /** Bola kecil (buah, dango, bola kertas). */
-function ball(r, hex, p, seg = 8) {
+export function ball(r, hex, p, seg = 8) {
   return paint(place(new THREE.SphereGeometry(r, seg, Math.max(4, seg - 2)), { p }), hex);
 }
 
@@ -419,7 +419,7 @@ function clothGeometry(out) {
  * Lentera tergantung: badan kertas berusuk (glow), tutup hitam dan tali
  * (body). Titik gantung `top`; badan setinggi h di bawahnya.
  */
-function chochin(body, glow, top, { h = 0.12, r = 0.056, cord = 0.04, paper = '#c8402f', band = null } = {}) {
+export function chochin(body, glow, top, { h = 0.12, r = 0.056, cord = 0.04, paper = '#c8402f', band = null } = {}) {
   const [x, y, z] = top;
   const cy = y - cord - h / 2;
   const prof = [];

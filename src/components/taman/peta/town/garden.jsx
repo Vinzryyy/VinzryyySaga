@@ -8,6 +8,7 @@ import { lotusGeometry, mossyRockGeometry } from '../../kit/gardenProps';
 import { toriiGeometry } from '../../kit/toriiKit';
 import { petaToriiMaterials } from './festivalKit';
 import { BakedPiece } from '../../kit/BakedProps';
+import { PIJAKAN, TORII, TSUKUBAI } from './tataLetak';
 
 // LotusPads — flat lily pad discs di permukaan air Telaga + 1-2 lotus
 // blooms scattered. Classic zen garden element matching StoneLantern
@@ -103,6 +104,8 @@ const STEPPING_STONE_DEFS = [
   { pos: [-2.8, 0.04, 2.08], rot: -0.3, scale: 0.95 },
 ];
 export const SteppingStones = () => (
+  <group position={PIJAKAN.pos} rotation={[0, PIJAKAN.rot, 0]}>
+  <group position={PIJAKAN.pusat.map((v) => -v)}>
   <BakedPiece name="Pijakan">
     {STEPPING_STONE_DEFS.map((s, i) => (
       <mesh
@@ -117,12 +120,14 @@ export const SteppingStones = () => (
       </mesh>
     ))}
   </BakedPiece>
+  </group>
+  </group>
 );
 
 // Tsukubai — Japanese stone water basin Jepang dgn bamboo spout drip
 // (kakei). Mini ornament di sisi timur jembatan, matching toro
 // lantern aesthetic — kerasa "ada yg ngerawat zen taman."
-export const Tsukubai = ({ pos = [-4.5, 0, 1.4], rot = 0.3 }) => {
+export const Tsukubai = ({ pos = TSUKUBAI.pos, rot = TSUKUBAI.rot }) => {
   const dropRef = useRef();
   useFrame((state) => {
     if (!dropRef.current) return;
@@ -298,7 +303,7 @@ const KitTorii = ({ pos, rot }) => {
 // Two vertical posts + kasagi (top beam) + shimaki (lower beam) +
 // tablet plaque. Formalize entry, kerasa "ambang sakral."
 // Kota pulih → torii kit; sebelum pulih tetap model lama.
-export const WoodenTorii = ({ pos = [-4.2, 0, 1.2], rot = -0.35 }) =>
+export const WoodenTorii = ({ pos = TORII.pos, rot = TORII.rot }) =>
   (
     <KitTorii pos={pos} rot={rot} />
   );

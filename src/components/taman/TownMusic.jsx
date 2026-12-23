@@ -34,6 +34,8 @@ import {
   readEnabled,
   readVolume,
   readDuckFactor,
+  readTempat,
+  subscribeTempat,
 } from '../../lib/townAudioBus';
 
 // Lagu yang sama dengan PerpustakaanMusic (kontinuitas nada).
@@ -96,7 +98,7 @@ const TownMusic = () => {
     const audio = audioRef.current;
     if (!ctx || !gain || !audio) return;
 
-    const targetGain = enabledRef.current ? volumeRef.current * duckRef.current : 0;
+    const targetGain = enabledRef.current ? volumeRef.current * duckRef.current * readTempat() : 0;
     // shouldPlay decoupled dari duck — duck=0 ramping ke silent tapi
     // audio element tetap "playing" supaya un-duck instant (gak perlu
     // re-play() yang bisa kena autoplay block lagi).
@@ -185,7 +187,9 @@ const TownMusic = () => {
       // naik balik via existing FADE_IN_DUR, gak perlu replay/restart.
       apply();
     });
+    const unsubTempat = subscribeTempat(() => apply());
     return () => {
+      unsubTempat();
       unsubEnabled();
       unsubVolume();
       unsubDuck();

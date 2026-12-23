@@ -36,6 +36,7 @@ import {
   kohakuGeometry,
   yataiGeometry,
 } from './town/festivalKit';
+import { YATAI } from './town/tataLetak';
 
 const FESTIVAL_PREP = 8000;
 const FESTIVAL_PEAK = 9000;
@@ -44,12 +45,9 @@ const FESTIVAL_PEAK = 9000;
 // Dua gerobak makanan dari kit (town/festivalKit): papan berurat, roda,
 // atap sirap, noren bergambar, chōchin, dagangan. Yakitori di barat
 // gerbang, dango di timur. Dulu kotak + bola; yatai barat juga menumpuk
-// dengan kios pasar a (-1,5, 6,5), jadi dipindah ke (-3,05, 7,0).
+// dengan kios pasar; sekarang di tengah tiap deret kios (tataLetak.js).
 // Topeng kitsune / oni muncul di puncak festival.
-const YATAI_DEFS = [
-  { pos: [-3.05, 0, 7.0], rot: 0.75, kind: 0 },
-  { pos: [2.2, 0, 6.4], rot: -0.4, kind: 1 },
-];
+const YATAI_DEFS = YATAI;
 const SMOKE_PUFFS = 3;
 
 const Yatai = ({ pos, rot, kind, showMask, idx }) => {

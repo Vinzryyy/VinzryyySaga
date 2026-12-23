@@ -89,7 +89,8 @@ const RIBBON_FS = `
     #include <colorspace_fragment>
     #include <fog_fragment>
   }`;
-const ribbonMat = (side, color) =>
+export const RIBBON_GEO = RIBBON;
+export const ribbonMat = (side, color) =>
   new THREE.ShaderMaterial({
     side: THREE.DoubleSide,
     fog: true,

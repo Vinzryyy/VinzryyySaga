@@ -43,7 +43,7 @@ import Seo from '../components/Seo';
 import { PAGES } from '../lib/pageMeta';
 import AmbientAudio from '../components/taman/AmbientAudio';
 import RotateRecommendation from '../components/ui/RotateRecommendation';
-import { useIsMobile } from '../hooks/useMediaQuery';
+import { useIsTouchDevice } from '../hooks/useMediaQuery';
 import {
   DiscoveryRevealCard,
   DiscoveryProgressBadge,
@@ -55,12 +55,16 @@ import { gsap } from 'gsap';
 import { playSfx } from '../lib/townSfx';
 import { omikujiStatus } from '../lib/omikuji';
 import { BAB, KISAH, LINIMASA, STORY } from '../components/taman/peta/linimasa/layout';
-import { PAPAN_STORY, TARI_STORY } from '../components/taman/peta/linimasa/bandung';
+import { PAPAN_STORY, SANGGAR_ID, SANGGAR_STORY, JPO_STORY, SATE_STORY, TARI_STORY } from '../components/taman/peta/linimasa/bandung';
 import { markKisahRead } from '../components/taman/peta/linimasa/kisahRead';
 import { KISAH_NAMA } from '../components/taman/peta/linimasa/namaStasiun';
 import { availableOf, lenteraCard, recordRead, releaseLentera } from '../components/taman/peta/linimasa/lenteraHarapan';
 import LenteraForm from '../components/taman/peta/linimasa/LenteraForm';
 import { CAPS, capForPrompt, getCaps, stampCap } from '../components/taman/peta/linimasa/capStasiun';
+import { NYALA_ID, ambilCahaya, kabarCahaya, kartuKonser, nyalakanPanggung } from '../components/taman/peta/linimasa/konser';
+import { kabarKelopak } from '../components/taman/kit/kelopakRuang';
+import { getJelajah, kabari } from '../components/taman/peta/walk/jelajah';
+import { lakukan } from '../components/taman/peta/acara';
 import CapBook from '../components/taman/peta/linimasa/CapBook';
 
 // Momen Jalan Linimasa per id (termasuk kelulusan di teras).
@@ -93,6 +97,7 @@ import {
   writeWalkResume,
 } from '../components/taman/peta/walk/config';
 import { TamanScene } from '../components/taman/peta/scene/TamanScene';
+import { PAPAN_KOTA, PAPAN_KOTA_STORY } from '../components/taman/peta/linimasa/papanKota';
 import { PETA_PETAK_INFO } from '../components/taman/peta/ui/petakInfo';
 import { PetakPreviewModal } from '../components/taman/peta/ui/PetakPreviewModal';
 import { PetaRestorationIndicator } from '../components/taman/peta/ui/PetaRestorationIndicator';
@@ -118,7 +123,7 @@ const SceneFallback = () => (
 
 const TamanPetaPage = () => {
   const navigate = useNavigate();
-  const isMobile = useIsMobile();
+  const isMobile = useIsTouchDevice(); // HP rebah dan tablet juga
   const [searchParams] = useSearchParams();
   const { count: armeniacaCount, live: countIsLive } = useArmeniacaProgress();
   const [hoveredPetakId, setHoveredPetakId] = useState(null);
@@ -165,7 +170,7 @@ const TamanPetaPage = () => {
   // Buku cap stasiun terbuka: menjeda mode jalan seperti kartu lain.
   const [capBookOpen, setCapBookOpen] = useState(false);
   const openCapBook = useCallback(() => {
-    if (Object.keys(getCaps()).length) setCapBookOpen(true);
+    if (Object.keys(getCaps()).length || getJelajah().ketemu.size) setCapBookOpen(true);
   }, []);
   const closeCapBook = useCallback(() => setCapBookOpen(false), []);
   // Naik setelah Lentera Harapan dilepas, supaya label tombol E ikut berganti.
@@ -750,6 +755,21 @@ const TamanPetaPage = () => {
       walkBus.kereta?.(id);
       return;
     }
+    if (id.startsWith('duduk-')) {
+      walkBus.duduk?.(id);
+      return;
+    }
+    // Cicipan pasar, papan acara, aprikot, dan lentera (peta/acara.js).
+    if (id.startsWith('acara-')) {
+      const pesan = lakukan(id);
+      if (pesan) kabari(...pesan);
+      playSfx('paperSlide');
+      return;
+    }
+    if (id.startsWith('pandang-')) {
+      walkBus.ikuti?.();
+      return;
+    }
     // Jalan Linimasa: kartu momen perjalanan Eli (baca saja, tanpa pindah halaman).
     // Kepulauan Kereta Kenangan: papan Stasiun Kota dan papan bab tiap pulau.
     if (id === 'stasiun' || id.startsWith('pulau-')) {
@@ -758,6 +778,16 @@ const TamanPetaPage = () => {
       countRead(id);
       playSfx('paperSlide');
       setPetakPreview({ id, ...st, statusOnly: true });
+      return;
+    }
+    if (id === PAPAN_KOTA.id) {
+      playSfx('paperSlide');
+      setPetakPreview({ id, ...PAPAN_KOTA_STORY, statusOnly: true });
+      return;
+    }
+    if (id === SANGGAR_ID) {
+      playSfx('paperSlide');
+      setPetakPreview({ id, ...SANGGAR_STORY, koleksi: kabarKelopak('sanggar') });
       return;
     }
     if (id === 'bandung-papan') {
@@ -769,6 +799,8 @@ const TamanPetaPage = () => {
     if (id.startsWith('bandung-')) {
       window.dispatchEvent(new CustomEvent('arme:bandung', { detail: id.slice(8) }));
       if (id === 'bandung-tari') setPetakPreview({ id, ...TARI_STORY, statusOnly: true });
+      if (id === 'bandung-pesan') setPetakPreview({ id, ...JPO_STORY, statusOnly: true });
+      if (id === 'bandung-sate') setPetakPreview({ id, ...SATE_STORY, statusOnly: true });
       return;
     }
     if (id.startsWith('bab-')) {
@@ -776,7 +808,9 @@ const TamanPetaPage = () => {
       if (!b) return;
       countRead(id);
       playSfx('paperSlide');
-      setPetakPreview({ id, ...b, statusOnly: true });
+      // Gedung Teater punya ruang dalam; bangunan bab lain baru kartunya.
+      if (id === 'bab-theater') setPetakPreview({ id, ...b, route: '/armeniacaTown/teater', cta: 'Masuki teater', koleksi: kabarKelopak('teater') });
+      else setPetakPreview({ id, ...b, statusOnly: true });
       return;
     }
     // Lentera Harapan · #WhenThePetalsFall: selama masih ada lentera, E membuka
@@ -789,6 +823,24 @@ const TamanPetaPage = () => {
       }
       playSfx('paperSlide');
       setPetakPreview({ id, ...lenteraCard(), statusOnly: true });
+      return;
+    }
+    // Kartu yang memberi cahaya lightstick (linimasa/konser.js).
+    const cahaya = ambilCahaya(id);
+    if (cahaya) {
+      playSfx('chime');
+      kabari(...kabarCahaya(id, cahaya));
+    }
+    if (id === NYALA_ID) {
+      if (nyalakanPanggung()) playSfx('chime');
+      else kabari('Panggungnya masih gelap', 'Kumpulkan dulu cahaya konser di pulau-pulau jalur kereta.');
+      return;
+    }
+    if (id.startsWith('konser-') || id.startsWith('kota-')) {
+      const k = kartuKonser(id);
+      if (!k) return;
+      playSfx('paperSlide');
+      setPetakPreview({ id, ...k, statusOnly: true });
       return;
     }
     if (id.startsWith('kisah-')) {
@@ -907,7 +959,7 @@ const TamanPetaPage = () => {
         <Suspense fallback={<SceneFallback />}>
           <Canvas
             camera={{ fov: 38, position: [9, 11, 9] }}
-            dpr={isMobile ? [1, 1] : [1, 2]}
+            dpr={isMobile ? [1, 1.5] : [1, 2]}
             gl={{
               antialias: true,
               powerPreference: 'high-performance',
@@ -997,7 +1049,7 @@ const TamanPetaPage = () => {
                 {/* Revamp: AO kontak supaya benda menapak. */}
                 {/* Di tinggi mata radius AO dikecilkan: 1 unit = setinggi warga,
                     terlalu lebar untuk sudut-sudut dekat. */}
-                <N8AO halfRes aoRadius={walking ? 0.45 : 1.0} distanceFalloff={1} intensity={1.6} color="#20140c" />
+                <N8AO halfRes aoRadius={walking ? 0.45 : 1.0} distanceFalloff={1} intensity={1.25} color="#1c1a20" />
                 {/* Revamp: efek miniatur (tilt-shift) — atas & bawah layar
                     kabur lembut, pita tengah tajam. Sebelum Bloom supaya
                     pendar lampu tetap ada di area kabur. */}
@@ -1026,7 +1078,7 @@ const TamanPetaPage = () => {
                 <Vignette
                   eskil={false}
                   offset={0.28}
-                  darkness={0.85 - purifyProgress * 0.23}
+                  darkness={0.85 - purifyProgress * 0.45}
                 />
                 {/* ACES filmic tonemapping — pal warm-cool twilight jadi
                     lebih dramatik & film-grade, bukan flat sRGB. */}
@@ -1050,9 +1102,10 @@ const TamanPetaPage = () => {
           onConfirm={handlePetakPreviewConfirm}
         />
         <DiscoveryProgressBadge
+          rapat={isMobile && walking}
           discovered={discovered}
           armeniacaCount={armeniacaCount}
-          modalOpen={Boolean(petakPreview) || Boolean(revealed)}
+          modalOpen={Boolean(petakPreview) || Boolean(revealed) || capBookOpen}
         />
         <DiscoveryRevealCard def={revealed} onClose={dismissReveal} />
         <DiscoveryCompletionCard
@@ -1070,7 +1123,7 @@ const TamanPetaPage = () => {
         <ArmeMascot
           armeniacaCount={armeniacaCount}
           flyInActive={flyInActive}
-          modalOpen={Boolean(selectedPetak) || Boolean(petakPreview) || Boolean(revealed)}
+          modalOpen={Boolean(selectedPetak) || Boolean(petakPreview) || Boolean(revealed) || capBookOpen}
           isMobile={isMobile}
           walkQuiet={walking && isMobile}
         />

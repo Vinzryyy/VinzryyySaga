@@ -45,6 +45,10 @@ from prop_kit import *  # noqa: E402,F401,F403
 from stasiun_kit import V3, box, cyl, text_mesh, potted_plant  # noqa: E402
 
 K.PAL.update({
+    "Kulit": ("#d8b08a", "plain"), "Aspal": ("#454648", "stone"), "CatJalan": ("#d9d6cb", "plain"), "KerbPutih": ("#d8d4c8", "stone"), "KerbHitam": ("#343436", "stone"),
+    "Putih": ("#f3eee1", "plaster"), "Batu": ("#cdc2aa", "stone"), "BatuTua": ("#a2977f", "stone"),
+    "Sirap0": ("#574a40", "roof"), "Sirap1": ("#4a3f37", "roof"), "Sirap2": ("#63554a", "roof"),
+    "Kanvas": ("#efe6d2", "plain"), "BiruJalan": ("#1f5b96", "paint"), "Gundul": ("#5a4c42", "bark"), "GundulMuda": ("#8d8175", "bark"),
     "Cream": ("#ecdfc2", "plaster"), "Sand": ("#dcc59c", "plaster"), "Mint": ("#cfdccb", "plaster"),
     "Blush": ("#ead0c2", "plaster"), "Terra": ("#a24e38", "paint"), "Pine": ("#3a665a", "paint"),
     "Navy": ("#34587a", "paint"), "Plum": ("#84465a", "paint"), "Steel": ("#2c3532", "steel"),
@@ -722,7 +726,7 @@ def paviliun(rng):
         box((gx + s * 0.2, FY + 0.27, gz), (0.035, 0.54, 0.035), "PostW", bevel=0.005)
         box((gx + s * 0.2, FY + 0.02, gz), (0.05, 0.04, 0.24), "PostWH", bevel=0.005)
     box((gx, FY + 0.55, gz), (0.52, 0.045, 0.045), "PostWH", bevel=0.006)
-    tlathe([(0.001, 0.05), (0.03, 0.045), (0.04, 0.02), (0.13, 0.012), (0.15, 0.0), (0.15, -0.04), (0.14, -0.04)], V3(gx, FY + 0.32, gz), Z, "Brass", segs=28)
+    tlathe([(0.14, -0.04), (0.15, -0.04), (0.15, 0.0), (0.13, 0.012), (0.04, 0.02), (0.03, 0.045), (0.001, 0.05)], V3(gx, FY + 0.32, gz), Z, "Brass", segs=28)
     for s in (-1, 1):
         tube3(V3(gx + s * 0.07, FY + 0.44, gz), V3(gx + s * 0.07, FY + 0.54, gz), 0.005, "RopeB", segs=5)
     box((0, 1.72, hz + 0.02), (0.92, 0.2, 0.03), "BoardW", bevel=0.01)
@@ -1392,10 +1396,469 @@ def semak(seed):
     return build
 
 
+# =========================================================== ikon Bandung
+def atap(cx, cz, a0, b0, y0, a1, b1, y1, n, lengkung=1.3):
+    """Hip roof of stepped shingle courses. a, b: half sizes at the eave (0) and the ridge (1)."""
+    def at(t):
+        return a0 + (a1 - a0) * t, b0 + (b1 - b0) * t, y0 + (y1 - y0) * t ** lengkung
+    box((cx, y0 - 0.012, cz), (2 * a0 - 0.02, 0.024, 2 * b0 - 0.02), "Shelf")
+    for k in range(n):
+        a, b, y = at(k / n)
+        c, d, h = at((k + 1) / n)
+        a, b, c, d = a + 0.008, b + 0.008, max(c, 0.004), max(d, 0.004)
+        lo = [V3(cx + i * a, y, cz + j * b) for i, j in ((-1, 1), (1, 1), (1, -1), (-1, -1))]
+        hi = [V3(cx + i * c, h + 0.003, cz + j * d) for i, j in ((-1, 1), (1, 1), (1, -1), (-1, -1))]
+        for q, nn in enumerate((V3(0, 1, 1), V3(1, 1, 0), V3(0, 1, -1), V3(-1, 1, 0))):
+            e = (q + 1) % 4
+            poly([lo[q], lo[e], hi[e], hi[q]], "Sirap%d" % ((k * 2 + q) % 3), nn)
+            u = V3(0, -0.014, 0)
+            poly([lo[q] + u, lo[e] + u, lo[e], lo[q]], "Sirap1", V3(nn.x, 0, nn.z))
+    for i in (-1, 1):
+        for j in (-1, 1):
+            polytube([V3(cx + i * at(t / 5)[0], at(t / 5)[2] + 0.01, cz + j * at(t / 5)[1]) for t in range(6)], 0.013, "Sirap1")
+
+
+def lengkung(fr, x, y, w, h, ring_m="Batu", bagi=2, shop="Sate"):
+    """Arched window on a wall frame (z = outward): glow pane, spandrels, voussoirs, dark bars."""
+    ra = w / 2
+    ys = y + h - ra
+    pane(shop, fr.p(x, y + h / 2, 0.004), fr.ex, fr.ez, w, h)
+    arc = [(math.cos(math.pi * k / 10) * ra, ys + math.sin(math.pi * k / 10) * ra) for k in range(11)]
+    surf([[fr.p(x + a, b, 0.012) for a, b in arc], [fr.p(x + a, y + h + 0.004, 0.012) for a, _ in arc]], "Putih", fr.ez, smooth=False)
+    for k in range(7):
+        t = math.pi * (k + 0.5) / 7
+        d = fr.ex * math.cos(t) + fr.ey * math.sin(t)
+        e = fr.ey * math.cos(t) - fr.ex * math.sin(t)
+        tbox(fr.p(x, ys, 0.014) + d * (ra + 0.014), e, d, fr.ez, (ra * math.pi / 7 + 0.006, 0.034, 0.03), ring_m if k != 3 else "BatuTua", 0.002)
+    for s in (-1, 1):
+        fr.box((x + s * (ra + 0.012), (y + ys) / 2, 0.012), (0.026, ys - y, 0.026), ring_m, bevel=0.002)
+    fr.box((x, y - 0.012, 0.018), (w + 0.07, 0.026, 0.05), ring_m, bevel=0.003)
+    for k in range(1, bagi):
+        fr.box((x - ra + w * k / bagi, y + h / 2, 0.01), (0.011, h, 0.012), "Shelf")
+    fr.box((x, ys, 0.01), (w, 0.012, 0.012), "Shelf")
+
+
+def gedung_sate(rng):
+    """Miniatur Gedung Sate: sayap putih berjendela lengkung, atap sirap, menara bertingkat, enam bulatan di tusuknya."""
+    FL, WH, DW, DC = 0.14, 1.36, 0.42, 0.56
+    box((0, FL / 2 - 0.05, 0), (3.66, FL + 0.1, 2 * DW + 0.1), "BatuTua", bevel=0.01)
+    box((0, FL / 2 - 0.05, 0), (1.34, FL + 0.1, 2 * DC + 0.1), "BatuTua", bevel=0.01)
+    for k in range(4):
+        box((0, (FL - 0.035 * k) / 2 - 0.02, DC + 0.09 + 0.075 * k), (0.86 + 0.1 * k, FL - 0.035 * k + 0.04, 0.08), "Batu", bevel=0.005)
+    for s in (-1, 1):
+        cx = s * 1.2
+        box((cx, (FL + WH) / 2, 0), (1.18, WH - FL, 2 * DW), "Putih")
+        for y, h, d in ((0.24, 0.05, 0.02), (0.82, 0.035, 0.022), (WH - 0.03, 0.06, 0.05)):
+            box((cx, y, 0), (1.18 + d, h, 2 * DW + 2 * d), "Batu", bevel=0.004)
+        for nz in (1, -1):
+            f = Fr((cx, 0, nz * DW), X * nz, Y, Z * nz)
+            for i in range(5):
+                x = -0.59 + 1.18 * (i + 0.5) / 5
+                lengkung(f, x, 0.32, 0.145, 0.42)
+                for dx in (-0.036, 0.036):
+                    pane("Sate", f.p(x + dx, 1.05, 0.004), f.ex, f.ez, 0.052, 0.25)
+                    for e in (-1, 1):
+                        f.box((x + dx + e * 0.031, 1.05, 0.01), (0.012, 0.27, 0.02), "Shelf")
+                f.box((x, 1.05, 0.009), (0.124, 0.01, 0.012), "Shelf")
+                f.box((x, 0.912, 0.016), (0.17, 0.022, 0.04), "Batu", bevel=0.003)
+                f.box((x, 1.196, 0.014), (0.17, 0.026, 0.034), "Batu", bevel=0.003)
+            for i in range(6):
+                f.box((-0.59 + 1.18 * i / 5, (0.26 + WH) / 2, 0.01), (0.036, WH - 0.3, 0.03), "Putih", bevel=0.004)
+        f = Fr((cx + s * 0.59, 0, 0), Z * -s, Y, X * s)
+        for x in (-0.2, 0.2):
+            lengkung(f, x, 0.32, 0.17, 0.42)
+            lengkung(f, x, 0.93, 0.13, 0.27)
+        atap(cx, 0, 0.68, DW + 0.11, WH + 0.012, 0.36, 0.03, WH + 0.46, 9)
+        tube3(V3(cx - 0.37, WH + 0.465, 0), V3(cx + 0.37, WH + 0.465, 0), 0.02, "Sirap1")
+        for e in (-1, 1):
+            tlathe([(0.022, 0), (0.03, 0.02), (0.012, 0.05), (0.001, 0.11)], V3(cx + e * 0.37, WH + 0.465, 0), Y, "Batu", segs=8)
+    # blok tengah
+    CH = 1.62
+    box((0, (FL + CH) / 2, 0), (1.26, CH - FL, 2 * DC), "Putih")
+    for y, h, d in ((0.24, 0.05, 0.02), (1.0, 0.035, 0.022), (CH - 0.035, 0.07, 0.06)):
+        box((0, y, 0), (1.26 + d, h, 2 * DC + 2 * d), "Batu", bevel=0.004)
+    for nz in (1, -1):
+        f = Fr((0, 0, nz * DC), X * nz, Y, Z * nz)
+        f.box((0, 0.56, 0.02), (0.5, 0.84, 0.05), "Batu", bevel=0.006)
+        g = f.sub(0, 0, 0.047)
+        lengkung(g, 0, 0.14, 0.32, 0.7, "BatuTua", 2)
+        f.box((0, 0.925, 0.05), (0.56, 0.05, 0.1), "Batu", bevel=0.006)
+        for k, w in enumerate((0.2, 0.12)):  # ragam hias di atas pintu
+            f.box((0, 0.965 + 0.035 * k, 0.05), (w, 0.034, 0.05 - 0.01 * k), "BatuTua", bevel=0.004)
+        for s in (-1, 1):
+            lengkung(f, s * 0.43, 0.34, 0.17, 0.48)
+            for x in (0.3, 0.6):
+                f.box((s * x, (0.26 + CH) / 2, 0.014), (0.045, CH - 0.32, 0.036), "Putih", bevel=0.004)
+        for i in range(5):
+            lengkung(f, -0.46 + 0.23 * i, 1.1, 0.13, 0.34)
+    atap(0, 0, 0.75, DC + 0.13, CH + 0.012, 0.36, 0.31, CH + 0.36, 8)
+    # menara bertingkat
+    y = CH + 0.3
+    for k, (a, h, over, rise) in enumerate(((0.33, 0.44, 0.15, 0.2), (0.215, 0.18, 0.13, 0.17), (0.125, 0.13, 0.1, 0.24))):
+        box((0, y + h / 2, 0), (2 * a, h, 2 * a), "Putih", bevel=0.004)
+        box((0, y + h - 0.02, 0), (2 * a + 0.05, 0.04, 2 * a + 0.05), "Batu", bevel=0.004)
+        for ex, ez in ((X, Z), (-X, -Z), (-Z, X), (Z, -X)):
+            f = Fr(V3(0, y, 0) + ez * a, ex, Y, ez)
+            if k == 0:
+                for i in (-1, 0, 1):
+                    lengkung(f, i * 0.19, 0.12, 0.12, 0.26)
+                f.box((0, 0.085, 0.035), (2 * a + 0.08, 0.03, 0.07), "Batu", bevel=0.004)
+            else:
+                n = 4 - k
+                for i in range(n):
+                    pane("Sate", f.p((i - (n - 1) / 2) * 0.095, h * 0.45, 0.004), f.ex, f.ez, 0.055, h * 0.45)
+                    f.box(((i - (n - 1) / 2) * 0.095, h * 0.45, 0.008), (0.01, h * 0.45, 0.01), "Shelf")
+        y += h
+        nxt = (0.2, 0.115, 0.012)[k]
+        atap(0, 0, a + over, a + over, y + 0.012, nxt, nxt, y + rise, 5 if k < 2 else 7, 1.45)
+        for i in (-1, 1):
+            for j in (-1, 1):
+                tlathe([(0.013, 0), (0.017, 0.015), (0.001, 0.06)], V3(i * (a + over - 0.01), y + 0.015, j * (a + over - 0.01)), Y, "Batu", segs=6)
+        y += rise - 0.02
+    tube3(V3(0, y, 0), V3(0, y + 0.5, 0), 0.009, "Steel", segs=8)
+    for k in range(6):
+        ball((0, y + 0.055 + k * 0.066, 0), 0.031 - 0.0015 * k, "Batu", sub=2, squash=(1, 0.92, 1))
+    print("@@SATE@@", round(y + 0.5, 3))
+
+
+def alis(f, x, y, w, h):
+    """Jendela lorong: kaca, sudut lengkung, alis tipis di atas, ambang di bawah."""
+    ra = w / 2
+    ys = y + h - ra * 0.7
+    pane("Jpo", f.p(x, y + h / 2, 0.004), f.ex, f.ez, w, h)
+    arc = [(math.cos(math.pi * k / 10) * ra, ys + math.sin(math.pi * k / 10) * ra * 0.7) for k in range(11)]
+    surf([[f.p(x + a, b, 0.014) for a, b in arc], [f.p(x + a, y + h + 0.004, 0.014) for a, _ in arc]], "Putih", f.ez, smooth=False)
+    polytube([f.p(x + a * 1.16, b + 0.008, 0.016) for a, b in arc], 0.011, "Putih", segs=6)
+    f.box((x, y - 0.01, 0.018), (w + 0.05, 0.02, 0.045), "Batu", bevel=0.003)
+    f.box((x, y + h / 2, 0.009), (0.008, h, 0.01), "Steel")
+    f.box((x, y + h * 0.55, 0.009), (w, 0.008, 0.01), "Steel")
+
+
+def rambat(a, n, rng):
+    """Tanaman rambat menjuntai dari titik a."""
+    pts = [a]
+    for _ in range(n):
+        pts.append(pts[-1] + V3(rng.gauss(0, 0.004), -0.03, rng.gauss(0, 0.007)))
+    if n > 1:
+        polytube(pts, 0.0022, "LeafDark", segs=3)
+    for p in pts:
+        for _ in range(2):
+            daun(p + V3(rng.gauss(0, 0.006), rng.gauss(0, 0.01), rng.gauss(0, 0.012)), V3(a.x, rng.uniform(-0.2, 0.7), rng.gauss(0, 0.5)), rng.uniform(0.018, 0.032),
+                 rng.choice(["Leaf", "LeafDark", "LeafLight"]), rng)
+
+
+def jembatan_aa(rng):
+    """Jembatan penyeberangan Asia Afrika: dua menara berlapis panel batu dengan relung lengkung, lorong di atas jalan aspal.
+    Jalan sejajar x, bentangan sejajar z; nat panel dan noda hujan dari shader web, tulisannya kanvas di web."""
+    G, D, W, UP, DK, TP, RC = 1.03, 0.75, 0.66, 1.47, 1.74, 2.42, 0.17
+    R, YA = 0.175, 1.36                          # relung: setengah lebar, puncak lengkung
+    zc = G + D / 2
+    YS = YA - R
+    for s in (-1, 1):
+        box((0, TP / 2, s * zc), (2 * (W - RC), TP, D), "Putih")
+        for e in (-1, 1):
+            f = Fr((e * W, 0, s * zc), Z * -e, Y, X * e)
+            for q in (-1, 1):                    # tiang kiri-kanan relung
+                f.box((q * (R + D / 2) / 2, TP / 2, -RC / 2), (D / 2 - R, TP, RC), "Putih")
+                f.box((q * (R + D / 2) / 2, 0.05, -RC / 2 + 0.012), (D / 2 - R + 0.01, 0.14, RC + 0.03), "BatuTua", bevel=0.006)
+            f.box((0, (YA + TP) / 2, -RC / 2), (2 * R, TP - YA, RC), "Putih")
+            arc = [(math.cos(math.pi * k / 14) * R, YS + math.sin(math.pi * k / 14) * R) for k in range(15)]
+            surf([[f.p(a, b, 0) for a, b in arc], [f.p(a, YA + 0.002, 0) for a, _ in arc]], "Putih", f.ez, smooth=False)
+            for (a, b), (c, d) in zip(arc, arc[1:]):  # sisi dalam lengkung
+                poly([f.p(a, b, 0), f.p(c, d, 0), f.p(c, d, -RC), f.p(a, b, -RC)], "Batu", f.p(0, YS, 0) - f.p((a + c) / 2, (b + d) / 2, 0))
+            # bingkai lengkung dua lapis
+            for ro, wd, pz in ((0.032, 0.05, 0.022), (0.068, 0.022, 0.012)):
+                for k in range(14):
+                    t = math.pi * (k + 0.5) / 14
+                    dd = f.ex * math.cos(t) + f.ey * math.sin(t)
+                    tt = f.ey * math.cos(t) - f.ex * math.sin(t)
+                    tbox(f.p(0, YS, pz / 2) + dd * (R + ro), tt, dd, f.ez, ((R + ro + wd / 2) * math.pi / 14 + 0.004, wd, pz), "Batu", 0.0015)
+                for q in (-1, 1):
+                    f.box((q * (R + ro), YS / 2 + 0.03, pz / 2), (wd, YS - 0.06, pz), "Batu", bevel=0.002)
+            # isi relung: kaca berkisi di atas, ambang, lalu tangga naik di bawah
+            pane("Jpo", f.p(0, 1.08, -RC + 0.05), f.ex, f.ez, 2 * R, 0.56)
+            for x in (-0.115, -0.0575, 0, 0.0575, 0.115):
+                f.box((x, 1.08, -RC + 0.056), (0.007, 0.56, 0.012), "Steel")
+            for y in (0.86, 1.0, 1.14, 1.28):
+                f.box((0, y, -RC + 0.058), (2 * R, 0.007, 0.012), "Steel")
+            f.box((0, 0.745, -RC + 0.055), (2 * R, 0.1, 0.1), "Putih", bevel=0.003)
+            f.box((0, 0.35, -RC + 0.003), (2 * R, 0.7, 0.006), "Stone2")
+            for k in range(5):
+                f.box((0, 0.035 + 0.035 * k, -RC + 0.075 - 0.014 * k), (2 * R - 0.004, 0.07 + 0.07 * k, 0.026), "Stone0", bevel=0.002)
+            for q in (-1, 1):
+                alis(f, q * 0.17, 1.88, 0.14, 0.29)
+                c = f.p(q * 0.31, 0, 0.09)       # lentera di tiang batu
+                for dx, h in ((-0.03, 0.4), (0.03, 0.4), (0, 0.44)):
+                    f.box((q * 0.31 + dx, h / 2, 0.09), (0.034 if dx else 0.05, h, 0.09 if dx else 0.11), "Batu", bevel=0.004)
+                box((c.x, 0.45, c.z), (0.12, 0.022, 0.12), "BatuTua", bevel=0.004)
+                tlathe([(0.001, 0.0), (0.036, 0.0), (0.036, 0.01), (0.028, 0.02)], V3(c.x, 0.46, c.z), Y, "Steel", segs=8, smooth=False)
+                tlathe([(0.046, 0.0), (0.038, 0.016), (0.022, 0.034), (0.006, 0.042), (0.001, 0.066)], V3(c.x, 0.568, c.z), Y, "Steel", segs=8, smooth=False)
+                for m in range(8):
+                    a, b = m * math.pi / 4, (m + 0.5) * math.pi / 4
+                    tube3(V3(c.x + 0.029 * math.cos(b), 0.478, c.z + 0.029 * math.sin(b)), V3(c.x + 0.037 * math.cos(b), 0.57, c.z + 0.037 * math.sin(b)), 0.0032, "Steel", segs=4)
+                    n = V3(math.cos(a), 0, math.sin(a))
+                    pane("Jpo", V3(c.x, 0.524, c.z) + n * 0.0295, V3(-n.z, 0, n.x), n, 0.022, 0.086)
+            # lampu jalan melengkung dari muka menara
+            o = f.p(s * e * 0.2, 0, 0)
+            polytube([V3(o.x, 1.8, o.z), V3(o.x + e * 0.05, 1.98, o.z), V3(o.x + e * 0.16, 2.06, o.z), V3(o.x + e * 0.27, 2.03, o.z)], 0.009, "Steel", segs=6)
+            tlathe([(0.001, 0.03), (0.02, 0.022), (0.034, 0.0), (0.001, 0.0)], V3(o.x + e * 0.28, 2.005, o.z), Y, "Steel", segs=10)
+        for y, h, d in ((1.6, 0.06, 0.035), (1.665, 0.03, 0.018), (1.8, 0.018, 0.01), (2.28, 0.022, 0.014), (2.34, 0.022, 0.026), (TP, 0.07, 0.045)):
+            box((0, y, s * zc), (2 * W + 2 * d, h, D + 2 * d), "Batu", bevel=0.004)
+        for i in range(7):                       # gerigi atap
+            for e in (-1, 1):
+                box((-W + 0.06 + (2 * W - 0.12) * i / 6, TP + 0.07, s * zc + e * (D / 2 - 0.005)), (0.12, 0.075, 0.06), "Putih", bevel=0.004)
+        for i in range(1, 4):
+            for e in (-1, 1):
+                box((e * (W - 0.005), TP + 0.07, s * zc - D / 2 + D * i / 4), (0.06, 0.075, 0.11), "Putih", bevel=0.004)
+        g = Fr((0, 0, s * (G + D)), X * s, Y, Z * s)
+        for x in (-0.33, 0.33):
+            alis(g, x, 0.8, 0.22, 0.48)
+            alis(g, x, 1.88, 0.16, 0.29)
+    # bentangan
+    box((0, (UP + DK) / 2, 0), (1.26, DK - UP, 2 * G), "Putih")
+    for e in (-1, 1):
+        box((e * 0.645, DK, 0), (0.05, 0.035, 2 * G), "Batu", bevel=0.003)
+        box((e * 0.635, UP + 0.01, 0), (0.02, 0.03, 2 * G), "Batu", bevel=0.003)
+        for y in (DK + 0.035, DK + 0.17, DK + 0.2):
+            box((e * 0.63, y, 0), (0.02, 0.012, 2 * G), "Putih", bevel=0.002)
+        for i in range(44):
+            box((e * 0.63, DK + 0.105, -G + 2 * G * (i + 0.5) / 44), (0.009, 0.14, 0.01), "Putih")
+        for i in range(8):
+            box((e * 0.63, DK + 0.11, -G + 2 * G * i / 7), (0.03, 0.2, 0.03), "Putih", bevel=0.003)
+        f = Fr((e * 0.46, 0, 0), Z * -e, Y, X * e)
+        for i in range(6):
+            alis(f, -G + 2 * G * (i + 0.5) / 6, DK + 0.14, 0.19, 0.3)
+        z = -G + 0.04
+        while z < G - 0.03:
+            if math.sin(z * 5.1 + e) + rng.gauss(0, 0.5) > -0.35:
+                rambat(V3(e * 0.672, DK + 0.02, z), rng.choice([1, 2, 2, 3, 4, 6, 7]), rng)
+            z += rng.uniform(0.022, 0.05)
+    box((0, (DK + 2.32) / 2, 0), (0.92, 2.32 - DK, 2 * G), "Putih")
+    for y, w in ((2.25, 0.95), (2.33, 1.0)):
+        box((0, y, 0), (w, 0.035, 2 * G), "Batu", bevel=0.004)
+    for x in (-0.3, 0, 0.3):                     # balok melintang langit-langit
+        box((x, UP - 0.006, 0), (0.018, 0.016, 2 * G), "Batu")
+    for x in (-0.45, -0.15, 0.15, 0.45):
+        for i in range(4):
+            z = -G + 2 * G * (i + 0.5) / 4
+            cyl(V3(x, UP - 0.004, z), Y, 0.03, 0.008, "Steel", segs=12)
+            pane("Jpo", V3(x, UP - 0.0095, z), X, V3(0, -1, 0), 0.036, 0.036)
+    # jalan aspal, marka, kerb hitam putih, trotoar
+    A = 0.84
+    box((0, 0.005, 0), (2 * A, 0.09, 1.32), "Aspal", bevel=0.004)
+    for x in (-0.55, 0.0):
+        box((x, 0.0505, 0), (0.3, 0.003, 0.028), "CatJalan")
+    for i in range(7):
+        box((0.6, 0.0505, -0.54 + 0.18 * i), (0.3, 0.003, 0.085), "CatJalan")
+    for s in (-1, 1):
+        for i in range(12):
+            box((-A + 2 * A * (i + 0.5) / 12, 0.03, s * 0.69), (2 * A / 12 - 0.004, 0.115, 0.078), "KerbHitam" if i % 2 else "KerbPutih", bevel=0.008)
+        for i in range(10):
+            for k in range(2):
+                box((-A + 2 * A * (i + 0.5) / 10, 0.03, s * (0.796 + 0.136 * k)), (2 * A / 10 - 0.004, 0.09, 0.131), "Walk0" if (i + k) % 2 else "Walk1", bevel=0.004)
+
+
+# ------------------------------------------------------------ lapangan (bingkai pulau, pusat di LAPANGAN)
+LA, LB = 2.6, 2.45
+
+
+def elips(t, d):
+    return math.cos(t) * (LA + d), math.sin(t) * (LB + d)
+
+
+def cincin(d0, d1, y, mats, n, ada=None, tebal=0.09, sela=0.0):
+    """Ring of blocks between offsets d0..d1 with top at y."""
+    for k in range(n):
+        t0, t1 = math.tau * (k + sela) / n, math.tau * (k + 1 - sela) / n
+        if ada and not ada((t0 + t1) / 2):
+            continue
+        q = [elips(t0, d0), elips(t1, d0), elips(t1, d1), elips(t0, d1)]
+        m = mats[k % len(mats)]
+        poly([V3(x, y, z) for x, z in q], m, Y)
+        for i, j in ((0, 1), (2, 3)) + (((1, 2), (3, 0)) if sela else ()):
+            a, b = q[i], q[j]
+            mid = V3((a[0] + b[0]) / 2, 0, (a[1] + b[1]) / 2)
+            ctr = V3(sum(p[0] for p in q) / 4, 0, sum(p[1] for p in q) / 4)
+            poly([V3(a[0], y, a[1]), V3(b[0], y, b[1]), V3(b[0], y - tebal, b[1]), V3(a[0], y - tebal, a[1])], m, mid - ctr)
+
+
+def lapang(rng):
+    """Ring road, kerbs, pavements, two crossings, and the paved square around the fountain."""
+    H = 0.42
+    barat = lambda t: abs(math.sin(t)) * LB > 0.72 or math.cos(t) > 0          # mulut Jalan Braga  # noqa: E731
+    masuk = lambda t: abs(math.sin(t)) * LB > 0.5                              # pintu lapangan  # noqa: E731
+    cincin(-H, H, 0.05, ["Aspal"], 96)
+    cincin(H, H + 0.06, 0.085, ["KerbPutih", "KerbHitam"], 96, barat, sela=0.02)
+    cincin(-H - 0.06, -H, 0.085, ["KerbPutih", "KerbHitam"], 84, masuk, sela=0.02)
+    for d, n, o in ((H + 0.06, 100, 0), (H + 0.17, 100, 1)):
+        cincin(d, d + 0.108, 0.07, ["Walk0", "Walk1"][::-1 if o else 1], n, barat, sela=0.012)
+    for d, n, o in ((-H - 0.17, 80, 0), (-H - 0.28, 76, 1)):
+        cincin(d, d + 0.108, 0.07, ["Walk0", "Walk1"][::-1 if o else 1], n, sela=0.012)
+    for t in (0, math.pi):                       # zebra: garis searah laju, berjajar melintang jalan
+        for k in range(5):
+            x, _ = elips(t, -H + 0.1 + (2 * H - 0.2) * k / 4)
+            box((x, 0.0515, 0), (0.085, 0.003, 0.44), "CatJalan")
+        for s in (-1, 1):
+            x, z = elips(t + s * 0.13, 0)
+            tbox(V3(x, 0.0515, z), X, Z * -1, Y, (2 * H - 0.08, 0.035, 0.003), "CatJalan")
+    for k in range(26):                          # garis putus tepi dalam
+        t = math.tau * (k + 0.5) / 26
+        if abs(math.sin(t)) < 0.2:
+            continue
+        x, z = elips(t, 0)
+        u = V3(-math.sin(t) * LA, 0, math.cos(t) * LB).normalized()
+        tbox(V3(x, 0.0512, z), u, Y.cross(u), Y, (0.26, 0.022, 0.003), "CatJalan")
+    # sambungan ke Jalan Braga (x dunia 5.6 .. 6.3)
+    box((-3.17, 0.004, 0), (0.7, 0.09, 1.3), "Aspal")
+    for s in (-1, 1):
+        for i in range(3):
+            box((-3.4 + 0.17 * i, 0.03, s * 0.69), (0.165, 0.115, 0.078), "KerbHitam" if i % 2 else "KerbPutih", bevel=0.006)
+            for k in range(2):
+                box((-3.4 + 0.17 * i, 0.027, s * (0.796 + 0.136 * k)), (0.165, 0.09, 0.131), "Walk0" if (i + k) % 2 else "Walk1", bevel=0.004)
+    # jalur paving dari dua pintu ke kolam, lalu lingkaran paving
+    for s in (-1, 1):
+        for i in range(6):
+            for k in range(5):
+                box((s * (1.2 + 0.11 * i), 0.022, -0.36 + 0.18 * k), (0.105, 0.05, 0.174), ["Walk0", "Walk1", "Kerb"][(i * 2 + k) % 3], bevel=0.004)
+        for k in range(5):
+            box((s * 3.36, 0.03, -0.36 + 0.18 * k), (0.13, 0.05, 0.174), "Walk1" if k % 2 else "Walk0", bevel=0.004)
+    r0 = 0.7
+    for j, (w, n) in enumerate(((0.12, 36), (0.12, 40), (0.13, 44), (0.13, 48), (0.08, 60))):
+        for k in range(n):
+            t0, t1 = math.tau * (k + 0.03 + 0.5 * (j % 2)) / n, math.tau * (k + 0.97 + 0.5 * (j % 2)) / n
+            a, b = r0 + 0.004, r0 + w - 0.004
+            bintang = (k + j) % (n // 8) < 2 and j < 4
+            poly([V3(math.cos(t) * r, 0.048, math.sin(t) * r) for r, t in ((a, t0), (a, t1), (b, t1), (b, t0))], "Terra" if bintang else ("Kerb" if j == 4 else rng.choice(["Walk0", "Walk1"])), Y)
+        r0 += w
+    cyl(V3(0, 0.02, 0), Y, 1.275, 0.05, "Kerb", segs=64)
+
+
+def air_mancur(rng):
+    tlathe([(0.72, 0.0), (0.72, 0.05), (0.69, 0.07), (0.69, 0.17), (0.73, 0.185), (0.73, 0.215), (0.64, 0.215), (0.625, 0.19), (0.625, 0.06), (0.001, 0.06)], V3(0, 0, 0), Y, "Batu", segs=56, smooth=False)
+    tlathe([(0.14, 0.05), (0.12, 0.12), (0.055, 0.17), (0.05, 0.3), (0.075, 0.34), (0.2, 0.39), (0.265, 0.45), (0.27, 0.475), (0.24, 0.475), (0.225, 0.44), (0.001, 0.42)], V3(0, 0, 0), Y, "Batu", segs=36)
+    for k in range(8):                           # kelopak batu di bibir luar
+        t = math.tau * k / 8
+        ball((math.cos(t) * 0.715, 0.115, math.sin(t) * 0.715), 0.032, "BatuTua", sub=2, squash=(1, 1.2, 1))
+    for k in range(18):
+        t = math.tau * k / 18
+        cyl(V3(math.cos(t) * 0.56, 0.12, math.sin(t) * 0.56), Y, 0.011, 0.09, "Brass", segs=8)
+
+
+def halte(rng):
+    """Small angkot stop, open to +z."""
+    for x in (-0.42, 0.42):
+        for z in (-0.12, 0.12):
+            box((x, 0.42, z), (0.03, 0.86, 0.03), "Pine", bevel=0.004)
+    box((0, 0.88, 0.02), (1.02, 0.03, 0.42), "Pine", bevel=0.008)
+    box((0, 0.9, 0.02), (0.94, 0.02, 0.34), "SignCream", bevel=0.005)
+    box((0, 0.8, 0.2), (0.6, 0.1, 0.02), "BiruJalan", bevel=0.004)
+    text_mesh("HALTE", V3(0, 0.8, 0.21), X, Y, Z, 0.075, 0.004, "SignCream")
+    box((0, 0.5, -0.125), (0.82, 0.42, 0.012), "AutoGlass")
+    box((0, 0.24, -0.03), (0.76, 0.024, 0.16), "FloorW", bevel=0.005)
+    for x in (-0.3, 0.3):
+        box((x, 0.12, -0.03), (0.03, 0.24, 0.12), "Steel", bevel=0.004)
+
+
+def motor(cat, jaket, helm):
+    """Motor bebek dengan pengendara berhelm; moncong ke +x."""
+    def build(rng):
+        for x in (-0.21, 0.23):
+            tlathe([(0.075, -0.018), (0.098, -0.014), (0.102, 0.0), (0.098, 0.014), (0.075, 0.018), (0.075, -0.018)], V3(x, 0.102, 0), Z, "Tyre", segs=22)
+            for k in range(6):
+                a = k * math.pi / 3
+                tube3(V3(x, 0.102, 0), V3(x + math.cos(a) * 0.078, 0.102 + math.sin(a) * 0.078, 0), 0.0045, "Chrome", segs=4)
+        polytube([V3(0.23, 0.102, 0.025), V3(0.16, 0.36, 0.018)], 0.011, "Chrome", segs=6)
+        polytube([V3(0.23, 0.102, -0.025), V3(0.16, 0.36, -0.018)], 0.011, "Chrome", segs=6)
+        tbox(V3(0.175, 0.27, 0), V3(-0.3, 1, 0).normalized(), Z, V3(1, 0.3, 0).normalized(), (0.24, 0.13, 0.04), cat, 0.016)
+        tbox(V3(0.23, 0.21, 0), X, Z, Y, (0.16, 0.05, 0.02), cat, 0.008)
+        box((0.02, 0.15, 0), (0.24, 0.06, 0.12), "Steel", bevel=0.015)
+        tbox(V3(-0.17, 0.27, 0), V3(1, -0.12, 0).normalized(), Z, V3(0.12, 1, 0).normalized(), (0.36, 0.12, 0.13), cat, 0.03)
+        tbox(V3(-0.13, 0.345, 0), V3(1, -0.05, 0).normalized(), Z, Y, (0.34, 0.12, 0.045), "Vinyl", 0.018)
+        tube3(V3(-0.02, 0.13, 0.07), V3(-0.33, 0.17, 0.07), 0.018, "Chrome", segs=10)
+        box((-0.36, 0.28, 0), (0.02, 0.05, 0.07), "TailRed", bevel=0.006)
+        cyl(V3(0.215, 0.375, 0), X, 0.034, 0.03, "Lamp", segs=14)
+        tube3(V3(0.13, 0.42, -0.14), V3(0.13, 0.42, 0.14), 0.009, "Steel", segs=6)
+        # pengendara
+        tbox(V3(-0.1, 0.475, 0), V3(0.12, 1, 0).normalized(), Z, X, (0.25, 0.17, 0.125), jaket, 0.05)
+        for s in (-1, 1):
+            polytube([V3(-0.07, 0.56, s * 0.085), V3(0.03, 0.47, s * 0.13), V3(0.125, 0.43, s * 0.115)], 0.028, jaket, segs=8)
+            ball((0.13, 0.43, s * 0.115), 0.026, "Kulit", sub=2)
+            polytube([V3(-0.09, 0.385, s * 0.06), V3(0.05, 0.36, s * 0.085), V3(0.04, 0.2, s * 0.08)], 0.036, "Navy", segs=8)
+            box((0.06, 0.185, s * 0.08), (0.1, 0.035, 0.05), "Vinyl", bevel=0.012)
+        ball((-0.06, 0.685, 0), 0.115, "Kulit", sub=3)
+        ball((-0.072, 0.7, 0), 0.128, helm, sub=3, squash=(1, 0.96, 1.02))
+        tbox(V3(0.038, 0.675, 0), Z, V3(-0.15, 1, 0).normalized(), X, (0.16, 0.085, 0.04), "Vinyl", 0.018)
+    return build
+
+
+def kaca_jpo(rng):
+    kaca_datar("Jpo")(rng)
+
+
+def kaca_datar(shop):
+    """Seperti kaca(), tapi juga untuk bidang yang menghadap ke bawah."""
+    def build(rng):
+        for c, ex, ez, w, h in PANES[shop]:
+            up = Y if abs(ez.y) < 0.5 else Z
+            poly([c - ex * w / 2 - up * h / 2, c + ex * w / 2 - up * h / 2, c + ex * w / 2 + up * h / 2, c - ex * w / 2 + up * h / 2], "Glow", ez)
+    return build
+
+
+def kaca_sate(rng):
+    kaca("Sate")(rng)
+
+
+def bola_batu(rng):
+    tlathe([(0.115, 0), (0.12, 0.02), (0.1, 0.05), (0.07, 0.06)], V3(0, 0, 0), Y, "BatuTua", segs=20)
+    tlathe([(0.155 * math.sin(math.pi * k / 16), 0.2 - 0.155 * math.cos(math.pi * k / 16)) for k in range(17)], V3(0, 0, 0), Y, "Batu", segs=28)
+
+
+def papan_braga(rng):
+    tlathe([(0.05, 0), (0.05, 0.03), (0.024, 0.06), (0.018, 0.09), (0.018, 1.02), (0.028, 1.04), (0.001, 1.09)], V3(0, 0, 0), Y, "Steel", segs=12)
+    box((0, 0.9, 0.0), (0.68, 0.2, 0.024), "BiruJalan", bevel=0.006)
+    for z in (1, -1):
+        for yy in (0.815, 0.985):
+            box((0, yy, z * 0.0125), (0.64, 0.008, 0.004), "SignCream")
+        text_mesh("Jl. Braga", V3(0, 0.9, z * 0.012), X * z, Y, Z * z, 0.135, 0.006, "SignCream")
+
+
+def kuda_lukis(rng):
+    """Easel with an empty framed canvas (0.44 x 0.32, tilted 12 degrees, centre y 0.5)."""
+    n = V3(0, math.sin(math.radians(12)), math.cos(math.radians(12)))
+    up = V3(0, n.z, -n.y)
+    c = V3(0, 0.5, 0.05)
+    tbox(c, X, up, n, (0.5, 0.38, 0.018), "Shelf", 0.004)
+    tbox(c + n * 0.006, X, up, n, (0.44, 0.32, 0.018), "Kanvas")
+    for s in (-1, 1):
+        tube3(V3(s * 0.21, 0, 0.13), V3(s * 0.03, 0.82, -0.04), 0.011, "BamDark", segs=6)
+    tube3(V3(0, 0, -0.26), V3(0, 0.78, -0.03), 0.011, "BamDark", segs=6)
+    tbox(c - up * 0.2 + n * 0.02, X, up, n, (0.46, 0.022, 0.05), "BamDark", 0.003)
+
+
+def gundul(seed):
+    """Bare tree of the white crater: a crooked trunk with a few leafless limbs."""
+    def build(_):
+        rng = random.Random(seed)
+
+        def cabang(a, d, l, r, lv):
+            pts = [a]
+            for _k in range(4):
+                d = (d + V3(rng.gauss(0, 0.2), rng.uniform(-0.02, 0.16), rng.gauss(0, 0.2))).normalized()
+                pts.append(pts[-1] + d * l / 4)
+            polytube(pts, r, "Gundul" if lv < 2 else "GundulMuda", segs=6 if lv < 2 else 4, r_end=r * 0.5)
+            if lv < 3:
+                for k in range(3 if lv < 2 else 2):
+                    t = rng.uniform(0, 6.28)
+                    cabang(pts[2 + k % 3], (d * 0.6 + V3(math.cos(t), rng.uniform(0.1, 0.5), math.sin(t))).normalized(), l * 0.58, r * 0.55, lv + 1)
+        cabang(V3(0, -0.04, 0), V3(rng.gauss(0, 0.1), 1, rng.gauss(0, 0.1)), 0.5, 0.026, 0)
+    return build
+
+
 # =========================================================== tanah (bingkai pulau, +z menjauhi kota)
 ISLE_R, SEED = 7.8, 6
 FX = -0.55                                     # stream / waterfall line
-LAKE = (-0.35, 4.15, 3.44)                     # crater lake x, z, y
+LAKE = (0.3, 7.15)                             # crater x, z (behind the mountain)
+SPRING = (-0.55, 3.75)                         # spring feeding the waterfall
 PROFILE = [(0.0, 0.0), (0.09, -0.04), (0.16, -0.14), (0.24, -0.7), (0.33, -0.79), (0.9, -0.86), (1.0, -1.0), (1.15, -1.52),
            (1.3, -1.6), (1.9, -1.66), (2.8, -1.86), (4.1, -2.6)]
 
@@ -1408,8 +1871,10 @@ def sm(a, b, x):
 def edge_r(a):
     d = abs(a + 1.75)
     d = math.tau - d if d > math.pi else d
+    e = a + 0.2
+    timur = 7.5 * (1 - (sm(0.2, 0.65, -e) if e < 0 else sm(0.35, 1.0, e)))  # square and Gedung Sate
     apron = 4.0 * (1 - sm(0.55, 1.25, d))  # low land on the town side for the station
-    return ISLE_R * (1 + 0.09 * math.sin(3 * a + SEED * 1.7) + 0.05 * math.sin(5 * a + SEED * 2.9)) + apron
+    return ISLE_R * (1 + 0.09 * math.sin(3 * a + SEED * 1.7) + 0.05 * math.sin(5 * a + SEED * 2.9)) + apron + timur + 1.78 * (1 - sm(0.45, 1.1, abs(a - 1.38)))
 
 
 def prof_y(d):
@@ -1423,15 +1888,23 @@ def prof_y(d):
     return PROFILE[-1][1]
 
 
+def crater_d(x, z):
+    return math.hypot((x - LAKE[0]) / 1.75, (z - LAKE[1]) / 0.98)
+
+
 def raw_h(x, z):
     e = sm(0, 1.5, edge_r(math.atan2(z, x)) - math.hypot(x, z))
     w = 1 - sm(2.5, 5.9, abs(x + 0.3))
     cl = 1 - sm(0.5, 1.15, abs(x - FX))
     f = sm(0.75, 3.7, z) * (1 - cl) + sm(1.75, 2.35, z) * cl
-    h = 4.9 * w * f * e * (1 + 0.05 * math.sin(x * 2.3 + z) + 0.04 * math.sin(z * 3.1 - x * 1.7))
-    d = math.hypot(x + 0.35, (z - 4.15) * 1.1)
-    k = sm(1.05, 1.65, d)
-    h = h * k + min(h, 3.2) * (1 - k)
+    wob = 1 + 0.05 * math.sin(x * 2.3 + z) + 0.04 * math.sin(z * 3.1 - x * 1.7)
+    h = 4.9 * w * f * e * wob * (1 - sm(4.6, 6.3, z))
+    m = sm(0.4, 0.75, math.hypot(x - SPRING[0], z - SPRING[1]))
+    h = h * m + min(h, 3.25) * (1 - m)
+    d = crater_d(x, z)
+    h = max(h, 4.45 * (1 - sm(2.15, 3.8, d)) * sm(0, 0.75, edge_r(math.atan2(z, x)) - math.hypot(x, z)) * wob)
+    k = sm(1.25, 2.1, d)
+    h = h * k + min(h, 3.45) * (1 - k)
     if 1.7 < z < 4:
         h += (min(h, 3.4) - h) * (1 - sm(0.2, 0.42, abs(x - FX)))
     return h
@@ -1442,7 +1915,7 @@ def ground_h(x, z):
     if 0.02 < h < 2.0 and abs(x - FX) > 1:
         s = 0.33
         k = math.floor(h / s)
-        h = s * (k + sm(0.72, 1, h / s - k))
+        h += (s * (k + sm(0.72, 1, h / s - k)) - h) * (1 - sm(4.4, 5.2, z))
     pool = 1 - sm(0.42, 0.66, math.hypot(x - FX, z - 1.35))
     ch = 1 - sm(0.2, 0.34, abs(x - FX - 0.12 * math.sin(z * 1.3))) if z < 1.4 else 0
     return h - 0.3 * max(pool, ch)
@@ -1465,22 +1938,22 @@ def build_tanah():
             y = prof_y(d) + h
             n1 = noise.fractal(Vector((x * 0.9, z * 0.9, 3.1)), 1.0, 2.0, 4)
             n2 = noise.fractal(Vector((x * 3.2, z * 3.2, 7.7)), 1.0, 2.0, 3)
-            cr = math.hypot(x + 0.35, (z - 4.15) * 1.1)
+            cr = crater_d(x, z)
             cliff = abs(x - FX) < 1.0 and 1.6 < z < 2.6 and h > 0.15
-            crater = cr < 1.62 and h > 2.6
+            crater = cr < 2.5 + 0.2 * n2 + 0.15 * n1 and d < 0
             slope = math.hypot(ground_h(x + 0.05, z) - ground_h(x - 0.05, z), ground_h(x, z + 0.05) - ground_h(x, z - 0.05)) / 0.1 if d < -0.1 else 0
             if cliff or crater or (slope > 2.3 and h > 1.9):
                 rk = noise.voronoi(Vector((x * 2.2, y * 1.5, z * 2.2)))[0][0]
-                bump = (0.5 - rk) * 0.2 + 0.05 * n2
-                nx, nz = (0, -1) if cliff else ((x + 0.35) / max(cr, 0.1), (z - 4.15) / max(cr, 0.1))
+                bump = ((0.5 - rk) * 0.2 + 0.05 * n2) * (0.6 * sm(1.5, 2.0, cr) if crater else 1)
+                nx, nz = (0, -1) if cliff else ((x - LAKE[0]) / max(cr, 0.1), (z - LAKE[1]) / max(cr, 0.1))
                 keep = 1 - sm(0.0, 0.3, 0.3 - abs(x - FX)) if cliff or (abs(x - FX) < 0.5 and z < 3.6) else 1
                 x += nx * bump * keep
                 z += nz * bump * keep
                 y += bump * 0.5 * keep
-                base = ("#cfc7a6", "#b7ab86") if crater else ("#81776a", "#655b50")
+                base = ("#dfd9c4", "#bfb698") if crater else ("#81776a", "#655b50")
                 c = Vector(srgb_to_lin(base[0])).lerp(Vector(srgb_to_lin(base[1])), min(1, max(0, 0.5 + n1 * 0.8 + n2 * 0.4)))
-                if crater and cr > 1.3:
-                    c = c.lerp(Vector(srgb_to_lin("#74834f")), sm(1.3, 1.62, cr + 0.12 * n2))
+                if crater and cr > 2.2:  # Kawah Putih: tanah belerang memutih sampai bibir
+                    c = c.lerp(Vector(srgb_to_lin("#a9ab7c")), sm(2.15, 2.5, cr + 0.12 * n2))
             else:
                 if d > 0.62:
                     c0, c1 = "#dcc090", "#c8a873"
@@ -1538,6 +2011,8 @@ TOKO = [("TokoBuku", 1.5, "Cream", "Terra", "AwnTerra", "TOKO BUKU", "buku", 1, 
         ("PiringanHitam", 1.5, "Mint", "Navy", "AwnNavy", "PIRINGAN HITAM", "vinil", 0, False, 0.105),
         ("KainBenang", 1.6, "Blush", "Plum", "AwnPlum", "KAIN & BENANG", "kain", -1, False, 0.11)]
 GROUPS = {
+    "lapang": ([("Lapang", lapang, 0.0, 0.0), ("AirMancur", air_mancur, 8.0, 0.0), ("Halte", halte, 10.0, 0.0),
+                ("MotorA", motor("AngYellow", "ClothA", "SignCream"), 12.0, 0.0), ("MotorB", motor("TailRed", "AngGreen", "Navy"), 13.5, 0.0)], 3072, 1536),
     "toko": ([(t[0], toko(*t), i * 5.0, 0.0) for i, t in enumerate(TOKO)]
              + [("Kaca" + t[0], kaca(t[0]), i * 5.0, 6.0) for i, t in enumerate(TOKO)] + [("Jalan", jalan, 28.0, 0.0)], 4096, 2048),
     "isi": ([("Angkot", angkot, 0.0, 0.0), ("Gerobak", gerobak, 4.0, 0.0), ("Paviliun", paviliun, 9.0, 0.0), ("Saung", saung, 14.0, 0.8),
@@ -1547,6 +2022,9 @@ GROUPS = {
             + [(f"Angklung{i}", angklung(i), 45.0 + i, 1.2) for i in range(8)], 4096, 2048),
     "stasiun": ([("StasiunBandung", stasiun, 0.0, 0.0), ("PapanSalam", papan_salam, 6.0, 0.0), ("PanggungTari", panggung_tari, 10.0, 0.0),
                  ("KacaStasiun", kaca("Stasiun"), 16.0, 0.0)], 3072, 1536),
+    "ikon": ([("GedungSate", gedung_sate, 0.0, 0.0), ("KacaGedungSate", kaca_sate, 0.0, 5.0), ("BolaBatu", bola_batu, 4.0, 0.0),
+              ("PapanBraga", papan_braga, 5.5, 0.0), ("KudaLukis", kuda_lukis, 7.0, 0.0), ("GundulA", gundul(4), 8.5, 0.0),
+              ("GundulB", gundul(9), 10.0, 0.0), ("JembatanAA", jembatan_aa, 13.0, 0.0), ("KacaJembatanAA", kaca_jpo, 13.0, 5.0)], 3072, 1536),
     "alam": ([("PinusA", pinus(1.9, 3), 0.0, 0.0), ("PinusB", pinus(1.5, 8), 3.0, 0.0),
               ("PohonUngu", pohon_bunga(("Ungu0", "Ungu1", "Ungu2"), 5), 6.0, 0.0), ("PohonMerah", pohon_bunga(("Pink0", "Pink1", "Pink2"), 11, 1.5), 9.0, 0.0),
               ("TehA", teh(1), 11.5, 0.0), ("TehB", teh(2), 12.5, 0.0),

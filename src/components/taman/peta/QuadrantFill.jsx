@@ -40,18 +40,18 @@ import { BakedPiece } from '../kit/BakedProps';
 // Total: 5 bush + 3 rubble + 2 stump = 10 props.
 const PROPS = [
   // DriedBush (5) — scattered, mid-density
-  { type: 'bush', pos: [-1, 0, -3.5], scale: 0.9 },
-  { type: 'bush', pos: [2, 0, -4], scale: 1.1 },
-  { type: 'bush', pos: [4, 0, -3], scale: 0.85 },
-  { type: 'bush', pos: [5, 0, -4.5], scale: 1.0 },
-  { type: 'bush', pos: [3.5, 0, -2.5], scale: 0.95 },
+  { type: 'bush', pos: [-1.35, 0, -3.5], scale: 0.9 },
+  { type: 'bush', pos: [0.85, 0, -3.5], scale: 0.9 },
+  { type: 'bush', pos: [-1.4, 0, -5.2], scale: 0.9 },
+  { type: 'bush', pos: [5.75, 0, -4.2], scale: 1.0 },
+  { type: 'bush', pos: [0.85, 0, -5.2], scale: 0.9 },
   // RubblePile (3) — punctuate ground broken
-  { type: 'rubble', pos: [1, 0, -5], rot: 0.3, scale: 1.0 },
-  { type: 'rubble', pos: [4.5, 0, -5.5], rot: 1.2, scale: 0.9 },
-  { type: 'rubble', pos: [-0.5, 0, -2.5], rot: 0.8, scale: 0.85 },
+  { type: 'rubble', pos: [2.3, 0, -10.2], rot: 0.3, scale: 1.0 },
+  { type: 'rubble', pos: [-8.9, 0, -5.9], rot: 1.2, scale: 0.9 },
+  { type: 'rubble', pos: [-4.8, 0, -9.6], rot: 0.8, scale: 0.85 },
   // BurntStump (2) — hint forest yg pernah ada
-  { type: 'stump', pos: [3, 0, -5], rot: 0.4, scale: 1.0 },
-  { type: 'stump', pos: [0.5, 0, -4], rot: 1.5, scale: 0.9 },
+  { type: 'stump', pos: [-10.9, 0, -5.4], rot: 0.4, scale: 1.0 },
+  { type: 'stump', pos: [11.9, 0, 0.8], rot: 1.5, scale: 0.9 },
 ];
 
 // Versi pulih: satu mesh berwarna per verteks per benda.

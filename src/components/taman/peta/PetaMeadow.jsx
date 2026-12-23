@@ -15,12 +15,14 @@ import { useFrame, useThree } from '@react-three/fiber';
 import GrassField from '../kit/GrassField';
 import { createGrowthUniforms } from '../kit/grow';
 import { ISLAND_FLAT_R, islandGroundY } from './PetaIsland';
+import { dekatKonser } from './linimasa/konser';
+import { jalurDist } from './tanah';
 import { petaPathMask } from './PetaPaths';
 import { HIDDEN_DISCOVERY_DEFS } from './HiddenDiscoveries';
 import { buildWalkGrid, createWalkGrid, sampleSdf } from './walk/walkGrid';
 import { ISLAND_PATH, islandPathDist, stationFloorY, linimasaActive } from './linimasa/layout';
 
-const MEADOW_GREENS = ['#6f8f3a', '#7b9a40', '#62803a', '#869d48', '#5a7633', '#8f9a4c'];
+const MEADOW_GREENS = ['#7fae48', '#8fba50', '#6fa046', '#9cc25a', '#669644', '#a8c464'];
 const START_DELAY = 3.5;
 const BUDGET_MS = 4;
 const GROW_SPEED = 4.5;
@@ -83,6 +85,7 @@ function Meadow({ isMobile = false, golden = 0 }) {
       if (path[k * grid.n + i]) return null;
       // Jalan tanah ke jembatan Jalan Linimasa.
       if (lini && islandPathDist(x, z) < ISLAND_PATH.half + 0.05) return null;
+      if (jalurDist(x, z) < 0.5 || dekatKonser(x, z, -0.1)) return null;
       // Peron dan lantai Stasiun Kota.
       if (lini && stationFloorY(x, z) !== null) return null;
       if (sampleSdf(grid, x, z) < 0.05) return null;

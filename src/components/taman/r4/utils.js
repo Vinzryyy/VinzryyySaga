@@ -31,7 +31,7 @@ import { loadSchedule } from '../../../lib/scheduleSource';
 // Re-export centralized useIsMobile — kept here for backward compat
 // dengan files yang import dari `r4/utils`. Single source of truth di
 // `src/hooks/useMediaQuery.js`.
-export { useIsMobile } from '../../../hooks/useMediaQuery';
+export { useIsMobile, useIsTouchDevice } from '../../../hooks/useMediaQuery';
 
 // WIB time via Intl.DateTimeFormat('Asia/Jakarta') — independen dari
 // user's local timezone. Update setiap 1s — cukup buat jarum jam/menit

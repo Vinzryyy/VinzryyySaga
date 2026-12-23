@@ -7,6 +7,7 @@
  * <BakedPropsProvider name="lorong-props"> memuat model di latar; selama
  * memuat atau bila gagal, nilai konteks null dan komponen memakai versi
  * kodenya sendiri. useBakedProps() → { geo, material } atau null.
+ * terang={1.3}: mencerahkan tekstur warna (pengali linear, 1 = apa adanya).
  * normal={false}: model tanpa tekstur relief <name>-n.webp.
  * enabled={false}: belum dimuat (mis. Peta sebelum kota pulih).
  * tex="<name>-m": pakai tekstur warna lain (versi HP setengah resolusi).
@@ -37,7 +38,7 @@ export function useBakedPiece(name) {
   return null;
 }
 
-function Loader({ name, tex, normal, roughness, relief, freeOld, onReady }) {
+function Loader({ name, tex, normal, roughness, relief, terang, freeOld, onReady }) {
   const { geo, map } = useBakedModel(name, tex || name);
   // Tanpa relief: pinjam URL tekstur warna (sudah di cache) supaya hook tetap
   // satu dan pergantian normal ↔ tanpa-normal tidak memasang ulang Loader.
@@ -57,6 +58,7 @@ function Loader({ name, tex, normal, roughness, relief, freeOld, onReady }) {
   }, [map, normalMap, freeOld]);
   useEffect(() => {
     const material = new THREE.MeshStandardMaterial({
+      color: new THREE.Color(terang, terang, terang),
       map,
       roughness,
       normalMap,
@@ -67,7 +69,7 @@ function Loader({ name, tex, normal, roughness, relief, freeOld, onReady }) {
       onReady(null);
       material.dispose();
     };
-  }, [geo, map, normalMap, roughness, relief, onReady]);
+  }, [geo, map, normalMap, roughness, relief, terang, onReady]);
   return null;
 }
 
@@ -86,6 +88,7 @@ export function BakedPropsProvider({
   tex,
   roughness = 0.88,
   relief = 1,
+  terang = 1,
   normal = true,
   enabled = true,
   freeOld = false,
@@ -113,6 +116,7 @@ export function BakedPropsProvider({
               normal={normal}
               roughness={roughness}
               relief={relief}
+              terang={terang}
               freeOld={freeOld}
               onReady={setValue}
             />

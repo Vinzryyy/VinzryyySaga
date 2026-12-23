@@ -248,6 +248,16 @@ export const PAGES = {
     title: 'ArmeniacaTown — Menara Jam',
     description: 'Menara Jam ArmeniacaTown — twin yagura (Japanese castle watchtower) + Honden shrine hall. Countdown Seitansai Eli + kalender hari-hari penting di shoji dial.',
   },
+  townSanggar: {
+    path: '/armeniacaTown/sanggar',
+    title: 'Sanggar Tari · ArmeniacaTown',
+    description: 'Ikuti irama kendang di depan cermin sanggar, dan lihat selendang ikut menari satu per satu. Ruang kenangan buatan penggemar di Pulau Bandung.',
+  },
+  townTeater: {
+    path: '/armeniacaTown/teater',
+    title: 'Gedung Teater · ArmeniacaTown',
+    description: 'Duduk di kursi penonton, lampu padam, dan tirai malam debut Eli, 16 Desember 2018, terbuka lagi. Ruang kenangan buatan penggemar di Pulau Tunas.',
+  },
   townR5: {
     path: '/armeniacaTown/r5',
     title: 'Panggung Terbuka · ArmeniacaTown',

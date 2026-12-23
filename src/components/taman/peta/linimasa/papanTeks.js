@@ -254,3 +254,90 @@ export function namaTexture({ atas, besar, bawah }) {
   tex.anisotropy = 4;
   return tex;
 }
+
+const jadiTekstur = (c) => {
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  return tex;
+};
+/** Tulis satu baris di tengah, mengecil sampai muat; kembalikan ukurannya. */
+function baris(ctx, teks, x, y, font, max, min, maxW, warna) {
+  const F = fit(ctx, teks, font, max, min, maxW, 1);
+  ctx.fillStyle = warna;
+  ctx.font = font(F.s);
+  ctx.fillText(teks, x, y);
+  return F.s;
+}
+const serif = (s) => `600 ${s}px ${SERIF}`;
+const sans = (s) => `600 ${s}px ${SANS}`;
+
+/** Papan konser (konser.js), 0,66 × 0,5: tanggal, nama, tempat. */
+export function konserTexture(k) {
+  const W = 528;
+  const H = 400;
+  const c = canvas(W, H);
+  const ctx = c.getContext('2d');
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'alphabetic';
+  const t = tanggal(k.iso);
+  baris(ctx, `${t.d} ${t.mon} ${t.y}`, W / 2, 86, serif, 52, 30, W - 60, VERMILION);
+  ctx.fillStyle = VERMILION;
+  ctx.fillRect(W / 2 - 40, 106, 80, 3);
+  const N = fit(ctx, k.nama, serif, 82, 40, W - 56, 2);
+  ctx.fillStyle = INK;
+  ctx.font = serif(N.s);
+  const y0 = 212 - ((N.lines.length - 1) * N.s) / 2 + N.s * 0.2;
+  N.lines.forEach((l, i) => ctx.fillText(l, W / 2, y0 + i * N.s));
+  baris(ctx, k.atas, W / 2, 316, sans, 27, 18, W - 60, INK_SOFT);
+  baris(ctx, k.tempat, W / 2, 356, sans, 27, 16, W - 60, INK);
+  return jadiTekstur(c);
+}
+
+/** Papan Kota (papanKota.js), seukuran papan konser. */
+export function papanKotaTexture({ atas, judul, bawah }) {
+  const W = 528;
+  const c = canvas(W, 400);
+  const ctx = c.getContext('2d');
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'alphabetic';
+  baris(ctx, atas, W / 2, 80, serif, 46, 30, W - 60, VERMILION);
+  ctx.fillStyle = VERMILION;
+  ctx.fillRect(W / 2 - 40, 100, 80, 3);
+  const N = fit(ctx, judul, serif, 72, 40, W - 56, 2);
+  ctx.fillStyle = INK;
+  ctx.font = serif(N.s);
+  N.lines.forEach((l, i) => ctx.fillText(l, W / 2, 178 + i * N.s));
+  bawah.forEach((b, i) => baris(ctx, b, W / 2, 318 + i * 38, sans, 27, 16, W - 50, i ? INK : INK_SOFT));
+  return jadiTekstur(c);
+}
+
+/** Panel alas ikon kota, 0,76 × 0,37: nama kota dan acara pertama serta terakhirnya. */
+export function kotaTexture(k) {
+  const W = 608;
+  const H = 296;
+  const c = canvas(W, H);
+  const ctx = c.getContext('2d');
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'alphabetic';
+  baris(ctx, k.nama, W / 2, 92, serif, 86, 50, W - 60, INK);
+  ctx.fillStyle = VERMILION;
+  ctx.fillRect(W / 2 - 36, 112, 72, 3);
+  const pilih = k.acara.length > 2 ? [k.acara[0], k.acara[k.acara.length - 1]] : k.acara;
+  const y0 = pilih.length > 1 ? 156 : 186;
+  pilih.forEach(([t, a], i) => {
+    baris(ctx, t, W / 2, y0 + i * 70, sans, 26, 18, W - 60, VERMILION);
+    baris(ctx, a, W / 2, y0 + 29 + i * 70, sans, 24, 14, W - 44, INK);
+  });
+  return jadiTekstur(c);
+}
+
+/** Papan arah, 0,64 × 0,17; `arah` 1 = menunjuk ke kanan. */
+export function arahTexture(teks, arah) {
+  const c = canvas(512, 136);
+  const ctx = c.getContext('2d');
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  baris(ctx, teks, 256 + arah * 8, 72, serif, 62, 30, 440, INK);
+  return jadiTekstur(c);
+}

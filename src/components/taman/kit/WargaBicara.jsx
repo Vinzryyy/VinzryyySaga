@@ -15,7 +15,8 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { Html } from '@react-three/drei';
 import * as THREE from 'three';
 import { createFigure, disposeFigure, figureMaterial } from './figureKit';
-import { poseBenchSit, poseBreath, poseHandsBehind, poseLook, poseNod, poseRead, poseReset, poseWave } from './figureMotion';
+import { poseBreath, poseHandsBehind, poseLook, poseNod, poseRead, poseReset, poseWave } from './figureMotion';
+import { gayaCocok, pilihGaya, poseDuduk } from './figureDuduk';
 import { isMotionOff } from '../../../lib/motionPref';
 
 const AUTO_CLOSE_MS = 9000;
@@ -65,6 +66,56 @@ export function JedaPutarSaatBicara({ controlsRef }) {
     }
   });
   return null;
+}
+
+const JARI = typeof window !== 'undefined' && !!window.matchMedia?.('(hover: none) and (pointer: coarse)').matches;
+const KETUK = JARI ? 'ketuk' : 'klik';
+const _g = new THREE.Vector3();
+/**
+ * Letak gelembung di mode jalan: tetap utuh di layar walau orangnya dekat
+ * sekali, di bawah tombol atas dan di atas ajakan bawah.
+ */
+function dalamLayar(el, camera, size) {
+  _g.setFromMatrixPosition(el.matrixWorld).project(camera);
+  const x = (_g.x * 0.5 + 0.5) * size.width;
+  const y = (0.5 - _g.y * 0.5) * size.height;
+  const tepi = Math.min(146, size.width / 2);
+  return [Math.min(size.width - tepi, Math.max(tepi, x)), Math.min(size.height - 130, Math.max(112, y))];
+}
+
+/** Gelembung teks di atas kepala; tanpa `line` hanya nama dan ajakan menyapa. */
+export function Gelembung({ name, line, more, y, bubble }) {
+  return (
+    <Html position={[0, y, 0]} center distanceFactor={bubble || undefined} {...(bubble ? null : { calculatePosition: dalamLayar })} occlude={false} style={{ pointerEvents: 'none' }} zIndexRange={[40, 0]}>
+      <div
+        role="status"
+        aria-live="polite"
+        style={{
+          background: 'rgba(28, 22, 20, 0.95)',
+          color: '#f4e2c4',
+          padding: line ? '9px 13px' : '5px 10px',
+          borderRadius: 10,
+          border: '1px solid rgba(232, 160, 120, 0.45)',
+          fontSize: line ? 15 : 12,
+          fontFamily: '"Plus Jakarta Sans Variable", sans-serif',
+          width: line ? 260 : 'auto',
+          whiteSpace: line ? 'normal' : 'nowrap',
+          lineHeight: 1.4,
+          textAlign: 'left',
+          boxShadow: '0 6px 20px rgba(0,0,0,0.5)',
+        }}
+      >
+        <div style={{ fontSize: 10, letterSpacing: '0.18em', textTransform: 'uppercase', color: '#e8a078', marginBottom: line ? 3 : 0 }}>
+          {name}
+        </div>
+        {line && <div>{line}</div>}
+        {line && (
+          <div style={{ marginTop: 5, fontSize: 10, opacity: 0.55, textAlign: 'right' }}>{more ? `${KETUK} untuk lanjut ›` : `${KETUK} untuk menutup`}</div>
+        )}
+        {!line && <div style={{ fontSize: 11, opacity: 0.7 }}>{KETUK} untuk menyapa</div>}
+      </div>
+    </Html>
+  );
 }
 
 function Bicara({ name, at, face, idle = 'behind', seat = 0.45, lines, onDone, fig, scale = 1, top: fullTop, base = 0, radius = 0.32, bubble = 9 }) {
@@ -137,11 +188,15 @@ function Bicara({ name, at, face, idle = 'behind', seat = 0.45, lines, onDone, f
 
     poseReset(fig);
     const sitting = idle === 'sit' || idle === 'sitread';
-    if (sitting) poseBenchSit(fig, seat / scale, 1, t, seed);
+    if (sitting) {
+      const d = (s.duduk ??= { gaya: null, sisi: 1, ganti: 0 });
+      pilihGaya(d, idle === 'sit' ? gayaCocok(fig.s, true) : ['pangku'], t, Math.random);
+      poseDuduk(fig, 1, { gaya: d.gaya, sisi: d.sisi, seatH: seat / scale, t, seed });
+    }
     poseBreath(fig, t, seed, 1, !sitting);
     const work = 1 - s.wave;
     if (idle === 'sit') {
-      /* tangan sudah di pangkuan (poseBenchSit) */
+      /* tangan sudah di pangkuan (poseDuduk) */
     } else if (idle === 'read' || idle === 'sitread') poseRead(fig, t, work * (1 - 0.35 * s.talk));
     else poseHandsBehind(fig, work);
     if (s.wave > 0.01) {
@@ -181,37 +236,7 @@ function Bicara({ name, at, face, idle = 'behind', seat = 0.45, lines, onDone, f
         <cylinderGeometry args={[radius, radius, top, 10]} />
         <meshBasicMaterial transparent opacity={0} depthWrite={false} />
       </mesh>
-      {(line || hover) && (
-        <Html position={[0, top + 0.35, 0]} center distanceFactor={bubble || undefined} occlude={false} style={{ pointerEvents: 'none' }} zIndexRange={[40, 0]}>
-          <div
-            role="status"
-            aria-live="polite"
-            style={{
-              background: 'rgba(28, 22, 20, 0.95)',
-              color: '#f4e2c4',
-              padding: line ? '9px 13px' : '5px 10px',
-              borderRadius: 10,
-              border: '1px solid rgba(232, 160, 120, 0.45)',
-              fontSize: line ? 15 : 12,
-              fontFamily: '"Plus Jakarta Sans Variable", sans-serif',
-              width: line ? 260 : 'auto',
-              whiteSpace: line ? 'normal' : 'nowrap',
-              lineHeight: 1.4,
-              textAlign: 'left',
-              boxShadow: '0 6px 20px rgba(0,0,0,0.5)',
-            }}
-          >
-            <div style={{ fontSize: 10, letterSpacing: '0.18em', textTransform: 'uppercase', color: '#e8a078', marginBottom: line ? 3 : 0 }}>
-              {name}
-            </div>
-            {line && <div>{line}</div>}
-            {line && (
-              <div style={{ marginTop: 5, fontSize: 10, opacity: 0.55, textAlign: 'right' }}>{more ? 'klik untuk lanjut ›' : 'klik untuk menutup'}</div>
-            )}
-            {!line && <div style={{ fontSize: 11, opacity: 0.7 }}>klik untuk menyapa</div>}
-          </div>
-        </Html>
-      )}
+      {(line || hover) && <Gelembung name={name} line={line} more={more} y={top + 0.35} bubble={bubble} />}
     </group>
   );
 }

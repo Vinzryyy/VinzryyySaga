@@ -31,13 +31,100 @@
  * bisa disapa di mode jalan kaki, dengan cerita satu baris.
  */
 
-import React, { useEffect, useState } from 'react';
+import React, { useContext, useEffect, useState } from 'react';
 import Warga from './Warga';
-import { S, STORY_AUTO_DISMISS_MS, TREE, browse, storyKid, watch } from './wargaRoute';
+import { PetaWalkContext } from './walk/context';
+import { diam, ucapkan } from './walk/suaraWarga';
+import { WARGA_KOTA, obrolan } from './walk/titipan';
+import { HOMES, S, STORY_AUTO_DISMISS_MS, TREE, browse, storyKid, watch } from './wargaRoute';
+import { BANGKU_KAMPUNG, KAMPUNG, PENJUAL, POHON_TAMAN, SUMUR, TIKAR } from './town/tataLetak';
+import { akhirPekan } from './acara';
 
-const VILLAGER_DEFS = [
+// Penimba berdiri di sisi jalan, menghadap sumur.
+const di = (b) => [b.pos[0], b.pos[2]];
+const DI_SUMUR = [SUMUR.pos[0] - 0.2, SUMUR.pos[2] - 0.78];
+/** Mengetuk pintu rumah `h`. */
+const ketuk = (h) => S(HOMES[h].at, { wait: [5.5, 7], face: HOMES[h].in, act: 'knock' });
+
+/** Penjual lapak ke-i: berdiri menghadap jalan, sesekali merapikan dagangan. */
+const penjual = (i, id, home, kata, spec) => ({
+  appearAt: 6500,
+  id,
+  kata,
+  story: kata,
+  spec,
+  speed: 0.24,
+  home,
+  day: {
+    // Malam biasa pulang; malam pasar tetap berjualan.
+    get malam() {
+      return akhirPekan() ? undefined : 'home';
+    },
+    larut: 'home',
+  },
+  route: [
+    S(PENJUAL[i].titik[0], { wait: [16, 26], face: PENJUAL[i].jalan }),
+    S(PENJUAL[i].titik[1], { wait: [7, 11], face: PENJUAL[i].meja, act: 'browse' }),
+  ],
+});
+/** Duduk di bangku melingkar pohon kampung, di sudut `a` (radian). */
+const tetangga = (id, a, b, home, kata, spec) => {
+  const di = (r, s = a) => [KAMPUNG.x + Math.cos(s) * r, KAMPUNG.z + Math.sin(s) * r];
+  // Badan sedikit serong ke tetangganya, supaya bisa saling menoleh.
+  const serong = Math.sign(b - a) * 0.5;
+  const depan = di(0.86);
+  const muka = [depan[0] + Math.cos(a + serong) * 2, depan[1] + Math.sin(a + serong) * 2];
+  return {
+    appearAt: 6000,
+    id,
+    kata,
+    story: kata,
+    spec,
+    speed: 0.28,
+    home,
+    sleep: [21, 6],
+    day: { siang: 'home', larut: 'home' },
+    route: [S(depan, { wait: [70, 110], face: muka, act: 'sit', seat: di(BANGKU_KAMPUNG.r), seatH: BANGKU_KAMPUNG.h, teman: { di: di(0.86, b), urut: a < b ? 0 : 1 } }), S(di(1.35), { wait: [4, 7], face: di(0), act: 'look-up' })],
+  };
+};
+/**
+ * Bersandar di batang pohon taman ke-i, menghadap `arah` (derajat, 0 = +z).
+ * `r` = jarak panggul ke poros batang (batangnya setebal ± 0,08).
+ */
+const diBatang = (i, arah, r, opt) => {
+  const [x, , z] = POHON_TAMAN[i].pos;
+  const a = (arah * Math.PI) / 180;
+  const di = (d) => [x + Math.sin(a) * d, z + Math.cos(a) * d];
+  return S(di(0.52), { face: di(3), seat: di(r), ...opt });
+};
+/** Duduk di tikar taman timur; malam lentera ikut ke tepi Telaga. */
+const piknik = (id, sisi, kata, spec) => {
+  const c = Math.cos(TIKAR.rot);
+  const s = Math.sin(TIKAR.rot);
+  const di = (x, z) => [TIKAR.pos[0] + x * c + z * s, TIKAR.pos[2] - x * s + z * c];
+  return {
+    appearAt: 6500,
+    id,
+    kata,
+    story: kata,
+    spec,
+    speed: 0.32,
+    lantern: 'R',
+    day: {
+      get malam() {
+        return akhirPekan() ? [browse(sisi < 0 ? 'a1' : 'b1'), browse(sisi < 0 ? 'c1' : 'a2')] : [S([sisi < 0 ? -5.35 : -4.85, sisi < 0 ? 1.4 : 1.05], { wait: [40, 60], face: [-7, -1] })];
+      },
+      larut: 'away',
+    },
+    route: [S(di(sisi, 0.12), { wait: [80, 120], face: di(0, 0.4), act: 'floor', alas: 0.028, teman: { di: di(-sisi, 0.12), urut: sisi < 0 ? 0 : 1 } }), S(di(sisi * 2.1, 0.75), { wait: [5, 8], face: [12.95, 3.4], act: 'look-up' })],
+  };
+};
+
+export const VILLAGER_DEFS = [
   {
     appearAt: 4000,
+    id: 'kota-sapu',
+    kata: 'Saya orang pertama yang pulang. Dari Gerbang sampai Pohon, tiap hari disapu lagi.',
     story: 'Orang pertama yang pulang. Tiap hari nyapu jalan dari Gerbang ke Pohon.',
     spec: {
       body: 'medium',
@@ -73,6 +160,8 @@ const VILLAGER_DEFS = [
   },
   {
     appearAt: 4500,
+    id: 'kota-siram',
+    kata: 'Satu gayung dulu, baru satu gayung lagi. Kota ini juga tumbuhnya begitu.',
     story: 'Nyiram bunga satu gayung demi satu gayung. Katanya kota ini juga tumbuh begitu.',
     spec: {
       body: 'medium',
@@ -98,11 +187,13 @@ const VILLAGER_DEFS = [
       S([8.87, -6.76], { wait: [7, 10], face: [9.26, -7.15], act: 'sprinkle' }),
       S([8.64, -6.23], { wait: [6, 9], face: [9.19, -6.23], act: 'sprinkle' }),
       S([7.6, -3.32], { wait: [7, 10], face: [8.15, -3.32], act: 'sprinkle' }),
-      [5.25, -6.85],
+      [5.5, -7.15],
     ],
   },
   {
     appearAt: 5000,
+    id: 'kota-buah',
+    kata: 'Buah ini buat yang baru pulang. Pintunya saya ketok satu-satu.',
     story: 'Ngetok pintu tetangga satu-satu, bawa buah buat yang baru pulang.',
     spec: {
       body: 'stout',
@@ -124,25 +215,19 @@ const VILLAGER_DEFS = [
     sleep: [21, 5.8],
     day: { siang: [browse('a2'), browse('b1')], sore: [watch(3)], malam: [watch(3)], larut: 'home' },
     route: [
-      S([9.03, 1.59], { wait: [5.5, 7], face: [8.92, 1.2], act: 'knock' }),
-      [10.15, 1.25],
-      [10.05, -0.25],
-      S([10.16, -0.58], { wait: [5.5, 7], face: [10.35, -0.93], act: 'knock' }),
-      [10.05, -0.25],
-      [10.65, 0.05],
-      [11.55, -1.35],
-      S([11.32, -2.08], { wait: [5.5, 7], face: [11.06, -2.38], act: 'knock' }),
-      [10.75, -1.85],
-      [9.95, -2.15],
-      S([9.06, -2.52], { wait: [5.5, 7], face: [9.14, -2.92], act: 'knock' }),
-      [9.55, -0.45],
-      [10.25, 0.05],
-      [9.85, 1.85],
-      [9.35, 1.85],
+      // Keliling halaman kampung: tiap pintu diketuk.
+      ketuk('H0'),
+      ketuk('H1'),
+      ketuk('H2'),
+      ketuk('H3'),
+      ketuk('H6'),
+      ketuk('H7'),
     ],
   },
   {
     appearAt: 5000,
+    id: 'kota-sumur',
+    kata: 'Airnya buat rumah-rumah barat. Dapur di sana mulai ngepul lagi.',
     story: 'Nimba air sumur buat rumah-rumah barat. Dapur di sana mulai ngepul lagi.',
     spec: {
       body: 'medium',
@@ -163,20 +248,16 @@ const VILLAGER_DEFS = [
     sleep: [20.5, 5],
     day: { siang: [browse('a1'), browse('c1')], malam: [watch(7)], larut: 'home' },
     route: [
-      S([-6.24, 2.81], { wait: [6, 9], face: [-5.5, 2.5], act: 'draw' }),
-      [-10.65, 4.15],
-      S([-10.68, 3.32], { wait: [3.5, 5], face: [-10.96, 2.91], act: 'bow' }),
-      [-10.65, 4.15],
-      [-8.55, 3.85],
-      S([-6.24, 2.81], { wait: [6, 9], face: [-5.5, 2.5], act: 'draw' }),
-      [-10.35, 6.05],
-      S([-11.0, 5.61], { wait: [3.5, 5], face: [-10.84, 5.25], act: 'bow' }),
-      [-9.95, 6.05],
-      [-6.45, 2.95],
+      S(DI_SUMUR, { wait: [6, 9], face: di(SUMUR), act: 'draw' }),
+      S(HOMES.H4.at, { wait: [3.5, 5], face: HOMES.H4.in, act: 'bow' }),
+      S(DI_SUMUR, { wait: [6, 9], face: di(SUMUR), act: 'draw' }),
+      S(HOMES.H5.at, { wait: [3.5, 5], face: HOMES.H5.in, act: 'bow' }),
     ],
   },
   {
     appearAt: 6000,
+    id: 'kota-bangku',
+    kata: 'Saya hafal muka semua yang pernah lewat sini. Kamu juga.',
     story: 'Duduk di bangku dekat Gerbang. Hafal muka semua yang pernah lewat sini.',
     spec: {
       body: 'elder',
@@ -203,13 +284,15 @@ const VILLAGER_DEFS = [
     route: [
       // Bangku dekat Gerbang (menghadap utara): dari depan bangku, naik ke dudukan.
       S([1.65, 8.04], { wait: [24, 36], face: [1.65, 6], act: 'sit', seat: [1.65, 8.46], seatH: 0.32 }),
-      [1.15, 5.75],
-      S([2.2, 5.3], { wait: [5, 8], face: [2, 4.5], act: 'look-up' }),
-      [1.15, 5.75],
+      [0.95, 5.85],
+      S([0.75, 3.6], { wait: [5, 8], face: TREE, act: 'look-up' }),
+      [0.95, 5.85],
     ],
   },
   {
     appearAt: 6500,
+    id: 'kota-belanja',
+    kata: 'Belum banyak yang dijual, tapi tiap kios saya mampiri.',
     story: 'Belanja di pasar yang baru buka. Belum banyak yang dijual, tapi tiap kios dia mampiri.',
     spec: {
       body: 'tall',
@@ -236,21 +319,15 @@ const VILLAGER_DEFS = [
       larut: 'home',
     },
     route: [
-      S([-1.29, 7.19], { wait: [5, 8], face: [-1.4, 6.81], act: 'browse' }),
-      [-0.25, 7.55],
-      [2.35, 7.35],
-      S([3.16, 7.63], { wait: [5, 8], face: [3.35, 7.28], act: 'browse' }),
-      [1.15, 7.25],
-      [-0.05, 8.05],
-      [-1.65, 9.45],
-      S([-2.59, 9.09], { wait: [5, 8], face: [-2.82, 8.76], act: 'browse' }),
-      [-1.85, 9.45],
-      [-0.05, 8.25],
-      [-0.45, 7.55],
+      browse('a1', [5, 8]),
+      browse('b1', [5, 8]),
+      browse('c1', [5, 8]),
     ],
   },
   {
     appearAt: 6500,
+    id: 'kota-kelopak',
+    kata: 'Aku lagi ngitung kelopaknya. Jangan diajak ngobrol dulu, nanti ulang lagi.',
     story: 'Duduk lama dekat bunga. Lagi ngitung kelopaknya, katanya belum selesai.',
     spec: {
       body: 'short',
@@ -285,6 +362,8 @@ const VILLAGER_DEFS = [
   },
   {
     appearAt: 7000,
+    id: 'kota-putar',
+    kata: 'Aku muter sampai pusing! Kotanya ikut muter juga.',
     story: 'Muter-muter sampai pusing. Kota yang rame lagi enak buat main.',
     spec: {
       body: 'short',
@@ -310,23 +389,106 @@ const VILLAGER_DEFS = [
       larut: 'home',
     },
     route: [
-      S([5.9, 9.4], { wait: [4, 6], act: 'play' }),
-      S([8.78, 10.48], { wait: [6, 9], face: [8.78, 11.03], act: 'floor' }),
+      S([5.9, 9.4], { wait: [6, 9], act: 'lompat' }),
+      S([8.78, 10.48], { wait: [6, 9], face: [8.78, 11.03], act: 'floor', gaya: ['belai'] }),
       [8.35, 10.85],
-      [8.15, 11.75],
+      [7.85, 11.3],
       S([6.0, 12.4], { wait: [4, 6], act: 'play' }),
       [6.35, 11.75],
     ],
   },
+  // Penjual tetap lima lapak: buka pagi, tutup petang (akhir pekan sampai pasar malam usai).
+  penjual(0, 'jual-jeruk', 'H0', 'Jeruknya baru datang. Cicip dulu, belinya kapan-kapan.', { body: 'stout', outfit: 'shirt', top: '#c8743a', apron: '#efe6d6', bottom: '#4a4036', skin: '#d8b090', hair: '#2a1f1a', hairStyle: 'short', gear: ['headband'], seed: 41 }),
+  penjual(1, 'jual-sate', 'H6', 'Apinya jangan ditinggal. Kalau ditinggal, dia yang masak sendiri.', { body: 'medium', outfit: 'happi', top: '#8e3230', collar: '#f0e6d0', obi: '#2f2a28', bottom: '#33302e', skin: '#c89a74', hair: '#1e1a16', hairStyle: 'spiky', gear: ['headband'], seed: 42 }),
+  penjual(2, 'jual-selai', 'H7', 'Resepnya cuma dua: aprikot yang matang, dan sabar.', { body: 'elder', outfit: 'robe', top: '#8a6a8a', accent: '#b494b0', pattern: 'stripes', collar: '#f2e8dc', obi: '#5a4458', apron: '#f2ead8', skin: '#e0bc98', hair: '#cfc8c0', hairStyle: 'bun', seed: 43 }),
+  penjual(3, 'jual-apel', 'H2', 'Yang agak miring bentuknya biasanya paling manis.', { body: 'medium', outfit: 'dress', top: '#6f8f5a', apron: '#f4ead6', skin: '#e8c8a8', hair: '#4a3020', hairStyle: 'braid', hairPin: '#d8483a', socks: '#ffffff', shoes: '#6a4028', seed: 44 }),
+  penjual(4, 'jual-dango', 'H4', 'Tiga di satu tusuk. Kalau empat, tidak sempat ngobrol.', { body: 'short', outfit: 'happi', top: '#4a6a8a', collar: '#f0e6d0', obi: '#d8a0a8', bottom: '#3a3a40', skin: '#e0bc98', hair: '#3a2618', hairStyle: 'bob', gear: ['headband'], seed: 45 }),
+  {
+    appearAt: 5000,
+    id: 'kampung-sapu',
+    kata: 'Daunnya jatuh lagi, saya sapu lagi. Kami sudah saling paham.',
+    story: 'Nyapu halaman kampung. Daunnya jatuh lagi, disapu lagi.',
+    spec: { body: 'medium', outfit: 'robe', top: '#5a7a78', accent: '#7a9a96', pattern: 'stripes', collar: '#efe6d6', obi: '#3a4a48', skin: '#d8b48e', hair: '#5a4a40', hairStyle: 'bun', feet: 'geta', socks: '#f2ede0', gear: ['broom'], seed: 46 },
+    speed: 0.22,
+    home: 'H3',
+    sleep: [20.6, 5.4],
+    day: { siang: 'home', malam: 'home', larut: 'home' },
+    route: [
+      S([9.25, -7.55], { wait: [12, 18], face: [8.8, -7.3], act: 'sweep' }),
+      S([8.75, -5.75], { wait: [12, 18], face: [8.5, -6.2], act: 'sweep' }),
+      S([6.75, -7.45], { wait: [12, 18], face: [7.2, -7.3], act: 'sweep' }),
+    ],
+  },
+  tetangga('kampung-obrol-a', 0.05, 1.15, 'H1', 'Terus ayamnya masuk ke rumah, duduk, kayak yang punya.', { body: 'stout', outfit: 'dress', top: '#b86a58', apron: '#f0e4d0', skin: '#d8b090', hair: '#2a1f1a', hairStyle: 'bun', socks: '#efe6d6', shoes: '#5a3a28', seed: 47 }),
+  tetangga('kampung-obrol-b', 1.15, 0.05, 'H0', 'Cerita ayam itu sudah tiga kali. Tetap lucu.', { body: 'medium', outfit: 'shirt', top: '#d8c48a', bottom: '#5a5a6a', skin: '#e0bc98', hair: '#3a2a1e', hairStyle: 'short', shoes: '#4a3424', seed: 48 }),
+  piknik('piknik-a', -0.42, 'Bekalnya cukup buat empat orang. Kami cuma berdua, jadi pas.', { body: 'medium', outfit: 'dress', top: '#e2a8b0', accent: '#ffffff', pattern: 'flowers', longSleeve: false, skin: '#e8c8a8', hair: '#4a3020', hairStyle: 'wavy', socks: '#ffffff', shoes: '#a05a4a', seed: 49 }),
+  piknik('piknik-b', 0.42, 'Tadinya mau baca buku. Terus rumputnya enak.', { body: 'medium', outfit: 'shirt', top: '#7a9ab8', bottom: '#4a4a58', skin: '#d8b48e', hair: '#1e1a16', hairStyle: 'curly', shoes: '#3a3a44', seed: 50 }),
+  {
+    appearAt: 6500,
+    id: 'taman-tidur',
+    kata: 'Saya tidak tidur. Cuma matanya yang istirahat duluan.',
+    story: 'Tidur siang di bawah pohon taman. Katanya cuma matanya yang istirahat.',
+    spec: { body: 'big', outfit: 'shirt', top: '#8fae7c', bottom: '#5a5048', skin: '#c89a78', hair: '#2a1f1a', hairStyle: 'cropped', shoes: '#4a3424', seed: 51 },
+    speed: 0.26,
+    home: 'H3',
+    sleep: [20.4, 7],
+    day: { sore: [diBatang(2, 300, 0.2, { wait: [40, 60], act: 'floor', gaya: ['pohon'] })], malam: 'home', larut: 'home' },
+    route: [diBatang(2, 300, 0.2, { wait: [80, 120], act: 'floor', gaya: ['pohon'], tidur: true })],
+  },
+  {
+    appearAt: 6500,
+    id: 'taman-sandar',
+    kata: 'Janjiannya jam sembilan. Dia belum bilang sembilan yang mana.',
+    story: 'Bersandar di pohon, nunggu teman yang janjiannya jam sembilan.',
+    spec: { body: 'slim', outfit: 'shirt', top: '#d98a5a', jacket: '#4a6a72', bottom: '#38404e', skin: '#e0bc98', hair: '#2a1f18', hairStyle: 'spiky', shoes: '#f0f0f0', seed: 52 },
+    speed: 0.34,
+    sleep: [21.5, 7],
+    day: { malam: [diBatang(4, 272, 0.2, { wait: [40, 60], act: 'lean' })], larut: 'away' },
+    route: [diBatang(4, 272, 0.2, { wait: [45, 70], act: 'lean' }), S([8.9, 6.2], { wait: [5, 8], face: [5, 9] })],
+  },
+  {
+    appearAt: 7000,
+    id: 'taman-semut',
+    kata: 'Semutnya lagi pindahan. Aku mandornya.',
+    story: 'Tengkurap di rumput, ngawasin semut pindahan rumah.',
+    spec: { body: 'short', outfit: 'shirt', shorts: true, longSleeve: false, top: '#e8b04a', bottom: '#4a6a5a', skin: '#d8b090', hair: '#3a2618', hairStyle: 'bob', socks: '#ffffff', shoes: '#c8503a', seed: 53 },
+    speed: 0.42,
+    home: 'H4',
+    sleep: [19.2, 6.8],
+    day: { malam: 'home', larut: 'home' },
+    route: [S([10.1, 4.2], { wait: [45, 70], face: [10.02, 3.2], act: 'floor', gaya: ['tengkurap'] }), S([8.8, 3.4], { wait: [6, 9], act: 'lompat' })],
+  },
+  {
+    appearAt: 6000,
+    id: 'kampung-ayam',
+    kata: 'Yang cokelat ini namanya Bos. Dia yang memutuskan, saya cuma bawa jagung.',
+    story: 'Jongkok ngasih makan ayam kampung. Yang cokelat namanya Bos.',
+    spec: { body: 'medium', outfit: 'shirt', top: '#9a6a8a', bottom: '#4a4a58', skin: '#d8b48e', hair: '#1e1a16', hairStyle: 'pony', shoes: '#6a4028', seed: 54 },
+    speed: 0.3,
+    home: 'H2',
+    sleep: [20.2, 5.8],
+    day: { siang: [browse('b1'), browse('a3')], malam: 'home', larut: 'home' },
+    route: [S([8.1, -5.28], { wait: [30, 45], face: [8.3, -5.75], act: 'floor', gaya: ['belai', 'jongkok'] }), S([7.1, -5.75], { wait: [6, 9], face: [8, -6] })],
+  },
 ];
 
 const TownVillagers = ({ count = 0, isMobile = false }) => {
-  const [activeIdx, setActiveIdx] = useState(null);
+  const walking = useContext(PetaWalkContext);
+  const [bicara, setBicara] = useState(null); // { i, kata, k }
   useEffect(() => {
-    if (activeIdx === null) return undefined;
-    const t = setTimeout(() => setActiveIdx(null), STORY_AUTO_DISMISS_MS);
-    return () => clearTimeout(t);
-  }, [activeIdx]);
+    if (!bicara) return undefined;
+    if (walking) ucapkan(VILLAGER_DEFS[bicara.i].id, bicara.kata[bicara.k]);
+    const t = setTimeout(() => setBicara(null), walking ? 9000 : STORY_AUTO_DISMISS_MS);
+    return () => {
+      clearTimeout(t);
+      diam();
+    };
+  }, [bicara, walking]);
+  // Percakapan dimulai di luar pembaru state: obrolan() mencatat titipan.
+  const mulai = (i) => {
+    if (bicara?.i === i) setBicara(bicara.k + 1 < bicara.kata.length ? { ...bicara, k: bicara.k + 1 } : null);
+    else setBicara({ i, k: 0, kata: walking ? obrolan(VILLAGER_DEFS[i].id, [VILLAGER_DEFS[i].kata ?? VILLAGER_DEFS[i].story]) : [VILLAGER_DEFS[i].story] });
+  };
 
   if (count < 4000) return null;
   const visible = VILLAGER_DEFS.filter((v) => count >= v.appearAt);
@@ -341,8 +503,9 @@ const TownVillagers = ({ count = 0, isMobile = false }) => {
           uid={100 + i}
           seed={9100 + i * 97}
           count={count}
-          isActive={activeIdx === i}
-          onSelect={() => setActiveIdx((prev) => (prev === i ? null : i))}
+          isActive={bicara?.i === i}
+          obrol={walking && bicara?.i === i ? { name: WARGA_KOTA[v.id], line: bicara.kata[bicara.k], more: bicara.k + 1 < bicara.kata.length } : null}
+          onSelect={() => mulai(i)}
         />
       ))}
     </>

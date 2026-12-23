@@ -42,7 +42,7 @@ import * as THREE from 'three';
 import Seo from '../components/Seo';
 import { PAGES } from '../lib/pageMeta';
 import RotateRecommendation from '../components/ui/RotateRecommendation';
-import { useIsMobile } from '../hooks/useMediaQuery';
+import { useIsTouchDevice } from '../hooks/useMediaQuery';
 import { KEBAIKAN_ENTRIES } from '../data/galeriKebaikan';
 import '../components/taman/look/townShaders';
 import '../components/taman/kit/register';
@@ -1098,7 +1098,7 @@ const SceneFallback = () => (
 // ============================================================
 
 const TamanAulaPage = () => {
-  const isMobile = useIsMobile();
+  const isMobile = useIsTouchDevice();
   const notesState = useSyncExternalStore(subscribeNotes, getNotes);
   const [panel, setPanel] = useState(null); // { kind: 'note', cell } | { kind: 'cert', entry }
   const closePanel = useCallback(() => setPanel(null), []);
@@ -1112,7 +1112,7 @@ const TamanAulaPage = () => {
         <Suspense fallback={<SceneFallback />}>
           <Canvas
             camera={{ fov: 42, position: [0, 4.5, 12] }}
-            dpr={isMobile ? [1, 1] : [1, 2]}
+            dpr={isMobile ? [1, 1.5] : [1, 2]}
             gl={{
               antialias: true,
               powerPreference: 'high-performance',

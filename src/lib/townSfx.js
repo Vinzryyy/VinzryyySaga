@@ -174,6 +174,37 @@ const playStamp = (ctx) => {
   playNoiseBurst(ctx, 0.07, 0.04, 900, 0.8);
 };
 
+// Desau panjang: naik pelan, turun pelan (angin penuntun, laut di dalam kerang).
+const desau = (ctx, dur, puncak, dari, ke) => {
+  const now = ctx.currentTime;
+  const buffer = ctx.createBuffer(1, Math.floor(dur * ctx.sampleRate), ctx.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < data.length; i += 1) data[i] = Math.random() * 2 - 1;
+  const src = ctx.createBufferSource();
+  src.buffer = buffer;
+  const f = ctx.createBiquadFilter();
+  f.type = 'bandpass';
+  f.Q.value = 0.8;
+  f.frequency.setValueAtTime(dari, now);
+  f.frequency.linearRampToValueAtTime(ke, now + dur * 0.45);
+  f.frequency.linearRampToValueAtTime(dari, now + dur);
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(0, now);
+  g.gain.linearRampToValueAtTime(puncak, now + dur * 0.4);
+  g.gain.linearRampToValueAtTime(0, now + dur);
+  src.connect(f).connect(g).connect(ctx.destination);
+  src.start(now);
+};
+const playAngin = (ctx) => desau(ctx, 3.2, 0.05, 320, 900);
+const playLaut = (ctx) => {
+  desau(ctx, 3.4, 0.06, 240, 620);
+  setTimeout(() => desau(ctx, 3.4, 0.045, 220, 560), 2600);
+};
+// Lonceng angin kaca: beberapa denting kecil, tidak serempak.
+const playLonceng = (ctx) => {
+  [1760, 2093, 2349, 1568, 2637].forEach((f, i) => setTimeout(() => playToneEnvelope(ctx, f, 0.022, 0.004, 0.9), i * 130 + (i % 2) * 60));
+};
+
 const RECIPES = {
   chime: playChime,
   stamp: playStamp,
@@ -182,6 +213,9 @@ const RECIPES = {
   splash: playSplash,
   meow: playMeow,
   pageTurn: playPageTurn,
+  angin: playAngin,
+  laut: playLaut,
+  lonceng: playLonceng,
 };
 
 // === PUBLIC API ===

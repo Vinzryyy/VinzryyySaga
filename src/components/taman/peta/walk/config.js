@@ -6,8 +6,15 @@
  * dari bawah, sama seperti kota yang dilihat dari jalan.
  */
 import { KERETA_LANDMARKS } from '../linimasa/jadwalKereta';
+import { KONSER_LANDMARKS } from '../linimasa/konser';
 import { LINIMASA_LANDMARKS } from '../linimasa/layout';
 import { NAMA_LANDMARKS } from '../linimasa/namaStasiun';
+import { PAPAN_KOTA_LANDMARK } from '../linimasa/papanKota';
+import { BANGKU_LANDMARKS } from './bangku';
+import { PANDANG_LANDMARKS } from './jelajah';
+import { LAPAK, OMIKUJI, PAPAN_ACARA, POHON_TAMAN } from '../town/tataLetak';
+import { CICIPAN, berlangsung, kiosBuka } from '../acara';
+
 export const WALK = {
   eye: 0.6,
   radius: 0.17,
@@ -58,8 +65,16 @@ export const WALK_LANDMARKS = [
   ...LINIMASA_LANDMARKS,
   // Papan nama Eli di stasiun yang punya kartu Kisah.
   ...NAMA_LANDMARKS,
+  // Papan konser, ikon kota, dan Panggung Terakhir.
+  ...KONSER_LANDMARKS,
+  PAPAN_KOTA_LANDMARK,
   // Naik dan turun Kereta Kenangan.
   ...KERETA_LANDMARKS,
+  // Titik pandang: pilih tujuan angin.
+  ...PANDANG_LANDMARKS,
+  // Bangku; 'duduk-berdiri' dipasang pengendali selama duduk.
+  ...BANGKU_LANDMARKS,
+  { id: 'duduk-berdiri', label: 'Berdiri', x: 1e6, z: 1e6, radius: 0 },
   { id: 'pohon', label: 'Hampiri Pohon Terakhir', x: 0, z: 0, radius: 3.3 },
   { id: 'gerbang', label: 'Lewati Gerbang', x: 0, z: 8.2, radius: 2.3 },
   { id: 'lorong', label: 'Masuki Konstelasi Perjalanan', seg: [0, 2.7, 0, 6.6], radius: 0.9 },
@@ -68,7 +83,30 @@ export const WALK_LANDMARKS = [
   { id: 'menara', label: 'Masuki Menara Jam', x: 0, z: -8, radius: 3.4 },
   { id: 'panggung', label: 'Naik ke Panggung Terbuka', x: 5, z: 5, radius: 3.1 },
   { id: 'airmancur', label: 'Lihat Air Mancur', x: -3, z: 3.5, radius: 2.1 },
-  { id: 'omikuji', label: 'Tarik kertas omikuji', x: -4, z: 2.5, radius: 1.5 },
+  // Mencicipi dagangan selama kiosnya buka, dan acara kota (acara.js).
+  ...LAPAK.map((L, i) => ({
+    id: `acara-cicip-${i}`,
+    label: `Cicipi ${CICIPAN[i].nama.toLowerCase()}`,
+    x: L.pos[0] - Math.sign(L.pos[0]) * 0.55,
+    z: L.pos[2],
+    radius: 0.62,
+    get mati() {
+      return !kiosBuka();
+    },
+  })),
+  { id: 'acara-papan', label: 'Baca papan acara', x: PAPAN_ACARA.pos[0], z: PAPAN_ACARA.pos[2], radius: 1.1 },
+  { id: 'acara-petik', label: 'Petik aprikot', x: POHON_TAMAN[0].pos[0], z: POHON_TAMAN[0].pos[2], radius: 1.1 },
+  {
+    id: 'acara-lentera',
+    label: 'Lepas satu lentera',
+    x: -5.3,
+    z: 0.95,
+    radius: 1.1,
+    get mati() {
+      return !berlangsung('lentera');
+    },
+  },
+  { id: 'omikuji', label: 'Tarik kertas omikuji', x: OMIKUJI.pos[0], z: OMIKUJI.pos[2], radius: 1.5 },
 ];
 
 /** sessionStorage: posisi terakhir saat masuk ruangan dari mode jalan. */
@@ -85,9 +123,18 @@ export function createWalkBus() {
     interactAt: null,
     // Naik/turun Kereta Kenangan (diisi pengendali): (id ajakan 'kereta-…') => void
     kereta: null,
+    // Keadaan pengendali (peta tabrakan, sedang naik kereta) untuk AnginJelajah.
+    jalan: null,
+    // Angin penuntun: tiup ke yang belum ditemukan, atau ikuti pilihan di titik pandang.
+    tiup: null,
+    ikuti: null,
+    // Duduk/berdiri (id bangku), mode foto ({ zoom }), dan pengambil fotonya.
+    duduk: null,
+    foto: null,
+    jepret: null,
     // Kunci kursor pernah ditolak di halaman ini → mode seret.
     lockFailed: false,
-    hud: { cross: null, crossLabel: null, gelap: null, ruas: null },
+    hud: { cross: null, crossLabel: null, gelap: null, ruas: null, nama: null },
   };
 }
 

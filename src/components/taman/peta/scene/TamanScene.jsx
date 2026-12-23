@@ -10,8 +10,10 @@ import WanderingCat from '../WanderingCat';
 import { formatRelativeVisit } from '../constants';
 import { useWibHour } from '../hooks';
 import StaticBatch from '../../kit/StaticBatch';
-import { PETA_SKY, PETA_SUN_LIGHT_POS } from '../PetaIsland';
+import { PETA_SKY } from '../PetaIsland';
+import { cahayaPada } from '../cahaya';
 import { PetaWalkContext } from '../walk/context';
+import Hujan from '../Hujan';
 import WalkLighting from '../walk/WalkLighting';
 import { CompassTracker, FlyInCamera, FovTuner, ORBIT_TARGET } from './camera';
 import { HoverHalo, PetakTooltip } from './PetakTooltip';
@@ -29,6 +31,7 @@ import { PetaBackdropLayer } from '../backdrop/BackdropLayer';
 // Pengendali mode jalan dimuat terpisah saat pertama dipakai (WalkStartButton
 // mulai mengambilnya begitu tombolnya disorot).
 const PetaWalkController = lazy(() => import('../walk/PetaWalk'));
+const AnginJelajah = lazy(() => import('../walk/AnginJelajah'));
 
 // Landmark di-memo; handler dari halaman stabil (useStableHandlers), jadi
 // hover satu landmark hanya merender ulang landmark itu.
@@ -381,23 +384,25 @@ export const TamanScene = ({
   const golden = 1 - goldenT * goldenT * (3 - 2 * goldenT);
   const sceneAtmo = useMemo(() => {
     const n = 1 - golden;
+    const C = cahayaPada(wibHour);
     const mixHex = (a, b) =>
       new THREE.Color(a).lerp(new THREE.Color(b), n).getStyle();
     return {
       ...timeOfDayAtmosphere,
-      fogColor: mixHex(PETA_SKY.b.fog, PETA_SKY.a.fog),
+      fogColor: mixHex(C.fog, PETA_SKY.a.fog),
       fogNear: 34,
       fogFar: 125,
       // Langit kini juga menyumbang cahaya (IBL SkyDome): ambient datar
       // dikurangi supaya bentuk tetap terbaca.
-      ambientColor: mixHex('#f2d8b8', '#7a84ae'),
-      ambientIntensity: timeOfDayAtmosphere.ambientIntensity * 0.5,
-      keyColor: mixHex('#ffd29c', '#a8b4e2'),
-      keyIntensity: timeOfDayAtmosphere.keyIntensity * (1.0 - 0.4 * n),
-      fillColor: mixHex('#a3b5dc', '#4a5580'),
+      ambientColor: mixHex(C.ambient, '#7a88c0'),
+      ambientIntensity: timeOfDayAtmosphere.ambientIntensity * C.ambien,
+      keyColor: mixHex(C.key, '#a8b8ee'),
+      keyIntensity: timeOfDayAtmosphere.keyIntensity * (1.0 - 0.4 * n) * C.kunci,
+      keyPos: C.posKunci,
+      fillColor: mixHex(C.fill, '#4a5a90'),
       fillIntensity: timeOfDayAtmosphere.fillIntensity * 0.65,
     };
-  }, [golden, timeOfDayAtmosphere]);
+  }, [golden, timeOfDayAtmosphere, wibHour]);
   // Jarak kabut mode orbit; mode jalan kaki mendekatkannya lalu
   // mengembalikannya saat kamera naik lagi.
   const orbitFog = useMemo(
@@ -418,10 +423,10 @@ export const TamanScene = ({
         intensity={sceneAtmo.ambientIntensity}
         color={sceneAtmo.ambientColor}
       />
-      {/* Pulau: matahari jam emas dari barat (±32°), bayangan jatuh ke
-          timur; isi dari arah berlawanan berwarna langit. */}
+      {/* Pulau: matahari dari timur ke barat menurut jam WIB (cahaya.js);
+          isi dari arah tetap berwarna langit. */}
       <directionalLight
-        position={PETA_SUN_LIGHT_POS}
+        position={sceneAtmo.keyPos}
         intensity={sceneAtmo.keyIntensity}
         color={sceneAtmo.keyColor}
       />
@@ -621,6 +626,7 @@ export const TamanScene = ({
         </>
       )}
       </StaticBatch>
+      <Hujan isMobile={isMobile} golden={golden} bus={walking ? walkBus : null} />
       {flyInActive && <FlyInCamera onComplete={onFlyInComplete} />}
       <FovTuner disabled={walking} />
       {walking && (
@@ -642,6 +648,7 @@ export const TamanScene = ({
           onLockFail={onWalkLockFail}
           onReady={onWalkReady}
         />
+        <AnginJelajah bus={walkBus} isMobile={isMobile} count={armeniacaCount} />
         </Suspense>
       )}
       {/*

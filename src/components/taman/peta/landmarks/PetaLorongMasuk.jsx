@@ -5,7 +5,32 @@
 import { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Html } from '@react-three/drei';
+import * as THREE from 'three';
 import { lerp } from '../mathUtil';
+
+// Lempeng batu bersudut tak rata, warnanya sama dengan batu jalan di
+// sekelilingnya; bintang kuningan kecil tertanam di tengahnya.
+const batuGeo = (r, seed) => {
+  const s = new THREE.Shape();
+  for (let i = 0; i < 9; i++) {
+    const a = (i / 9) * Math.PI * 2 + 0.16 * Math.sin(seed * 5 + i * 2.4);
+    const q = r * (0.93 + 0.09 * Math.sin(seed * 3.1 + i * 1.9));
+    if (i) s.lineTo(Math.cos(a) * q, Math.sin(a) * q);
+    else s.moveTo(Math.cos(a) * q, Math.sin(a) * q);
+  }
+  return new THREE.ExtrudeGeometry(s, { depth: 0.012, bevelEnabled: true, bevelThickness: 0.012, bevelSize: 0.02, bevelSegments: 2 }).rotateX(-Math.PI / 2);
+};
+const bintangGeo = (() => {
+  const s = new THREE.Shape();
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    const q = i % 2 ? 0.026 : i % 4 ? 0.07 : 0.1;
+    if (i) s.lineTo(Math.cos(a) * q, Math.sin(a) * q);
+    else s.moveTo(Math.cos(a) * q, Math.sin(a) * q);
+  }
+  return new THREE.ShapeGeometry(s).rotateX(-Math.PI / 2);
+})();
+const WARNA_BATU = ['#cfc7ba', '#d8d0c2', '#c6beb2'];
 
 // Lorong Masuk — stepping stones path antara Gerbang (z=8) dan Pohon
 // Terakhir (z=0). Click → /armeniacaTown/r1 (Konstelasi Perjalanan). Stones
@@ -20,6 +45,7 @@ const LORONG_STONE_DEFS = [
   { pos: [-0.25, 0.06, 2.0], r: 0.3, rot: 1.4 },
   { pos: [0.18, 0.06, 1.0], r: 0.28, rot: 0.6 },
 ];
+const BATU = LORONG_STONE_DEFS.map((s, i) => batuGeo(s.r * 0.9, i + 1));
 export const PetaLorongMasuk = ({
   hovered,
   visited = false,
@@ -32,7 +58,7 @@ export const PetaLorongMasuk = ({
   const stoneMatRefs = useRef([]);
 
   useFrame((_, delta) => {
-    const target = hovered ? 0.55 : 0.08;
+    const target = hovered ? 1.4 : 0.3;
     const factor = Math.min(delta * 8, 1);
     stoneMatRefs.current.forEach((mat) => {
       if (!mat) return;
@@ -57,23 +83,23 @@ export const PetaLorongMasuk = ({
     >
       {/* noBatch: emissive batu dianimasikan saat hover. */}
       {LORONG_STONE_DEFS.map((s, i) => (
-        <mesh
-          key={`lm-${i}`}
-          position={s.pos}
-          rotation={[0, s.rot, 0]}
-          userData={{ noBatch: true }}
-        >
-          <townCylinderGeometry args={[s.r, s.r * 1.05, 0.12, 8]} />
-          <meshStandardMaterial
-            ref={(m) => {
-              stoneMatRefs.current[i] = m;
-            }}
-            color="#7a6a52"
-            emissive="#f4c478"
-            emissiveIntensity={0.08}
-            roughness={0.9}
-          />
-        </mesh>
+        <group key={`lm-${i}`} position={[s.pos[0], 0.022, s.pos[2]]} rotation={[0, s.rot, 0]}>
+          <mesh geometry={BATU[i]} userData={{ noBatch: true }} receiveShadow>
+            <meshStandardMaterial color={WARNA_BATU[i % 3]} roughness={0.95} />
+          </mesh>
+          <mesh geometry={bintangGeo} position={[0, 0.0255, 0]} userData={{ noBatch: true, noCast: true }}>
+            <meshStandardMaterial
+              ref={(m) => {
+                stoneMatRefs.current[i] = m;
+              }}
+              color="#c98f3a"
+              emissive="#ffb84a"
+              emissiveIntensity={0.3}
+              roughness={0.45}
+              metalness={0.2}
+            />
+          </mesh>
+        </group>
       ))}
       {/* Hit-area volume — invisible box ngecover seluruh path. Mobile
           dimensions dilebarin biar thumb-friendly (1.2 → 2.0 wide). */}

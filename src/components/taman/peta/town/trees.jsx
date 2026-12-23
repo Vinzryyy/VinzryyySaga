@@ -8,9 +8,10 @@ import { buildLeafyForest, buildRevivedDeadTrees, buildRevivedStumps, disposeTre
 import { BakedPiece, BakedPropsProvider, useBakedPiece } from '../../kit/BakedProps';
 import { petaBarkMaterial, petaCoreMaterial, petaDecoMaterial, petaLeafMaterial } from './petaLeaf';
 import { VineDrape } from './greenery';
+import { KAMPUNG } from './tataLetak';
 
 // Satu set pohon kit (kulit kayu + daun + hiasan), masing-masing satu mesh.
-const TreeSet = ({ build }) => {
+export const TreeSet = ({ build }) => {
   const set = useMemo(() => build(), [build]);
   useEffect(() => () => disposeTreeSet(set), [set]);
   return (
@@ -31,7 +32,7 @@ const TreeSet = ({ build }) => {
 // foliage. Visual narrative: pohon aprikot di tengah satu-satunya
 // yg masih hidup. Spread di radius 11-17 (luar petak hexagonal,
 // dalam drought ring 9.5-19), posisi deterministic via seeded index.
-const DEAD_TREE_DEFS = (() => {
+const SEMUA_POHON_MATI = (() => {
   const arr = [];
   for (let i = 0; i < 9; i++) {
     const angle = (i / 9) * Math.PI * 2 + ((i * 17) % 13) * 0.05;
@@ -45,6 +46,11 @@ const DEAD_TREE_DEFS = (() => {
   }
   return arr;
 })();
+// Yang berdiri di dalam kota sudah pulih sepenuhnya jadi pohon rindang;
+// yang di pinggir pulau (r > 15, jauh dari kampung) tetap berbatang hangus sebagai ingatan.
+const jauh = (d) => Math.hypot(d.pos[0], d.pos[2]) > 15 && Math.hypot(d.pos[0] - KAMPUNG.x, d.pos[2] - KAMPUNG.z) > 9;
+const DEAD_TREE_DEFS = SEMUA_POHON_MATI.filter(jauh);
+const POHON_PULIH = SEMUA_POHON_MATI.filter((d) => !jauh(d)).map((d, i) => ({ pos: d.pos, seed: 31 + i, h: 2 + d.scale * 0.5 }));
 // Dead trees — ALWAYS visible (user suka aesthetic gurun rusak).
 // Purified: trunk tone shift slight warmer + deterministic subset (~40%)
 // dapat reviving foliage + apricot blooms. Bahkan yg paling tergores
@@ -122,14 +128,15 @@ const PROGRESSIVE_TREE_DEFS = [
   { pos: [9, 0, 8.5], unlockAt: 2380, maturityAt: 6720, seed: 7, vine: 0.8 },
   // East (clear of Arsip 7,-1)
   { pos: [11, 0, 1.5], unlockAt: 2460, maturityAt: 6780, seed: 8 },
-  { pos: [10, 0, -5], unlockAt: 2540, maturityAt: 6300, seed: 9, vine: 1.2 },
+  // Pohon halaman kampung (tataLetak.js).
+  { pos: [KAMPUNG.x, 0, KAMPUNG.z], unlockAt: 2540, maturityAt: 6300, seed: 9, vine: 1.2 },
   // North-east (between Arsip and Menara)
   { pos: [5, 0, -10], unlockAt: 2620, maturityAt: 6360, seed: 10 },
   { pos: [3, 0, -11], unlockAt: 2700, maturityAt: 6420, seed: 11, vine: 0.95 },
 ];
 // Kota pulih: semua pohon sudah dewasa, jadi dibangun sekali sebagai pohon
 // berdaun kit (dulu batang silinder + bola daun).
-const buildForest = () => buildLeafyForest(PROGRESSIVE_TREE_DEFS);
+const buildForest = () => buildLeafyForest([...PROGRESSIVE_TREE_DEFS, ...POHON_PULIH]);
 
 export const ProgressiveTrees = () => <TreeSet build={buildForest} />;
 
@@ -140,9 +147,9 @@ export const ProgressiveTrees = () => <TreeSet build={buildForest} />;
 // dulu daun di bawah ini melayang tanpa tunggul. Sekarang tunggulnya
 // dibangun di sini, dengan pohon muda yang tumbuh dari dalamnya.
 const REVIVED_STUMP_DEFS = [
-  { pos: [-4, 0, -5], stumpH: 0.7, rot: 0.5 },
-  { pos: [-4.0, 0, 6.2], stumpH: 0.5, rot: -0.8 },
-  { pos: [5.5, 0, -3.5], stumpH: 0.9, rot: 1.1 },
+  { pos: [-9.3, 0, -4.7], stumpH: 0.7, rot: 0.5 },
+  { pos: [-7.1, 0, -6.2], stumpH: 0.5, rot: -0.8 },
+  { pos: [6.2, 0, -3.9], stumpH: 0.9, rot: 1.1 },
 ];
 const buildStumps = () => buildRevivedStumps(REVIVED_STUMP_DEFS);
 const buildStumpsBare = () => buildRevivedStumps(REVIVED_STUMP_DEFS, { bare: true });

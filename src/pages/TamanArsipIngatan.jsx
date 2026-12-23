@@ -35,7 +35,7 @@ import AmbientAudio from '../components/taman/AmbientAudio';
 import RotateRecommendation from '../components/ui/RotateRecommendation';
 import TownPageFade from '../components/taman/TownPageFade';
 import PetakQuickNav from '../components/taman/PetakQuickNav';
-import { useIsMobile } from '../components/taman/r3/utils';
+import { useIsTouchDevice } from '../components/taman/r3/utils';
 import {
   ARSIP_BOOKS,
   getReadBookIds,
@@ -3512,7 +3512,8 @@ const ArsipFooter = ({ hoveredId, books, readIds, isMobile }) => {
       className="pointer-events-none absolute z-20 text-white/70 text-xs sm:text-xs"
       style={{
         left: isMobile ? '1rem' : '1.5rem',
-        bottom: `max(1rem, env(safe-area-inset-bottom, 1rem))`,
+        // HP: di atas tombol pindah petak, bukan di belakangnya.
+        bottom: isMobile ? '4.25rem' : `max(1rem, env(safe-area-inset-bottom, 1rem))`,
         maxWidth: isMobile ? '70%' : '50%',
       }}
     >
@@ -3529,7 +3530,7 @@ const ArsipFooter = ({ hoveredId, books, readIds, isMobile }) => {
       ) : (
         <div className="space-y-1">
           <div className="opacity-70">
-            Cari titik cahaya di rak — klik buku yang bersinar untuk
+            Cari titik cahaya di rak — {isMobile ? 'ketuk' : 'klik'} buku yang bersinar untuk
             membaca halamannya.
           </div>
           <div
@@ -3637,7 +3638,7 @@ const BackToPeta = () => (
 // =====================================================================
 
 const TamanArsipIngatanPage = () => {
-  const isMobile = useIsMobile();
+  const isMobile = useIsTouchDevice();
   const [hoveredId, setHoveredId] = useState(null);
   const [hoveredOpenBook, setHoveredOpenBook] = useState(false);
   const [selectedBookId, setSelectedBookId] = useState(null);
@@ -3692,7 +3693,7 @@ const TamanArsipIngatanPage = () => {
         <Suspense fallback={<SceneFallback />}>
           <Canvas
             camera={{ fov: 50, position: [0, 1.2, -9] }}
-            dpr={isMobile ? [1, 1] : [1, 2]}
+            dpr={isMobile ? [1, 1.5] : [1, 2]}
             gl={{
               antialias: true,
               powerPreference: 'high-performance',

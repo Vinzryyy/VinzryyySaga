@@ -27,3 +27,11 @@ export const useMediaQuery = (query) => {
  * yang gak boleh dapet full quality 3D".
  */
 export const useIsMobile = () => useMediaQuery("(max-width: 767px)");
+
+/**
+ * useIsTouchDevice — alat yang dimainkan dengan jari: HP (tegak maupun
+ * rebah) dan tablet. HP rebah lebarnya > 767 px, jadi useIsMobile saja
+ * menganggapnya komputer dan pemain tidak mendapat joystick. Laptop
+ * berlayar sentuh tidak ikut: penunjuk utamanya tetap mouse.
+ */
+export const useIsTouchDevice = () => useMediaQuery("(max-width: 767px), (hover: none) and (pointer: coarse)");

@@ -8,8 +8,8 @@
  * ikut mati bila suara kota dimatikan.
  *
  *   playTrainSfx(name, level, pan, note)
- *   name ∈ chuff | clack | whistle | hiss | bell | door | boom | angklung | klakson | kendang | gong
- *   note: frekuensi (Hz) angklung, atau pukulan kendang (dang | dut | pak)
+ *   name ∈ chuff | clack | whistle | hiss | bell | door | boom | angklung | klakson | kendang | gong | piringan
+ *   note: frekuensi (Hz) angklung dan piringan, atau pukulan kendang (dang | dut | pak)
  *   level 0..1 (sudah termasuk jarak), pan -1..1
  */
 import { readEnabled } from './townAudioBus';
@@ -154,6 +154,14 @@ const RECIPES = {
     const f = hit === 'dut' ? 82 : 128;
     tone(ctx, d, t, f, 0.06 * l, 0.004, hit === 'dut' ? 0.42 : 0.34, 'sine', hit === 'dut' ? 1.5 : 0.72);
     burst(ctx, d, t, 0.04, 0.014 * l, 'lowpass', 700, 0.7, 0.002);
+  },
+  // Piringan hitam: nada tua yang sedikit bergoyang, dengan kresek tipis.
+  piringan: (ctx, d, l, f = 440) => {
+    const t = ctx.currentTime;
+    tone(ctx, d, t, f, 0.03 * l, 0.012, 0.75, 'triangle');
+    tone(ctx, d, t, f * 1.004, 0.014 * l, 0.02, 0.7);
+    tone(ctx, d, t, f / 2, 0.014 * l, 0.012, 0.6);
+    for (let i = 0; i < 3; i++) burst(ctx, d, t + Math.random() * 0.4, 0.012, 0.004 * l, 'highpass', 3500, 0.6, 0.001);
   },
   gong: (ctx, d, l) => {
     const t = ctx.currentTime;

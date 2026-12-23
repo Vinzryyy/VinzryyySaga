@@ -114,7 +114,7 @@ export default function RoomShadows({
     });
     if (!sun || _box.isEmpty()) return;
 
-    const signature = `${sun.uuid}:${casters}:${meshes}:${_box.min.toArray().map((v) => v.toFixed(1))}:${_box.max.toArray().map((v) => v.toFixed(1))}`;
+    const signature = `${sun.uuid}:${sun.position.toArray().map((v) => v.toFixed(1))}:${casters}:${meshes}:${_box.min.toArray().map((v) => v.toFixed(1))}:${_box.max.toArray().map((v) => v.toFixed(1))}`;
     if (signature === st.signature) return;
     st.signature = signature;
 

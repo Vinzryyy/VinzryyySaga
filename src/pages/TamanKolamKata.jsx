@@ -29,7 +29,7 @@ import TownPageFade from '../components/taman/TownPageFade';
 import PetakQuickNav from '../components/taman/PetakQuickNav';
 import useRoomScrollLock from '../components/taman/useRoomScrollLock';
 import RotateRecommendation from '../components/ui/RotateRecommendation';
-import { useIsMobile } from '../components/taman/r3/utils';
+import { useIsTouchDevice } from '../components/taman/r3/utils';
 import { MobileFPVControls } from '../components/taman/r1/ui';
 import { SITE_CONFIG } from '../config/siteConfig';
 import { subscribeToWishes } from '../lib/wishesDb';
@@ -43,7 +43,7 @@ import { SceneFallback, TelagaFooter, TelagaHeader, TelagaIntroTitle, WishOverla
 const SEEDS = SITE_CONFIG.wishes?.seeds || [];
 
 const TamanKolamKataPage = () => {
-  const isMobile = useIsMobile();
+  const isMobile = useIsTouchDevice();
   // Roda dipakai untuk zoom: halaman tidak ikut tergulir ke footer situs.
   const rootRef = useRef(null);
   useRoomScrollLock(rootRef);
@@ -116,7 +116,7 @@ const TamanKolamKataPage = () => {
         <Suspense fallback={<SceneFallback />}>
           <Canvas
             camera={{ fov: 57, near: 0.05, far: 420, position: [STAND.x, DOCK.deckY + EYE, STAND.z] }}
-            dpr={isMobile ? [1, 1] : [1, 2]}
+            dpr={isMobile ? [1, 1.5] : [1, 2]}
             gl={{
               antialias: false,
               powerPreference: 'high-performance',

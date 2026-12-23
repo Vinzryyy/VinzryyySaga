@@ -35,7 +35,7 @@ import TownPageFade from '../components/taman/TownPageFade';
 import PetakQuickNav from '../components/taman/PetakQuickNav';
 import useRoomScrollLock from '../components/taman/useRoomScrollLock';
 import RotateRecommendation from '../components/ui/RotateRecommendation';
-import { useIsMobile } from '../components/taman/r3/utils';
+import { useIsTouchDevice } from '../components/taman/r3/utils';
 import { ELI_TIMELINE } from '../data/eliProfile';
 
 import { playChimeTone } from '../components/taman/r1/utils';
@@ -64,7 +64,7 @@ import { STAND } from '../components/taman/lorong/layout';
 
 const TamanLorongPohonPage = () => {
   const navigate = useNavigate();
-  const isMobile = useIsMobile();
+  const isMobile = useIsTouchDevice();
   // Perf profiling — enable via ?perf=1 URL param. Stats panel +
   // FPS HUD + console warning saat sustained slow. Eval sekali on
   // mount, gak react ke URL change.
@@ -264,7 +264,7 @@ const TamanLorongPohonPage = () => {
         <Suspense fallback={<SceneFallback />}>
           <Canvas
             camera={{ fov: 57, near: 0.05, far: 420, position: [STAND.x, 1.6, STAND.z] }}
-            dpr={isMobile ? [1, 1] : [1, 2]}
+            dpr={isMobile ? [1, 1.5] : [1, 2]}
             gl={{
               antialias: false,
               powerPreference: 'high-performance',

@@ -24,9 +24,15 @@ import { availableOf, getLentera, subscribeLentera } from './lenteraHarapan';
 import { BANDUNG } from './bandung';
 import { CAR_OFF, SPEED, jamKereta, trainS } from './jadwalKereta';
 import { CAR_BOGIE, placeOnRail, railBaseY } from './badanRel';
+import JalanKonser from './JalanKonser';
+import JejakKecil from './JejakKecil';
 import KembangApi from './KembangApi';
 import PulauBandung from './PulauBandung';
 import TamanPulau from './TamanPulau';
+import TanahBaru from './TanahBaru';
+import { SEABED_Y, WATER_Y, cityY, dekY, jalurDist } from '../tanah';
+import { groundSlope, groundTint } from '../tanahWarna';
+import { dekatKonser, dibawahPanggung } from './konser';
 import { setapakDist } from './letakTaman';
 import { isMotionOff } from '../../../../lib/motionPref';
 import { playTrainSfx, trainSfxSpace } from '../../../../lib/trainSfx';
@@ -41,14 +47,12 @@ import {
   ISLAND_PATH,
   LANDMARKS,
   LINIMASA,
-  LINI_REACH,
   RAIL,
   RAIL_LENGTH,
   STATIONS,
   SUN,
   TERRACE,
   TERRACE_ITEMS,
-  hillY,
   landY,
   linimasaSdf,
   railAt,
@@ -99,40 +103,23 @@ function landColor(x, z, d, y, out) {
     out.multiplyScalar(1 - 0.12 * smooth(-0.9, 0, d));
     return out;
   }
-  if (y > -0.06) return out.copy(C.lip);
-  if (y > -0.75) {
-    const t = (-y - 0.06) / 0.69;
-    out.copy(t < 0.25 ? C.soilTop : t < 0.6 ? C.clay : t < 0.85 ? C.clay2 : C.foot);
-    return out.multiplyScalar(0.9 + 0.2 * (0.5 + 0.5 * Math.sin(Math.atan2(z, x) * 140 + y * 9)));
-  }
-  if (y > -0.9) return out.copy(C.shelf);
-  if (y > -1.55) {
-    const t = (-y - 0.9) / 0.65;
-    return out.copy(t < 0.3 ? C.soilTop : t < 0.7 ? C.clay : C.foot);
-  }
-  if (y > -1.68) return out.copy(C.sand);
-  if (y > -2.0) return out.copy(C.wet);
-  return out.copy(C.rock);
+  out.copy(C.meadow).lerp(C.outer, 0.35 + 0.35 * Math.sin(x * 0.2 + z * 0.17));
+  out.lerp(C.dry, smooth(0.35, 0.8, wave(x, z)) * 0.4);
+  out.multiplyScalar(0.94 + 0.12 * (0.5 + 0.5 * wave(x * 1.7 + 3, z * 1.7 - 2)));
+  return groundTint(x, z, y, groundSlope(landOr, x, z), out);
 }
+const landOr = (x, z) => landY(x, z) ?? SEABED_Y;
 
 function buildLand() {
-  const cell = 0.14;
-  let x0 = Infinity;
-  let x1 = -Infinity;
-  let z0 = Infinity;
-  let z1 = -Infinity;
-  for (const I of ISLANDS) {
-    const e = I.r * 1.16 + LINI_REACH + 0.5;
-    x0 = Math.min(x0, I.x - e);
-    x1 = Math.max(x1, I.x + e);
-    z0 = Math.min(z0, I.z - e);
-    z1 = Math.max(z1, I.z + e);
-  }
-  const nx = Math.round((x1 - x0) / cell) + 1;
-  const nz = Math.round((z1 - z0) / cell) + 1;
-  const d = new Float32Array(nx * nz);
+  const cell = 0.16;
+  // Kotak bulan sabit sampai garis air.
+  const x0 = -48;
+  const z0 = -17; // termasuk tanjung Panggung Terakhir
+  const nx = Math.round(52 / cell) + 1;
+  const nz = Math.round(63 / cell) + 1;
+  const h = new Float32Array(nx * nz);
   for (let j = 0; j < nz; j++) {
-    for (let i = 0; i < nx; i++) d[j * nx + i] = linimasaSdf(x0 + i * cell, z0 + j * cell);
+    for (let i = 0; i < nx; i++) h[j * nx + i] = landOr(x0 + i * cell, z0 + j * cell);
   }
   const map = new Int32Array(nx * nz).fill(-1);
   const pos = [];
@@ -145,9 +132,9 @@ function buildLand() {
     if (map[k] >= 0) return map[k];
     const x = x0 + i * cell;
     const z = z0 + j * cell;
-    const y = landY(x, z) ?? -2.6;
+    const y = h[k];
     pos.push(x, y, z);
-    landColor(x, z, d[k], y, tmp);
+    landColor(x, z, linimasaSdf(x, z), y, tmp);
     col.push(tmp.r, tmp.g, tmp.b);
     map[k] = pos.length / 3 - 1;
     if (y === 0) flat.push(map[k]);
@@ -156,8 +143,8 @@ function buildLand() {
   for (let j = 0; j < nz - 1; j++) {
     for (let i = 0; i < nx - 1; i++) {
       const k = j * nx + i;
-      const m = Math.min(d[k], d[k + 1], d[k + nx], d[k + nx + 1]);
-      if (m > LINI_REACH - 0.2) continue;
+      // Air tidak tembus pandang: dasar laut tidak perlu digambar.
+      if (Math.max(h[k], h[k + 1], h[k + nx], h[k + nx + 1]) < WATER_Y - 0.25) continue;
       const a = vert(i, j);
       const b = vert(i + 1, j);
       const c = vert(i + 1, j + 1);
@@ -1016,7 +1003,23 @@ const MARK_PTS = [
 const AREA = ISLANDS.map((I) => I.r * I.r);
 const AREA_SUM = AREA.reduce((a, b) => a + b, 0);
 
+const grassY = (x, z) => Math.max(landY(x, z) ?? -9, x * x + z * z > 324 ? cityY(x, z) : -9);
+
+/** Rumput lereng baru: semenanjung kota dan bulan sabit di luar dataran lama. */
+function sampleSlope(rng) {
+  const th = rng() * Math.PI * 2;
+  const r = Math.sqrt(324 + rng() * (1750 - 324));
+  const x = Math.cos(th) * r;
+  const z = Math.sin(th) * r;
+  const y = grassY(x, z);
+  if (y < -0.98 || linimasaSdf(x, z) < 0) return null;
+  if (railDist(x, z) < 0.9 || jalurDist(x, z) < 0.45 || dekY(x, z, 0.1) !== null) return null;
+  if (dibawahPanggung(x, z)) return null;
+  return groundSlope(grassY, x, z) > 0.8 ? null : [x, z];
+}
+
 function sampleGrass(rng) {
+  if (rng() < 0.62) return sampleSlope(rng);
   let pick = rng() * AREA_SUM;
   let I = ISLANDS[ISLANDS.length - 1];
   for (let i = 0; i < ISLANDS.length; i++) {
@@ -1033,7 +1036,7 @@ function sampleGrass(rng) {
   if (linimasaSdf(x, z) > -0.08) return null;
   if (railDist(x, z) < 0.9) return null;
   if (stationUnder(x, z, 0.12)) return null;
-  if (setapakDist(x, z) < 0.24) return null;
+  if (setapakDist(x, z) < 0.24 || jalurDist(x, z) < 0.45 || dekatKonser(x, z, -0.1)) return null;
   for (const [mx, mz, rr] of MARK_PTS) if ((x - mx) ** 2 + (z - mz) ** 2 < rr * rr) return null;
   return [x, z];
 }
@@ -1049,9 +1052,9 @@ function LinimasaGrass({ isMobile }) {
   return (
     <group userData={{ walkIgnore: true }}>
       <GrassField
-        count={isMobile ? 2400 : 9000}
+        count={isMobile ? 4200 : 17000}
         sample={sampleGrass}
-        heightAt={hillY}
+        heightAt={grassY}
         colors={['#6f8f3a', '#7b9a40', '#62803a', '#869d48', '#5a7633']}
         scale={0.42}
         seed={2018}
@@ -1077,7 +1080,7 @@ function Glow({ position, r = 0.04 }) {
 // tanpa tekstur relief; model per pulau baru dimuat saat gilirannya
 // (islandLoad.js).
 const MobileCtx = React.createContext(false);
-function Model({ name, island, lod = island, children }) {
+function Model({ name, island, lod = island, relief = true, children }) {
   const mobile = React.useContext(MobileCtx);
   const load = useSyncExternalStore(subscribeIslandLoad, getIslandLoad);
   const near = useSyncExternalStore(subscribeIslandLoad, getIslandNear);
@@ -1087,7 +1090,7 @@ function Model({ name, island, lod = island, children }) {
     <BakedPropsProvider
       name={name}
       tex={small ? `${name}-m` : undefined}
-      normal={!small}
+      normal={relief && !small}
       enabled={!island || load.has(island)}
       relief={0.6}
       freeOld={!mobile}
@@ -1723,6 +1726,7 @@ export default function Linimasa({ isMobile = false }) {
     <MobileCtx.Provider value={lite}>
       <group name="linimasa">
         <LinimasaLand />
+        <TanahBaru />
         <LinimasaGrass isMobile={isMobile} />
         <LinimasaBlocks />
         <StasiunKota />
@@ -1743,6 +1747,8 @@ export default function Linimasa({ isMobile = false }) {
           <LenteraHarapan />
         </Model>
         <PulauBandung Model={Model} lite={lite} />
+        <JalanKonser Model={Model} lite={lite} />
+        <JejakKecil />
         <TamanPulau lite={lite} />
         <KembangApi lite={lite} />
         <IslandLoadDriver />

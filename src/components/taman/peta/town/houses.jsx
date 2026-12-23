@@ -9,6 +9,7 @@ import { MAP_THRESHOLDS } from '../constants';
 import { useTownHour } from '../dayClock';
 import { houseChimneyTop, houseGeometries } from '../../kit/houseKit';
 import { ModelBoundary, useBakedModel } from '../BakedModel';
+import { RUMAH } from './tataLetak';
 
 // ChimneySmoke — vertical wisp smoke rising dari rumah chimneys saat
 // restored. Subtle wispy particles. Used buat tiap RestoredHouse
@@ -84,17 +85,9 @@ export const ChimneySmoke = ({ count, golden = 1 }) => {
 // utuh, jendela bersinar dari dalam (warm interior glow). Tone: "rumah
 // kembali dihuni" — masih sederhana, gak mewah, tapi hangat dan hidup.
 // RESTORED_HOUSE_DEFS — mirror RUBBLE_HOUSE_DEFS positions setelah
-// expansion. 8 houses total: 4 east + 2 west + 2 south.
-const RESTORED_HOUSE_DEFS = [
-  { pos: [9, 0, 0.8], rot: 0.3, variant: 0 },
-  { pos: [10.5, 0, -1.2], rot: -0.5, variant: 1 },
-  { pos: [11, 0, -2.8], rot: 0.7, variant: 2 },
-  { pos: [9.2, 0, -3.2], rot: -0.2, variant: 3 },
-  { pos: [-11, 0, 2.5], rot: 0.6, variant: 0 },
-  { pos: [-10.5, 0, 5], rot: -0.4, variant: 2 },
-  { pos: [4, 0, 10.5], rot: 0.2, variant: 1 },
-  { pos: [7.5, 0, 11], rot: -0.6, variant: 3 },
-];
+// expansion. Letaknya di tataLetak.js: enam rumah melingkari halaman
+// kampung di timur laut, dua di barat.
+const RESTORED_HOUSE_DEFS = RUMAH;
 // Rumah pulih: badan dan kaca dari kit/houseKit (empat gaya yang sama,
 // sekarang dengan atap genteng berundak, bata, rangka kayu dan jendela
 // berkusen). Satu geometri per gaya, dipakai ulang semua rumah.

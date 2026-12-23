@@ -118,25 +118,31 @@ function makeSkyMaterial(palette, sunDir) {
  * palette = { a: { top, mid, sun, fog }, b: { ... } } (hex sRGB).
  * mixRef.current 0..1 sudah di-ease oleh pemanggil. flashRef opsional
  * (kilat). envIntensity = [A, B].
+ *
+ * hidupRef opsional: { top, mid, sun, arah, ibl, versi, bake } menggantikan
+ * keadaan B tiap frame (langit yang berganti menurut jam). `versi` yang
+ * berubah memanggang ulang IBL B dari warna `bake`.
  */
 export default function SkyDome({
   palette,
   sunDir,
   mixRef,
   flashRef,
+  hidupRef,
   radius = 160,
   envIntensity = [0.5, 0.75],
 }) {
   const gl = useThree((s) => s.gl);
   const scene = useThree((s) => s.scene);
   const meshRef = useRef();
-  const envRef = useRef({ a: null, b: null, current: null });
+  const envRef = useRef({ a: null, b: null, current: null, versi: 0 });
   const material = useMemo(() => makeSkyMaterial(palette, sunDir), [palette, sunDir]);
   const geometry = useMemo(() => new THREE.SphereGeometry(radius, 48, 24), [radius]);
 
   // Panggang IBL dua keadaan dari langit yang sama.
   useEffect(() => {
     const envMaterial = material.clone();
+    const awal = hidupRef?.current;
     const envScene = new THREE.Scene();
     envScene.add(new THREE.Mesh(geometry, envMaterial));
     const pmrem = new THREE.PMREMGenerator(gl);
@@ -146,20 +152,38 @@ export default function SkyDome({
       return pmrem.fromScene(envScene, 0.04, 0.1, radius * 2.5);
     };
     const a = bake(0, palette.a.fog);
-    const b = bake(1, palette.b.fog);
-    pmrem.dispose();
-    envMaterial.dispose();
-    envRef.current = { a, b, current: null };
+    const bakeB = (H) => {
+      if (!H) return bake(1, palette.b.fog);
+      const u = envMaterial.uniforms;
+      u.uTopB.value.copy(H.bake.top);
+      u.uMidB.value.copy(H.bake.mid);
+      u.uSunB.value.copy(H.bake.sun);
+      u.uSunDir.value.copy(H.bake.arahLangit);
+      u.uMix.value = 1;
+      u.uFog.value.copy(H.bake.fog);
+      return pmrem.fromScene(envScene, 0.04, 0.1, radius * 2.5);
+    };
+    const b = bakeB(awal);
+    // Langit tetap: generator tidak dipakai lagi. Langit hidup menyimpannya.
+    if (!awal) {
+      pmrem.dispose();
+      envMaterial.dispose();
+    }
+    envRef.current = { a, b, current: null, versi: awal?.versi ?? 0, bakeB };
     const prevEnv = scene.environment;
     const prevIntensity = scene.environmentIntensity;
     return () => {
       scene.environment = prevEnv;
       scene.environmentIntensity = prevIntensity;
       a.dispose();
-      b.dispose();
-      envRef.current = { a: null, b: null, current: null };
+      envRef.current.b?.dispose();
+      if (awal) {
+        pmrem.dispose();
+        envMaterial.dispose();
+      }
+      envRef.current = { a: null, b: null, current: null, versi: 0 };
     };
-  }, [gl, scene, material, geometry, palette, radius]);
+  }, [gl, scene, material, geometry, palette, radius, hidupRef]);
 
   useEffect(
     () => () => {
@@ -180,12 +204,27 @@ export default function SkyDome({
     if (meshRef.current) meshRef.current.position.copy(state.camera.position);
 
     const env = envRef.current;
+    const H = hidupRef?.current;
+    if (H) {
+      u.uTopB.value.copy(H.top);
+      u.uMidB.value.copy(H.mid);
+      u.uSunB.value.copy(H.sun);
+      u.uSunDir.value.copy(H.arah);
+      if (env.b && env.versi !== H.versi) {
+        const lama = env.b;
+        env.b = env.bakeB(H);
+        env.versi = H.versi;
+        if (env.current === lama) env.current = null;
+        lama.dispose();
+      }
+    }
     const want = mix < 0.5 ? env.a : env.b;
     if (want && env.current !== want) {
       scene.environment = want.texture;
       env.current = want;
     }
-    scene.environmentIntensity = envIntensity[0] + (envIntensity[1] - envIntensity[0]) * mix;
+    const terang = H ? H.ibl : envIntensity[1];
+    scene.environmentIntensity = envIntensity[0] + (terang - envIntensity[0]) * mix;
   });
 
   return <mesh ref={meshRef} geometry={geometry} material={material} renderOrder={-1} frustumCulled={false} />;

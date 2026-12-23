@@ -4,6 +4,8 @@
  * (bunga dan selendang yang sama dengan Pulau Bandung). Data letak saja;
  * gambarnya di TamanPulau.jsx, modelnya dari pulau-bandung-alam.
  */
+import { WARGA_PULAU } from './daftarWargaPulau';
+import { dekatKonser } from './konser';
 import { makeRng } from '../../kit/rng';
 import {
   ISLANDS,
@@ -21,29 +23,13 @@ import {
   stationUnder,
 } from './layout';
 import { PAPAN_NAMA } from './namaStasiun';
+import { TARI_MIMPI } from './tariMimpi';
+import { dekY, jalurDist } from '../tanah';
+
+export { TARI_MIMPI };
 
 const on = (id) => (o) => o.island === id;
 const front = (o, d) => ({ x: o.x + Math.sin(o.rotY) * d, z: o.z + Math.cos(o.rotY) * d });
-
-// ------------------------------------------------------------ selendang Mimpi
-
-/** Selendang kedua: di padang terbuka Pulau Mimpi, terlihat dari kereta di Terminal Senja. */
-export const TARI_MIMPI = (() => {
-  const S = STATIONS.find((s) => s.id === 'senja');
-  const marks = [...LINIMASA.moments, ...LANDMARKS, ...PAPAN_NAMA];
-  let best = null;
-  for (let lx = -4; lx <= 4; lx += 0.1) {
-    for (let lz = -6; lz <= -1.6; lz += 0.1) {
-      const { x, z } = stationToWorld(S, lx, lz);
-      if (linimasaSdf(x, z) > -1 || railDist(x, z) < 1.9 || stationUnder(x, z, 1)) continue;
-      if (Math.hypot(x - TERRACE.x, z - TERRACE.z) < TERRACE.r + 0.95) continue;
-      if (marks.some((m) => Math.hypot(m.x - x, m.z - z) < 1.3)) continue;
-      const r = Math.abs(lx) + Math.abs(lz) * 0.5; // sedekat mungkin dengan jendela
-      if (!best || r < best.r) best = { x, z, r };
-    }
-  }
-  return best;
-})();
 
 // ------------------------------------------------------------ jalan setapak
 
@@ -116,7 +102,9 @@ const AVOID = [
 /** Boleh ditanami? `pad` = jarak bebas dari tepi benda yang sudah ada. */
 export function bolehTanam(x, z, pad) {
   if (linimasaSdf(x, z) > -0.28 || railDist(x, z) < 0.92 + pad || stationUnder(x, z, 0.1 + pad)) return false;
-  if (setapakDist(x, z) < 0.3 + pad * 0.6) return false;
+  if (setapakDist(x, z) < 0.3 + pad * 0.6 || jalurDist(x, z) < 0.4 + pad * 0.6 || dekY(x, z, 0.3 + pad) !== null || dekatKonser(x, z, pad)) return false;
+  // Warga yang berdiri tidak tertimbun semak.
+  if (WARGA_PULAU.some((w) => Math.hypot(w.di[0] - x, w.di[1] - z) < 0.3 + pad * 0.5)) return false;
   // Ruang baca di depan papan tetap kosong.
   for (const P of [...LINIMASA.moments, ...PAPAN_NAMA]) {
     const f = front(P, 0.6);

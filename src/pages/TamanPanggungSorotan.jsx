@@ -30,7 +30,7 @@ import AmbientAudio from '../components/taman/AmbientAudio';
 import RotateRecommendation from '../components/ui/RotateRecommendation';
 import TownPageFade from '../components/taman/TownPageFade';
 import PetakQuickNav from '../components/taman/PetakQuickNav';
-import { useIsMobile } from '../hooks/useMediaQuery';
+import { useIsTouchDevice } from '../hooks/useMediaQuery';
 import {
   KEBAIKAN_CATEGORIES,
   KEBAIKAN_ENTRIES,
@@ -3362,7 +3362,7 @@ const FooterHint = ({ entriesCount }) => (
 // ============================================================
 
 const TamanPanggungSorotan = () => {
-  const isMobile = useIsMobile();
+  const isMobile = useIsTouchDevice();
   const [flyInActive, setFlyInActive] = useState(true);
   const [hoveredBannerId, setHoveredBannerId] = useState(null);
   const [selectedEntry, setSelectedEntry] = useState(null);
@@ -3424,7 +3424,7 @@ const TamanPanggungSorotan = () => {
         <Suspense fallback={<SceneFallback />}>
           <Canvas
             camera={{ fov: 42, position: CAMERA_START, near: 0.1, far: 200 }}
-            dpr={isMobile ? [1, 1] : [1, 2]}
+            dpr={isMobile ? [1, 1.5] : [1, 2]}
             gl={{
               antialias: true,
               powerPreference: 'high-performance',

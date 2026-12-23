@@ -18,6 +18,7 @@ import { Selendang } from './bandungHidup';
 import { getIslandLoad, subscribeIslandLoad } from './islandLoad';
 import { ISLANDS, linimasaSdf } from './layout';
 import { TARI_MIMPI, TEMA, lightstickSorot, tamanPulau } from './letakTaman';
+import WargaPulau from './WargaPulau';
 
 const SOFT = { walkIgnore: true, noCast: true, noShadow: true };
 const noRay = () => null;
@@ -223,6 +224,7 @@ function Pulau({ I, lite, night }) {
       {close && night < 0.75 && <Melayang I={I} count={lite ? 24 : 60} amount={0.95 * (1 - night)} />}
       {close && night > 0.25 && <Melayang I={I} fire count={lite ? 24 : 55} amount={night} />}
       {close && I.id === 'sorot' && <Lightstick lite={lite} night={night} />}
+      {close && <WargaPulau id={I.id} lite={lite} />}
       {close && I.id === 'mimpi' && TARI_MIMPI && <SelendangMimpi night={night} />}
     </>
   );

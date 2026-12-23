@@ -105,12 +105,12 @@ export function petaTree({ x, z, h, seed, y0 = 0, lean = 0.3, limbs = 5, detail 
  * tajuk tidak tembus pandang dari jauh tapi tidak terlihat sebagai bola
  * gelap bersegi dari dekat (kartu daun menutupinya).
  */
-function crownCores(clumps, seed, dark = '#34502a', light = '#58773c') {
+function crownCores(clumps, seed, dark = '#34502a', light = '#58773c', isi = 0.58) {
   const out = [];
   clumps.forEach((cl, i) => {
     if (cl.r < 0.16) return;
-    const g = blobGeometry(cl.r * 0.58, seed + i * 1.7, { detail: 2, amount: 0.22, squash: 0.86 });
-    paintBy(g, (x, y) => _c.set(dark).lerp(_c2.set(light), THREE.MathUtils.clamp(y / (cl.r * 0.58) * 0.5 + 0.5, 0, 1)));
+    const g = blobGeometry(cl.r * isi, seed + i * 1.7, { detail: 2, amount: 0.22, squash: 0.86 });
+    paintBy(g, (x, y) => _c.set(dark).lerp(_c2.set(light), THREE.MathUtils.clamp(y / (cl.r * isi) * 0.5 + 0.5, 0, 1)));
     out.push(place(g, { p: cl.c.toArray() }));
   });
   return out;
@@ -167,20 +167,69 @@ const FRUIT = ['#e8924a', '#f0a35e', '#e57f3c', '#f2b46a'];
 const BLUSH = new THREE.Color('#c8573a');
 
 /** Buah aprikot di kulit tajuk. */
-function fruits(out, clumps, rng, perClump = 2) {
+function fruits(out, clumps, rng, perClump = 2, min = 0.3, besar = 1) {
   for (const cl of clumps) {
-    if (cl.r < 0.3 || rng() < 0.3) continue;
+    if (cl.r < min || rng() < 0.3) continue;
     for (let k = 0; k < perClump; k++) {
       let y = rng() * 1.4 - 0.7;
       const th = rng() * Math.PI * 2;
       const rr = Math.sqrt(Math.max(0, 1 - y * y));
       const n = V(Math.cos(th) * rr, y, Math.sin(th) * rr);
       const p = cl.c.clone().addScaledVector(n, cl.r * (0.82 + rng() * 0.14));
-      const g = new THREE.IcosahedronGeometry(0.026 + rng() * 0.006, 1);
+      const g = new THREE.IcosahedronGeometry((0.026 + rng() * 0.006) * besar, 1);
       // Semburat merah di sisi atas buah.
       _c2.set(FRUIT[Math.floor(rng() * FRUIT.length)]);
       paintBy(g, (gx, gy) => _c.copy(_c2).lerp(BLUSH, Math.max(0, gy / 0.03) * 0.35));
       out.push(place(g, { p: p.toArray() }));
+    }
+  }
+}
+
+/** Satu kuntum: lima kelopak sedikit menguncup, benang sari kuning. */
+function kuntum(hex) {
+  const pos = [];
+  const col = [];
+  const idx = [];
+  _c.set(hex);
+  _c2.set(hex).lerp(BLUSH, 0.3);
+  for (let i = 0; i < 5; i++) {
+    const a = (i / 5) * Math.PI * 2;
+    const at = (q, w, y) => pos.push(Math.cos(a + w) * q, y, Math.sin(a + w) * q);
+    const b = pos.length / 3;
+    at(0, 0, 0);
+    at(0.62, -0.56, 0.1);
+    at(1, -0.22, 0.24);
+    at(1, 0.22, 0.24);
+    at(0.62, 0.56, 0.1);
+    for (let k = 0; k < 5; k++) col.push(...(k ? [_c.r, _c.g, _c.b] : [_c2.r, _c2.g, _c2.b]));
+    // Dua sisi: material hiasan tidak menggambar punggungnya.
+    for (const [p, q, r] of [[0, 1, 2], [0, 2, 3], [0, 3, 4]]) idx.push(b + p, b + r, b + q, b + p, b + q, b + r);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(pos.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setIndex(idx);
+  return g;
+}
+
+/** Tajuk berbunga: kuntum rapat di kulit tiap gumpalan. */
+function kelopakTajuk(out, clumps, rng) {
+  const jenis = MEKAR.map(kuntum);
+  const naik = V(0, 1, 0);
+  const q = new THREE.Quaternion();
+  const m = new THREE.Matrix4();
+  for (const cl of clumps) {
+    const n = Math.round(26 + 620 * cl.r * cl.r);
+    for (let k = 0; k < n; k++) {
+      const y = 1 - (2 * (k + rng() * 0.8)) / n;
+      const th = k * 2.39996 + rng() * 0.5;
+      const rr = Math.sqrt(Math.max(0, 1 - y * y));
+      const arah = V(Math.cos(th) * rr, y, Math.sin(th) * rr);
+      const s = 0.034 + rng() * 0.02;
+      q.setFromUnitVectors(naik, arah.clone().add(V((rng() - 0.5) * 0.7, 0.15, (rng() - 0.5) * 0.7)).normalize());
+      m.compose(cl.c.clone().add(V(arah.x, arah.y * 0.88, arah.z).multiplyScalar(cl.r * (0.82 + rng() * 0.2))), q, V(s, s, s));
+      out.push(jenis[Math.floor(rng() * jenis.length)].clone().applyMatrix4(m));
     }
   }
 }
@@ -211,6 +260,9 @@ const TREE_PALETTES = [
   ['#4f7f3c', '#5a8a42', '#466f36', '#628f46', '#3f6a33', '#55803f'],
 ];
 
+const MEKAR = ['#f7d3d0', '#f3bfc0', '#fbe6e0', '#eeb0b4', '#f9dcd4', '#f5c8c6'];
+const CERAH = ['#86b04c', '#97bf58', '#a6c964', '#7aa544', '#b3d06e', '#8db852'];
+
 /** defs: PROGRESSIVE_TREE_DEFS (pos, seed). Semua dewasa (kota pulih). */
 /**
  * Pangkal sulur yang menjuntai dari tajuk: di dalam gumpalan daun di tepi
@@ -231,15 +283,18 @@ export function buildLeafyForest(defs) {
   for (const d of defs) {
     const [x, , z] = d.pos;
     const hs = 0.85 + ((d.seed * 13) % 30) / 100;
-    const h = 2.75 * hs;
+    const h = d.h ?? 2.75 * hs;
     const t = petaTree({ x, z, h, seed: 60 + d.seed * 7 });
     bark.push(...t.bark);
-    const pal = TREE_PALETTES[d.seed % 3];
-    leaves.push(buildFoliage(t.clumps, { seed: 90 + d.seed, density: 34, size: 0.32, ...(pal ? { greens: pal } : {}) }).cards);
-    cores.push(...crownCores(t.clumps, 300 + d.seed * 9));
+    // Pohon taman: berbunga (mekar) atau berbuah lebat (buah), daunnya cerah.
+    const pal = d.mekar ? MEKAR : d.buah ? CERAH : TREE_PALETTES[d.seed % 3];
+    if (d.mekar) kelopakTajuk(deco, t.clumps, makeRng(d.seed * 17 + 5));
+    else leaves.push(buildFoliage(t.clumps, { seed: 90 + d.seed, density: 34, size: 0.32, ...(pal ? { greens: pal } : {}) }).cards);
+    cores.push(...crownCores(t.clumps, 300 + d.seed * 9, ...(d.mekar ? ['#d99a9e', '#f3c6c2', 0.68] : d.buah ? ['#54803a', '#86ac52'] : [])));
     leaves.push(leafLitter(x, z, makeRng(d.seed * 5 + 3), 16, 0.35, 1.05));
     const rng = makeRng(d.seed * 11 + 1);
-    if (d.seed % 2 === 0) fruits(deco, t.clumps, rng);
+    if (d.buah) fruits(deco, t.clumps, rng, 7, 0.15, 0.95);
+    else if (!d.mekar && d.seed % 2 === 0) fruits(deco, t.clumps, rng);
     if (d.seed % 4 === 2) nest(deco, t.fork.clone().add(V(0, 0.03, 0)));
     if (d.vine) vines.push({ pos: vineAnchor(x, z, t.clumps), length: d.vine });
   }

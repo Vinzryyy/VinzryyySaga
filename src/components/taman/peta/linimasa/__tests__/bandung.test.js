@@ -3,11 +3,16 @@ import {
   BANDUNG,
   BANDUNG_LANDMARKS,
   BRIDGE,
+  CRATER,
   DEK,
+  JPO,
+  JPO_STORY,
+  PESAN_ARMENIACA,
   REL_Z,
   TARI,
   TRAIL,
   bandungGroundY,
+  bandungH,
   bandungInset,
   bandungPlants,
   bandungStand,
@@ -36,6 +41,8 @@ import {
   stationToWorld,
 } from '../layout';
 import { getIslandLoad, makeIslandLoader, resetIslandLoad } from '../islandLoad';
+import { RUANG_KELOPAK } from '../../../kit/kelopakRuang';
+import { KELOPAK_BANDUNG } from '../bandungSentuh';
 
 afterEach(() => {
   setBandungReady(false);
@@ -132,9 +139,39 @@ describe('Pulau Bandung', () => {
     expect(top).toBeGreaterThan(4);
   });
 
+  it('Kawah Putih di belakang gunung: tertutup dari jalan, terlihat seluruhnya dari dek', () => {
+    const terhalang = (a, b) => {
+      for (let t = 0.03; t < 0.97; t += 0.01) if (bandungH(a[0] + (b[0] - a[0]) * t, a[2] + (b[2] - a[2]) * t) > a[1] + (b[1] - a[1]) * t) return true;
+      return false;
+    };
+    for (let x = -5; x <= 5; x++) expect(terhalang([x, 0.7, -2.65], [CRATER.x, CRATER.y, CRATER.z]), `jalan ${x}`).toBe(true);
+    for (const [dx, dz] of [[0, 0], [0, -1], [0, 1.3], [-2.3, 0], [2.3, 0]])
+      expect(terhalang([DEK.x, DEK.y + 0.6, DEK.z + 0.2], [CRATER.x + dx, CRATER.y + 0.02, CRATER.z + dz]), `danau ${dx}, ${dz}`).toBe(false);
+  });
+
+  it('bibir kawah utuh: danaunya tidak tumpah ke laut', () => {
+    for (let a = 0; a < 6.28; a += 0.05) {
+      const di = (d) => bandungH(CRATER.x + Math.cos(a) * d * CRATER.lebar, CRATER.z + Math.sin(a) * d * CRATER.dalam);
+      expect(di(1.8), `tepi air ${a.toFixed(2)}`).toBeGreaterThan(CRATER.y);
+      expect(di(2.1), `bibir ${a.toFixed(2)}`).toBeGreaterThan(CRATER.y + 0.2);
+    }
+  });
+
+  it('jembatan Asia Afrika: jalannya terbuka, kedua menaranya padat, pesannya bisa dibaca dari kolong', () => {
+    on();
+    walk([bandungToWorld(-6.6, JPO.z), bandungToWorld(-4.6, JPO.z)], 0.09);
+    for (const s of [-1, 1]) {
+      const p = bandungToWorld(JPO.x, JPO.z + s * (JPO.dalam + JPO.tebal / 2));
+      expect(bandungStand(p.x, p.z)).toBe(false);
+    }
+    expect(PESAN_ARMENIACA).toHaveLength(2);
+    // Kartunya memuat kalimat yang sama persis dengan dindingnya.
+    for (const baris of PESAN_ARMENIACA) expect(JPO_STORY.longDesc).toContain(baris.join(' '));
+  });
+
   it('sungai, lereng, dan laut tidak bisa dipijak', () => {
     on();
-    for (const [x, z] of [[-0.55, 0.3], [-0.55, 1.35], [-0.45, -5.2], [-3, 2.5], [-0.35, 4.15], [0, 9.5], [0, -13]]) {
+    for (const [x, z] of [[-0.55, 0.3], [-0.55, 1.35], [-0.45, -5.2], [-3, 2.5], [-0.55, 3.75], [CRATER.x, CRATER.z], [0, 11.5], [0, -13]]) {
       const p = bandungToWorld(x, z);
       expect(bandungStand(p.x, p.z), `${x}, ${z}`).toBe(false);
     }
@@ -162,6 +199,16 @@ describe('Pulau Bandung', () => {
       expect(ok, L.id).toBe(true);
     }
     expect(STORY.bandung.longDesc).toBeTruthy();
+  });
+
+  it('tiap kelopak patrakomala punya benda dan cara mencapainya', () => {
+    on();
+    const ids = new Set(Object.values(KELOPAK_BANDUNG).map((k) => k.id));
+    expect([...ids].sort()).toEqual(RUANG_KELOPAK.bandung.isi.map((k) => k.id).sort());
+    for (const nama of Object.keys(KELOPAK_BANDUNG)) {
+      if (nama !== 'kawah') expect(BANDUNG_LANDMARKS.some((l) => l.id === `bandung-${nama}`), nama).toBe(true);
+      for (const v of KELOPAK_BANDUNG[nama].dari()) expect(Number.isFinite(v)).toBe(true);
+    }
   });
 
   it('isi pulau hanya dimuat saat didekati; siluetnya menyusul paling akhir', () => {

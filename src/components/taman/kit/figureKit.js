@@ -3,8 +3,8 @@
  *
  * Dulu warga = mantel lathe kaku + kepala (pion yang digeser pelan) dan
  * penonton = kerucut hitam. Sekarang satu sosok = satu SkinnedMesh dengan
- * 14 tulang (pinggul, pinggang, kepala, lengan atas/bawah, pergelangan,
- * paha, betis), jadi bisa melangkah, menoleh, melambai, duduk, bertepuk
+ * 19 tulang (pinggul, pinggang, kepala, lengan atas/bawah, pergelangan,
+ * paha, betis, telapak kaki, mata, mulut), jadi bisa melangkah, menoleh, melambai, duduk, bertepuk
  * tangan dan memegang barang dengan dua tangan.
  *
  * Geometri: kepala (mata berkilau, alis, senyum, telinga), rambut sesuai
@@ -44,9 +44,23 @@ export const BONE_NAMES = [
   // sapu, gayung, ember dan keranjang bisa diarahkan lepas dari lengan.
   'handL',
   'handR',
+  // Wajah: mata digepengkan untuk berkedip, senyum bertukar dengan mulut
+  // terbuka saat bicara (faceBlink / poseTalk di figureMotion.js).
+  'eyes',
+  'smile',
+  'talk',
+  // Telapak kaki: tetap rata di tanah saat kaki melangkah.
+  'footL',
+  'footR',
+  // Kain rok dan jubah: ikut paha dan betis, tapi rebah menipis saat
+  // pahanya mendatar, jadi menutup kaki waktu duduk (tidak berdiri kaku).
+  'kainL',
+  'kainR',
+  'kainBL',
+  'kainBR',
 ];
 export const B = Object.fromEntries(BONE_NAMES.map((n, i) => [n, i]));
-const PARENT = [-1, 0, 1, 2, 2, 4, 2, 6, 1, 8, 1, 10, 5, 7];
+const PARENT = [-1, 0, 1, 2, 2, 4, 2, 6, 1, 8, 1, 10, 5, 7, 3, 3, 3, 9, 11, 1, 1, 1, 1];
 const KEEP = ['position', 'normal', 'color', 'skinIndex', 'skinWeight', 'aPat', 'aAcc'];
 const ANKLE = 0.045;
 
@@ -63,23 +77,28 @@ export const BUCKET = { dx: 0.008, dy: -0.088, dz: 0.01, water: 0.024, rim: 0.03
 /* Ukuran badan                                                        */
 /* ------------------------------------------------------------------ */
 
-// headY/hs sama dengan varian warga lama (tinggi kepala tidak berubah).
+// Tinggi mata (headY) sama dengan warga lama; kepala lebih kecil dan kaki
+// lebih panjang supaya perbandingannya mendekati manusia. Anak-anak tetap
+// berkepala besar.
 export const BODIES = {
-  tall: { headY: 0.85, hs: 0.105, sw: 0.125, hw: 0.112, girth: 1, scale: 0.82 },
-  medium: { headY: 0.72, hs: 0.12, sw: 0.138, hw: 0.124, girth: 1, scale: 0.75 },
-  short: { headY: 0.6, hs: 0.135, sw: 0.128, hw: 0.118, girth: 0.95, scale: 0.7 },
-  elder: { headY: 0.74, hs: 0.116, sw: 0.14, hw: 0.134, girth: 1.06, scale: 0.75 },
-  stout: { headY: 0.72, hs: 0.12, sw: 0.156, hw: 0.152, girth: 1.14, scale: 0.76 },
+  tall: { headY: 0.85, hs: 0.093, sw: 0.114, hw: 0.102, girth: 0.96, scale: 0.82 },
+  medium: { headY: 0.73, hs: 0.103, sw: 0.122, hw: 0.11, girth: 0.93, scale: 0.75 },
+  short: { headY: 0.6, hs: 0.122, sw: 0.112, hw: 0.104, girth: 0.88, scale: 0.7 },
+  elder: { headY: 0.745, hs: 0.102, sw: 0.124, hw: 0.12, girth: 0.98, scale: 0.75 },
+  slim: { headY: 0.79, hs: 0.097, sw: 0.107, hw: 0.1, girth: 0.86, scale: 0.78 },
+  teen: { headY: 0.68, hs: 0.108, sw: 0.109, hw: 0.099, girth: 0.86, scale: 0.735 },
+  big: { headY: 0.8, hs: 0.102, sw: 0.146, hw: 0.13, girth: 1.12, scale: 0.8 },
+  stout: { headY: 0.73, hs: 0.106, sw: 0.144, hw: 0.14, girth: 1.08, scale: 0.76 },
 };
 
 export function figureMetrics(body = 'medium') {
   const b = BODIES[body] || BODIES.medium;
-  const neckTop = b.headY - b.hs * 0.8;
-  const shoulderY = neckTop - 0.034;
-  const hipY = shoulderY * 0.5;
+  const neckTop = b.headY - b.hs * 0.82;
+  const shoulderY = neckTop - 0.042;
+  const hipY = shoulderY * (body === 'short' ? 0.5 : 0.54);
   const kneeY = hipY * 0.5;
   const waistY = hipY + (shoulderY - hipY) * 0.36;
-  const armLen = (shoulderY - hipY) * 1.06;
+  const armLen = (shoulderY - hipY) * (body === 'short' ? 1.06 : 1.2);
   return {
     ...b,
     neckTop,
@@ -94,7 +113,7 @@ export function figureMetrics(body = 'medium') {
     foreR: 0.029 * b.girth,
     upperLen: armLen * 0.5,
     foreLen: armLen * 0.44,
-    shoulderX: b.sw + 0.004,
+    shoulderX: b.sw - 0.002,
     legLen: hipY - ANKLE,
   };
 }
@@ -140,28 +159,25 @@ function hexShade(a, k) {
  * jenis corak + benih (aPat) dan warna aksen yang sudah diberi bayangan
  * yang sama dengan warna dasarnya (aAcc).
  */
-const PATTERN_ID = { dots: 1, flowers: 2, stripes: 3, checks: 4 };
+const PATTERN_ID = { dots: 1, flowers: 2, stripes: 3, checks: 4, batik: 5, bands: 6 };
 
 /**
  * Kain: warna dasar (atau corak), lebih gelap ke bawah (bayangan lipatan),
  * sedikit lebih terang di muka atas, belang tipis serat.
- * apron: { color, y0, y1, half } = celemek dicat di muka depan.
  */
-function cloth(g, hex, y0, y1, { lo = 0.8, accent = null, pattern = null, seed = 0, apron = null } = {}) {
+function cloth(g, hex, y0, y1, { lo = 0.8, accent = null, pattern = null, seed = 0 } = {}) {
   const base = new THREE.Color(hex);
   const acc = accent && PATTERN_ID[pattern] ? new THREE.Color(accent) : null;
-  const apr = apron ? new THREE.Color(apron.color) : null;
   const n = g.attributes.position.count;
   const pat = acc ? new Float32Array(n * 2) : null;
   const accArr = acc ? new Float32Array(n * 3) : null;
   let i = 0;
   tint(g, (x, y, z, nx, ny) => {
-    const inApron = apr && y > apron.y0 && y < apron.y1 && z > 0 && Math.abs(Math.atan2(x, z)) < apron.half;
-    _o.copy(inApron ? apr : base);
+    _o.copy(base);
     const t = clamp((y - y0) / Math.max(1e-4, y1 - y0), 0, 1);
     const k = (lo + (1 - lo) * t) * (1 + 0.08 * ny) * (1 + 0.035 * Math.sin(x * 71 + y * 53 + z * 37 + seed));
     if (acc) {
-      pat[i * 2] = inApron ? 0 : PATTERN_ID[pattern];
+      pat[i * 2] = PATTERN_ID[pattern];
       pat[i * 2 + 1] = seed;
       accArr[i * 3] = acc.r * k;
       accArr[i * 3 + 1] = acc.g * k;
@@ -234,10 +250,10 @@ function legWeights(m) {
     const wShin = toThigh * toShin;
     return [
       [B.hips, 1 - toThigh],
-      [B.thighL, wThigh * side],
-      [B.thighR, wThigh * (1 - side)],
-      [B.shinL, wShin * side],
-      [B.shinR, wShin * (1 - side)],
+      [B.kainL, wThigh * side],
+      [B.kainR, wThigh * (1 - side)],
+      [B.kainBL, wShin * side],
+      [B.kainBR, wShin * (1 - side)],
     ];
   };
 }
@@ -266,6 +282,22 @@ function tube(x, yTop, yBot, rTop, rBot, segs = 10) {
   return g;
 }
 
+/** Lengan/kaki: profil [jari-jari, y] dari bawah ke atas, berporos di x. */
+function limb(x, rings, segs, zs = 1) {
+  const pts = [];
+  for (let i = 0; i < rings.length - 1; i++) {
+    const [r0, y0] = rings[i];
+    const [r1, y1] = rings[i + 1];
+    const n = Math.max(1, Math.round((y1 - y0) / 0.022));
+    for (let k = 0; k < n; k++) pts.push([lerp(r0, r1, smoothstep(0, 1, k / n) * 0.5 + (k / n) * 0.5), lerp(y0, y1, k / n)]);
+  }
+  pts.push(rings[rings.length - 1]);
+  const g = lathe(pts, segs);
+  if (zs !== 1) g.scale(1, 1, zs);
+  g.translate(x, 0, 0);
+  return g;
+}
+
 function ball(r, p, segs = 10, scale = null) {
   const g = new THREE.SphereGeometry(r, segs, Math.max(6, Math.round(segs * 0.7)));
   if (scale) g.scale(scale[0], scale[1], scale[2]);
@@ -277,108 +309,426 @@ function ball(r, p, segs = 10, scale = null) {
 /* Bagian-bagian sosok                                                 */
 /* ------------------------------------------------------------------ */
 
+/** Ciri wajah tetap per orang, diturunkan dari benih dan warna sosoknya. */
+function faceTraits(s) {
+  let h = 2166136261;
+  for (const ch of `${s.seed}|${s.skin}|${s.hair}|${s.top}|${s.body}`) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+  const pick = (k) => ((h >>> k) & 15) / 15;
+  const kid = s.body === 'short';
+  return {
+    eye: (kid ? 1.1 : 0.94) + 0.1 * pick(0),
+    gap: 0.35 + 0.045 * pick(4),
+    browTilt: -0.05 + 0.24 * pick(8),
+    browH: 0.27 + 0.05 * pick(12),
+    browW: (kid ? 0.8 : 1) * (0.9 + 0.3 * pick(16)),
+    nose: (kid ? 0.8 : 1) * (0.9 + 0.45 * pick(20)),
+    smile: 0.9 + 0.35 * pick(24),
+    jaw: kid ? 0.05 : 0.09 + 0.07 * pick(3),
+    fringe: (h >>> 9) % 4,
+    freckles: (h >>> 14) % 4 === 0,
+  };
+}
+
+/** Titik di permukaan kepala: a = arah (0 depan), y relatif pusat. */
+function onFace(hs, x, y, jaw, out = 0) {
+  const k = 1 - jaw * smoothstep(0, -hs, y);
+  const sx = x / k;
+  return 0.97 * Math.sqrt(Math.max(0, hs * hs - sx * sx - (y / 0.98) * (y / 0.98))) + out;
+}
+
 function buildHead(m, s, parts) {
   const hs = m.hs;
   const hp = [];
   const skin = s.skin;
-  const head = new THREE.SphereGeometry(hs, 20, 16);
-  head.scale(1, 0.97, 0.97);
+  const f = faceTraits(s);
+  const elder = s.body === 'elder';
+  const put = (g, bone = B.head) => {
+    hp.push(g);
+    g.userData.bone = bone;
+    return g;
+  };
+  // Kepala: rahang sedikit mengecil, pipi merona dicat halus di kulit.
+  const head = new THREE.SphereGeometry(hs, 26, 18);
+  head.scale(1, 0.98, 0.97);
+  const hpos = head.attributes.position;
+  for (let i = 0; i < hpos.count; i++) {
+    hpos.setX(i, hpos.getX(i) * (1 - f.jaw * smoothstep(0, -hs, hpos.getY(i))));
+  }
   const skinC = new THREE.Color(skin);
-  hp.push(tint(head, (x, y) => _o.copy(skinC).multiplyScalar(0.9 + 0.1 * smoothstep(-hs, hs * 0.3, y))));
+  const rosy = new THREE.Color(skin).lerp(new THREE.Color('#e2705c'), 0.62);
+  const stubble = s.hairStyle === 'bald' ? new THREE.Color(skin).lerp(new THREE.Color(s.hair), 0.16) : null;
+  put(
+    tint(head, (x, y, z) => {
+      _o.copy(skinC);
+      const d = Math.hypot((Math.abs(x) - hs * 0.56) / 0.25, (y + hs * 0.3) / 0.17) / hs;
+      if (z > 0) _o.lerp(rosy, 0.85 * Math.exp(-d * d * 1.5));
+      if (stubble) _o.lerp(stubble, smoothstep(hs * 0.3, hs * 0.5, y - z * 0.25));
+      return _o.multiplyScalar(0.9 + 0.1 * smoothstep(-hs, hs * 0.3, y));
+    }),
+  );
   for (const sx of [-1, 1]) {
-    hp.push(solid(ball(hs * 0.2, [sx * hs * 0.95, -hs * 0.06, -hs * 0.02], 8, [0.45, 1, 0.75]), skin, 0.93));
+    put(solid(ball(hs * 0.2, [sx * hs * 0.97, -hs * 0.06, -hs * 0.04], 10, [0.42, 1, 0.72]), skin, 0.95));
+    put(solid(ball(hs * 0.11, [sx * hs * 1.03, -hs * 0.05, -hs * 0.01], 8, [0.34, 1, 0.7]), hexMix(skin, '#b8604e', 0.35)));
   }
-  hp.push(solid(ball(hs * 0.075, [0, -hs * 0.2, hs * 0.955], 8, [1, 0.8, 0.8]), skin, 0.96));
+  put(solid(ball(hs * 0.082 * f.nose, [0, -hs * 0.19, hs * 0.955], 10, [1, 0.82, 0.85]), hexMix(skin, '#d8705a', 0.16)));
   for (const sx of [-1, 1]) {
-    const ex = sx * hs * 0.37;
+    const ex = sx * hs * f.gap;
     const ey = -hs * 0.03;
-    const ez = 0.97 * Math.sqrt(hs * hs - ex * ex - ey * ey) - hs * 0.03;
+    const ez = onFace(hs, ex, ey, f.jaw, -hs * 0.035);
     const yaw = Math.atan2(ex, ez);
-    const eye = new THREE.SphereGeometry(hs * 0.14, 10, 8);
-    eye.scale(0.78, 1.18, 0.5);
-    hp.push(solid(place(eye, { p: [ex, ey, ez], r: [0, yaw, 0] }), '#22150f'));
-    hp.push(solid(ball(hs * 0.042, [ex - hs * 0.035, ey + hs * 0.06, ez + hs * 0.055], 6), '#fff6ea'));
-    const brow = roundedBox(hs * 0.27, hs * 0.055, hs * 0.06, hs * 0.026);
-    hp.push(solid(place(brow, { p: [ex * 1.02, ey + hs * 0.29, ez - hs * 0.04], r: [-0.3, yaw, -sx * 0.1] }), s.brow));
-    const blush = new THREE.SphereGeometry(hs * 0.15, 8, 6);
-    blush.scale(1, 0.55, 0.3);
-    hp.push(solid(place(blush, { p: [sx * hs * 0.58, -hs * 0.31, hs * 0.78], r: [0, sx * 0.62, 0] }), hexMix(skin, '#e8806e', 0.48)));
+    const eye = new THREE.SphereGeometry(hs * 0.138 * f.eye, 12, 8);
+    eye.scale(0.8, 1.16, 0.46);
+    put(solid(place(eye, { p: [ex, ey, ez], r: [0, yaw, 0] }), '#22150f'), B.eyes);
+    put(solid(ball(hs * 0.044 * f.eye, [ex - hs * 0.035, ey + hs * 0.062 * f.eye, ez + hs * 0.05], 8), '#fff6ea'), B.eyes);
+    put(solid(ball(hs * 0.021 * f.eye, [ex + hs * 0.04, ey - hs * 0.055, ez + hs * 0.052], 6), '#d8c4b0'), B.eyes);
+    const by = ey + hs * f.browH;
+    const brow = roundedBox(hs * 0.25 * f.browW, hs * 0.05, hs * 0.05, hs * 0.024, 4, 2, 2);
+    const bp = brow.attributes.position;
+    for (let i = 0; i < bp.count; i++) bp.setY(i, bp.getY(i) - Math.pow(bp.getX(i) / (hs * 0.13), 2) * hs * 0.03);
+    put(solid(place(brow, { p: [ex * 1.04, by, onFace(hs, ex * 1.04, by, f.jaw, 0)], r: [-0.3, yaw, -sx * f.browTilt] }), s.brow));
+    if (elder) {
+      // Garis senyum di sudut mata.
+      for (const k of [0, 1]) {
+        const lx = sx * hs * (0.6 + 0.02 * k);
+        const ly = -hs * (0.03 + 0.1 * k);
+        const line = roundedBox(hs * 0.12, hs * 0.018, hs * 0.02, hs * 0.008);
+        put(solid(place(line, { p: [lx, ly, onFace(hs, lx, ly, f.jaw, 0)], r: [0, Math.atan2(lx, hs * 0.75), sx * (0.3 - 0.55 * k)] }), skin, 0.72));
+      }
+    }
+    if (f.freckles && !elder) {
+      for (const [fx, fy] of [[0.4, -0.2], [0.5, -0.25], [0.31, -0.27]]) {
+        const x = sx * hs * fx;
+        put(solid(ball(hs * 0.02, [x, hs * fy, onFace(hs, x, hs * fy, f.jaw, -hs * 0.004)], 6), hexMix(skin, '#8a4a30', 0.5)));
+      }
+    }
   }
-  const mouth = new THREE.TorusGeometry(hs * 0.11, hs * 0.024, 4, 10, Math.PI);
-  place(mouth, { p: [0, -hs * 0.35, hs * 0.885], r: [0.28, 0, Math.PI] });
-  hp.push(solid(mouth, '#6b2f27'));
+  const my = -hs * 0.36;
+  const smile = new THREE.TorusGeometry(hs * 0.115 * f.smile, hs * 0.023, 6, 14, Math.PI * 0.86);
+  smile.rotateZ(Math.PI * 0.07);
+  put(solid(place(smile, { p: [0, my, onFace(hs, 0, my - hs * 0.08, f.jaw, hs * 0.004)], r: [0.34, 0, Math.PI] }), '#6b2f27'), B.smile);
+  const open = ball(hs * 0.1, [0, my - hs * 0.05, onFace(hs, 0, my - hs * 0.05, f.jaw, -hs * 0.012)], 12, [1, 1, 0.34]);
+  put(solid(open, '#5a211d'), B.talk);
+  put(solid(ball(hs * 0.06, [0, my - hs * 0.09, onFace(hs, 0, my - hs * 0.09, f.jaw, hs * 0.006)], 8, [1, 0.6, 0.34]), '#d0665c'), B.talk);
 
-  buildHair(m, s, hp);
-  buildHeadGear(m, s, hp);
+  if (s.beard) {
+    for (const sx of [-1, 1]) {
+      const x = sx * hs * 0.1;
+      const y = -hs * 0.29;
+      put(solid(place(ball(hs * 0.1, [0, 0, 0], 9, [1.25, 0.42, 0.5]), { p: [x, y, onFace(hs, x, y, f.jaw, hs * 0.0)], r: [0, sx * 0.12, -sx * 0.22] }), s.hair, 0.95));
+    }
+  }
+  if (s.beard === 'janggut') {
+    // Janggut mengikuti rahang, dari cambang ke dagu.
+    const jaw = new THREE.SphereGeometry(hs, 30, 9, Math.PI * 0.02, Math.PI * 0.96);
+    const jp = jaw.attributes.position;
+    for (let j = 0; j <= 9; j++) {
+      for (let i = 0; i <= 30; i++) {
+        const a = -1.55 + (3.1 * i) / 30;
+        const top = curve([[0, 2.27], [0.22, 2.2], [0.42, 1.98], [0.9, 1.86], [1.55, 1.5]], Math.abs(a)) + 0.02 * Math.sin(a * 31);
+        const v = j / 9;
+        const th = lerp(top, 2.95, v);
+        const thick = 0.985 + 0.075 * smoothstep(0, 0.3, v) + 0.05 * Math.exp(-((a / 0.5) ** 2)) * smoothstep(0.1, 0.6, v);
+        const y = Math.cos(th);
+        const taper = 1 - f.jaw * smoothstep(0, -1, y);
+        jp.setXYZ(j * 31 + i, Math.sin(a) * Math.sin(th) * hs * thick * taper, y * hs * 0.98 * thick, Math.cos(a) * Math.sin(th) * hs * 0.97 * thick);
+      }
+    }
+    jaw.computeVertexNormals();
+    put(hairPaint(jaw, s.hair));
+  }
+
+  buildHair(m, s, f, put);
+  buildHeadGear(m, s, { push: (g) => put(g) });
 
   for (const g of hp) {
     g.translate(0, m.headY, 0);
-    parts.push(rig(g, B.head));
+    parts.push(rig(g, g.userData.bone, g.userData.weigh));
   }
 }
 
-function buildHair(m, s, hp) {
+/** Nilai halus lewat titik-titik [sudut, nilai] (sudut naik). */
+function curve(keys, a) {
+  if (a <= keys[0][0]) return keys[0][1];
+  for (let i = 1; i < keys.length; i++) {
+    if (a <= keys[i][0]) return lerp(keys[i - 1][1], keys[i][1], smoothstep(keys[i - 1][0], keys[i][0], a));
+  }
+  return keys[keys.length - 1][1];
+}
+
+/**
+ * Rambut satu cangkang: turun dari ubun-ubun sampai garis rambut `edge(a)`
+ * (sudut dari puncak; a = 0 depan, ± ke kiri/kanan). Tepinya bergerigi
+ * jadi helai-helai, permukaannya beralur, dan bibirnya melipat ke dalam
+ * supaya tampak tebal. `hang` > 0: rambut di bawah telinga jatuh lurus.
+ */
+function hairShell(hs, hex, edge, { puff = 0.1, locks = 15, jag = 0.09, hang = 0, seed = 0, lean = 0 } = {}) {
+  const SEG = 48;
+  const RING = 8;
+  const pos = [];
+  const shade = [];
+  const idx = [];
+  for (let j = 0; j <= RING + 2; j++) {
+    const lip = j > RING;
+    const u = j > RING + 1 ? 0.55 : Math.min(1, j / RING);
+    for (let i = 0; i < SEG; i++) {
+      const a = (i / SEG) * TAU - Math.PI;
+      // Lebar helai tidak seragam: frekuensinya digoyang pelan.
+      const w = a * locks * 0.5 + 0.9 * Math.sin(a * 2 + seed) + 0.5 * Math.sin(a * 5 + seed * 1.7);
+      const ridge = Math.abs(Math.sin(w + lean * u));
+      const th = Math.max(0.02, (edge(a) + jag * (ridge - 0.6)) * u);
+      const body = 1 + puff * (0.75 + 0.45 * Math.sin(Math.min(th, Math.PI / 2) * 1.2)) + 0.03 * (ridge - 0.5) * smoothstep(0.15, 0.8, u);
+      const R = hs * (lip ? 0.95 : body - 0.045 * smoothstep(0.86, 1, u));
+      const over = Math.max(0, th - Math.PI / 2);
+      const flat = lerp(Math.sin(th), 1 - 0.05 * over, over > 0 ? hang : 0);
+      const drop = over > 0 ? lerp(Math.cos(th), -over, hang) : Math.cos(th);
+      pos.push(Math.sin(a) * flat * R, drop * (lip && over > 0 ? hs * body : R) + hs * 0.015, Math.cos(a) * flat * R * 0.99);
+      shade.push(lip ? 0.6 : (0.74 + 0.3 * ridge) * (1.06 - 0.2 * u));
+    }
+  }
+  for (let j = 0; j <= RING + 1; j++) {
+    for (let i = 0; i < SEG; i++) {
+      const a = j * SEG + i;
+      const b = j * SEG + ((i + 1) % SEG);
+      idx.push(a, a + SEG, b, b, a + SEG, b + SEG);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  const base = new THREE.Color(hex);
+  let k = 0;
+  return tint(g, () => _o.copy(base).multiplyScalar(shade[k++]));
+}
+
+/** Untaian rambut dari titik ke titik, menipis di ujung. */
+function lock(hs, hex, pts, r, flat = 0.75) {
+  const path = new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(p[0] * hs, p[1] * hs, p[2] * hs)));
+  const g = new THREE.TubeGeometry(path, 9, r * hs, 7, false);
+  const p = g.attributes.position;
+  const c = new THREE.Vector3();
+  for (let i = 0; i <= 9; i++) {
+    path.getPointAt(i / 9, c);
+    const k = i === 0 ? 0.55 : Math.pow(Math.max(0, 1 - Math.pow(i / 9, 3.2)), 0.6) + 0.02;
+    for (let j = 0; j <= 7; j++) {
+      const n = i * 8 + j;
+      p.setXYZ(n, c.x + (p.getX(n) - c.x) * k, c.y + (p.getY(n) - c.y) * k, c.z + (p.getZ(n) - c.z) * k * flat);
+    }
+  }
+  g.computeVertexNormals();
+  const base = new THREE.Color(hex);
+  return tint(g, (x, y, z) => _o.copy(base).multiplyScalar(0.86 + 0.14 * Math.sin(Math.atan2(x - pts[0][0] * hs, z - pts[0][2] * hs) * 5)));
+}
+
+// Garis poni (sudut dari puncak) sepanjang arah muka; alis ada di ~1,3.
+const FRINGES = [
+  [[-1, 1.17], [0, 1.08], [1, 1.17]], // rata
+  [[-1, 1.24], [-0.35, 1.06], [0.45, 0.84], [1, 1.14]], // disisir ke samping
+  [[-1, 1.22], [-0.5, 1.06], [0, 0.78], [0.5, 1.06], [1, 1.22]], // belah tengah
+  [[-1, 1.02], [0, 0.88], [1, 1.02]], // dahi terbuka
+];
+
+// Gaya yang memakai cangkang rambut gaya lain sebagai dasar.
+const LONG_STYLES = { wavy: 'long', curly: 'short', spiky: 'short', braid: 'pony-dasar' };
+
+/** Kerudung: membingkai wajah, lalu jatuh menutup leher dan bahu. */
+function buildHijab(m, s, put) {
+  const hs = m.hs;
+  const SEG = 36;
+  const N = 11;
+  const pos = [];
+  const idx = [];
+  const color = s.hijab || s.hair;
+  const grid = (rows, close) => {
+    const base = pos.length / 3 - rows * SEG;
+    for (let j = 0; j < rows - 1; j++) {
+      for (let i = 0; i < SEG; i++) {
+        const a = base + j * SEG + i;
+        const b = base + j * SEG + ((i + 1) % SEG);
+        if (close) idx.push(a, a + SEG, b, b, a + SEG, b + SEG);
+        else idx.push(a, b, a + SEG, b, b + SEG, a + SEG);
+      }
+    }
+  };
+  // Kepala: cincin dari tepi wajah (melipat ke dalam) ke belakang.
+  for (let j = 0; j <= N; j++) {
+    const u = j / N;
+    for (let i = 0; i < SEG; i++) {
+      const psi = (i / SEG) * TAU;
+      const open = 0.98 - 0.1 * Math.max(0, Math.sin(psi)) + 0.03 * Math.cos(psi * 2);
+      const phi = lerp(open, Math.PI, Math.max(0, (j - 1) / (N - 1)));
+      const R = hs * (j === 0 ? 1.0 : 1.095 + 0.02 * Math.sin(u * Math.PI) + 0.02 * smoothstep(0.35, 0, u));
+      pos.push(Math.cos(psi) * Math.sin(phi) * R, Math.sin(psi) * Math.sin(phi) * R, Math.cos(phi) * R * 0.99);
+    }
+  }
+  grid(N + 1, true);
+  const head = new THREE.BufferGeometry();
+  head.setAttribute('position', new THREE.Float32BufferAttribute(pos.splice(0), 3));
+  head.setIndex(idx.splice(0));
+  head.computeVertexNormals();
+  put(cloth(head, color, -hs * 1.1, hs * 1.1, { lo: 0.88 }));
+  // Jatuhnya kain: dari bawah pipi, menyempit di leher, lalu menutup bahu
+  // dan pangkal lengan. [y, jari-jari kiri-kanan, jari-jari depan-belakang]
+  const H = m.shoulderY - m.headY;
+  const K = [
+    [-hs * 0.66, hs * 0.89, hs * 0.87],
+    [-hs * 0.95, hs * 0.8, hs * 0.8],
+    [H + 0.034, m.sw * 0.66, m.sw * 0.68],
+    [H + 0.028, m.sw * 0.98, m.sw * 0.84],
+    [H + 0.008, m.sw + 0.036, m.sw * 0.94],
+    [H - 0.045, m.sw + 0.05, m.sw * 0.97],
+    [H - 0.094, m.sw + 0.05, m.sw * 0.99],
+  ];
+  const y0 = K[0][0];
+  const y1 = K[K.length - 1][0];
+  const path = new THREE.CatmullRomCurve3(K.map((q) => new THREE.Vector3(q[1], q[0], q[2])), false, 'centripetal');
+  const rows = 17;
+  const c = new THREE.Vector3();
+  for (let j = 0; j < rows; j++) {
+    const u = j / (rows - 1);
+    path.getPoint(u, c);
+    for (let i = 0; i < SEG; i++) {
+      const a = (i / SEG) * TAU;
+      const front = Math.cos(a);
+      const fold = 1 + 0.028 * u * u * Math.sin(a * 6 + s.seed);
+      const drop = u * u * u * (front > 0 ? 0.05 * front : -0.03 * front);
+      pos.push(Math.sin(a) * c.x * fold, c.y - drop, Math.cos(a) * c.z * fold);
+    }
+  }
+  grid(rows, true);
+  const drape = new THREE.BufferGeometry();
+  drape.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  drape.setIndex(idx);
+  drape.computeVertexNormals();
+  drape.userData.weigh = (x, y) => {
+    const w = smoothstep(m.neckTop + 0.012, m.shoulderY + 0.006, y);
+    return [
+      [B.head, 1 - w],
+      [B.spine, w],
+    ];
+  };
+  put(cloth(drape, color, y1, y0, { lo: 0.84, accent: s.hijabAccent, pattern: s.hijabAccent ? 'dots' : null, seed: s.seed }));
+  if (s.hairPin) put(solid(ball(hs * 0.075, [hs * 0.42, -hs * 0.98, hs * 0.7], 8), s.hairPin));
+}
+
+function buildHair(m, s, f, put) {
   const hs = m.hs;
   const hc = s.hair;
-  const st = s.hairStyle;
+  const st = LONG_STYLES[s.hairStyle] || s.hairStyle;
+  if (st === 'bald') return;
+  if (st === 'hijab') return buildHijab(m, s, put);
   const hooded = s.gear.includes('hood');
-  if (st === 'bald') {
-    const band = new THREE.SphereGeometry(hs * 1.04, 16, 6, Math.PI * 0.9, Math.PI * 1.2, Math.PI * 0.46, Math.PI * 0.2);
-    hp.push(hairPaint(band, hc));
-    return;
-  }
-  if (hooded) return;
+  const covered = hooded || s.gear.includes('caping') || s.gear.includes('brim') || s.gear.includes('beret') || s.gear.includes('cap') || s.gear.includes('peci');
   const cropped = st === 'cropped';
-  const cap = new THREE.SphereGeometry(hs * (cropped ? 1.045 : 1.075), 20, 12, 0, TAU, 0, Math.PI * (cropped ? 0.5 : 0.56));
-  place(cap, { p: [0, hs * 0.05, -hs * 0.06], r: [-0.28, 0, 0] });
-  hp.push(hairPaint(cap, hc));
-  const bangs = new THREE.SphereGeometry(
-    hs * 1.04,
-    18,
-    5,
-    Math.PI * 0.07,
-    Math.PI * 0.86,
-    Math.PI * 0.14,
-    Math.PI * (cropped ? 0.14 : 0.21),
-  );
-  place(bangs, { p: [0, hs * 0.04, 0] });
-  hp.push(hairPaint(bangs, hc));
-  const nape = () => {
-    const g = new THREE.SphereGeometry(hs * 1.045, 16, 6, Math.PI * 1.04, Math.PI * 0.92, Math.PI * 0.48, Math.PI * 0.24);
-    hp.push(hairPaint(g, hc));
+  const tied = st === 'bun' || st === 'pony' || st === 'twin' || st === 'pony-dasar';
+  let kind = s.fringe ?? f.fringe;
+  if (cropped) kind = 3;
+  else if (st === 'bob') kind = kind % 3;
+  const front = FRINGES[kind];
+  // Sisi: cambang di depan telinga, telinga terbuka, lalu tengkuk.
+  const side = st === 'bob' ? 2.06 : st === 'long' ? 1.95 : cropped ? 1.42 : 1.62;
+  const ear = st === 'bob' ? 2.12 : st === 'long' ? 2.2 : 1.36;
+  const back = st === 'bob' ? 2.16 : st === 'long' ? 2.95 : cropped ? 1.98 : tied ? 2.1 : 2.16;
+  const edge = (a) => {
+    if (Math.abs(a) <= 1) return curve(front, a);
+    const end = a > 0 ? front[front.length - 1][1] : front[0][1];
+    return curve([[1, end], [1.2, side], [1.36, side], [1.62, ear], [2.15, back], [Math.PI, back]], Math.abs(a));
   };
-  if (st === 'short' || st === 'cropped') nape();
-  if (st === 'long') {
-    hp.push(hairPaint(ball(hs * 0.95, [0, -hs * 0.55, -hs * 0.5], 14, [1.06, 1.42, 0.56]), hc));
-    for (const sx of [-1, 1]) {
-      hp.push(hairPaint(ball(hs * 0.3, [sx * hs * 0.86, -hs * 0.42, hs * 0.08], 8, [0.5, 1.6, 0.7]), hc));
+  const shell = hairShell(hs, hc, edge, {
+      puff: cropped ? 0.045 : covered ? 0.05 : tied ? 0.07 : 0.1,
+      locks: cropped ? 22 : 15,
+      jag: cropped ? 0.05 : st === 'bob' ? 0.06 : 0.1,
+      hang: st === 'bob' ? 0.82 : st === 'long' ? 0.9 : 0.12,
+      seed: s.seed,
+      lean: kind === 1 ? 1.1 : 0.25,
+    });
+  if (s.hairStyle === 'wavy') {
+    // Ombak: makin ke ujung makin mengembang ke kiri-kanan.
+    const wp = shell.attributes.position;
+    for (let i = 0; i < wp.count; i++) {
+      const y = wp.getY(i) / hs;
+      const k = smoothstep(0.15, -0.9, y);
+      const wave = 1 + k * (0.17 + 0.13 * Math.sin(y * 7.5 + Math.atan2(wp.getX(i), wp.getZ(i)) * 2));
+      wp.setX(i, wp.getX(i) * wave);
+      if (wp.getZ(i) < 0) wp.setZ(i, wp.getZ(i) * (1 + k * 0.1 * Math.sin(y * 7.5 + 1)));
+    }
+    shell.computeVertexNormals();
+  }
+  put(shell);
+  if (hooded) return;
+  if (s.hairStyle === 'curly') {
+    // Keriting: gumpalan bola di atas cangkang, menyisakan wajah.
+    const n = 44;
+    for (let k = 0; k < n; k++) {
+      const y = 1 - ((k + 0.5) / n) * 1.45;
+      const a = k * 2.399963 + s.seed;
+      const q = Math.sqrt(Math.max(0, 1 - y * y));
+      const x = Math.sin(a) * q;
+      const z = Math.cos(a) * q;
+      if (z > 0.1 && y < 0.62 - 0.25 * Math.abs(x)) continue;
+      if (covered && y > 0.3) continue;
+      const g = new THREE.IcosahedronGeometry(hs * (0.27 + 0.05 * Math.sin(k * 5.1)), 1);
+      g.setIndex([...Array(g.attributes.position.count).keys()]);
+      g.computeVertexNormals();
+      const nn = g.attributes.normal;
+      const np = g.attributes.position;
+      for (let i = 0; i < np.count; i++) {
+        const v = Math.hypot(np.getX(i), np.getY(i), np.getZ(i)) || 1;
+        nn.setXYZ(i, np.getX(i) / v, np.getY(i) / v, np.getZ(i) / v);
+      }
+      put(hairPaint(place(g, { p: [x * hs * 1.02, y * hs * 1.02 + hs * 0.06, z * hs * 1.0 - hs * 0.04] }), hc));
+    }
+  }
+  if (s.hairStyle === 'spiky' && !covered) {
+    for (let k = 0; k < 11; k++) {
+      const a = k * 2.399963 + s.seed;
+      const q = 0.62 * Math.sqrt((k + 0.4) / 11);
+      const x = Math.sin(a) * q;
+      const z = Math.cos(a) * q - 0.05;
+      const y = Math.sqrt(1 - x * x - z * z);
+      put(lock(hs, hc, [[x * 0.95, y * 0.92, z * 0.95], [x * 1.1, y * 1.12, z * 1.05 + 0.03], [x * 1.35, y * 1.3, z * 1.1 + 0.12]], 0.19, 1));
+    }
+  }
+  if (s.hairStyle === 'braid') {
+    // Satu kepang di punggung: simpul berselang kiri dan kanan.
+    for (let k = 0; k < 7; k++) {
+      const y = 0.05 - k * 0.235;
+      const w = 0.235 - k * 0.016;
+      put(hairPaint(place(ball(hs * w, [0, 0, 0], 9, [1.05, 0.78, 0.8]), { p: [hs * (k % 2 ? 0.075 : -0.075), hs * y, -hs * (1.1 + 0.05 * Math.sin(k * 0.6))], r: [0, 0, k % 2 ? 0.5 : -0.5] }), hc));
+    }
+    put(solid(ball(hs * 0.12, [0, -hs * 1.54, -hs * 1.08], 8, [1.2, 0.7, 1.2]), s.hairPin || '#e0566a'));
+    put(lock(hs, hc, [[0, -1.56, -1.08], [0, -1.7, -1.09], [0, -1.9, -1.05]], 0.13, 1));
+  }
+  if ((st === 'short' || cropped) && !covered && !s.gear.includes('headband')) {
+    // Beberapa helai di ubun-ubun supaya siluetnya tidak bulat sempurna.
+    const n = cropped ? 0 : 3;
+    for (let k = 0; k < n; k++) {
+      const a = s.seed * 1.3 + k * 1.1;
+      const x = Math.sin(a) * 0.2;
+      const z = Math.cos(a) * 0.16 - 0.12;
+      put(lock(hs, hc, [[x * 0.4, 1.02, z], [x * 1.1, 1.16, z + 0.02], [x * 2.1, 1.17, z + 0.1]], 0.12));
     }
   }
   if (st === 'bun') {
-    nape();
-    hp.push(hairPaint(ball(hs * 0.42, [0, hs * 0.82, -hs * 0.5], 12), hc));
-    if (s.hairPin) hp.push(solid(ball(hs * 0.1, [hs * 0.3, hs * 1.02, -hs * 0.36], 6), s.hairPin));
-  }
-  if (st === 'pony') {
-    nape();
-    const tail = new THREE.SphereGeometry(hs * 0.3, 10, 10);
-    tail.scale(0.85, 2.5, 0.8);
-    hp.push(hairPaint(place(tail, { p: [0, -hs * 0.42, -hs * 1.13], r: [0.28, 0, 0] }), hc));
-    hp.push(solid(place(new THREE.TorusGeometry(hs * 0.14, hs * 0.05, 5, 10), { p: [0, hs * 0.28, -hs * 1.03], r: [1.3, 0, 0] }), s.hairPin || '#c8423a'));
-  }
-  if (st === 'twin') {
-    nape();
-    for (const sx of [-1, 1]) {
-      const t = new THREE.SphereGeometry(hs * 0.27, 10, 8);
-      t.scale(0.75, 1.9, 0.75);
-      hp.push(hairPaint(place(t, { p: [sx * hs * 0.95, -hs * 0.45, -hs * 0.32], r: [0, 0, sx * 0.22] }), hc));
-      hp.push(solid(ball(hs * 0.11, [sx * hs * 0.9, hs * 0.08, -hs * 0.36], 6), s.hairPin || '#e0566a'));
+    put(hairPaint(ball(hs * 0.4, [0, hs * 0.92, -hs * 0.62], 12, [1, 0.88, 1]), hc));
+    const wrap = new THREE.TorusGeometry(hs * 0.3, hs * 0.09, 6, 14);
+    put(hairPaint(place(wrap, { p: [0, hs * 0.78, -hs * 0.53], r: [-0.95 + Math.PI / 2, 0, 0] }), hc));
+    if (s.hairPin) {
+      const pin = tube(0, hs * 0.55, -hs * 0.55, hs * 0.03, hs * 0.03, 6);
+      put(solid(place(pin, { p: [0, hs * 1.0, -hs * 0.6], r: [0, 0, 1.2] }), '#8a5a34'));
+      put(solid(ball(hs * 0.1, [hs * 0.52, hs * 1.2, -hs * 0.6], 8), s.hairPin));
     }
   }
-  if (st === 'bob') {
-    const g = new THREE.SphereGeometry(hs * 1.11, 18, 10, Math.PI * 0.78, Math.PI * 1.44, Math.PI * 0.28, Math.PI * 0.46);
-    g.scale(1, 1, 0.97);
-    hp.push(hairPaint(place(g, { p: [0, hs * 0.02, -hs * 0.02] }), hc));
+  const tie = s.hairPin || '#c8423a';
+  if (st === 'pony') {
+    put(lock(hs, hc, [[0, 0.5, -0.95], [0, 0.42, -1.4], [0, -0.2, -1.55], [0, -0.95, -1.36]], 0.25, 0.9));
+    put(solid(place(new THREE.TorusGeometry(hs * 0.17, hs * 0.06, 6, 14), { p: [0, hs * 0.5, -hs * 1.08], r: [0.1, 0, 0] }), tie));
+  }
+  if (st === 'twin') {
+    for (const sx of [-1, 1]) {
+      put(lock(hs, hc, [[sx * 0.86, 0.12, -0.5], [sx * 1.26, 0.02, -0.58], [sx * 1.36, -0.45, -0.5], [sx * 1.2, -0.95, -0.36]], 0.21, 1));
+      put(solid(ball(hs * 0.13, [sx * hs * 1.06, hs * 0.1, -hs * 0.54], 8), s.hairPin || '#e0566a'));
+    }
   }
 }
 
@@ -408,13 +758,37 @@ function buildHeadGear(m, s, hp) {
     hp.push(solid(place(beret, { p: [hs * 0.12, hs * 0.86, -hs * 0.05], r: [0, 0, -0.24] }), s.hatColor || '#5b3a4a'));
     hp.push(solid(ball(hs * 0.08, [hs * 0.02, hs * 1.27, -hs * 0.05], 6), s.hatColor || '#5b3a4a', 0.8));
   }
+  if (g.includes('peci')) {
+    const c = s.hatColor || '#1c1a20';
+    const body = new THREE.CylinderGeometry(hs * 0.93, hs * 1.075, hs * 0.62, 26, 1, false);
+    hp.push(solid(place(body, { p: [0, hs * 0.86, -hs * 0.04], r: [-0.08, 0, 0] }), c, 1.1));
+  }
+  if (g.includes('cap')) {
+    const c = s.hatColor || '#3f6f9f';
+    const dome = new THREE.SphereGeometry(hs * 1.125, 22, 9, 0, TAU, 0, Math.PI * 0.42);
+    hp.push(cloth(place(dome, { p: [0, hs * 0.1, -hs * 0.03], r: [-0.1, 0, 0] }), c, 0, hs * 1.2, { lo: 0.86 }));
+    const visor = new THREE.CylinderGeometry(hs * 0.74, hs * 0.78, hs * 0.05, 20, 1, false, -Math.PI / 2, Math.PI);
+    visor.scale(1.06, 1, 1.05);
+    hp.push(solid(place(visor, { p: [0, hs * 0.43, hs * 0.72], r: [0.16, 0, 0] }), c, 0.82));
+    hp.push(solid(ball(hs * 0.07, [0, hs * 1.21, -hs * 0.13], 7), c, 0.82));
+  }
+  if (g.includes('headphones')) {
+    const c = s.hatColor || '#2c2c34';
+    const arc = new THREE.TorusGeometry(hs * 1.17, hs * 0.05, 6, 22, Math.PI);
+    hp.push(solid(place(arc, { p: [0, 0, -hs * 0.03] }), c));
+    for (const sx of [-1, 1]) {
+      hp.push(solid(place(new THREE.CylinderGeometry(hs * 0.25, hs * 0.27, hs * 0.17, 14), { p: [sx * hs * 1.15, -hs * 0.05, -hs * 0.03], r: [0, 0, Math.PI / 2] }), s.accent || '#e0566a'));
+      hp.push(solid(place(new THREE.CylinderGeometry(hs * 0.2, hs * 0.2, hs * 0.05, 14), { p: [sx * hs * 1.25, -hs * 0.05, -hs * 0.03], r: [0, 0, Math.PI / 2] }), c));
+    }
+  }
   if (g.includes('headband')) {
-    const band = new THREE.TorusGeometry(hs * 1.0, hs * 0.075, 5, 24);
-    place(band, { p: [0, hs * 0.34, -hs * 0.02], r: [Math.PI / 2 + 0.16, 0, 0] });
+    const band = new THREE.TorusGeometry(hs * 0.995, hs * 0.07, 5, 28);
+    band.scale(1.09, 0.97, 1);
+    place(band, { p: [0, hs * 0.46, -hs * 0.075], r: [Math.PI / 2 + 0.1, 0, 0] });
     hp.push(solid(band, s.bandColor || '#f3efe6'));
     for (const sx of [-1, 1]) {
       const tail = roundedBox(hs * 0.16, hs * 0.5, hs * 0.04, hs * 0.02);
-      hp.push(solid(place(tail, { p: [sx * hs * 0.14, hs * 0.05, -hs * 1.02], r: [0.3, 0, sx * 0.35] }), s.bandColor || '#f3efe6'));
+      hp.push(solid(place(tail, { p: [sx * hs * 0.16, hs * 0.12, -hs * 1.14], r: [0.2, 0, sx * 0.35] }), s.bandColor || '#f3efe6'));
     }
   }
   if (g.includes('hood')) {
@@ -424,10 +798,13 @@ function buildHeadGear(m, s, hp) {
   }
   if (g.includes('glasses')) {
     for (const sx of [-1, 1]) {
-      const ring = new THREE.TorusGeometry(hs * 0.17, hs * 0.022, 4, 14);
-      hp.push(solid(place(ring, { p: [sx * hs * 0.37, -hs * 0.03, hs * 0.96], r: [0, sx * 0.3, 0] }), '#3a2a20'));
+      const ring = new THREE.TorusGeometry(hs * 0.2, hs * 0.022, 6, 22);
+      hp.push(solid(place(ring, { p: [sx * hs * 0.37, -hs * 0.04, hs * 0.985], r: [0, sx * 0.34, 0] }), '#3a2a20'));
+      const path = [[0.56, 0, 0.93], [0.86, 0.02, 0.64], [1.02, 0.04, 0.2], [1.04, 0.05, -0.06]];
+      const temple = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(path.map((q) => new THREE.Vector3(sx * q[0] * hs, q[1] * hs, q[2] * hs))), 8, hs * 0.018, 5, false);
+      hp.push(solid(temple, '#3a2a20'));
     }
-    hp.push(solid(place(roundedBox(hs * 0.22, hs * 0.03, hs * 0.03, hs * 0.012), { p: [0, -hs * 0.0, hs * 1.0] }), '#3a2a20'));
+    hp.push(solid(place(roundedBox(hs * 0.36, hs * 0.03, hs * 0.03, hs * 0.012), { p: [0, 0, hs * 1.045] }), '#3a2a20'));
   }
 }
 
@@ -477,15 +854,18 @@ function torsoProfile(m) {
   const y0 = m.waistY - 0.055;
   const y1 = m.shoulderY;
   const sw = m.sw;
+  // Bahu landai: menyatu dengan pangkal lengan, naik halus ke leher.
   return [
     [sw * 0.76, y0],
-    [sw * 0.8, m.waistY],
-    [sw * 0.93, lerp(m.waistY, y1, 0.55)],
-    [sw * 1.0, y1 - 0.03],
-    [sw * 0.93, y1 - 0.006],
-    [sw * 0.7, y1 + 0.012],
-    [0.062, y1 + 0.021],
-    [0.046, y1 + 0.023],
+    [sw * 0.79, m.waistY],
+    [sw * 0.86, lerp(m.waistY, y1, 0.35)],
+    [sw * 0.95, lerp(m.waistY, y1, 0.65)],
+    [sw * 0.98, y1 - 0.034],
+    [sw * 0.94, y1 - 0.013],
+    [sw * 0.8, y1 + 0.004],
+    [sw * 0.58, y1 + 0.017],
+    [0.056, y1 + 0.026],
+    [0.044, y1 + 0.03],
   ];
 }
 
@@ -504,19 +884,116 @@ function buildTorso(m, s, parts) {
   const y1 = m.shoulderY;
   const sw = m.sw;
   const prof = torsoProfile(m);
-  const g = lathe(prof, 24);
+  // Kemeja: ujungnya menggantung longgar di luar celana.
+  const shirt = s.outfit === 'shirt' || s.outfit === 'kebaya';
+  const shell = shirt
+    ? [[m.hw * 0.98, m.hipY - 0.006], [m.hw * 1.07, m.hipY - 0.01], [m.hw * 1.05, m.hipY + 0.035], [sw * 0.84, m.waistY], ...prof.slice(2)]
+    : prof;
+  const g = lathe(shell, 28);
   g.scale(1, 1, 0.84);
-  cloth(g, s.top, y0, y1, {
+  cloth(g, s.top, shirt ? m.hipY : y0, y1, {
     lo: 0.88,
     accent: s.accent,
     pattern: s.pattern,
     seed: s.seed,
-    apron: s.apron ? { color: s.apron, y0: m.waistY - 0.1, y1: y1 - 0.045, half: 0.62 } : null,
   });
   parts.push(rig(g, 0, torsoWeights(m)));
 
-  const neck = tube(0, m.neckTop + 0.012, y1 - 0.01, 0.036, 0.043, 10);
-  parts.push(rig(solid(neck, s.skin, 0.88), B.spine));
+  const neck = tube(0, m.neckTop + 0.02, y1 - 0.01, 0.034, 0.041, 14);
+  parts.push(rig(solid(neck, s.skin, 0.84), B.spine));
+  if (shirt && !s.collar && !s.hoodie && !s.overall) {
+    // Kerah lipat dan kancing.
+    const rim = new THREE.TorusGeometry(0.05, 0.009, 6, 20);
+    parts.push(rig(solid(place(rim, { p: [0, y1 + 0.029, 0.002], r: [Math.PI / 2 + 0.12, 0, 0] }), s.top, 1.12), B.spine));
+    const bottom = m.hipY + 0.03;
+    for (let k = 0; k < 4; k++) {
+      const y = lerp(y1 - 0.03, bottom, k / 3.4);
+      parts.push(rig(solid(ball(0.0062, [0, y, 0.84 * profileR(shell, y) + 0.001], 8, [1, 1, 0.5]), hexMix(s.top, '#fff4e0', 0.6)), 0, torsoWeights(m)));
+    }
+  }
+  if (s.jacket) {
+    // Jaket terbuka: baju dalam terlihat di celah depan, tepinya berpita.
+    const jr = shell.filter(([, y]) => y < y1 + 0.01).map(([rr, y]) => new THREE.Vector2(rr + 0.0095, y));
+    const gap = 0.38;
+    const jk = new THREE.LatheGeometry(jr, 26, gap, TAU - gap * 2);
+    jk.scale(1, 1, 0.86);
+    parts.push(rig(cloth(jk, s.jacket, m.hipY, y1, { lo: 0.86 }), 0, torsoWeights(m)));
+    for (const sx of [-1, 1]) {
+      const edge = [];
+      for (let k = 0; k <= 8; k++) {
+        const q = jr[0].y + ((jr[jr.length - 1].y - 0.004 - jr[0].y) * k) / 8;
+        const rr = profileR(shell, q) + 0.0105;
+        edge.push(new THREE.Vector3(sx * Math.sin(gap) * rr, q, Math.cos(gap) * rr * 0.86));
+      }
+      parts.push(rig(solid(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(edge), 12, 0.0052, 5, false), s.jacket, 0.8), 0, torsoWeights(m)));
+    }
+    const rim = new THREE.TorusGeometry(0.058, 0.0135, 7, 22);
+    parts.push(rig(solid(place(rim, { p: [0, y1 + 0.02, -0.006], r: [Math.PI / 2 + 0.2, 0, 0] }), s.jacket, 0.92), B.spine));
+  }
+  if (s.hoodie) {
+    // Tudung terlipat di tengkuk, tali, saku kanguru, karet di ujung bawah.
+    const hood = new THREE.TorusGeometry(0.063, 0.024, 8, 24);
+    hood.scale(1.05, 1.12, 1);
+    parts.push(rig(cloth(place(hood, { p: [0, y1 + 0.018, -0.014], r: [Math.PI / 2 + 0.3, 0, 0] }), s.top, y1 - 0.02, y1 + 0.05, { lo: 0.82 }), B.spine));
+    parts.push(rig(cloth(ball(0.05, [0, y1 - 0.004, -m.sw * 0.72], 12, [1.35, 0.85, 0.7]), s.top, y1 - 0.05, y1 + 0.04, { lo: 0.8 }), B.spine));
+    for (const sx of [-1, 1]) {
+      const yy = y1 - 0.045;
+      parts.push(rig(solid(place(new THREE.CylinderGeometry(0.0032, 0.0032, 0.056, 5), { p: [sx * 0.022, yy, 0.84 * profileR(shell, yy) + 0.003], r: [0.1, 0, 0] }), hexMix(s.top, '#fff4e0', 0.75)), B.spine));
+    }
+    const from = shirt ? m.hipY + 0.02 : y0 + 0.01;
+    const pr = [];
+    for (let k = 0; k <= 4; k++) {
+      const q = lerp(from, m.waistY + 0.012, k / 4);
+      pr.push(new THREE.Vector2(profileR(shell, q) + 0.006, q));
+    }
+    const pocket = new THREE.LatheGeometry(pr, 8, -0.62, 1.24);
+    pocket.scale(1, 1, 0.85);
+    parts.push(rig(solid(pocket, s.top, 0.84), 0, torsoWeights(m)));
+    if (shirt) {
+      const hemR = m.hw * 1.07 + 0.003;
+      const rib = new THREE.CylinderGeometry(hemR, hemR * 0.985, 0.02, 28, 1, true);
+      rib.scale(1, 1, 0.85);
+      parts.push(rig(solid(place(rib, { p: [0, m.hipY + 0.002, 0] }), s.top, 0.8), B.hips));
+    }
+  }
+  if (s.overall) {
+    // Baju kodok: dada dan dua tali di atas kaus.
+    const from = m.hipY - 0.016;
+    const top = lerp(m.waistY, y1, 0.62);
+    const ring = (y) => new THREE.Vector2((y < m.hipY + 0.012 ? m.hw * 1.07 : profileR(shell, y)) + 0.0065, y);
+    const seat = new THREE.LatheGeometry([from, m.hipY + 0.01, m.hipY + 0.035, m.waistY, m.waistY + 0.012].map(ring), 28);
+    const bib = new THREE.LatheGeometry([m.waistY - 0.01, lerp(m.waistY, top, 0.5), top].map(ring), 10, -0.74, 1.48);
+    for (const q of [seat, bib]) {
+      q.scale(1, 1, 0.85);
+      parts.push(rig(cloth(q, s.overall, from, top, { lo: 0.9 }), 0, torsoWeights(m)));
+    }
+    for (const sx of [-1, 1]) {
+      const path = [[0.42, top - 0.01, 1], [0.46, y1 - 0.02, 0.86], [0.46, y1 + 0.022, 0.1], [0.36, y1 - 0.01, -0.82], [0.2, m.waistY + 0.03, -0.95]].map(([kx, y, kz]) => {
+        const rr = profileR(prof, y) + 0.006;
+        return new THREE.Vector3(sx * sw * kx, y, Math.abs(kz) < 0.2 ? 0 : Math.sign(kz) * 0.85 * Math.sqrt(Math.max(1e-6, rr * rr - (sw * kx) ** 2)));
+      });
+      parts.push(rig(solid(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(path), 20, 0.0078, 5, false), s.overall, 0.92), 0, torsoWeights(m)));
+      parts.push(rig(solid(ball(0.0085, [sx * sw * 0.42, top - 0.008, path[0].z + 0.007], 8, [1, 1, 0.5]), '#e8c860'), 0, torsoWeights(m)));
+    }
+  }
+  if (s.apron) {
+    // Celemek: lembar kain sendiri di atas baju (tepinya tajam).
+    const from = s.obi ? m.waistY + 0.016 : y0 + 0.001;
+    const bib = [[profileR(prof, from), from], ...prof].filter(([, y]) => y >= from && y < y1 - 0.02).map(([rr, y]) => [rr + (s.collar ? 0.009 : 0.005), y]);
+    const g2 = new THREE.LatheGeometry(bib.map(([rr, y]) => new THREE.Vector2(rr, y)), 6, (-3 / 28) * TAU, (6 / 28) * TAU);
+    g2.scale(1, 1, 0.84);
+    parts.push(rig(cloth(g2, s.apron, y0, y1, { lo: 0.92 }), 0, torsoWeights(m)));
+    for (const sx of s.collar ? [] : [-1, 1]) {
+      const strap = roundedBox(0.014, 0.062, 0.006, 0.003, 2, 4, 2);
+      parts.push(rig(solid(place(strap, { p: [sx * sw * 0.44, y1 - 0.012, sw * 0.68], r: [-0.62, 0, sx * 0.1] }), s.apron, 0.94), B.spine));
+    }
+    if (!s.obi) {
+      const tieR = sw * 0.8 + 0.009;
+      const belt = new THREE.CylinderGeometry(tieR, tieR, 0.016, 28, 1, true);
+      belt.scale(1, 1, 0.9);
+      parts.push(rig(solid(place(belt, { p: [0, m.waistY, 0] }), s.apron, 0.88), B.spine));
+    }
+  }
 
   // Kerah V (jubah, happi, mantel): dua pita yang menempel di lengkung
   // dada, dari sisi leher turun menyilang di atas obi. Kiri di atas kanan
@@ -554,25 +1031,38 @@ function buildTorso(m, s, parts) {
 function buildLower(m, s, parts) {
   const o = s.outfit;
   const sw = m.sw;
-  const top = m.waistY + 0.01;
+  // Kain kebaya masuk di balik ujung atasannya.
+  const top = o === 'kebaya' ? m.hipY + 0.016 : m.waistY + 0.01;
   let hem = null;
   let flare = 1.08;
   if (o === 'robe') {
     hem = m.kneeY * 0.38;
     flare = 1.12;
+  } else if (o === 'kebaya') {
+    // Kain panjang: ramping, sampai mata kaki.
+    hem = m.kneeY * 0.3;
+    flare = 0.98;
   } else if (o === 'dress') {
-    hem = m.kneeY * 1.02;
+    hem = s.longSkirt ? m.kneeY * 0.42 : m.kneeY * 1.02;
     flare = 1.4;
   } else if (o === 'tunic' || o === 'happi') {
     hem = (m.hipY + m.kneeY) / 2 + 0.01;
     flare = 1.2;
   }
+  if (o === 'dress' && !s.obi && !s.apron) {
+    // Pita pinggang menutup sambungan atasan dan rok.
+    const br = sw * 0.8 + 0.009;
+    const sash = new THREE.CylinderGeometry(br, br * 1.01, 0.022, 28, 1, true);
+    sash.scale(1, 1, 0.9);
+    parts.push(rig(solid(place(sash, { p: [0, m.waistY, 0] }), hexShade(s.top, 0.72)), B.spine));
+  }
   if (hem !== null) {
     // Pangkal rok sedikit di luar pinggang badan: tepinya menimpa badan,
     // tidak berimpit (berimpit = garis bergerigi).
-    const rTop = sw * 0.8 + 0.004;
-    const rHip = m.hw * 1.07;
+    const rTop = o === 'kebaya' ? m.hw * 0.95 : sw * 0.8 + 0.004;
+    const rHip = m.hw * (o === 'kebaya' ? 0.98 : 1.07);
     const rHem = m.hw * flare + 0.01;
+    const kain = o === 'kebaya' || s.longSkirt;
     const prof = [[rHem * 0.86, hem + 0.014]];
     const n = 14;
     for (let i = 0; i <= n; i++) {
@@ -584,12 +1074,17 @@ function buildLower(m, s, parts) {
     g.scale(1, 1, 0.88);
     cloth(g, s.skirt || s.top, hem, top, {
       lo: 0.76,
-      accent: s.accent,
-      pattern: s.pattern,
+      accent: (kain && s.skirtAccent) || s.accent,
+      pattern: (kain && s.skirtPattern) || s.pattern,
       seed: s.seed + 3,
-      apron: s.apron ? { color: s.apron, y0: hem + 0.02, y1: top + 0.02, half: 0.7 } : null,
     });
     parts.push(rig(g, 0, legWeights(m)));
+    if (s.apron) {
+      const lap = prof.slice(1).filter(([, y]) => y > hem + 0.018 && (!s.obi || y < m.waistY - 0.004)).map(([rr, y]) => new THREE.Vector2(rr + 0.006, y));
+      const g2 = new THREE.LatheGeometry(lap, 8, (-4 / 28) * TAU, (8 / 28) * TAU);
+      g2.scale(1, 1, 0.88);
+      parts.push(rig(cloth(g2, s.apron, hem, top, { lo: 0.86 }), 0, legWeights(m)));
+    }
   }
   // Panggul (celana). Kemeja: naik sampai pinggang, menutup ujung baju.
   // Tunik/happi: cuma pengisi di balik rok, berhenti di bawah pinggang
@@ -604,25 +1099,21 @@ function buildLower(m, s, parts) {
             [m.hw * 0.95, m.hipY + 0.02],
             [sw * 0.62, m.hipY + 0.07],
           ]
-        : (() => {
-            // Ujung kemeja (tepi bawah badan, y0) menggantung di luar
-            // celana: di atas y0 panggul lebih ramping dari badan.
-            const y0 = m.waistY - 0.055;
-            return [
-              [m.hw * 0.62, m.hipY - 0.055],
-              [m.hw * 0.96, m.hipY - 0.012],
-              [m.hw * 1.0, Math.min(m.hipY + 0.03, y0 - 0.012)],
-              [sw * 0.7, y0],
-              [sw * 0.6, y0 + 0.03],
-            ];
-          })(),
+        : [
+            // Celana: menyatu ke pangkal paha, atasnya tertutup ujung kemeja.
+            [m.hw * 0.3, m.hipY - 0.062],
+            [m.hw * 0.72, m.hipY - 0.05],
+            [m.hw * 0.95, m.hipY - 0.022],
+            [m.hw * 0.98, m.hipY + 0.012],
+            [sw * 0.66, m.hipY + 0.05],
+          ],
       18,
     );
     pel.scale(1, 1, 0.88);
     parts.push(rig(cloth(pel, s.bottom, m.hipY - 0.06, top, { lo: 0.85 }), B.hips));
   }
   // Kaki: paha + lutut ikut paha, betis + kaus kaki ikut betis.
-  const bareThigh = o === 'dress' || s.shorts;
+  const bareThigh = o === 'dress' || o === 'kebaya' || s.shorts;
   const thighC = bareThigh ? s.skin : o === 'robe' ? s.skirt || s.top : s.bottom;
   const shinC = o === 'shirt' || o === 'tunic' || o === 'happi' ? (s.shorts ? s.skin : s.bottom) : s.skin;
   const sockTop = s.socks ? (o === 'robe' ? m.kneeY * 0.42 : m.kneeY * 0.62) : -1;
@@ -630,18 +1121,56 @@ function buildLower(m, s, parts) {
     const x = sx * m.hipX;
     const tb = sx > 0 ? B.thighL : B.thighR;
     const sb = sx > 0 ? B.shinL : B.shinR;
-    parts.push(rig(cloth(tube(x, m.hipY, m.kneeY, m.thighR, m.shinR * 1.06, 12), thighC, m.kneeY, m.hipY, { lo: 0.88 }), tb));
-    parts.push(rig(solid(ball(m.thighR, [x, m.hipY, 0], 12), thighC), tb));
-    parts.push(rig(solid(ball(m.shinR * 1.06, [x, m.kneeY, 0], 10), thighC), tb));
-    const shin = tube(x, m.kneeY, ANKLE, m.shinR, m.shinR * 0.78, 12);
-    const sc = new THREE.Color(shinC);
+    // Satu kaki menerus: lututnya melentur halus, betis dan mata kaki
+    // berbentuk. Celana panjang jatuh lurus dan menutup mata kaki.
+    const trousers = shinC === s.bottom && !s.shorts && o !== 'robe' && o !== 'dress';
+    const kr = m.shinR * 1.08;
+    const leg = limb(
+      x,
+      [
+        [trousers ? m.shinR * 1.02 : m.shinR * 0.66, ANKLE - 0.012],
+        [trousers ? m.shinR * 1.05 : m.shinR * 0.68, ANKLE + 0.012],
+        [trousers ? m.shinR * 1.03 : m.shinR * 0.98, m.kneeY * 0.62],
+        [m.shinR * 1.0, m.kneeY - 0.026],
+        [kr, m.kneeY],
+        [kr * 1.02, m.kneeY + 0.026],
+        [m.thighR * 1.0, lerp(m.kneeY, m.hipY, 0.62)],
+        [m.thighR * 1.06, m.hipY - 0.012],
+        [m.thighR * 0.8, m.hipY + 0.026],
+        [0.0005, m.hipY + 0.04],
+      ],
+      14,
+    );
+    const cThigh = new THREE.Color(thighC);
+    const cShin = new THREE.Color(shinC);
+    // Gaun: celana dalaman pendek di balik rok.
+    const dalam = o === 'dress' ? hexShade(s.skirt || s.top, 0.5) : null;
+    const dalamY = lerp(m.kneeY, m.hipY, 0.22);
     const sock = new THREE.Color(s.socks || '#ffffff');
-    parts.push(rig(tint(shin, (px, y) => (y < sockTop ? _o.copy(sock) : _o.copy(sc).multiplyScalar(0.92 + 0.08 * (y / m.kneeY)))), sb));
+    const cut = s.shorts ? m.kneeY + 0.02 : m.kneeY;
+    tint(leg, (px, y) => {
+      if (y < sockTop) return _o.copy(sock);
+      if (dalam && y > dalamY) return _o.set(dalam);
+      return _o.copy(y > cut ? cThigh : cShin).multiplyScalar(0.88 + 0.12 * (y / m.hipY));
+    });
+    parts.push(
+      rig(leg, 0, (px, y) => {
+        const w = smoothstep(m.kneeY + 0.03, m.kneeY - 0.03, y);
+        return [
+          [tb, 1 - w],
+          [sb, w],
+        ];
+      }),
+    );
+    if (s.shorts) {
+      // Ujung celana pendek yang longgar.
+      parts.push(rig(cloth(limb(x, [[m.thighR * 0.9, m.kneeY + 0.016], [m.thighR * 1.14, m.kneeY + 0.012], [m.thighR * 1.1, m.hipY - 0.01]], 14), s.bottom, m.kneeY, m.hipY, { lo: 0.9 }), tb));
+    }
   }
 }
 
 function buildArms(m, s, parts) {
-  const sleeve = s.sleeve || s.top;
+  const sleeve = s.jacket || s.sleeve || s.top;
   const longSleeve = s.longSleeve !== false;
   for (const sx of [1, -1]) {
     const x = sx * m.shoulderX;
@@ -650,26 +1179,53 @@ function buildArms(m, s, parts) {
     const sy = m.shoulderY;
     const ey = sy - m.upperLen;
     const wy = ey - m.foreLen;
-    parts.push(rig(solid(ball(m.upperR * 1.32, [x, sy - 0.006, 0], 12), sleeve), ab));
-    parts.push(rig(cloth(tube(x, sy, ey, m.upperR * 1.1, m.upperR * 0.96, 10), sleeve, ey, sy, { lo: 0.86 }), ab));
-    const foreC = longSleeve ? sleeve : s.skin;
-    parts.push(rig(solid(ball(m.foreR * 1.06, [x, ey, 0], 10), longSleeve ? sleeve : s.skin), fb));
-    parts.push(rig(cloth(tube(x, ey, wy, m.foreR, m.foreR * 0.86, 10), foreC, wy, ey, { lo: 0.9 }), fb));
-    if (longSleeve && s.cuff) parts.push(rig(solid(tube(x, wy + 0.016, wy, m.foreR * 0.98, m.foreR * 0.92, 10), s.cuff), fb));
-    parts.push(rig(solid(ball(m.hs * 0.24, [x, wy - m.hs * 0.12, 0.004], 10, [0.82, 1.05, 0.9]), s.skin), sx > 0 ? B.handL : B.handR));
-    // Lengan jubah lebar (sode) menggantung dari lengan atas.
-    if (s.outfit === 'robe') {
-      const sode = roundedBox(0.03, m.upperLen * 1.05, 0.125, 0.012);
-      place(sode, { p: [x + sx * 0.006, sy - m.upperLen * 0.72, -0.022] });
-      parts.push(rig(cloth(sode, sleeve, sy - m.upperLen * 1.3, sy, { lo: 0.8, accent: s.accent, pattern: s.pattern, seed: s.seed + 7 }), ab));
+    const hb = sx > 0 ? B.handL : B.handR;
+    const bend = (px, y) => {
+      const w = smoothstep(ey + 0.028, ey - 0.028, y);
+      return [
+        [ab, 1 - w],
+        [fb, w],
+      ];
+    };
+    const shoulder = (k) => [
+      [m.upperR * 1.06 * k, sy - 0.05],
+      [m.upperR * 1.1 * k, sy - 0.022],
+      [m.upperR * 1.0 * k, sy - 0.004],
+      [m.upperR * 0.8 * k, sy + 0.006],
+      [m.upperR * 0.46 * k, sy + 0.012],
+      [0.0005, sy + 0.014],
+    ];
+    // Lengan menerus dari bahu ke pergelangan; siku melentur halus.
+    const armC = longSleeve ? sleeve : s.skin;
+    const arm = limb(x, [[m.foreR * 0.8, wy - 0.004], [m.foreR * 0.9, wy + 0.02], [m.foreR * 1.04, ey - 0.03], [m.upperR * 0.93, ey + 0.02], ...shoulder(1)], 12);
+    parts.push(rig(cloth(arm, armC, wy, sy, { lo: 0.88 }), 0, bend));
+    if (!longSleeve) {
+      const cap = limb(x, [[m.upperR * 0.98, ey + 0.036], [m.upperR * 1.32, ey + 0.032], ...shoulder(1.14)], 14);
+      parts.push(rig(cloth(cap, sleeve, ey, sy, { lo: 0.9, accent: s.accent, pattern: s.pattern, seed: s.seed + 7 }), ab));
+    } else if (s.outfit === 'robe' || s.outfit === 'happi') {
+      // Lengan jubah (sode): melebar ke pergelangan dan terbuka di ujung.
+      const wide = s.outfit === 'robe' ? 0.058 : 0.043;
+      const end = s.outfit === 'robe' ? wy + 0.026 : lerp(wy, ey, 0.45);
+      const sode = limb(x, [[wide * 0.72, end + 0.02], [wide * 0.96, end], [wide, end + 0.006], [wide * 0.86, ey + 0.01], [m.upperR * 1.2, sy - 0.05], ...shoulder(1.1).slice(1)], 16, 1.22);
+      parts.push(rig(cloth(sode, sleeve, end, sy, { lo: 0.8, accent: s.accent, pattern: s.pattern, seed: s.seed + 7 }), 0, bend));
+    } else {
+      parts.push(rig(solid(limb(x, [[m.foreR * 0.86, wy + 0.002], [m.foreR * 1.01, wy + 0.001], [m.foreR * 1.03, wy + 0.018], [m.foreR * 0.9, wy + 0.018]], 12), s.cuff || hexShade(sleeve, 0.86)), fb));
     }
+    // Tangan: telapak pipih, jari menekuk ke depan, jempol di sisi depan.
+    const q = m.hs;
+    const hand = [
+      ball(q * 0.2, [x, wy - q * 0.12, 0.003], 8, [0.66, 1.05, 0.95]),
+      place(ball(q * 0.17, [0, 0, 0], 8, [0.62, 1.0, 1]), { p: [x - sx * q * 0.035, wy - q * 0.27, q * 0.035], r: [-0.3, 0, sx * 0.14] }),
+      place(ball(q * 0.075, [0, 0, 0], 6, [0.95, 1.9, 0.95]), { p: [x - sx * q * 0.05, wy - q * 0.17, q * 0.2], r: [-0.5, 0, sx * 0.2] }),
+    ];
+    for (const g of hand) parts.push(rig(solid(g, s.skin, 0.97), hb));
   }
 }
 
 function buildFeet(m, s, parts) {
   for (const sx of [1, -1]) {
     const x = sx * m.hipX;
-    const sb = sx > 0 ? B.shinL : B.shinR;
+    const sb = sx > 0 ? B.footL : B.footR;
     if (s.feet === 'geta') {
       parts.push(rig(solid(place(roundedBox(0.064, 0.02, 0.12, 0.006), { p: [x, 0.016, 0.02] }), '#a8784a'), sb));
       for (const dz of [-0.034, 0.042]) {
@@ -678,9 +1234,16 @@ function buildFeet(m, s, parts) {
       parts.push(rig(solid(place(roundedBox(0.054, 0.036, 0.1, 0.016), { p: [x, 0.044, 0.016] }), s.socks || '#f5f1e8'), sb));
       parts.push(rig(solid(ball(0.011, [x, 0.06, 0.062], 6), s.strap || '#c03a32'), sb));
     } else {
-      const shoe = roundedBox(0.07, 0.046, 0.122, 0.02);
-      parts.push(rig(solid(place(shoe, { p: [x, 0.023, 0.024] }), s.shoes), sb));
-      parts.push(rig(solid(place(roundedBox(0.072, 0.012, 0.124, 0.005), { p: [x, 0.006, 0.024] }), s.sole || '#e8dcc8', 0.9), sb));
+      // Sepatu: tumit dan ujung kaki membulat, lidah naik ke mata kaki.
+      const toe = ball(0.036, [x, 0.021, 0.05], 10, [0.98, 0.74, 1.05]);
+      const heel = ball(0.033, [x, 0.026, -0.008], 9, [0.94, 1, 1.05]);
+      const bridge = ball(0.031, [x, 0.03, 0.022], 9, [0.96, 0.86, 1.25]);
+      for (const g of [toe, heel, bridge]) {
+        const pp = g.attributes.position;
+        for (let i = 0; i < pp.count; i++) pp.setY(i, Math.max(0.006, pp.getY(i)));
+        parts.push(rig(solid(g, s.shoes), sb));
+      }
+      parts.push(rig(solid(place(roundedBox(0.068, 0.012, 0.126, 0.006), { p: [x, 0.006, 0.024] }), s.sole || '#e8dcc8', 0.9), sb));
     }
   }
 }
@@ -711,6 +1274,26 @@ function buildGear(m, s, parts) {
     for (const sx of [-1, 1]) {
       const st = roundedBox(0.02, (H - m.waistY) * 0.95, 0.01, 0.004);
       parts.push(rig(solid(place(st, { p: [sx * sw * 0.42, (H + m.waistY) / 2 + 0.02, sw * 0.8 + 0.004], r: [-0.08, 0, 0] }), '#5a3a2a'), B.spine));
+    }
+  }
+  if (g.includes('sling') || g.includes('camera')) {
+    // Tas selempang di pinggul kiri, atau kamera di dada.
+    const cam = g.includes('camera');
+    const c = cam ? '#2c2622' : s.bag || '#b8743f';
+    const zF = sw * 0.84 + 0.013;
+    const strap = cam
+      ? [[-0.05, H + 0.026, 0], [-0.052, H - 0.03, zF * 0.9], [0, lerp(H, m.waistY, 0.52), zF + 0.006], [0.052, H - 0.03, zF * 0.9], [0.05, H + 0.026, 0], [0, H + 0.03, -0.052]]
+      : [[-sw * 0.5, H + 0.02, 0], [-sw * 0.36, H - 0.035, zF * 0.94], [sw * 0.3, m.waistY + 0.03, zF * 0.98], [m.hw * 1.02 + 0.014, m.hipY + 0.04, 0.02], [sw * 0.3, m.waistY + 0.03, -zF * 0.98], [-sw * 0.36, H - 0.035, -zF * 0.94]];
+    const band = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(strap.map((p) => new THREE.Vector3(...p)), true), 40, 0.0055, 5, true);
+    parts.push(rig(solid(band, c, 0.75), 0, torsoWeights(m)));
+    if (cam) {
+      const y = lerp(H, m.waistY, 0.6);
+      parts.push(rig(solid(place(roundedBox(0.074, 0.046, 0.026, 0.008), { p: [0, y, zF + 0.016] }), c), B.spine));
+      parts.push(rig(solid(place(new THREE.CylinderGeometry(0.018, 0.02, 0.024, 14), { p: [0, y - 0.001, zF + 0.038], r: [Math.PI / 2, 0, 0] }), '#4a443e'), B.spine));
+      parts.push(rig(solid(place(new THREE.CircleGeometry(0.0135, 14), { p: [0, y - 0.001, zF + 0.0506] }), '#7fa8c8'), B.spine));
+    } else {
+      parts.push(rig(cloth(place(roundedBox(0.03, 0.082, 0.105, 0.014), { p: [m.hw * 1.04 + 0.022, m.hipY + 0.012, 0.018] }), c, m.hipY - 0.03, m.hipY + 0.05, { lo: 0.85 }), B.hips));
+      parts.push(rig(solid(place(roundedBox(0.012, 0.044, 0.107, 0.005), { p: [m.hw * 1.04 + 0.034, m.hipY + 0.034, 0.018] }), c, 0.8), B.hips));
     }
   }
   if (g.includes('case')) {
@@ -761,6 +1344,25 @@ function buildGear(m, s, parts) {
     parts.push(rig(solid(tube(hx, hy + 0.01, 0.0, 0.009, 0.008, 6), '#6a4a30'), holdBone(-1)));
     const crook = new THREE.TorusGeometry(0.022, 0.009, 5, 10, Math.PI);
     parts.push(rig(solid(place(crook, { p: [hx, hy + 0.012, 0.022], r: [0, Math.PI / 2, 0] }), '#6a4a30'), holdBone(-1)));
+  }
+  if (g.includes('stick')) {
+    // Tongkat cahaya: batangnya meneruskan lengan bawah, condong ke depan.
+    const [hx, hy] = handAt(-1);
+    const c = s.stick || '#ff7ab0';
+    const q = { p: [hx, hy, 0.012], r: [Math.PI - 0.5, 0, 0] };
+    const bits = [
+      solid(new THREE.CylinderGeometry(0.0135, 0.012, 0.066, 9), '#34343e'),
+      solid(new THREE.CylinderGeometry(0.0115, 0.0115, 0.13, 9).translate(0, 0.098, 0), c, 1.7),
+      solid(new THREE.SphereGeometry(0.0115, 9, 6).translate(0, 0.163, 0), c, 1.7),
+    ];
+    bits.forEach((g2, k) => {
+      if (k) {
+        // aPat 9 = menyala sendiri (lihat shader), terang juga saat malam.
+        const n = g2.attributes.position.count;
+        g2.setAttribute('aPat', new THREE.BufferAttribute(new Float32Array(n * 2).fill(9), 2));
+      }
+      parts.push(rig(place(g2, q), holdBone(-1)));
+    });
   }
   if (g.includes('uchiwa')) {
     const [hx, hy] = handAt(-1);
@@ -864,7 +1466,7 @@ function buildGear(m, s, parts) {
 
 const DEFAULTS = {
   body: 'medium',
-  outfit: 'tunic', // robe | dress | tunic | happi | shirt
+  outfit: 'tunic', // robe | dress | tunic | happi | shirt | kebaya
   top: '#c9a290',
   skirt: null,
   bottom: '#5a4a3e',
@@ -876,6 +1478,15 @@ const DEFAULTS = {
   collar: null,
   obi: null,
   apron: null,
+  jacket: null, // warna jaket terbuka di atas baju
+  hoodie: false,
+  overall: null, // warna baju kodok
+  longSkirt: false,
+  skirtAccent: null,
+  skirtPattern: null,
+  beard: null, // kumis | janggut
+  hijab: null, // warna kerudung (hairStyle 'hijab')
+  hijabAccent: null,
   skin: '#e8c8a8',
   hair: '#3a2a1e',
   hairStyle: 'short',
@@ -950,6 +1561,25 @@ float figPattern( vec3 p, float type, float seed ) {
 		float w = clamp( figDa( a ) * 16.0 * 0.75, 1e-4, 0.4 );
 		return smoothstep( -w, w, 0.16 - abs( g ) );
 	}
+	if ( type > 5.5 ) {
+		// 6 garis melintang (kaus belang).
+		float v = p.y * 19.0 + seed * 0.3;
+		float g = fract( v ) - 0.5;
+		float w = clamp( fwidth( v ) * 0.75, 1e-4, 0.4 );
+		return smoothstep( -w, w, 0.2 - abs( g ) );
+	}
+	if ( type > 4.5 ) {
+		// 5 batik kawung: empat kelopak lonjong bersilang, titik di sela.
+		vec2 uv = vec2( a * 13.0, p.y * 19.0 + seed * 0.3 );
+		vec2 q = fract( uv ) - 0.5;
+		vec2 d1 = vec2( q.x + q.y, q.x - q.y ) * 0.7071;
+		vec2 c = abs( d1 ) - vec2( 0.3, 0.0 );
+		vec2 e = abs( d1 ) - vec2( 0.0, 0.3 );
+		float r = min( length( c * vec2( 0.62, 1.35 ) ), length( e * vec2( 1.35, 0.62 ) ) );
+		float dot_ = length( q );
+		float w = clamp( max( figDa( a ) * 13.0, fwidth( uv.y ) ) * 0.75, 1e-4, 0.4 );
+		return max( smoothstep( -w, w, 0.14 - r ), smoothstep( -w, w, 0.055 - dot_ ) ) * ( 1.0 - smoothstep( 0.25, 0.7, w ) * 0.5 );
+	}
 	// 4 kotak-kotak (papan catur tersaring).
 	vec2 uv = vec2( a * 14.0 + seed, p.y * 22.0 + seed );
 	vec2 w = vec2( figDa( a ) * 14.0, fwidth( uv.y ) ) + 0.01;
@@ -969,10 +1599,11 @@ function figureOnBeforeCompile(shader) {
     .replace('#include <common>', `#include <common>\n${FIG_PATTERN_GLSL}`)
     .replace(
       '#include <color_fragment>',
-      '#include <color_fragment>\nif ( vFigPat.x > 0.5 ) diffuseColor.rgb = mix( diffuseColor.rgb, vFigAcc, figPattern( vFigRest, floor( vFigPat.x + 0.5 ), vFigPat.y ) );',
-    );
+      '#include <color_fragment>\nif ( vFigPat.x > 0.5 && vFigPat.x < 8.5 ) diffuseColor.rgb = mix( diffuseColor.rgb, vFigAcc, figPattern( vFigRest, floor( vFigPat.x + 0.5 ), vFigPat.y ) );',
+    )
+    .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nif ( vFigPat.x > 8.5 ) totalEmissiveRadiance += diffuseColor.rgb * 0.75;');
 }
-const figureProgramKey = () => 'town-figure-1';
+const figureProgramKey = () => 'town-figure-3';
 
 /**
  * Bahan sosok: warna verteks + corak kain per piksel, tanpa noise look
@@ -983,6 +1614,10 @@ export function figureMaterial(opts = {}) {
     vertexColors: true,
     roughness: 0.82,
     metalness: 0,
+    // Kain satu lapis (rok, lengan jubah, tudung) punya sisi dalam;
+    // bayangannya tetap dari muka belakang supaya tidak berbintik.
+    side: THREE.DoubleSide,
+    shadowSide: THREE.BackSide,
     ...opts,
   });
   mat.defines = { ...(mat.defines || {}), TOWN_LOOK_OFF: '' };
@@ -992,6 +1627,42 @@ export function figureMaterial(opts = {}) {
 }
 
 const noRaycast = () => {};
+
+/**
+ * Tulang kain dihitung dari paha dan betis tiap kali matriksnya diperbarui.
+ * Paha tegak: persis ikut kaki. Paha mendatar (duduk): ditipiskan ke tebal
+ * paha dan sedikit naik, supaya kain rebah di pangkuan dan tidak menembus
+ * dudukan.
+ */
+const _kain = new THREE.Matrix4();
+const _bawah = new THREE.Vector3();
+const KEMBANG = { dress: 1.4, robe: 1.12, kebaya: 0.98, tunic: 1.2, happi: 1.2 };
+function jatuhkanKain(bones, m, s) {
+  const tebal = (m.hw * (KEMBANG[s.outfit] || 1.1) + 0.01) * 0.88;
+  const tipis = Math.min(1, (m.thighR * (s.outfit === 'robe' ? 1.5 : 1.32)) / tebal);
+  const ramping = s.outfit === 'dress' ? 0.2 : 0.06;
+  const pasang = (kain, thigh, shin) => {
+    kain.updateMatrix = function updateMatrix() {
+      thigh.updateMatrix();
+      this.matrix.copy(thigh.matrix);
+      _bawah.set(0, -1, 0).applyQuaternion(thigh.quaternion);
+      const k = smoothstep(0.35, 1.25, Math.acos(Math.min(1, Math.max(-1, -_bawah.y))));
+      if (shin) {
+        shin.updateMatrix();
+        this.matrix.multiply(shin.matrix);
+      }
+      if (k > 0) {
+        this.matrix.multiply(_kain.makeScale(1 - ramping * k, 1, 1 - (1 - tipis) * k));
+        if (!shin) this.matrix.multiply(_kain.makeTranslation(0, 0, (0.012 * k) / tipis));
+      }
+      this.matrixWorldNeedsUpdate = true;
+    };
+  };
+  pasang(bones[B.kainL], bones[B.thighL], null);
+  pasang(bones[B.kainR], bones[B.thighR], null);
+  pasang(bones[B.kainBL], bones[B.thighL], bones[B.shinL]);
+  pasang(bones[B.kainBR], bones[B.thighR], bones[B.shinR]);
+}
 
 /**
  * Satu sosok siap pakai: { mesh, bones, m, s }. `mesh` sudah membawa
@@ -1016,6 +1687,15 @@ export function createFigure(spec, material) {
     [0, -(m.hipY - m.kneeY), 0],
     [0, -m.foreLen, 0],
     [0, -m.foreLen, 0],
+    [0, m.headY - m.hs * 0.03 - m.neckTop, 0],
+    [0, m.headY - m.hs * 0.4 - m.neckTop, 0],
+    [0, m.headY - m.hs * 0.41 - m.neckTop, 0],
+    [0, -(m.kneeY - ANKLE), 0],
+    [0, -(m.kneeY - ANKLE), 0],
+    [m.hipX, 0, 0],
+    [-m.hipX, 0, 0],
+    [m.hipX, m.kneeY - m.hipY, 0],
+    [-m.hipX, m.kneeY - m.hipY, 0],
   ];
   for (let i = 0; i < BONE_NAMES.length; i++) {
     const b = new THREE.Bone();
@@ -1024,10 +1704,12 @@ export function createFigure(spec, material) {
     if (PARENT[i] >= 0) bones[PARENT[i]].add(b);
     bones.push(b);
   }
+  jatuhkanKain(bones, m, s);
   const mesh = new THREE.SkinnedMesh(geometry, material);
   mesh.add(bones[0]);
   mesh.updateMatrixWorld(true);
   mesh.bind(new THREE.Skeleton(bones), mesh.matrixWorld);
+  bones[B.talk].scale.setScalar(0.001);
   // Bola batas longgar (pose duduk / tangan di atas kepala).
   mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, m.headY * 0.55, 0), m.headY * 0.8 + 0.12);
   mesh.raycast = noRaycast;

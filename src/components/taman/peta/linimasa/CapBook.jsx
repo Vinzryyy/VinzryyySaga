@@ -4,6 +4,8 @@
  * Capnya SVG tinta bergaya eki stamp: nama stasiun, ornamen pulau, tahun bab.
  */
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
+import CatatanJelajah from '../walk/CatatanJelajah';
+import { getJelajah, subscribeJelajah } from '../walk/jelajah';
 import { CAPS, getCaps, subscribeCaps } from './capStasiun';
 
 const BULAN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
@@ -178,7 +180,8 @@ export default function CapBook({ isMobile, open, onOpen, onClose }) {
     };
   }, [open, onClose]);
   const count = CAPS.filter((c) => caps[c.id]).length;
-  if (!count) return null;
+  const jelajah = useSyncExternalStore(subscribeJelajah, () => getJelajah().ketemu.size);
+  if (!count && !jelajah) return null;
   return (
     <>
       <style>{`@keyframes capThunk{0%{transform:scale(1.9) rotate(-14deg);opacity:0}55%{transform:scale(.94) rotate(-4deg);opacity:1}70%{transform:scale(1.03)}100%{transform:scale(1) rotate(-4deg)}}
@@ -190,18 +193,18 @@ export default function CapBook({ isMobile, open, onOpen, onClose }) {
         aria-keyshortcuts="B"
         aria-haspopup="dialog"
         className={`absolute z-20 flex items-center gap-2 rounded-full bg-black/45 backdrop-blur-sm ring-1 ring-white/15 text-white/85 hover:bg-black/60 transition ${
-          isMobile ? 'top-[172px] left-4 h-9 px-3 text-xs' : 'top-[192px] left-6 h-9 px-3.5 text-[13px]'
+          isMobile ? 'top-[108px] left-4 h-9 px-3 text-xs' : 'top-[192px] left-6 h-9 px-3.5 text-[13px]'
         }`}
-        title="Buku cap stasiun (B)"
+        title="Buku cap dan catatan jelajah (B)"
       >
         <i className="ri-book-2-line" />
         <span>
-          Cap {count}/{CAPS.length}
+          {count ? `Cap ${count}/${CAPS.length}` : 'Catatan'}
         </span>
       </button>
 
       {fresh && !open && (
-        <div role="status" className="pointer-events-none absolute z-20 right-5 bottom-28 md:right-8 md:bottom-24 flex items-center gap-3 rounded-2xl bg-[#f6ecd8]/95 px-4 py-3 shadow-xl ring-1 ring-black/10" style={{ animation: 'capIn .35s ease-out' }}>
+        <div role="status" className={`pointer-events-none absolute z-20 ${isMobile ? 'right-4 top-[68px]' : 'right-8 bottom-24'} flex items-center gap-3 rounded-2xl bg-[#f6ecd8]/95 px-4 py-3 shadow-xl ring-1 ring-black/10`} style={{ animation: 'capIn .35s ease-out' }}>
           <div style={{ animation: 'capThunk .55s cubic-bezier(.3,1.4,.5,1) .15s both' }}>
             <CapSvg cap={fresh} size={isMobile ? 64 : 80} />
           </div>
@@ -273,7 +276,8 @@ export default function CapBook({ isMobile, open, onOpen, onClose }) {
                 </div>
               ))}
             </div>
-            <p className="mt-5 text-center text-[11px] opacity-50">Cap tersimpan di perangkat ini saja.</p>
+            <CatatanJelajah />
+            <p className="mt-5 text-center text-[11px] opacity-50">Cap dan catatan tersimpan di perangkat ini saja.</p>
           </div>
         </div>
       )}

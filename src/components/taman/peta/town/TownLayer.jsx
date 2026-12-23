@@ -35,7 +35,6 @@ import {
   KoiShadows,
   LotusPads,
   MossyRimStones,
-  SteppingStones,
   StoneBirdbath,
   Tsukubai,
   WaterMist,
@@ -45,10 +44,8 @@ import {
 } from './garden';
 import {
   AmbientProps,
-  CobblestonePath,
   MarketStalls,
   PathWaymarkers,
-  PetaFootprintTrails,
   StoneLanterns,
   StringLights,
   TownBell,
@@ -72,6 +69,7 @@ import {
 } from './festival';
 import { WateringDroplets, WindDriftParticles } from './particles';
 import Linimasa from '../linimasa/Linimasa';
+import KotaHidup from './KotaHidup';
 
 // Fase 1.5 (performa): isi kota yang tidak bergantung pada hover atau klik
 // dipisah ke dua lapisan React.memo. Dulu tiap hover landmark merender
@@ -93,12 +91,13 @@ export const PetaTownLayer = React.memo(function PetaTownLayer({
     <BakedPropsProvider
       name="peta-festival"
       relief={0.5}
+      terang={1.4}
       enabled
     >
       {/* Perabot jalan Blender (scripts/blender/peta_jalan.py): sumur,
           papan arah, bangku, kursi, peti, rak omikuji, lonceng angin,
           hammock, monumen, lentera apung, karangan, penanda, tali umbul. */}
-      <BakedPropsProvider name="peta-jalan" relief={0.6} enabled>
+      <BakedPropsProvider name="peta-jalan" relief={0.6} terang={1.35} enabled>
       {/* Tanaman kecil dan batu Blender (scripts/blender/peta_tanaman.py). */}
       <BakedPropsProvider
         name="peta-tanaman"
@@ -155,6 +154,7 @@ export const PetaTownLayer = React.memo(function PetaTownLayer({
       <BakedPropsProvider
         name="peta-taman"
         relief={0.6}
+        terang={1.35}
         enabled
       >
       {/* m4 — Lorong restored + Telaga unlock; bunga liar. */}
@@ -165,8 +165,6 @@ export const PetaTownLayer = React.memo(function PetaTownLayer({
       {/* m5 — Menara restored + Perpustakaan unlock; paths + light
               fixtures hadir. Kota udah bisa "dilewatin" properly. */}
       <TierReveal unlocked>
-        <CobblestonePath />
-        <SteppingStones />
         <StoneLanterns />
         {!isMobile && <StringLights />}
       </TierReveal>
@@ -203,7 +201,6 @@ export const PetaTownLayer = React.memo(function PetaTownLayer({
         {!isMobile && <WindChimes pos={[-6.5, 1.6, -3.5]} />}
         {!isMobile && <Hammock start={[-7, 1.4, 6]} end={[-4, 1.4, 8]} />}
       </TierReveal>
-      <PetaFootprintTrails />
       <PathWaymarkers />
       <HopeEcho count={armeniacaCount} />
       {/* LandmarkAuras (4 glow discs di Telaga/Arsip/Menara/Panggung) di-
@@ -275,6 +272,8 @@ export const PetaTownLayer = React.memo(function PetaTownLayer({
           tukang kebun, pengetuk pintu, pembawa air, lansia, pembeli, dua
           anak. Sosok kit + kegiatan masing-masing (TownVillagers). */}
       <TownVillagers count={armeniacaCount} isMobile={isMobile} />
+      {/* Isi kampung, taman timur, kios yang buka-tutup, dan acara malam. */}
+      <KotaHidup count={armeniacaCount} />
       <ChimneySmoke count={armeniacaCount} golden={golden} />
       {/* === Bundle 6 — town infrastructure === */}
       <WaterWell count={armeniacaCount} />

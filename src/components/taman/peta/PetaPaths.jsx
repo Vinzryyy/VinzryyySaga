@@ -10,10 +10,11 @@
  *   garis gambar. Ujung jalan masuk ke bawah alas landmark, jadi
  *   sambungannya tidak kelihatan.
  * - Kerikil kecil di tepi jalan (satu mesh gabungan).
+ * - Batu pipih krem menutupi jalan, alun-alun dan halaman kampung (satu mesh).
  *
  * Koordinat landmark mengikuti landmarks/ (Peta*.jsx): Gerbang (0,8), Menara Jam
  * (0,−8), Telaga (−7,−1), Perpustakaan (7,−1), Panggung (5,5).
- * Total dua draw call.
+ * Total tiga draw call.
  */
 import React, { useEffect, useMemo } from 'react';
 import * as THREE from 'three';
@@ -21,6 +22,7 @@ import { townMaterial } from '../kit/materials';
 import { merge, place } from '../kit/geometry';
 import { kitRock } from '../kit/treeParts';
 import { makeRng, smoothstep } from '../kit/rng';
+import { HALAMAN, JALAN_BARU, KAMPUNG } from './town/tataLetak';
 
 // Sedikit di atas dataran pulau (y 0), di bawah aura pohon (0.02) dan
 // alas landmark (0.025–0.05).
@@ -34,14 +36,17 @@ const ROUTES = [
   { from: [-1.9, -0.3], to: [-4.6, -0.85], bend: 0.42, w: [0.95, 0.76] },
   { from: [1.9, -0.3], to: [4.9, -0.85], bend: -0.4, w: [0.95, 0.8] },
   { from: [1.45, 1.45], to: [3.5, 3.5], bend: 0.3, w: [0.9, 0.76] },
+  ...JALAN_BARU,
 ];
 
 const PLAZA_R = 2.3;
 const PLAZA_FEATHER = 0.5;
+// Tepi halaman bergelombang pelan, seperti alun-alun.
+const halamanR = (H, i, th) => H.r + 0.12 * Math.sin(3 * th + 0.6 + i) + 0.07 * Math.sin(7 * th + 1.9);
 
-const C_EDGE = new THREE.Color('#87714d');
-const C_MID = new THREE.Color('#a3875b');
-const C_WORN = new THREE.Color('#b69b6e');
+const C_EDGE = new THREE.Color('#b79f74');
+const C_MID = new THREE.Color('#cdb489');
+const C_WORN = new THREE.Color('#dcc69e');
 
 // Penampang jalan: kiri → kanan.
 const CROSS_K = [-1, -0.52, 0, 0.52, 1];
@@ -105,6 +110,29 @@ function buildGround(isMobile) {
       tri(b, c, d);
     }
   }
+
+  // --- halaman tanah (kampung)
+  HALAMAN.forEach((H, hi) => {
+    const tengah = vert(H.x, H.z, C_WORN, 1, 0);
+    let dalam = null;
+    for (const [f, extra, a, c] of RINGS) {
+      const ids = [];
+      for (let i = 0; i < NA; i++) {
+        const th = (i / NA) * Math.PI * 2;
+        const r = f * halamanR(H, hi, th) + extra * (0.7 + 0.6 * rng());
+        ids.push(vert(H.x + Math.cos(th) * r, H.z + Math.sin(th) * r, c, a));
+      }
+      for (let i = 0; i < NA; i++) {
+        const n = (i + 1) % NA;
+        if (!dalam) tri(tengah, ids[i], ids[n]);
+        else {
+          tri(dalam[i], ids[i], dalam[n]);
+          tri(dalam[n], ids[i], ids[n]);
+        }
+      }
+      dalam = ids;
+    }
+  });
 
   // --- jalan
   const step = isMobile ? 0.2 : 0.12;
@@ -215,6 +243,16 @@ export function petaPathMask(n, cell, half, margin = 0) {
       if (Math.hypot(cx, cz) <= PLAZA_R + wob + PLAZA_FEATHER * 0.5 + margin) mask[j * n + i] = 1;
     }
   }
+  HALAMAN.forEach((H, hi) => {
+    const M = H.r + 0.6 + margin;
+    for (let j = Math.max(0, Math.floor((H.z - M + half) / cell)); j <= Math.min(n - 1, Math.floor((H.z + M + half) / cell)); j++) {
+      const dz = -half + (j + 0.5) * cell - H.z;
+      for (let i = Math.max(0, Math.floor((H.x - M + half) / cell)); i <= Math.min(n - 1, Math.floor((H.x + M + half) / cell)); i++) {
+        const dx = -half + (i + 0.5) * cell - H.x;
+        if (Math.hypot(dx, dz) <= halamanR(H, hi, Math.atan2(dz, dx)) + PLAZA_FEATHER * 0.5 + margin) mask[j * n + i] = 1;
+      }
+    }
+  });
   ROUTES.forEach((route, ri) => {
     const [x0, z0] = route.from;
     const [x2, z2] = route.to;
@@ -236,6 +274,131 @@ export function petaPathMask(n, cell, half, margin = 0) {
   return mask;
 }
 
+// Lantai batu landmark sendiri: batu jalan berhenti di tepinya.
+const TANPA_BATU = [
+  [5, 5, 2.3],
+  [7, -1, 2.0],
+  [-7, -1, 2.5],
+  [0, -8, 1.7],
+  [KAMPUNG.x, KAMPUNG.z, 0.66],
+  [0, 0, 1.35],
+];
+const NADA = ['#e9ddc4', '#dccdb0', '#e2d6c2', '#d2c4aa', '#ece4d2', '#d9cdbb'].map((h) => new THREE.Color(h));
+const BATU_JALAN = { noCast: true, walkIgnore: true };
+
+/**
+ * Batu pipih bersudut tumpul yang disusun berbaris di tengah jalan dan
+ * melingkar di alun-alun serta halaman. Tidak ada yang bertumpuk: batu yang
+ * terlalu dekat dengan yang sudah terpasang dilewati.
+ */
+function buildPaving(isMobile) {
+  const rng = makeRng(8128);
+  const pos = [];
+  const col = [];
+  const idx = [];
+  const c = new THREE.Color();
+  const SEL = 0.5;
+  const petak = new Map();
+  const kunci = (x, z) => `${Math.floor(x / SEL)},${Math.floor(z / SEL)}`;
+  // a, b = setengah ukuran sepanjang dan melintang jalan; rot = arah jalan.
+  const batu = (x, z, a, b, rot) => {
+    if (TANPA_BATU.some(([bx, bz, r]) => (x - bx) ** 2 + (z - bz) ** 2 < r * r)) return;
+    const jari = Math.min(a, b) * 0.86;
+    const i0 = Math.floor(x / SEL);
+    const j0 = Math.floor(z / SEL);
+    for (let i = i0 - 1; i <= i0 + 1; i++)
+      for (let j = j0 - 1; j <= j0 + 1; j++)
+        for (const p of petak.get(`${i},${j}`) ?? []) if ((x - p[0]) ** 2 + (z - p[1]) ** 2 < (jari + p[2]) ** 2) return;
+    const k = kunci(x, z);
+    if (!petak.has(k)) petak.set(k, []);
+    petak.get(k).push([x, z, jari]);
+    const N = 10;
+    const y = PATH_Y + 0.013 + rng() * 0.005;
+    const cs = Math.cos(rot);
+    const sn = Math.sin(rot);
+    c.copy(NADA[Math.floor(rng() * NADA.length)]).multiplyScalar(0.95 + rng() * 0.08);
+    const base = pos.length / 3;
+    pos.push(x, y, z);
+    col.push(c.r, c.g, c.b);
+    const goyang = Array.from({ length: N }, () => 0.94 + rng() * 0.1);
+    // Dua cincin: tepi atas, lalu bibir yang turun ke tanah (lebih gelap).
+    for (const [f, yy, g] of [[0.9, y, 1], [1, PATH_Y + 0.002, 0.74]]) {
+      for (let i = 0; i < N; i++) {
+        const th = ((i + 0.5) / N) * Math.PI * 2;
+        const ct = Math.cos(th);
+        const st = Math.sin(th);
+        // Superelips: persegi bersudut tumpul.
+        const q = (Math.abs(ct) ** 4 + Math.abs(st) ** 4) ** -0.25 * f * goyang[i];
+        const u = ct * q * a;
+        const v = st * q * b;
+        pos.push(x + u * cs - v * sn, yy, z + u * sn + v * cs);
+        col.push(c.r * g, c.g * g, c.b * g);
+      }
+    }
+    for (let i = 0; i < N; i++) {
+      const n = (i + 1) % N;
+      idx.push(base, base + 1 + n, base + 1 + i);
+      idx.push(base + 1 + i, base + 1 + n, base + 1 + N + i, base + 1 + n, base + 1 + N + n, base + 1 + N + i);
+    }
+  };
+  const lingkar = (cx, cz, r0, r1) => {
+    for (let r = r0, k = 0; r < r1; r += 0.25, k++) {
+      const n = Math.round((2 * Math.PI * r) / 0.35);
+      for (let i = 0; i < n; i++) {
+        const a = ((i + (k % 2) * 0.5) / n) * Math.PI * 2;
+        batu(cx + Math.cos(a) * r, cz + Math.sin(a) * r, 0.108, ((Math.PI * r) / n) * 0.9, a);
+      }
+    }
+  };
+  // Lingkaran lebih dulu, supaya jalan yang masuk menyesuaikan diri.
+  lingkar(0, 0, 1.5, PLAZA_R - 0.05);
+  HALAMAN.forEach((H) => lingkar(H.x, H.z, 0.8, H.r - 0.05));
+  ROUTES.forEach((route) => {
+    const [x0, z0] = route.from;
+    const [x2, z2] = route.to;
+    const dx = x2 - x0;
+    const dz = z2 - z0;
+    const len = Math.hypot(dx, dz);
+    const x1 = (x0 + x2) / 2 + (-dz / len) * route.bend * 2;
+    const z1 = (z0 + z2) / 2 + (dx / len) * route.bend * 2;
+    const n = Math.floor(len / 0.25);
+    for (let i = 0; i < n; i++) {
+      const t = (i + 0.5) / n;
+      const mt = 1 - t;
+      const tx = 2 * mt * (x1 - x0) + 2 * t * (x2 - x1);
+      const tz = 2 * mt * (z1 - z0) + 2 * t * (z2 - z1);
+      const rot = Math.atan2(tz, tx);
+      const cx = mt * mt * x0 + 2 * mt * t * x1 + t * t * x2;
+      const cz = mt * mt * z0 + 2 * mt * t * z1 + t * t * z2;
+      const lebar = (route.w[0] + (route.w[1] - route.w[0]) * t) * 0.84;
+      const m = Math.max(1, Math.round(lebar / 0.36));
+      // Baris selang-seling seperti bata: baris ganjil bergeser setengah batu.
+      const ganjil = i % 2 === 1 && m > 1;
+      const jumlah = ganjil ? m + 1 : m;
+      for (let j = 0; j < jumlah; j++) {
+        let o = ((j + 0.5) / m - 0.5) * lebar;
+        let b = lebar / m / 2;
+        if (ganjil) {
+          o = (j / m - 0.5) * lebar;
+          if (j === 0 || j === m) {
+            b /= 2;
+            o += j === 0 ? b : -b;
+          }
+        }
+        // Di HP cukup batu utuh.
+        if (isMobile && b < 0.12) continue;
+        batu(cx - Math.sin(rot) * o, cz + Math.cos(rot) * o, 0.112, b * 0.93, rot);
+      }
+    }
+  });
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
+}
+
 export default function PetaPaths({ isMobile }) {
   const { ground, pebbles } = useMemo(() => buildGround(isMobile), [isMobile]);
   const groundMat = useMemo(
@@ -252,8 +415,17 @@ export default function PetaPaths({ isMobile }) {
       }),
     [],
   );
+  const paving = useMemo(() => buildPaving(isMobile), [isMobile]);
+  const pavingMat = useMemo(() => townMaterial('#ffffff', { roughness: 0.92, amp: 0.1, dirt: 0, scale: 3, vertexColors: true }), []);
+  useEffect(
+    () => () => {
+      paving.dispose();
+      pavingMat.dispose();
+    },
+    [paving, pavingMat],
+  );
   const pebbleMat = useMemo(
-    () => townMaterial('#8e8679', { roughness: 0.9, amp: 0.2, dirt: 0.3, scale: 6 }),
+    () => townMaterial('#c4b9a4', { roughness: 0.9, amp: 0.14, dirt: 0.05, scale: 6 }),
     [],
   );
   useEffect(
@@ -274,6 +446,7 @@ export default function PetaPaths({ isMobile }) {
     <group>
       {/* Menerima bayangan pohon & bangunan, tidak ikut membuat bayangan. */}
       <mesh geometry={ground} material={groundMat} receiveShadow userData={{ noCast: true }} raycast={() => null} />
+      <mesh geometry={paving} material={pavingMat} receiveShadow userData={BATU_JALAN} raycast={() => null} />
       {pebbles && (
         <mesh geometry={pebbles} material={pebbleMat} userData={{ noShadow: true }} raycast={() => null} />
       )}

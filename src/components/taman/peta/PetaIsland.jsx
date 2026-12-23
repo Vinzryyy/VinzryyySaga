@@ -1,19 +1,16 @@
 /**
- * Pulau diorama Peta Kota (revamp, keadaan pulih = yang dilihat pengunjung).
+ * Pulau kota Peta (revamp, keadaan pulih = yang dilihat pengunjung).
  *
- * Dulu kota berdiri di bidang datar 40×40 bergaris grid, dikelilingi
- * siluet reruntuhan yang melayang di latar cokelat. Sesuai konsep revamp
- * (4 Des 2026): kota jadi pulau diorama bertingkat di jam emas.
+ * Bentuk daratannya di tanah.js (satu sumber untuk geometri, air, rumput dan
+ * mode jalan kaki):
  *
  *   - Dataran kota (r ≈ 17,6, y = 0) tetap rata, jadi semua benda lama
- *     tetap di tempatnya. Warnanya padang (tengah lebih terang) dengan
- *     petak-petak variasi.
- *   - Di luarnya: bibir tebing tanah berlapis, teras rumput satu tingkat
- *     lebih rendah dengan rumpun pohon, tebing kedua, lalu pantai pasir.
+ *     tetap di tempatnya.
+ *   - Di luarnya: lereng landai ke pantai, semenanjung berhutan, dan bukit.
  *   - Air memantulkan langit (warna dihitung sama persis dengan SkyDome),
  *     dengan kilau matahari, air dangkal kehijauan dan buih di garis
- *     pantai. Garis pantai di shader memakai fungsi yang sama dengan
- *     geometri, jadi buih jatuh tepat di bibir pasir.
+ *     pantai. Jarak ke pantai dibaca dari peta (petaLaut.js) yang dibuat
+ *     dari tinggi tanah yang sama, jadi buih jatuh tepat di bibir pasir.
  *
  * Draw call: badan pulau 1, air 1, langit 1, pohon teras 3, batu 1.
  */
@@ -22,22 +19,29 @@ import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import SkyDome from '../kit/SkyDome';
 import { townMaterial } from '../kit/materials';
+import { basahi } from './cuaca';
 import { withNatureDetail } from '../kit/natureDetail';
-import { stationFloorY, linimasaGroundY } from './linimasa/layout';
+import { inStation, landY, linimasaGroundY, railDist, stationFloorY, STATIONS } from './linimasa/layout';
+import { bandungInset, worldToBandung } from './linimasa/bandung';
+import { dekatKonser } from './linimasa/konser';
+import { ISLAND_R, WATER_Y, cityY, dekY, edgeR, jalurDist } from './tanah';
+import { groundSlope, groundTint } from './tanahWarna';
+import { SEA_BOX, SEA_FAR, SEA_NEAR, buildSeaMap } from './petaLaut';
 import { blobGeometry, merge, place } from '../kit/geometry';
 import { kitRock, kitTrunk } from '../kit/treeParts';
 import { buildFoliage } from '../lorong/treeShapes';
 import { petaCoreMaterial, petaLeafMaterial } from './town/petaLeaf';
 import { makeRng, smoothstep, wave3 } from '../kit/rng';
 import PetaPaths from './PetaPaths';
+import { cahayaPada } from './cahaya';
+import { useTownHour } from './dayClock';
 
-export const ISLAND_R = 17.6;
-export const WATER_Y = -1.7;
+export { ISLAND_R, WATER_Y };
 
 // Langit: A = malam, B = jam emas. Horizon selalu = warna kabut scene
 // (SkyDome membacanya tiap frame), jadi air, kabut dan langit menyatu.
 export const PETA_SKY = {
-  a: { top: '#090b1c', mid: '#1f1e3a', sun: '#2e3554', fog: '#221f30' },
+  a: { top: '#0a1130', mid: '#1d2850', sun: '#3a4878', fog: '#222c52' },
   b: { top: '#3f5080', mid: '#c98a62', sun: '#ffcf94', fog: '#bf8c6b' },
 };
 // Matahari tampak rendah di cakrawala barat (pendar + kilau di air)...
@@ -46,216 +50,77 @@ export const PETA_SUN_SKY_DIR = new THREE.Vector3(-0.93, 0.15, 0.33).normalize()
 // landmark tidak menutupi separuh kota.
 export const PETA_SUN_LIGHT_POS = [-12, 8, 4.2];
 
-// ------------------------------------------------------------ garis pantai
-
-// Jumlah sinus berfase tetap. Frekuensi bulat, jadi periodik 2π dan hasil
-// atan() di shader (−π..π) cocok dengan sudut 0..2π di sini.
-const COAST_A = [0.32, 0.22, 0.14, 0.08];
-const COAST_F = [3, 5, 9, 14];
-const COAST_P = [
-  [0.7, 2.1, 4.0, 1.3], // tepi dataran
-  [2.9, 0.4, 5.2, 3.6], // lebar teras
-  [4.4, 1.8, 0.9, 5.9], // lebar pantai
-];
-const COAST_SUM = COAST_A.reduce((s, v) => s + v, 0);
-
-function coastU(th, k) {
-  let s = 0;
-  for (let i = 0; i < 4; i++) s += COAST_A[i] * Math.sin(COAST_F[i] * th + COAST_P[k][i]);
-  return Math.min(1, Math.max(0, (s / COAST_SUM + 1) * 0.5));
-}
-const edgeR = (th) => ISLAND_R + 0.45 * coastU(th, 0);
-const terraceW = (th) => 1.5 + 1.1 * coastU(th, 1);
-const beachW = (th) => 0.9 + 1.0 * coastU(th, 2);
-// Garis air (y = WATER_Y) memotong lereng pantai 0,18 setelah pasir
-// kering berakhir (lihat profil). Shader air memakai rumus yang sama.
-const shoreR = (th) => edgeR(th) + terraceW(th) + beachW(th) + 0.58;
-
-// ------------------------------------------------------------ badan pulau
-
-const G = 0; // rumput teras
-const G2 = 1; // bibir rumput
-const E0 = 2; // tanah atas (gelap)
-const E1 = 3; // lapisan lempung terang
-const E2 = 4;
-const E3 = 5; // kaki tebing
-const S = 6; // pasir kering
-const SW = 7; // pasir basah (di bawah air)
-const R = 8; // batu dasar
-
-const TAG_COLORS = [
-  '#5c7036',
-  '#4d5a30',
-  '#6b4c34',
-  '#9a7650',
-  '#80603f',
-  '#5e4634',
-  '#d9bd8c',
-  '#a68c66',
-  '#6f675d',
-].map((c) => new THREE.Color(c));
-
-// [jarak dari tepi dataran, y, jenis]
-function profileAt(th) {
-  const t1 = terraceW(th);
-  const b = beachW(th);
-  return [
-    [0.0, 0.0, G2],
-    [0.09, -0.04, G2],
-    [0.16, -0.14, E0],
-    [0.19, -0.33, E1],
-    [0.21, -0.52, E2],
-    [0.24, -0.7, E3],
-    [0.33, -0.79, G2],
-    [0.5, -0.82, G],
-    [t1, -0.86, G],
-    [t1 + 0.09, -0.9, G2],
-    [t1 + 0.16, -1.0, E0],
-    [t1 + 0.19, -1.18, E1],
-    [t1 + 0.21, -1.36, E2],
-    [t1 + 0.25, -1.52, E3],
-    [t1 + 0.4, -1.6, S],
-    [t1 + 0.4 + b, -1.66, S],
-    [t1 + 0.4 + b + 0.9, -1.86, SW],
-    [t1 + 0.4 + b + 2.2, -2.6, R],
-  ];
-}
-const PROFILE_LEN = profileAt(0).length;
-
-// ------------------------------------------------------------ jalan kaki
-
-// Profil yang sama dengan profileAt(), tanpa alokasi: jarak tiap titik =
-// c + a·lebar teras + b·lebar pantai. Dipakai mode jalan kaki tiap frame.
-const PROFILE_ROWS = [
-  [0, 0, 0.0, 0.0],
-  [0, 0, 0.09, -0.04],
-  [0, 0, 0.16, -0.14],
-  [0, 0, 0.19, -0.33],
-  [0, 0, 0.21, -0.52],
-  [0, 0, 0.24, -0.7],
-  [0, 0, 0.33, -0.79],
-  [0, 0, 0.5, -0.82],
-  [1, 0, 0, -0.86],
-  [1, 0, 0.09, -0.9],
-  [1, 0, 0.16, -1.0],
-  [1, 0, 0.19, -1.18],
-  [1, 0, 0.21, -1.36],
-  [1, 0, 0.25, -1.52],
-  [1, 0, 0.4, -1.6],
-  [1, 1, 0.4, -1.66],
-  [1, 1, 1.3, -1.86],
-  [1, 1, 2.6, -2.6],
-];
+// ------------------------------------------------------------ tinggi tanah
 
 /** Jari-jari terkecil dataran: di dalamnya tanah pasti rata di y = 0. */
 export const ISLAND_FLAT_R = ISLAND_R;
 
-/**
- * Tinggi permukaan pulau di (x, z): dataran rata, bibir tebing, teras,
- * tebing kedua, pantai, lalu dasar di bawah air. Sama dengan geometri
- * badan pulau (selisih antar-kolom sudut diabaikan).
- */
+/** Tinggi permukaan di (x, z): peron, dataran, lereng, pantai, dek, sampai dasar dangkal. */
 export function islandGroundY(x, z) {
-  const r = Math.hypot(x, z);
   // Lantai peron dan ruang tunggu Stasiun Kota (saat Linimasa tampil).
   const st = stationFloorY(x, z);
   if (st !== null) return st;
-  if (r <= ISLAND_FLAT_R) return 0;
-  // Jalan Linimasa (daratan di seberang selat + jembatan), saat tampil.
+  if (x * x + z * z <= ISLAND_FLAT_R * ISLAND_FLAT_R) return 0;
   const lini = linimasaGroundY(x, z);
-  if (lini !== null) return Math.max(lini, islandShelfY(x, z, r));
-  return islandShelfY(x, z, r);
+  const city = cityY(x, z);
+  return lini === null ? city : Math.max(lini, city);
 }
 
-function islandShelfY(x, z, r) {
-  const th = Math.atan2(z, x);
-  const d = r - edgeR(th);
-  if (d <= 0) return 0;
-  const t1 = terraceW(th);
-  const b = beachW(th);
-  let px = 0;
-  let py = 0;
-  for (let i = 1; i < PROFILE_ROWS.length; i++) {
-    const row = PROFILE_ROWS[i];
-    const qx = row[2] + row[0] * t1 + row[1] * b;
-    const qy = row[3];
-    if (d <= qx) {
-      const span = qx - px;
-      return span > 1e-6 ? py + ((d - px) / span) * (qy - py) : qy;
-    }
-    px = qx;
-    py = qy;
-  }
-  return py;
-}
+/** Boleh berdiri di pulau kota: daratan sampai kaki menyentuh air dangkal. */
+export const islandStand = (x, z) => cityY(x, z) > WATER_Y - 0.08;
 
-/**
- * Batas jalan kaki: garis air pada sudut (x, z), ditambah sedikit supaya
- * kaki boleh menyentuh air dangkal. Lebih dari ini = laut.
- */
-export function islandWalkLimit(x, z, wade = 0.15) {
-  return shoreR(Math.atan2(z, x)) + wade;
-}
+// ------------------------------------------------------------ badan pulau
 
-const C_MEADOW = new THREE.Color('#6a8838');
-const C_OUTER = new THREE.Color('#536a34');
-const C_DRY = new THREE.Color('#8c8a4a');
-const C_DARK = new THREE.Color('#46592c');
+const C_MEADOW = new THREE.Color('#7fa648');
+const C_OUTER = new THREE.Color('#648a42');
+const C_DRY = new THREE.Color('#a3b058');
+const C_DARK = new THREE.Color('#5a8240');
 
-function plateauColor(x, z, r, r0, out) {
+function plateauColor(x, z, r, out) {
   out.copy(C_MEADOW).lerp(C_OUTER, smoothstep(10.5, 14.5, r));
   const n1 = wave3(x * 0.21, 0.4, z * 0.21);
   const n2 = wave3(x * 0.53 + 3.1, 1.7, z * 0.53 - 2.2);
   out.lerp(C_DRY, smoothstep(0.35, 0.8, n1) * 0.45);
   out.lerp(C_DARK, smoothstep(0.3, 0.85, -n2) * 0.35);
   out.multiplyScalar(0.94 + 0.12 * (0.5 + 0.5 * n2));
-  // Bibir dataran sedikit gelap: tanah mulai terlihat di tepi tebing.
-  out.multiplyScalar(1 - 0.12 * smoothstep(r0 - 0.9, r0, r));
   return out;
 }
 
-function tagColor(tag, th, y, out) {
-  out.copy(TAG_COLORS[tag]);
-  if (tag >= E0 && tag <= E3) {
-    // Lapisan tanah bergelombang pelan mengelilingi pulau.
-    out.multiplyScalar(0.9 + 0.2 * (0.5 + 0.5 * Math.sin(th * 23 + y * 9 + Math.sin(th * 5) * 2)));
-  } else if (tag <= G2) {
-    out.multiplyScalar(0.9 + 0.2 * (0.5 + 0.5 * wave3(Math.cos(th) * 4.1, y, Math.sin(th) * 4.1)));
+// Jarak baris geometri dari tepi dataran: rapat di lereng, renggang di semenanjung.
+function outerRows(isMobile) {
+  const out = [0];
+  for (let r = 0; r < 17; ) {
+    r += (isMobile ? 1.5 : 1) * (r < 6 ? 0.24 : 0.34);
+    out.push(r);
   }
   return out;
 }
 
 function buildIsland(isMobile) {
-  const NA = isMobile ? 128 : 200;
+  const NA = isMobile ? 160 : 260;
   const NR = isMobile ? 24 : 40;
-  const rows = NR + PROFILE_LEN;
+  const outer = outerRows(isMobile);
+  const rows = NR + outer.length;
   const cols = NA + 1;
   const pos = new Float32Array(rows * cols * 3);
   const col = new Float32Array(rows * cols * 3);
   const c = new THREE.Color();
   for (let j = 0; j < cols; j++) {
-    const th = (j / NA) * Math.PI * 2;
+    const th = ((j % NA) / NA) * Math.PI * 2;
     const ct = Math.cos(th);
     const st = Math.sin(th);
     const r0 = edgeR(th);
-    const prof = profileAt(th);
     for (let i = 0; i < rows; i++) {
-      let r;
-      let y;
-      if (i < NR) {
-        r = (i / NR) * r0;
-        y = 0;
-        plateauColor(r * ct, r * st, r, r0, c);
-      } else {
-        const p = prof[i - NR];
-        r = r0 + p[0];
-        y = p[1];
-        tagColor(p[2], th, y, c);
-      }
+      const r = i < NR ? (i / NR) * r0 : r0 + outer[i - NR];
+      const x = r * ct;
+      const z = r * st;
+      const y = i < NR ? 0 : cityY(x, z);
+      plateauColor(x, z, r, c);
+      if (i >= NR) groundTint(x, z, y, groundSlope(cityY, x, z), c);
       const k = (i * cols + j) * 3;
-      pos[k] = r * ct;
+      pos[k] = x;
       pos[k + 1] = y;
-      pos[k + 2] = r * st;
+      pos[k + 2] = z;
       col[k] = c.r;
       col[k + 1] = c.g;
       col[k + 2] = c.b;
@@ -266,9 +131,9 @@ function buildIsland(isMobile) {
     for (let j = 0; j < NA; j++) {
       const a = i * cols + j;
       const b = (i + 1) * cols + j;
-      const cc = (i + 1) * cols + j + 1;
-      const d = i * cols + j + 1;
-      index.push(a, d, b, d, cc, b);
+      // Air tidak tembus pandang: dasar laut tidak perlu digambar.
+      if (Math.max(pos[a * 3 + 1], pos[a * 3 + 4], pos[b * 3 + 1], pos[b * 3 + 4]) < WATER_Y - 0.25) continue;
+      index.push(a, a + 1, b, a + 1, b + 1, b);
     }
   }
   const g = new THREE.BufferGeometry();
@@ -311,6 +176,7 @@ function IslandBody({ isMobile }) {
   );
   useEffect(() => () => geometry.dispose(), [geometry]);
   useEffect(() => () => material.dispose(), [material]);
+  useEffect(() => basahi(material), [material]);
   // Penerima bayangan saja: ukurannya tidak ikut melebarkan kamera
   // bayangan RoomShadows.
   // walkIgnore: tanah dan tebing ditangani islandGroundY, bukan sebagai rintangan.
@@ -345,26 +211,49 @@ function terraceCores(clumps) {
   });
 }
 
+const PINKS = ['#c98a94', '#b98aa8'];
+
+/**
+ * Letak pohon [x, z, y, merah muda?]: sepertiganya di lereng keliling kota
+ * (rumpun dan celah bergantian), sisanya hutan di semenanjung dan sisi luar
+ * bulan sabit. Tidak di jalan, rel, stasiun, dek, atau pasir.
+ */
+function treeSpots(rng, count) {
+  const out = [];
+  const near = Math.round(count * 0.4);
+  for (let guard = 0; out.length < count && guard < count * 120; guard++) {
+    const ring = out.length < near;
+    const th = rng() * Math.PI * 2;
+    if (ring && rng() > 0.25 + 0.75 * (0.5 + 0.5 * Math.sin(th * 4 + 0.6))) continue;
+    const r = ring ? edgeR(th) + 0.7 + rng() * 1.5 : 20 + rng() * 21;
+    const x = Math.cos(th) * r;
+    const z = Math.sin(th) * r;
+    const land = landY(x, z);
+    const city = cityY(x, z);
+    const y = Math.max(land ?? -9, city);
+    if (y < -1.05 || land === 0) continue;
+    const at = land !== null && land > city ? (a, b) => landY(a, b) ?? -3 : cityY;
+    if (groundSlope(at, x, z) > 0.75) continue;
+    if (railDist(x, z) < 1.5 || jalurDist(x, z) < 0.95 || dekY(x, z, 0.7) !== null || dekatKonser(x, z, 0.6)) continue;
+    const b = worldToBandung(x, z);
+    if (bandungInset(b.x, b.z) > -2.5) continue;
+    if (STATIONS.some((S) => inStation(S, x, z, 0.8))) continue;
+    if (out.some((p) => Math.hypot(p[0] - x, p[1] - z) < (ring ? 0.7 : 1.15))) continue;
+    out.push([x, z, y - 0.05, land !== null && land > city && rng() < 0.35]);
+  }
+  return out;
+}
+
 // Tajuk = lima gumpalan kartu daun (atlas Lorong), dulu satu bola kitCrown.
 function buildTerraceTrees(count) {
   const rng = makeRng(1717);
   const trunks = [];
   const clumps = [];
-  for (let guard = 0; trunks.length < count && guard < count * 30; guard++) {
-    const th = rng() * Math.PI * 2;
-    // Rumpun dan celah bergantian mengelilingi pulau.
-    const density = 0.5 + 0.5 * Math.sin(th * 4 + 0.6);
-    const keep = rng() < 0.25 + 0.75 * density;
-    const rr = rng();
+  const spots = treeSpots(rng, count);
+  for (const [x, z, y, pink] of spots) {
     const sr = rng();
     const ry = rng() * Math.PI * 2;
     const tint = rng();
-    if (!keep) continue;
-    const tw = terraceW(th);
-    const r = edgeR(th) + 0.55 + rr * Math.max(0.1, tw - 0.95);
-    const x = Math.cos(th) * r;
-    const z = Math.sin(th) * r;
-    const y = -0.87;
     const s = 0.7 + sr * 0.55;
     const v = trunks.length % 6;
     trunks.push(
@@ -375,7 +264,7 @@ function buildTerraceTrees(count) {
       }),
     );
     const cy = y + 1.55 * s;
-    const hue = TREE_GREENS[Math.floor(tint * TREE_GREENS.length)];
+    const hue = pink ? PINKS[Math.floor(tint * PINKS.length)] : TREE_GREENS[Math.floor(tint * TREE_GREENS.length)];
     clumps.push({ c: new THREE.Vector3(x, cy + 0.08 * s, z), r: 0.56 * s, tint: hue });
     for (let k = 0; k < 3; k++) {
       const a = ry + k * 2.1;
@@ -392,7 +281,7 @@ function buildTerraceTrees(count) {
 }
 
 function TerraceTrees({ isMobile }) {
-  const forest = useMemo(() => buildTerraceTrees(isMobile ? 22 : 56), [isMobile]);
+  const forest = useMemo(() => buildTerraceTrees(isMobile ? 44 : 130), [isMobile]);
   const trunkMat = useMemo(() => townMaterial('#4a3426', { roughness: 0.95, amp: 0.2, dirt: 0.3, scale: 2 }), []);
   // Material daun dipakai bersama pohon kota (modul), jadi tidak di-dispose di sini.
   const crownMat = petaLeafMaterial();
@@ -424,7 +313,9 @@ function buildShoreRocks(count) {
     const off = rng();
     const sz = rng();
     const ry = rng() * Math.PI * 2;
-    const r = shoreR(th) - 0.35 + off * 1.1;
+    let r = 40;
+    while (r > ISLAND_R && cityY(Math.cos(th) * r, Math.sin(th) * r) < WATER_Y) r -= 0.1;
+    r += off * 1.1 - 0.35;
     const x = Math.cos(th) * r;
     const z = Math.sin(th) * r;
     const s = 0.22 + sz * 0.5;
@@ -440,7 +331,7 @@ function buildShoreRocks(count) {
 }
 
 function ShoreRocks({ isMobile }) {
-  const geometry = useMemo(() => buildShoreRocks(isMobile ? 14 : 30), [isMobile]);
+  const geometry = useMemo(() => buildShoreRocks(isMobile ? 18 : 40), [isMobile]);
   const material = useMemo(() => townMaterial('#7a7066', { roughness: 0.92, amp: 0.25, dirt: 0.35, scale: 3 }), []);
   useEffect(() => () => geometry.dispose(), [geometry]);
   useEffect(() => () => material.dispose(), [material]);
@@ -470,12 +361,8 @@ uniform vec3 uTop;
 uniform vec3 uMid;
 uniform vec3 uSunDir;
 uniform vec3 uSunCol;
-uniform vec4 uCoastA;
-uniform vec4 uCoastF;
-uniform vec4 uCoastP0;
-uniform vec4 uCoastP1;
-uniform vec4 uCoastP2;
-uniform float uIslandR;
+uniform sampler2D uSea;
+uniform vec4 uSeaBox;
 varying vec3 vWp;
 #include <fog_pars_fragment>
 
@@ -491,10 +378,6 @@ float wNoise( vec2 p ) {
 	return mix( mix( wHash( i ), wHash( i + vec2( 1.0, 0.0 ) ), f.x ),
 		mix( wHash( i + vec2( 0.0, 1.0 ) ), wHash( i + vec2( 1.0, 1.0 ) ), f.x ), f.y );
 }
-float coastU( float th, vec4 ph ) {
-	vec4 s = sin( uCoastF * th + ph ) * uCoastA;
-	return clamp( ( ( s.x + s.y + s.z + s.w ) / ${COAST_SUM.toFixed(4)} + 1.0 ) * 0.5, 0.0, 1.0 );
-}
 float waveH( vec2 p ) {
 	vec2 p1 = p * 0.55 + vec2( uTime * 0.05, uTime * 0.03 );
 	vec2 p2 = p * 1.35 - vec2( uTime * 0.04, -uTime * 0.06 );
@@ -503,12 +386,9 @@ float waveH( vec2 p ) {
 
 void main() {
 	vec2 xz = vWp.xz;
-	float r = length( xz );
-	float th = atan( xz.y, xz.x );
-	float coast = uIslandR + 0.45 * coastU( th, uCoastP0 )
-		+ 1.5 + 1.1 * coastU( th, uCoastP1 )
-		+ 0.9 + 1.0 * coastU( th, uCoastP2 ) + 0.58;
-	float dist = r - coast;
+	// Jarak ke garis pantai terdekat, dari peta yang dibuat dengan tinggi tanah yang sama.
+	vec2 seaUv = ( xz - uSeaBox.xy ) * uSeaBox.zw;
+	float dist = mix( ${SEA_NEAR.toFixed(1)}, ${SEA_FAR.toFixed(1)}, texture2D( uSea, seaUv ).r );
 
 	vec3 toCam = cameraPosition - vWp;
 	float viewDist = length( toCam );
@@ -552,13 +432,13 @@ void main() {
 }
 `;
 
-const WATER_DEEP = [new THREE.Color('#0b1320'), new THREE.Color('#1d3846')];
-const WATER_SHALLOW = [new THREE.Color('#162b38'), new THREE.Color('#3b7670')];
-const SKY_TOP = [new THREE.Color(PETA_SKY.a.top), new THREE.Color(PETA_SKY.b.top)];
-const SKY_MID = [new THREE.Color(PETA_SKY.a.mid), new THREE.Color(PETA_SKY.b.mid)];
-const SKY_SUN = [new THREE.Color(PETA_SKY.a.sun), new THREE.Color(PETA_SKY.b.sun)];
+const WATER_DEEP = new THREE.Color('#0b1526');
+const WATER_SHALLOW = new THREE.Color('#162e3c');
+const SKY_TOP = new THREE.Color(PETA_SKY.a.top);
+const SKY_MID = new THREE.Color(PETA_SKY.a.mid);
+const SKY_SUN = new THREE.Color(PETA_SKY.a.sun);
 
-function IslandWater({ goldenRef }) {
+function IslandWater({ goldenRef, hidupRef }) {
   const geometry = useMemo(() => {
     const g = new THREE.CircleGeometry(150, 96);
     g.rotateX(-Math.PI / 2);
@@ -578,12 +458,8 @@ function IslandWater({ goldenRef }) {
             uMid: { value: new THREE.Color() },
             uSunCol: { value: new THREE.Color() },
             uSunDir: { value: PETA_SUN_SKY_DIR.clone() },
-            uCoastA: { value: new THREE.Vector4(...COAST_A) },
-            uCoastF: { value: new THREE.Vector4(...COAST_F) },
-            uCoastP0: { value: new THREE.Vector4(...COAST_P[0]) },
-            uCoastP1: { value: new THREE.Vector4(...COAST_P[1]) },
-            uCoastP2: { value: new THREE.Vector4(...COAST_P[2]) },
-            uIslandR: { value: ISLAND_R },
+            uSea: { value: null },
+            uSeaBox: { value: new THREE.Vector4(SEA_BOX.x, SEA_BOX.z, 1 / SEA_BOX.size, 1 / SEA_BOX.size) },
           },
         ]),
         vertexShader: WATER_VERT,
@@ -593,17 +469,26 @@ function IslandWater({ goldenRef }) {
     [],
   );
   useEffect(() => () => geometry.dispose(), [geometry]);
-  useEffect(() => () => material.dispose(), [material]);
+  useEffect(() => {
+    const sea = buildSeaMap();
+    material.uniforms.uSea.value = sea;
+    return () => {
+      sea.dispose();
+      material.dispose();
+    };
+  }, [material]);
   useFrame((_, delta) => {
     const u = material.uniforms;
     const g = goldenRef.current;
+    const H = hidupRef.current;
     u.uTime.value += Math.min(delta, 0.1);
     u.uGolden.value = g;
-    u.uDeep.value.copy(WATER_DEEP[0]).lerp(WATER_DEEP[1], g);
-    u.uShallow.value.copy(WATER_SHALLOW[0]).lerp(WATER_SHALLOW[1], g);
-    u.uTop.value.copy(SKY_TOP[0]).lerp(SKY_TOP[1], g);
-    u.uMid.value.copy(SKY_MID[0]).lerp(SKY_MID[1], g);
-    u.uSunCol.value.copy(SKY_SUN[0]).lerp(SKY_SUN[1], g);
+    u.uDeep.value.copy(WATER_DEEP).lerp(H.deep, g);
+    u.uShallow.value.copy(WATER_SHALLOW).lerp(H.shallow, g);
+    u.uTop.value.copy(SKY_TOP).lerp(H.top, g);
+    u.uMid.value.copy(SKY_MID).lerp(H.mid, g);
+    u.uSunCol.value.copy(SKY_SUN).lerp(H.sun, g);
+    u.uSunDir.value.copy(H.arah);
   });
   return (
     <mesh
@@ -628,20 +513,61 @@ export default function PetaIsland({ isMobile = false, golden = 1 }) {
   useEffect(() => {
     targetRef.current = golden;
   }, [golden]);
+  const jam = useTownHour();
+  const tuju = useMemo(() => cahayaPada(jam), [jam]);
+  const hidupRef = useRef(null);
+  if (hidupRef.current === null) {
+    const { top, mid, sun, deep, shallow, arahLangit, ibl } = tuju;
+    hidupRef.current = { top: top.clone(), mid: mid.clone(), sun: sun.clone(), deep: deep.clone(), shallow: shallow.clone(), arah: arahLangit.clone(), ibl, versi: 0, bake: tuju, jam };
+  }
+  useEffect(() => {
+    const H = hidupRef.current;
+    // IBL dipanggang ulang tiap ±20 menit jam kota, bukan tiap menit.
+    if (Math.abs(jam - H.jam) < 0.33) return;
+    H.jam = jam;
+    H.bake = tuju;
+    H.versi += 1;
+  }, [jam, tuju]);
   useFrame((_, delta) => {
-    const d = targetRef.current - goldenRef.current;
-    goldenRef.current += d * Math.min(1, delta * 0.6);
+    const k = Math.min(1, delta * 0.6);
+    goldenRef.current += (targetRef.current - goldenRef.current) * k;
+    const H = hidupRef.current;
+    for (const n of ['top', 'mid', 'sun', 'deep', 'shallow']) H[n].lerp(tuju[n], k);
+    H.arah.lerp(tuju.arahLangit, k).normalize();
+    H.ibl += (tuju.ibl - H.ibl) * k;
   });
   return (
     <>
       <group userData={{ walkIgnore: true }}>
-        <SkyDome palette={PETA_SKY} sunDir={PETA_SUN_SKY_DIR} mixRef={goldenRef} envIntensity={[0.08, 0.24]} />
+        <SkyDome palette={PETA_SKY} sunDir={PETA_SUN_SKY_DIR} mixRef={goldenRef} hidupRef={hidupRef} envIntensity={[0.09, 0.24]} />
       </group>
       <IslandBody isMobile={isMobile} />
       <PetaPaths isMobile={isMobile} />
       <TerraceTrees isMobile={isMobile} />
       <ShoreRocks isMobile={isMobile} />
-      <IslandWater goldenRef={goldenRef} />
+      <IslandWater goldenRef={goldenRef} hidupRef={hidupRef} />
     </>
   );
+}
+
+/**
+ * Jari-jari terjauh yang masih bisa dipijak dari pusat kota ke arah (x, z),
+ * sampai air sedalam `wade`. Garis pantainya dari tanah.js, jadi dihitung sekali
+ * per arah lalu disimpan.
+ */
+const LIMIT_N = 1440;
+const limits = new Map();
+export function islandWalkLimit(x, z, wade = 0.15) {
+  let table = limits.get(wade);
+  if (!table) limits.set(wade, (table = new Float32Array(LIMIT_N)));
+  const k = Math.round((Math.atan2(z, x) / (Math.PI * 2) + 1) * LIMIT_N) % LIMIT_N;
+  if (!table[k]) {
+    const a = (k / LIMIT_N) * Math.PI * 2;
+    const c = Math.cos(a);
+    const s = Math.sin(a);
+    let r = ISLAND_FLAT_R;
+    while (r < 40 && cityY(c * r, s * r) > WATER_Y - wade) r += 0.05;
+    table[k] = r;
+  }
+  return table[k];
 }

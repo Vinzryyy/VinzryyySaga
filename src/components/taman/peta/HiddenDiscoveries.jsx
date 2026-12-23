@@ -93,12 +93,14 @@ const HIDDEN_DISCOVERY_DEFS = [
   },
   {
     id: 'forgotten-book',
-    pos: [7, 0.05, -7],
+    pos: [7.56, 0.324, -7.12],
+    alas: 0.324,
+    sentuh: 0.42,
     visual: 'book',
     icon: 'ri-book-open-line',
     label: 'Hobi',
     value: 'Baca — di sela ngemil, dance, dan tidur',
-    note: 'Buku terbuka di rerumputan — penanda yang lupa diangkat.',
+    note: 'Buku terbuka di bangku — penanda yang lupa diangkat.',
   },
   {
     id: 'cangcorang-basket',
@@ -237,19 +239,26 @@ const Kendi = () => (
 );
 
 const Plank = () => (
-  <group>
-    <mesh position={[0, 0.04, 0]} rotation={[-Math.PI / 2, 0, 0.3]}>
-      <townBoxGeometry args={[0.5, 0.04, 0.7]} />
-      <meshStandardMaterial color="#5a3e28" roughness={0.95} />
+  // Papan rebah di rumput. (Dulu diputar -90° sehingga berdiri setengah terbenam.)
+  <group rotation={[0, 0.3, 0]}>
+    <mesh position={[0, 0.035, 0]}>
+      <townBoxGeometry args={[0.36, 0.035, 0.48]} />
+      <meshStandardMaterial color="#8a6240" roughness={0.95} />
     </mesh>
-    {/* Carved "7" notch — small darker rect */}
-    <mesh position={[0.05, 0.07, -0.05]} rotation={[-Math.PI / 2, 0, 0.3]}>
-      <townBoxGeometry args={[0.18, 0.005, 0.04]} />
-      <meshStandardMaterial color="#2a1810" roughness={1} />
+    {[-0.17, 0.17].map((z) => (
+      <mesh key={z} position={[0, 0.056, z]}>
+        <townBoxGeometry args={[0.32, 0.012, 0.035]} />
+        <meshStandardMaterial color="#5a3e28" roughness={0.95} />
+      </mesh>
+    ))}
+    {/* Angka 7 terukir. */}
+    <mesh position={[0, 0.0545, -0.085]}>
+      <townBoxGeometry args={[0.15, 0.005, 0.03]} />
+      <meshStandardMaterial color="#f0dcae" roughness={0.9} />
     </mesh>
-    <mesh position={[0.12, 0.07, 0.05]} rotation={[-Math.PI / 2, 0, 0.3]}>
-      <townBoxGeometry args={[0.04, 0.005, 0.24]} />
-      <meshStandardMaterial color="#2a1810" roughness={1} />
+    <mesh position={[0.015, 0.0545, 0.01]} rotation={[0, -0.42, 0]}>
+      <townBoxGeometry args={[0.03, 0.005, 0.2]} />
+      <meshStandardMaterial color="#f0dcae" roughness={0.9} />
     </mesh>
   </group>
 );
@@ -308,17 +317,31 @@ const RetroCassette = () => (
   </group>
 );
 
+// Buku terbuka di dudukan bangku kampung, sebesar pangkuan warga.
 const Book = () => (
-  <group>
-    {/* Cover */}
-    <mesh position={[0, 0.04, 0]} rotation={[-Math.PI / 2, 0, 0.2]}>
-      <townBoxGeometry args={[0.32, 0.06, 0.42]} />
-      <meshStandardMaterial color="#7a3a30" roughness={0.9} />
-    </mesh>
-    {/* Pages slightly lighter */}
-    <mesh position={[0, 0.08, 0]} rotation={[-Math.PI / 2, 0, 0.2]}>
-      <townBoxGeometry args={[0.3, 0.005, 0.4]} />
-      <meshStandardMaterial color="#e8d8b8" roughness={0.95} />
+  <group rotation={[0, 0.5, 0]}>
+    {[-1, 1].map((s) => (
+      <group key={s} rotation={[0, 0, s * 0.13]}>
+        <mesh position={[s * 0.052, 0.005, 0]}>
+          <townBoxGeometry args={[0.108, 0.006, 0.15]} />
+          <meshStandardMaterial color="#8a3a30" roughness={0.85} />
+        </mesh>
+        <mesh position={[s * 0.05, 0.014, 0]}>
+          <townBoxGeometry args={[0.098, 0.012, 0.138]} />
+          <meshStandardMaterial color="#f4ead2" roughness={0.95} />
+        </mesh>
+        {[-0.045, -0.02, 0.005, 0.03].map((z) => (
+          <mesh key={z} position={[s * 0.05, 0.0206, z]}>
+            <townBoxGeometry args={[0.07, 0.001, 0.005]} />
+            <meshStandardMaterial color="#a8987c" roughness={1} />
+          </mesh>
+        ))}
+      </group>
+    ))}
+    {/* Pita penanda. */}
+    <mesh position={[0.012, 0.024, 0.055]}>
+      <townBoxGeometry args={[0.01, 0.002, 0.07]} />
+      <meshStandardMaterial color="#e0a040" roughness={0.8} />
     </mesh>
   </group>
 );
@@ -354,13 +377,13 @@ const VisualFor = ({ visual }) => {
     case 'signpost-mini':
       return <SignpostMini />;
     case 'bowl':
-      return <CatBowl />;
+      return <group scale={0.6}><CatBowl /></group>;
     case 'cassette':
       return <RetroCassette />;
     case 'book':
       return <Book />;
     case 'basket':
-      return <WovenBasket />;
+      return <group scale={0.68}><WovenBasket /></group>;
     default:
       return null;
   }
@@ -381,7 +404,7 @@ const HiddenInteractable = ({ def, found, onDiscover, phase }) => {
     const t = state.clock.elapsedTime + phase;
     if (groupRef.current) {
       // Subtle vertical bob — bring to attention without being garish.
-      groupRef.current.position.y = Math.sin(t * 1.2) * 0.025;
+      groupRef.current.position.y = def.alas ?? Math.sin(t * 1.2) * 0.025;
     }
     if (glowRef.current && !found) {
       // Pulse intensity 0.15 → 0.45 over ~3s.
@@ -412,8 +435,8 @@ const HiddenInteractable = ({ def, found, onDiscover, phase }) => {
       {/* Invisible larger hitbox — easier to click esp di mobile.
           Bumped 0.8u → 1.2u (~17% screen width @ camera dist ≈ 64px on
           375px viewport) supaya nyaman tap di portrait. */}
-      <mesh position={[0, 0.5, 0]} visible={false}>
-        <townBoxGeometry args={[1.2, 1.4, 1.2]} />
+      <mesh position={[0, def.sentuh ? 0.1 : 0.5, 0]} visible={false}>
+        <townBoxGeometry args={def.sentuh ? [def.sentuh, def.sentuh, def.sentuh] : [1.2, 1.4, 1.2]} />
         <meshBasicMaterial transparent opacity={0} />
       </mesh>
 
@@ -603,7 +626,7 @@ export const DiscoveryRevealCard = ({ def, onClose }) => {
   );
 };
 
-export const DiscoveryProgressBadge = ({ discovered, armeniacaCount = 0, modalOpen = false }) => {
+export const DiscoveryProgressBadge = ({ rapat = false, discovered, armeniacaCount = 0, modalOpen = false }) => {
   const count = discovered.size;
   // pulseKey naik tiap discovery baru — re-mount badge dgn key supaya
   // animasi `discoveryBadgePulse` restart dari awal (animation: ... both
@@ -633,7 +656,7 @@ export const DiscoveryProgressBadge = ({ discovered, armeniacaCount = 0, modalOp
   // Sekarang clean separation: bottom-left dedicated ke Arme, top-left
   // ke navigation+info column.
   return (
-    <div className="pointer-events-none absolute top-[120px] left-4 md:top-[140px] md:left-6 z-10">
+    <div className={`pointer-events-none absolute z-10 ${rapat ? 'top-[68px] left-4' : 'top-[120px] left-4 md:top-[140px] md:left-6'}`}>
       <div className="relative">
         <div
           key={`badge-${pulseKey}`}

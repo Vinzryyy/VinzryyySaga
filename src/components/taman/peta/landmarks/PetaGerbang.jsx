@@ -182,13 +182,13 @@ export const PetaGerbang = ({
       <group ref={tiraiLRef} position={[-1.3, 3.4, 0.2]}>
         <mesh position={[0, -0.7, 0]}>
           <townBoxGeometry args={[0.4, 1.4, 0.02]} />
-          <meshStandardMaterial color="#4a3022" roughness={0.95} />
+          <meshStandardMaterial color="#c9503c" roughness={0.95} />
         </mesh>
       </group>
       <group ref={tiraiRRef} position={[1.3, 3.4, 0.2]}>
         <mesh position={[0, -0.7, 0]}>
           <townBoxGeometry args={[0.4, 1.4, 0.02]} />
-          <meshStandardMaterial color="#4a3022" roughness={0.95} />
+          <meshStandardMaterial color="#c9503c" roughness={0.95} />
         </mesh>
       </group>
       {!modalOpen && (

@@ -49,6 +49,15 @@ export const PetakPreviewModal = ({ petak, onClose, onConfirm }) => {
         >
           {petak.longDesc}
         </p>
+        {petak.koleksi && <p className="-mt-2 mb-6 text-[12px] sm:text-sm text-[#ffc2d0]">{petak.koleksi}</p>}
+        {petak.alasan && (
+          <p
+            className="-mt-2 mb-6 border-t border-white/15 pt-4 text-[12px] sm:text-sm leading-relaxed"
+            style={{ fontFamily: '"Fraunces Variable", serif', color: petak.accent }}
+          >
+            {petak.alasan}
+          </p>
+        )}
         <div className="flex flex-row gap-2 sm:gap-3 justify-end">
           <button
             type="button"

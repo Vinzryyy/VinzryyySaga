@@ -116,6 +116,7 @@ const SpeechBubble = ({
   currentIdx,
   total,
   isMobile,
+  kanan = false,
   mode = 'corner',
   tone = null,
   onAdvance,
@@ -207,7 +208,9 @@ const SpeechBubble = ({
     <div
       key={currentIdx}
       className={
-        isMobile
+        kanan
+          ? 'pointer-events-auto absolute right-[76px] -bottom-2 w-[210px] z-30'
+          : isMobile
           ? 'pointer-events-auto absolute left-[148px] bottom-[152px] w-[min(60vw,200px)] z-30'
           : 'pointer-events-auto absolute left-[210px] bottom-[170px] w-[320px] z-30'
       }
@@ -226,7 +229,7 @@ const SpeechBubble = ({
         }
       >
         <span
-          className={`absolute -left-2 bottom-4 w-4 h-4 rotate-45 ${cornerBg} ring-1 ${cornerRing}`}
+          className={`absolute ${kanan ? 'hidden' : ''} -left-2 bottom-4 w-4 h-4 rotate-45 ${cornerBg} ring-1 ${cornerRing}`}
           style={{ clipPath: 'polygon(0 0, 100% 100%, 0 100%)' }}
           aria-hidden
         />
@@ -908,7 +911,11 @@ const ArmeMascot = ({ armeniacaCount, flyInActive, modalOpen, isMobile, walkQuie
             : 'max(16px, env(safe-area-inset-bottom, 0px))',
           // Desktop left tighter — flush ke left edge (8px sama kayak
           // mobile, was 16px). Bottom tetep ada breathing room sedikit.
-          left: 'max(8px, env(safe-area-inset-left, 0px))',
+          // Jalan kaki dengan jari: kiri bawah milik joystick, jadi Arme
+          // mengecil di kanan, di atas kompas.
+          ...(walkQuiet
+            ? { right: 'max(12px, env(safe-area-inset-right, 0px))', bottom: '84px' }
+            : { left: 'max(8px, env(safe-area-inset-left, 0px))' }),
         }}
         aria-hidden={hidden || isCinematic}
       >
@@ -923,7 +930,7 @@ const ArmeMascot = ({ armeniacaCount, flyInActive, modalOpen, isMobile, walkQuie
           >
             <div
               className={`absolute left-1/2 -translate-x-1/2 rounded-full ${
-                isMobile ? 'w-48 h-48 bottom-2' : 'w-64 h-64 bottom-4'
+                walkQuiet ? 'w-24 h-24 bottom-0' : isMobile ? 'w-48 h-48 bottom-2' : 'w-64 h-64 bottom-4'
               }`}
               style={{
                 background: isTalking
@@ -939,7 +946,7 @@ const ArmeMascot = ({ armeniacaCount, flyInActive, modalOpen, isMobile, walkQuie
             type="button"
             onClick={handleAvatarClick}
             className={`relative block focus:outline-none focus-visible:ring-2 focus-visible:ring-[#d4a574]/70 rounded-tr-2xl transition-transform duration-150 active:scale-95 ${
-              hidden ? 'pointer-events-none' : 'pointer-events-auto'
+              hidden || isCinematic || walkQuiet ? 'pointer-events-none' : 'pointer-events-auto'
             }`}
             aria-label={activeDialog ? 'Lanjut dialog' : 'Buka topik Arme'}
           >
@@ -948,7 +955,7 @@ const ArmeMascot = ({ armeniacaCount, flyInActive, modalOpen, isMobile, walkQuie
               alt="Arme — warga terakhir ArmeniacaTown"
               draggable={false}
               className={`block w-auto object-bottom transition-all duration-500 hover:scale-[1.05] ${
-                isMobile ? 'h-44' : 'h-60'
+                walkQuiet ? 'h-24' : isMobile ? 'h-44' : 'h-60'
               } ${isTalking ? 'scale-[1.04]' : 'scale-100'}`}
               style={{
                 filter: avatarFilter,
@@ -1008,6 +1015,7 @@ const ArmeMascot = ({ armeniacaCount, flyInActive, modalOpen, isMobile, walkQuie
               currentIdx={activeLineIdx}
               total={activeDialog.lines.length}
               isMobile={isMobile}
+              kanan={walkQuiet}
               mode="corner"
               tone={activeDialog.tone}
               onAdvance={handleAdvance}

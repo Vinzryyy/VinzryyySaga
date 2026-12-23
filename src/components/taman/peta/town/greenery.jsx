@@ -9,6 +9,7 @@ import { MAP_THRESHOLDS } from '../constants';
 import { flowerHeadGeometry } from '../../kit/flowerHead';
 import { BakedPiece } from '../../kit/BakedProps';
 import { inKota, railDist } from '../linimasa/layout';
+import { terpakai } from './tataLetak';
 
 // FlowerClusters — purified-only. ~24 small flower bouquet clusters
 // scatter di outer ring + petak-adjacent area. Tiap cluster = 1 stem
@@ -105,7 +106,7 @@ const FlowerCluster = ({ pos, scale, tilt, swayPhase, colors }) => {
 };
 // Bunga yang jatuh di rel Kereta Kenangan atau di Stasiun Kota dilewati.
 const FLOWER_CLUSTERS_CLEAR = FLOWER_CLUSTER_DEFS.filter(
-  ({ pos: [x, , z] }) => railDist(x, z) > 0.9 && !inKota(x, z, 0.3),
+  ({ pos: [x, , z] }) => railDist(x, z) > 0.9 && !inKota(x, z, 0.3) && !terpakai(x, z, 0.15),
 );
 export const FlowerClusters = ({ isMobile = false }) => {
   const defs = isMobile
@@ -294,7 +295,8 @@ const MOSSY_BOULDER_DEFS = (() => {
       (i / 7) * Math.PI * 2 + ((i * 23) % 9) * 0.1;
     const r = 12 + ((i * 11) % 5);
     arr.push({
-      pos: [Math.cos(angle) * r, 0.25, Math.sin(angle) * r],
+      // Batu terakhir jatuh di rumah kampung: digeser ke padang timur.
+      pos: i === 6 ? [12.3, 0.25, -3.6] : [Math.cos(angle) * r, 0.25, Math.sin(angle) * r],
       scale: [
         0.45 + ((i * 13) % 5) * 0.08,
         0.32 + ((i * 17) % 5) * 0.06,
@@ -397,7 +399,9 @@ const WILDFLOWER_BUSH_DEFS = (() => {
     const r = 9 + ((i * 13) % 4);
     // Semak ke-3 jatuh tepat di depan pintu rumah barat [-11, 2.5] (warga
     // yang pulang menabraknya): digeser ke samping rumah.
-    const pos = i === 2 ? [-12.1, 0, 3.2] : [Math.cos(angle) * r, 0, Math.sin(angle) * r];
+    let pos = i === 2 ? [-12.1, 0, 3.2] : [Math.cos(angle) * r, 0, Math.sin(angle) * r];
+    // Yang jatuh di kampung pindah ke belakang rumahnya.
+    if (terpakai(pos[0], pos[2], 0.5)) pos = [11.75, 0, -5.3];
     arr.push({
       pos,
       scale: 0.85 + ((i * 11) % 5) * 0.1,

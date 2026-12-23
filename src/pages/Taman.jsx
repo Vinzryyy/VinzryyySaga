@@ -68,7 +68,7 @@ import { PAGES } from '../lib/pageMeta';
 import AmbientAudio from '../components/taman/AmbientAudio';
 import RotateRecommendation from '../components/ui/RotateRecommendation';
 import { countPlay } from '../lib/playCounter';
-import { useIsMobile } from '../hooks/useMediaQuery';
+import { useIsTouchDevice } from '../hooks/useMediaQuery';
 
 const TRANSITION_DURATION = 3.0; // detik
 
@@ -179,7 +179,7 @@ const ARMENIACA_INTRO_KEY = 'armeniaca-intro-seen';
 
 const ArmeniacaIntroOverlay = ({ visible, onClose }) => (
   <div
-    className={`absolute inset-0 z-30 flex items-center justify-center px-4 py-4 sm:py-20 md:py-24 transition-opacity duration-1000 ${
+    className={`absolute inset-0 z-30 flex items-center justify-center px-4 py-4 sm:py-20 md:py-24 [@media(max-height:500px)]:!pt-14 [@media(max-height:500px)]:!pb-3 transition-opacity duration-1000 ${
       visible ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
     }`}
     onClick={onClose}
@@ -189,15 +189,15 @@ const ArmeniacaIntroOverlay = ({ visible, onClose }) => (
   >
     <div className="absolute inset-0 bg-black/70 backdrop-blur-md" />
     <div
-      className="relative w-full max-w-xl max-h-full overflow-y-auto px-5 py-6 sm:px-6 sm:py-8 md:px-10 md:py-12 rounded-md border border-white/15 bg-[#1c1614]/90 shadow-2xl text-center"
+      className="relative w-full max-w-xl max-h-full overflow-y-auto px-5 py-6 sm:px-6 sm:py-8 md:px-10 md:py-12 [@media(max-height:500px)]:!py-4 rounded-md border border-white/15 bg-[#1c1614]/90 shadow-2xl text-center"
       onClick={(e) => e.stopPropagation()}
     >
-      <div className="text-white/55 text-[10px] uppercase tracking-[0.3em] mb-3 sm:mb-5">
+      <div className="text-white/55 text-[10px] uppercase tracking-[0.3em] mb-3 sm:mb-5 [@media(max-height:500px)]:!mb-1">
         Selamat datang
       </div>
       <h2
         id="armeniaca-intro-title"
-        className="text-white text-xl sm:text-2xl md:text-3xl mb-4 sm:mb-6 leading-tight"
+        className="text-white text-xl sm:text-2xl md:text-3xl mb-4 sm:mb-6 [@media(max-height:500px)]:!mb-2 [@media(max-height:500px)]:!text-2xl leading-tight"
         style={{
           fontFamily: '"Fraunces Variable", serif',
           fontStyle: 'italic',
@@ -206,7 +206,7 @@ const ArmeniacaIntroOverlay = ({ visible, onClose }) => (
         ArmeniacaTown
       </h2>
       <p
-        className="text-white/85 text-[13px] sm:text-sm md:text-base leading-relaxed mb-3 sm:mb-4"
+        className="text-white/85 text-[13px] sm:text-sm md:text-base [@media(max-height:500px)]:!text-sm leading-relaxed mb-3 sm:mb-4 [@media(max-height:500px)]:!mb-2"
         style={{ fontFamily: '"Fraunces Variable", serif' }}
       >
         Hadiah penggemar untuk ulang tahun ke-26 Eli JKT48. Dulu ini kota
@@ -221,12 +221,12 @@ const ArmeniacaIntroOverlay = ({ visible, onClose }) => (
         {' '}Gerbangnya sudah terbuka dan semua tempat bisa dimasuki.
       </p>
       <p
-        className="hidden sm:block text-white/55 text-xs md:text-sm leading-relaxed mb-7 italic"
+        className="hidden sm:block [@media(max-height:500px)]:!hidden text-white/55 text-xs md:text-sm leading-relaxed mb-7 italic"
         style={{ fontFamily: '"Fraunces Variable", serif' }}
       >
         Tidak ada yang bisa menghidupkannya sendirian — termasuk kami.
       </p>
-      <div className="flex flex-row gap-2 sm:gap-3 justify-center mt-5 sm:mt-0">
+      <div className="flex flex-row gap-2 sm:gap-3 justify-center mt-5 sm:mt-0 [@media(max-height:500px)]:!mt-3">
         <button
           type="button"
           onClick={onClose}
@@ -411,7 +411,7 @@ const SceneFallback = () => (
 
 const MuseumPage = () => {
   const navigate = useNavigate();
-  const isMobile = useIsMobile();
+  const isMobile = useIsTouchDevice();
   // One count a day per visitor for the owner's play stats (playCounter.js).
   useEffect(() => {
     countPlay('town');
@@ -575,7 +575,7 @@ const MuseumPage = () => {
               multisampling composer, jadi antialias kanvas dimatikan. */}
           <Canvas
             camera={{ fov: 57, near: 0.1, far: 400, position: [0, 1.6, 18] }}
-            dpr={isMobile ? [1, 1] : [1, 2]}
+            dpr={isMobile ? [1, 1.5] : [1, 2]}
             gl={{
               antialias: false,
               powerPreference: 'high-performance',

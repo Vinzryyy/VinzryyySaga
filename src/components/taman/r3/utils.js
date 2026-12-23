@@ -5,7 +5,7 @@
 // Re-export centralized useIsMobile — kept here for backward compat
 // dengan files yang import dari `r3/utils`. Single source of truth di
 // `src/hooks/useMediaQuery.js`.
-export { useIsMobile } from '../../../hooks/useMediaQuery';
+export { useIsMobile, useIsTouchDevice } from '../../../hooks/useMediaQuery';
 
 export const lerp = (a, b, t) => a + (b - a) * t;
 

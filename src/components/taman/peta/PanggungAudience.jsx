@@ -43,15 +43,14 @@ import {
   poseCheer,
   poseClap,
   poseFan,
-  poseFloorSit,
   poseLook,
   posePenlight,
   posePoint,
   poseReset,
   poseSeatSway,
-  poseSit,
   poseWave,
 } from '../kit/figureMotion';
+import { pilihGaya, poseDuduk } from '../kit/figureDuduk';
 import { merge } from '../kit/geometry';
 import { paint } from '../kit/paint';
 import { makeRng, smoothstep } from '../kit/rng';
@@ -112,7 +111,7 @@ const YUKATA = { outfit: 'robe', feet: 'geta', socks: '#f5f1e8', collar: '#f2ece
 const CROWD = [
   // Baris depan
   {
-    at: SEAT(ROW1, -1, 0.32),
+    at: SEAT(ROW1, -1, 0.26),
     mobile: true,
     lights: { L: PINK },
     waver: true,
@@ -134,7 +133,7 @@ const CROWD = [
     },
   },
   {
-    at: SEAT(ROW1, -1, 0.6),
+    at: SEAT(ROW1, -1, 0.61),
     mobile: true,
     lights: { L: SKY, R: SKY },
     energy: 1,
@@ -154,7 +153,7 @@ const CROWD = [
     },
   },
   {
-    at: SEAT(ROW1, -1, 0.88),
+    at: SEAT(ROW1, -1, 0.96),
     mobile: true,
     energy: 0,
     spec: {
@@ -175,7 +174,7 @@ const CROWD = [
     },
   },
   {
-    at: SEAT(ROW1, 1, 0.32),
+    at: SEAT(ROW1, 1, 0.26),
     mobile: true,
     lights: { L: MINT, R: LILAC },
     energy: 0.7,
@@ -197,7 +196,7 @@ const CROWD = [
     },
   },
   {
-    at: SEAT(ROW1, 1, 0.6),
+    at: SEAT(ROW1, 1, 0.61),
     mobile: true,
     lights: { R: WHITE },
     spec: {
@@ -214,7 +213,7 @@ const CROWD = [
     },
   },
   {
-    at: SEAT(ROW1, 1, 0.88),
+    at: SEAT(ROW1, 1, 0.96),
     energy: 0,
     spec: {
       body: 'elder',
@@ -233,7 +232,7 @@ const CROWD = [
 
   // Baris belakang (ujung kanan dikosongkan: kaki menara lampu sorot)
   {
-    at: SEAT(ROW2, -1, 0.24),
+    at: SEAT(ROW2, -1, 0.185),
     mobile: true,
     lights: { R: LEMON },
     spec: {
@@ -252,7 +251,7 @@ const CROWD = [
     },
   },
   {
-    at: SEAT(ROW2, -1, 0.45),
+    at: SEAT(ROW2, -1, 0.43),
     lights: { L: ORANGE, R: ORANGE },
     energy: 1,
     spec: {
@@ -271,7 +270,7 @@ const CROWD = [
     },
   },
   {
-    at: SEAT(ROW2, -1, 0.66),
+    at: SEAT(ROW2, -1, 0.675),
     lights: { R: PINK },
     spec: {
       body: 'medium',
@@ -288,7 +287,7 @@ const CROWD = [
     },
   },
   {
-    at: SEAT(ROW2, -1, 0.87),
+    at: SEAT(ROW2, -1, 0.92),
     spec: {
       body: 'tall',
       outfit: 'tunic',
@@ -306,7 +305,7 @@ const CROWD = [
     },
   },
   {
-    at: SEAT(ROW2, 1, 0.24),
+    at: SEAT(ROW2, 1, 0.2),
     mobile: true,
     lights: { L: SKY },
     spec: {
@@ -323,7 +322,7 @@ const CROWD = [
     },
   },
   {
-    at: SEAT(ROW2, 1, 0.45),
+    at: SEAT(ROW2, 1, 0.54),
     lights: { R: MINT },
     energy: 0.6,
     waver: true,
@@ -344,7 +343,7 @@ const CROWD = [
     },
   },
   {
-    at: SEAT(ROW2, 1, 0.66),
+    at: SEAT(ROW2, 1, 0.88),
     lights: { R: WHITE },
     energy: 0.8,
     spec: {
@@ -422,7 +421,7 @@ const CROWD = [
     },
   },
   {
-    at: STAND(1, 0.42),
+    at: STAND(1, 0.56),
     lights: { R: ORANGE },
     waver: true,
     spec: {
@@ -489,11 +488,18 @@ const CROWD = [
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const approach = (cur, target, rate, dt) => cur + (target - cur) * Math.min(1, rate * dt);
 
+function ragamPenonton(spec, kind, pegang) {
+  const rok = spec.outfit === 'robe' || spec.outfit === 'dress' || spec.outfit === 'kebaya';
+  if (kind === 'floor') return rok ? ['simpuh'] : ['peluk', 'sila'];
+  if (spec.body === 'elder') return ['pangku'];
+  return rok ? ['pangku', 'topang'] : pegang ? ['pangku', 'silang'] : ['pangku', 'silang', 'condong', 'dagu', 'lipat'];
+}
+
 function placeOf(at) {
   const t = -Math.PI / 2 + at.side * at.a;
   if (at.k === 'seat') {
     // Panggul di separuh depan dudukan, supaya betis bebas dari tepi papan.
-    const r = at.row - 0.04;
+    const r = at.row - 0.06;
     const x = CX + r * Math.cos(t);
     const z = CZ + r * Math.sin(t);
     return { x, y: STAGE.paveY, z, yaw: Math.atan2(CX - x, CZ - z) };
@@ -541,6 +547,9 @@ function buildCrowd(isMobile, material) {
       lights,
       hasFan,
       hasLight: !!(lights.L || lights.R),
+      duduk: { gaya: null, sisi: 1, ganti: 0 },
+      // Barisnya rapat: hanya gaya yang tidak menjulur ke tetangga.
+      ragam: ragamPenonton(c.spec, kind, hasFan || !!(lights.L || lights.R)),
       energy: c.energy ?? 0.3,
       seed: rnd() * 10,
       stageYaw: wrap(Math.atan2(dx, dz) - p.yaw),
@@ -835,12 +844,25 @@ function PanggungAudience({ night = 0, isMobile = false }) {
 
       // Pose dasar.
       poseReset(fig);
-      const busy = Math.max(s.clap, s.point, s.wave, s.light, s.hands, s.cheer);
       if (p.kind === 'seat') {
-        poseSit(fig, p.seatH);
+        pilihGaya(p.duduk, p.ragam, t, p.rnd);
+        // Yang memegang lightstick atau kipas: lengan bawahnya mendatar di atas
+        // paha, supaya batangnya tidak menembus pangkuan.
+        const pegangL = !!p.lights.L;
+        const pegangR = !!p.lights.R || p.hasFan;
+        poseDuduk(fig, 1, { gaya: p.duduk.gaya, sisi: p.duduk.sisi, seatH: p.seatH, t, seed: p.seed, tanganL: pegangL ? 0 : 1, tanganR: pegangR ? 0 : 1 });
+        for (const [ada, arm, fore, sx] of [
+          [pegangL, B.armL, B.foreL, 1],
+          [pegangR, B.armR, B.foreR, -1],
+        ]) {
+          if (!ada) continue;
+          fig.bones[arm].rotation.set(-0.42, 0, sx * 0.01);
+          fig.bones[fore].rotation.set(-1.32, 0, 0);
+        }
         poseBreath(fig, t, p.seed, 0.8, false);
       } else if (p.kind === 'floor') {
-        poseFloorSit(fig, 1 - busy);
+        pilihGaya(p.duduk, p.ragam, t, p.rnd);
+        poseDuduk(fig, 1, { gaya: p.duduk.gaya, sisi: p.duduk.sisi, t, seed: p.seed });
         fig.bones[B.spine].rotation.z += Math.sin(t * 1.25 + p.seed) * 0.05 * day;
       } else {
         poseBreath(fig, t, p.seed, 1, true);

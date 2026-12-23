@@ -17,9 +17,13 @@ const ALL = [
   'kereta',
   'linimasa',
   'penanda',
+  'kisah-kota',
+  'kisah-panggung',
+  'teater',
+  'sanggar',
   ...['tunas', 'sorot', 'langit', 'mimpi'].map((g) => `stasiun-pulau-${g}`),
   ...['tunas', 'sorot', 'langit'].map((g) => `bab-pulau-${g}`),
-  ...['toko', 'isi', 'stasiun', 'alam'].map((g) => `pulau-bandung-${g}`),
+  ...['toko', 'isi', 'stasiun', 'alam', 'ikon', 'lapang'].map((g) => `pulau-bandung-${g}`),
 ];
 
 const names = process.argv.slice(2).length ? process.argv.slice(2) : ALL;

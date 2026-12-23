@@ -9,13 +9,17 @@
  * peralihan (jalan → berhenti → melambai) halus kalau amt dihaluskan
  * oleh pemanggil.
  *
+ * poseLook menutup urutan itu dengan peredam (settle): tulang mengejar pose
+ * sasaran secara halus, badan berbelok dan berhenti tanpa sentakan, dan
+ * kaki ikut melangkah kecil saat berputar di tempat.
+ *
  * Arah (sosok menghadap +z, kiri = +x):
  *   lengan: rotation.x negatif = ke depan; armL.z positif / armR.z
  *     negatif = menjauh dari badan; fore.x negatif = siku menekuk.
  *   paha: rotation.x negatif = ke depan; betis: x positif = lutut menekuk.
  *   kepala: y positif = menoleh ke kiri sosok; x negatif = mendongak.
  */
-import { Matrix4, Quaternion, Vector3 } from 'three';
+import { Matrix4, Object3D, Quaternion, Vector3 } from 'three';
 import { B, BROOM, BUCKET, HAND_GRIP, LADLE } from './figureKit';
 
 const TAU = Math.PI * 2;
@@ -24,6 +28,8 @@ const mix = (a, b, t) => a + (b - a) * t;
 
 function to(bone, axis, target, amt) {
   bone.rotation[axis] = mix(bone.rotation[axis], target, amt);
+  // Lengan yang tadinya dipecahkan IK (duduk) diluruskan dulu putarannya.
+  if (axis === 'x') bone.rotation.y *= 1 - amt;
 }
 
 /* ------------------------------------------------------------------ */
@@ -143,6 +149,41 @@ export function poseReset(fig) {
   b[B.armR].rotation.z = -0.13;
   b[B.foreL].rotation.x = -0.14;
   b[B.foreR].rotation.x = -0.14;
+  b[B.smile].scale.setScalar(1);
+  b[B.talk].scale.setScalar(0.001);
+  faceBlink(fig);
+}
+
+/**
+ * Kedipan: tiap sosok punya jadwalnya sendiri (2–6 detik sekali, kadang
+ * dua kali beruntun). Dipanggil poseReset, jadi semua sosok berkedip.
+ */
+let blinkSeq = 0;
+function faceBlink(fig) {
+  const now = performance.now() / 1000;
+  let k = fig.blink;
+  if (!k) k = fig.blink = { n: ++blinkSeq, at: now + ((blinkSeq * 0.618) % 1) * 5 };
+  const u = (now - k.at) / 0.17;
+  if (u > 1) {
+    k.n = (k.n * 16807 + 11) % 2147483647;
+    const r = (k.n % 1000) / 1000;
+    k.at = now + (r < 0.15 ? 0.12 : 1.8 + r * 4.2);
+  }
+  fig.bones[B.eyes].scale.y = u > 0 && u < 1 ? 1 - 0.9 * Math.sin(u * Math.PI) : 1;
+}
+
+/** Bicara: senyum berganti mulut yang membuka-menutup tak seragam. */
+export function poseTalk(fig, t, amt) {
+  if (amt <= 0.02) return;
+  const b = fig.bones;
+  const syll = Math.abs(Math.sin(t * 8.3) * 0.7 + Math.sin(t * 13.7 + 1.3) * 0.45);
+  const pause = smooth01(1.6 + 2.2 * Math.sin(t * 1.35));
+  const open = clamp(syll * pause, 0, 1) * amt;
+  const show = smooth01(open * 5);
+  b[B.smile].scale.setScalar(Math.max(0.001, 1 - show));
+  b[B.talk].scale.set(Math.max(0.001, show * (1.15 - 0.3 * open)), Math.max(0.001, show * (0.3 + 0.85 * open)), Math.max(0.001, show));
+  b[B.head].rotation.x += 0.035 * Math.sin(t * 4.1) * pause * amt;
+  b[B.head].rotation.z += 0.03 * Math.sin(t * 1.9) * amt;
 }
 
 /**
@@ -156,11 +197,106 @@ export function poseBreath(fig, t, seed, amt = 1, shift = true) {
   b[B.armL].rotation.z += br * 0.012 * amt;
   b[B.armR].rotation.z -= br * 0.012 * amt;
   if (!shift) return;
-  const sway = Math.sin(t * 0.43 + seed * 2.3) * amt;
-  b[B.hips].rotation.z += sway * 0.03;
-  b[B.thighL].rotation.z -= sway * 0.03;
-  b[B.thighR].rotation.z -= sway * 0.03;
-  b[B.spine].rotation.z -= sway * 0.022;
+  // Tumpuan berpindah pelan dari kaki ke kaki lalu bertahan sebentar;
+  // lutut kaki yang santai menekuk, bahu dan kepala mengimbangi.
+  const raw = Math.sin(t * 0.36 + seed * 2.3);
+  const sway = clamp(raw * 1.9, -1, 1) * amt;
+  const loose = 0.17 * Math.abs(sway);
+  const side = sway > 0 ? 'R' : 'L';
+  b[B.hips].rotation.z += sway * 0.05;
+  b[B.hips].position.x = sway * 0.012;
+  b[B.thighL].rotation.z -= sway * 0.05 + 0.02 * sway;
+  b[B.thighR].rotation.z -= sway * 0.05 + 0.02 * sway;
+  b[B[`thigh${side}`]].rotation.x -= loose;
+  b[B[`shin${side}`]].rotation.x += loose * 1.7;
+  b[B[`foot${side}`]].rotation.x -= loose * 0.7;
+  b[B.spine].rotation.z -= sway * 0.06;
+  b[B.spine].rotation.y += sway * 0.04;
+  b[B.head].rotation.z += sway * 0.03;
+  poseIdleHands(fig, t, seed, clamp((amt - 0.75) * 4, 0, 1));
+}
+
+/**
+ * Tangan yang menganggur: sesekali bertaut di depan perut, bertolak
+ * pinggang, atau menaruh tangan di dada. Tangan yang membawa barang dibiarkan.
+ * Pose lain yang dipanggil sesudahnya tetap menimpa lapisan ini.
+ */
+const LEFT_GEAR = ['book', 'basket', 'bucket'];
+const HEAD_GEAR = ['caping', 'brim', 'hood', 'headphones', 'beret'];
+const RIGHT_GEAR = ['cane', 'uchiwa', 'broom', 'ladle'];
+const _idle = new Vector3();
+const _pole = new Vector3();
+function poseIdleHands(fig, t, seed, amt) {
+  // Gerak selingan (figureSelingan.js) sedang memakai tangannya.
+  amt *= 1 - (fig.selingan ?? 0);
+  if (amt <= 0.001) return;
+  const m = fig.m;
+  const gear = fig.s.gear;
+  const freeL = !gear.some((g) => LEFT_GEAR.includes(g));
+  const freeR = !gear.some((g) => RIGHT_GEAR.includes(g));
+  const clock = t / 9 + seed * 0.37;
+  const n = Math.floor(clock);
+  const u = clock - n;
+  let k = smooth01(u / 0.09) * smooth01((0.72 - u) / 0.09) * amt;
+  if (k <= 0.001) return;
+  const pick = ((Math.imul(n + 7, 2654435761) ^ Math.imul(Math.round(seed * 10) + 3, 40503)) >>> 8) % 9;
+  // Siku yang melebar hanya kalau di kiri-kanannya lega (fig.lega, diisi Warga.jsx).
+  if (pick === 1 || pick >= 5) k *= fig.lega ?? 1;
+  const front = m.sw * 0.84;
+  // Tutup kepala: tangan tidak ke kepala.
+  const tutup = gear.some((g) => HEAD_GEAR.includes(g));
+  if (pick === 0 && freeL && freeR) {
+    // Bertaut di depan perut.
+    for (const left of [true, false]) {
+      const sx = left ? 1 : -1;
+      _idle.set(sx * 0.02, m.waistY - 0.03, front + (left ? 0.05 : 0.034));
+      reachArm(fig, left, _idle, _pole.set(sx, -0.5, -0.35), k, m.hs * 0.2);
+    }
+  } else if (pick === 1 && (freeL || freeR)) {
+    // Bertolak pinggang satu tangan.
+    const left = freeL;
+    const sx = left ? 1 : -1;
+    _idle.set(sx * (m.hw + 0.018), m.waistY - 0.035, 0.03);
+    reachArm(fig, left, _idle, _pole.set(sx, 0, -0.45), k, 0);
+  } else if (pick === 2 && freeR) {
+    // Tangan di dada, kepala sedikit miring.
+    _idle.set(-m.hs * 0.12, m.headY - m.hs * 1.12, m.hs * 0.98);
+    fig.bones[B.head].rotation.z -= 0.08 * k;
+    fig.bones[B.head].rotation.x += 0.05 * k;
+    reachArm(fig, false, _idle, _pole.set(-0.35, -1, 0.15), k, m.hs * 0.24);
+  } else if (pick === 5 && freeL && freeR) {
+    // Bertolak pinggang dua tangan, dada membusung.
+    fig.bones[B.spine].rotation.x -= 0.05 * k;
+    for (const left of [true, false]) {
+      const sx = left ? 1 : -1;
+      _idle.set(sx * (m.hw + 0.018), m.waistY - 0.035, 0.03);
+      reachArm(fig, left, _idle, _pole.set(sx, 0, -0.45), k, 0);
+    }
+  } else if (pick === 6 && (freeL || freeR) && !tutup) {
+    // Menggaruk belakang kepala.
+    const left = !freeR;
+    const sx = left ? 1 : -1;
+    const g = Math.sin(t * 11) * 0.008;
+    _idle.set(sx * m.hs * 0.62, m.headY + m.hs * 0.12 + g, -m.hs * 0.82);
+    fig.bones[B.head].rotation.x += 0.14 * k;
+    fig.bones[B.head].rotation.z -= sx * 0.08 * k;
+    reachArm(fig, left, _idle, _pole.set(sx, 0.25, 0.1), k, m.hs * 0.12);
+  } else if (pick === 7 && (freeL || freeR) && !tutup) {
+    // Meneduhi mata, memandang jauh.
+    const left = !freeR;
+    const sx = left ? 1 : -1;
+    _idle.set(sx * m.hs * 0.42, m.headY + m.hs * 0.46, m.hs * 1.02);
+    fig.bones[B.head].rotation.y += 0.3 * Math.sin(t * 0.7 + seed) * k;
+    fig.bones[B.spine].rotation.x += 0.05 * k;
+    reachArm(fig, left, _idle, _pole.set(sx, -0.15, 0.1), k, m.hs * 0.1);
+  } else if (pick === 3 && freeL && freeR && fig.s.outfit !== 'robe' && fig.s.body !== 'short') {
+    // Bersedekap: kedua lengan bersilang di depan dada.
+    const y = mix(m.waistY, m.shoulderY, 0.42);
+    _idle.set(-m.sw * 0.3, y + 0.004, front + 0.012);
+    reachArm(fig, true, _idle, _pole.set(0.25, -1, 0), k, 0);
+    _idle.set(m.sw * 0.3, y - 0.004, front + 0.044);
+    reachArm(fig, false, _idle, _pole.set(-0.25, -1, 0), k, 0);
+  }
 }
 
 /** Postur lansia: punggung membungkuk, lutut sedikit menekuk. */
@@ -172,6 +308,8 @@ export function poseElder(fig, amt = 1) {
   b[B.thighR].rotation.x -= 0.08 * amt;
   b[B.shinL].rotation.x += 0.16 * amt;
   b[B.shinR].rotation.x += 0.16 * amt;
+  b[B.footL].rotation.x -= 0.08 * amt;
+  b[B.footR].rotation.x -= 0.08 * amt;
   b[B.hips].position.y -= fig.m.legLen * (1 - Math.cos(0.08)) * 2 * amt;
 }
 
@@ -180,6 +318,7 @@ export function poseElder(fig, amt = 1) {
  * holdL, holdR } — lengan yang memegang barang hampir tidak berayun.
  */
 export function poseWalk(fig, phase, amt, st = {}) {
+  fig.walkAmt = amt;
   if (amt <= 0.001) return;
   const b = fig.bones;
   const m = fig.m;
@@ -189,20 +328,25 @@ export function poseWalk(fig, phase, amt, st = {}) {
   const c = Math.cos(phase);
   b[B.thighL].rotation.x -= s * stride;
   b[B.thighR].rotation.x += s * stride;
-  b[B.shinL].rotation.x += (0.05 + Math.max(0, c) * 0.8) * amt;
-  b[B.shinR].rotation.x += (0.05 + Math.max(0, -c) * 0.8) * amt;
-  b[B.hips].position.y -= m.legLen * (1 - Math.cos(stride * s)) + 0.003 * amt * Math.abs(c);
-  b[B.hips].rotation.y -= 0.09 * s * amt;
-  b[B.spine].rotation.y += 0.13 * s * amt;
+  b[B.shinL].rotation.x += (0.05 + smooth01(c) * 0.8) * amt;
+  b[B.shinR].rotation.x += (0.05 + smooth01(-c) * 0.8) * amt;
+  // Telapak rata saat menapak; kaki yang diayun ujungnya tetap menunduk.
+  b[B.footL].rotation.x -= (b[B.thighL].rotation.x + b[B.shinL].rotation.x) * (1 - 0.7 * smooth01(c)) * amt;
+  b[B.footR].rotation.x -= (b[B.thighR].rotation.x + b[B.shinR].rotation.x) * (1 - 0.7 * smooth01(-c)) * amt;
+  b[B.hips].position.y -= m.legLen * (1 - Math.cos(stride * s)) + 0.003 * amt * c * c;
+  b[B.hips].rotation.y -= 0.12 * s * amt;
+  b[B.spine].rotation.y += 0.19 * s * amt;
   b[B.spine].rotation.x += 0.05 * amt;
-  b[B.head].rotation.y -= 0.05 * s * amt;
-  b[B.hips].rotation.z += 0.03 * c * amt;
+  // Kepala tetap menghadap ke depan walau bahu berputar.
+  b[B.head].rotation.y -= 0.07 * s * amt;
+  b[B.hips].rotation.z += 0.045 * c * amt;
+  b[B.spine].rotation.z -= 0.05 * c * amt;
   const kl = st.holdL ? 0.25 : 1;
   const kr = st.holdR ? 0.25 : 1;
   b[B.armL].rotation.x += s * swing * kl;
   b[B.armR].rotation.x -= s * swing * kr;
-  b[B.foreL].rotation.x -= (0.08 + 0.26 * Math.max(0, -s)) * amt * kl;
-  b[B.foreR].rotation.x -= (0.08 + 0.26 * Math.max(0, s)) * amt * kr;
+  b[B.foreL].rotation.x -= (0.26 - 0.2 * s) * amt * kl;
+  b[B.foreR].rotation.x -= (0.26 + 0.2 * s) * amt * kr;
 }
 
 /** Kepala (dan sedikit badan) menoleh ke arah yaw/pitch relatif badan. */
@@ -213,6 +357,267 @@ export function poseLook(fig, yaw, pitch, amt = 1) {
   b[B.head].rotation.y += y * 0.78;
   b[B.spine].rotation.y += y * 0.22;
   b[B.head].rotation.x += p;
+  settle(fig);
+}
+
+/* ------------------------------------------------------------------ */
+/* Peredam gerak                                                       */
+/* ------------------------------------------------------------------ */
+
+// [tulang, laju dasar]. Kaki paling patuh (tapaknya tidak boleh selip);
+// makin ke ujung makin lambat, jadi lengan dan kepala menyusul badan.
+const SOFT_BONES = [
+  [B.hips, 15],
+  [B.spine, 10],
+  [B.head, 7.5],
+  [B.armL, 9],
+  [B.foreL, 8.5],
+  [B.handL, 9],
+  [B.armR, 9],
+  [B.foreR, 8.5],
+  [B.handR, 9],
+  [B.thighL, 17],
+  [B.shinL, 17],
+  [B.thighR, 17],
+  [B.shinR, 17],
+  [B.footL, 17],
+  [B.footR, 17],
+];
+const wrapPi = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+
+/** Pegas teredam kritis: berangkat dan tiba pelan. st = { x, v }. */
+function spring(st, target, time, dt) {
+  const w = 2 / time;
+  const e = 1 / (1 + w * dt + 0.48 * (w * dt) ** 2 + 0.235 * (w * dt) ** 3);
+  const d = st.x - target;
+  const k = (st.v + w * d) * dt;
+  st.v = (st.v - w * k) * e;
+  st.x = target + (d + k) * e;
+}
+
+/**
+ * Dipasang di mesh.updateMatrix: badan digambar di letak pegasnya, dihitung
+ * dari letak grup yang terakhir (pemanggil baru menggeser grup sesudah pose).
+ */
+function followRoot() {
+  const s = this.userData.soft;
+  const g = this.parent;
+  let x = 0;
+  let z = 0;
+  let yaw = 0;
+  if (g && performance.now() / 1000 - s.at < 0.3) {
+    let dx = s.px.x - g.position.x;
+    let dz = s.pz.x - g.position.z;
+    if (Math.hypot(dx, dz) < 0.4) {
+      dx += s.give.x;
+      dz += s.give.z;
+      const c = Math.cos(g.rotation.y);
+      const n = Math.sin(g.rotation.y);
+      const k = 1 / (g.scale.x || 1);
+      x = (c * dx - n * dz) * k;
+      z = (n * dx + c * dz) * k;
+      yaw = wrapPi(s.yaw.x - g.rotation.y);
+    }
+  }
+  this.position.x = x;
+  this.position.z = z;
+  this.rotation.y = yaw;
+  // Bayangan bulat di tanah ikut bergeser.
+  if (s.blob) {
+    s.blob.position.x = x;
+    s.blob.position.z = z;
+  }
+  Object3D.prototype.updateMatrix.call(this);
+}
+
+/*
+ * Memberi jalan: pemanggil menggeser grup tanpa tahu letak semua orang,
+ * jadi di sini yang berpapasan bergeser ke samping sebelum bersentuhan,
+ * dan yang berdiri di titik yang sama saling merenggang. Yang duduk tetap.
+ * CROWD: letak tiap sosok di dunia pada bingkai terakhirnya.
+ */
+const CROWD = new Map();
+let crowdSeq = 0;
+const _cw = new Vector3();
+const _cq = new Quaternion();
+const _ce = new Vector3();
+const GIVE_MAX = 0.5;
+
+function giveWay(fig, s, g, now, dt, seated) {
+  let me = CROWD.get(fig.mesh);
+  if (!me) CROWD.set(fig.mesh, (me = { id: ++crowdSeq, x: 0, y: 0, z: 0, hx: 0, hz: 1, r: (fig.m.sw + 0.075) * fig.m.scale, walks: false, seated, at: 0 }));
+  const room = g.parent;
+  _cw.copy(g.position);
+  _ce.set(Math.sin(g.rotation.y), 0, Math.cos(g.rotation.y));
+  if (room) {
+    _cw.applyMatrix4(room.matrixWorld);
+    _ce.transformDirection(room.matrixWorld);
+  }
+  me.hx = _ce.x;
+  me.hz = _ce.z;
+  me.walks = (fig.walkAmt || 0) > 0.25;
+  me.seated = seated;
+  // Letak yang terlihat = letak dari pemanggil + geseran memberi jalan.
+  me.x = _cw.x + s.gx;
+  me.y = _cw.y;
+  me.z = _cw.z + s.gz;
+  let touch = 0;
+  if (!seated && g.visible) {
+    for (const [mesh, o] of CROWD) {
+      if (o === me) continue;
+      if (now - o.at > 0.5) {
+        if (now - o.at > 5) CROWD.delete(mesh);
+        continue;
+      }
+      let nx = me.x - o.x;
+      let nz = me.z - o.z;
+      const need = me.r + o.r;
+      const d = Math.hypot(nx, nz);
+      if (d > need + 0.4 || Math.abs(o.y - me.y) > 0.4) continue;
+      // Yang berjalan mengalah pada yang diam; yang duduk tidak bergeser.
+      const share = o.seated || (me.walks && !o.walks) ? 1 : me.walks === o.walks ? 0.5 : 0.12;
+      if (d > 0.01) {
+        nx /= d;
+        nz /= d;
+      } else {
+        nx = me.id < o.id ? me.hz : -me.hz;
+        nz = me.id < o.id ? -me.hx : me.hx;
+      }
+      // Tidak boleh saling masuk: dorong keluar sepanjang garis penghubung.
+      const over = need - d;
+      if (over > 0) {
+        const k = over * share * (1 - Math.exp(-13 * dt));
+        s.gx += nx * k;
+        s.gz += nz * k;
+      }
+      const near = 1 - smooth01((d - need) / 0.4);
+      touch = Math.max(touch, near);
+      // Mendekat dari depan: menepi lebih awal, ke sisi yang sudah lebih
+      // dekat; kalau segaris, masing-masing ke kirinya sendiri.
+      const ahead = -(nx * me.hx + nz * me.hz);
+      if (me.walks && ahead > 0.2) {
+        const lat = nx * me.hz - nz * me.hx;
+        const facing = me.hx * o.hx + me.hz * o.hz < 0;
+        const side = Math.abs(lat) > 0.12 ? Math.sign(lat) : facing || !o.walks || me.id < o.id ? 1 : -1;
+        const v = 0.42 * near * Math.min(1, ahead * 1.4) * Math.max(0.3, share) * dt * side;
+        s.gx += me.hz * v;
+        s.gz -= me.hx * v;
+      }
+    }
+  }
+  // Sesudah lewat: kembali pelan ke jalurnya.
+  const back = Math.exp(-(0.25 + 2.2 * (1 - touch)) * dt);
+  s.gx *= back;
+  s.gz *= back;
+  const l = Math.hypot(s.gx, s.gz);
+  if (l > GIVE_MAX) {
+    s.gx *= GIVE_MAX / l;
+    s.gz *= GIVE_MAX / l;
+  }
+  me.x = _cw.x + s.gx;
+  me.z = _cw.z + s.gz;
+  me.at = now;
+  // Kembali ke ruang induk grup; sedikit diredam supaya tidak bergetar.
+  _cw.set(s.gx, 0, s.gz);
+  if (room) _cw.applyQuaternion(room.getWorldQuaternion(_cq).invert());
+  s.give.lerp(_cw, 1 - Math.exp(-14 * dt));
+}
+
+function settle(fig) {
+  const now = performance.now() / 1000;
+  const b = fig.bones;
+  const g = fig.mesh.parent;
+  let s = fig.soft;
+  // Pertama kali, atau lama tak tampak: langsung di posenya.
+  const fresh = !s || now - s.at > 0.3;
+  if (!s) {
+    s = fig.soft = {
+      at: now,
+      q: SOFT_BONES.map(() => ({ q: new Quaternion(), last: new Quaternion(), speed: 0 })),
+      hip: new Vector3(),
+      yaw: { x: 0, v: 0 },
+      px: { x: 0, v: 0 },
+      pz: { x: 0, v: 0 },
+      gx: 0,
+      gz: 0,
+      give: new Vector3(),
+      blob: g?.children.find((o) => o !== fig.mesh && /^Circle/.test(o.geometry?.type || '')) || null,
+      turn: 0,
+      step: 0,
+    };
+    fig.mesh.userData.soft = s;
+    fig.mesh.updateMatrix = followRoot;
+  }
+  const dt = Math.min(0.05, now - s.at);
+  s.at = now;
+
+  // Letak badan: grupnya digeser pemanggil dengan laju tetap, sosoknya
+  // menyusul lewat pegas, jadi mulai dan berhenti tidak menyentak.
+  if (g) {
+    const yaw = g.rotation.y;
+    const far = Math.hypot(g.position.x - s.px.x, g.position.z - s.pz.x) > 0.4;
+    if (fresh || far) {
+      s.yaw.x = yaw;
+      s.px.x = g.position.x;
+      s.pz.x = g.position.z;
+      s.yaw.v = s.px.v = s.pz.v = 0;
+      s.turn = 0;
+    } else if (dt > 0) {
+      s.yaw.x = yaw + wrapPi(s.yaw.x - yaw);
+      spring(s.yaw, yaw, 0.2, dt);
+      spring(s.px, g.position.x, 0.13, dt);
+      spring(s.pz, g.position.z, 0.13, dt);
+    }
+
+    // Berbelok: kepala mendahului, badan condong; kalau berdiri, kakinya
+    // melangkah kecil alih-alih berputar seperti patung.
+    const w = s.yaw.v;
+    b[B.head].rotation.y += clamp(w * 0.13, -0.4, 0.4);
+    b[B.spine].rotation.y += clamp(w * 0.05, -0.16, 0.16);
+    const walk = fig.walkAmt || 0;
+    b[B.hips].rotation.z -= clamp(w * 0.03, -0.08, 0.08) * walk;
+    giveWay(fig, s, g, now, dt, (fig.seated || 0) > 0.5 || b[B.hips].position.y < fig.m.hipY * 0.8);
+    const stands = (fig.seated || 0) < 0.05 && Math.abs(b[B.thighL].rotation.x) < 0.75 && b[B.hips].position.y > fig.m.hipY * 0.86;
+    const want = stands ? clamp((Math.abs(w) - 0.3) / 1.1, 0, 1) * (1 - walk) : 0;
+    s.turn += (want - s.turn) * (1 - Math.exp(-9 * dt));
+    if (s.turn > 0.01) {
+      s.step += dt * (5 + 1.6 * Math.min(4, Math.abs(w)));
+      const p = Math.sin(s.step);
+      for (const [side, u] of [['L', smooth01(p)], ['R', smooth01(-p)]]) {
+        const lift = u * 0.42 * s.turn;
+        b[B[`thigh${side}`]].rotation.x -= lift;
+        b[B[`shin${side}`]].rotation.x += lift * 1.9;
+        b[B[`foot${side}`]].rotation.x -= lift * 0.7;
+      }
+      b[B.hips].rotation.z += 0.035 * p * s.turn;
+      b[B.spine].rotation.z -= 0.035 * p * s.turn;
+    }
+  }
+
+  // Tulang: saringan yang melonggar saat geraknya memang cepat (melambai,
+  // tepuk tangan), dan mengunci pelan saat posenya berganti.
+  for (let i = 0; i < SOFT_BONES.length; i++) {
+    const [id, base] = SOFT_BONES[i];
+    const e = s.q[i];
+    const q = b[id].quaternion;
+    if (fresh) {
+      e.q.copy(q);
+      e.speed = 0;
+    } else if (dt > 0) {
+      const v = Math.min(7, e.last.angleTo(q) / dt);
+      e.speed += (v - e.speed) * (1 - Math.exp(-7 * dt));
+      e.last.copy(q);
+      e.q.slerp(q, 1 - Math.exp(-(base + 4.5 * e.speed) * dt));
+      q.copy(e.q);
+      continue;
+    }
+    if (fresh) e.last.copy(q);
+    else q.copy(e.q);
+  }
+  const h = b[B.hips].position;
+  if (fresh) s.hip.copy(h);
+  else s.hip.lerp(h, 1 - Math.exp(-17 * dt));
+  h.copy(s.hip);
 }
 
 /** Duduk di bangku: seatH = tinggi dudukan dari kaki, satuan sosok. */
@@ -331,6 +736,8 @@ export function poseWave(fig, t, amt, left = false) {
   to(fore, 'x', -0.18, amt);
   to(fore, 'z', sx * (0.45 - 0.5 * Math.sin(t * 10)), amt);
   b[B.head].rotation.z -= sx * 0.07 * amt;
+  // Menyapa dengan senyum lebih lebar.
+  b[B.smile].scale.set(1 + 0.35 * amt, 1 + 0.25 * amt, 1);
   b[B.spine].rotation.z -= sx * 0.04 * amt;
 }
 
@@ -721,6 +1128,37 @@ export function posePlay(fig, t, amt) {
   b[B.hips].position.y -= fig.m.legLen * (1 - Math.cos(k)) * 2;
   b[B.head].rotation.x -= 0.15 * amt;
   return 0.05 * c * amt;
+}
+
+/** Lompat bintang (anak-anak): jongkok kecil, lalu tangan dan kaki membuka. */
+export function poseLompat(fig, t, amt) {
+  if (amt <= 0.001) return 0;
+  const b = fig.bones;
+  const u = (t * 1.15) % 1;
+  // Empat hitungan melompat, lalu istirahat satu hitungan.
+  const main = Math.floor(t * 1.15) % 5 === 4 ? 0 : 1;
+  const naik = main * Math.sin(Math.PI * clamp((u - 0.22) / 0.56, 0, 1));
+  const tekuk = main * (smooth01(u / 0.12) * smooth01((0.3 - u) / 0.14) + 0.7 * smooth01((u - 0.72) / 0.1) * smooth01((1 - u) / 0.16));
+  const buka = smooth01(naik * 1.4);
+  for (const [arm, fore, thigh, shin, foot, sx] of [
+    [B.armL, B.foreL, B.thighL, B.shinL, B.footL, 1],
+    [B.armR, B.foreR, B.thighR, B.shinR, B.footR, -1],
+  ]) {
+    to(b[arm], 'x', 0.3 * tekuk - 0.1, amt);
+    to(b[arm], 'z', sx * (0.2 + 2.2 * buka), amt);
+    to(b[fore], 'x', -0.2 - 0.3 * tekuk, amt);
+    to(b[fore], 'z', 0, amt);
+    const k = 0.5 * tekuk * amt;
+    b[thigh].rotation.x -= k;
+    b[thigh].rotation.z += sx * 0.34 * buka * amt;
+    b[shin].rotation.x += k * 2;
+    b[foot].rotation.x += (0.5 * buka - k / amt) * amt;
+  }
+  b[B.hips].position.y -= fig.m.legLen * (1 - Math.cos(0.5 * tekuk)) * amt;
+  b[B.spine].rotation.x += 0.16 * tekuk * amt;
+  b[B.head].rotation.x -= 0.12 * buka * amt;
+  b[B.smile].scale.set(1 + 0.3 * amt, 1 + 0.2 * amt, 1);
+  return 0.14 * naik * amt;
 }
 
 function smooth01(x) {

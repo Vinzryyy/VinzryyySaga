@@ -97,6 +97,8 @@ const TamanLorongPohonPage = lazy(() => import('./pages/TamanLorongPohon')); // 
 const TamanArsipIngatanPage = lazy(() => import('./pages/TamanArsipIngatan')); // r2, perpustakaan
 const TamanKolamKataPage = lazy(() => import('./pages/TamanKolamKata')); // r3
 const TamanMenaraJamPage = lazy(() => import('./pages/TamanMenaraJam')); // r4
+const TamanSanggarPage = lazy(() => import('./pages/TamanSanggar')); // dalam Sanggar Tari, Pulau Bandung
+const TamanTeaterPage = lazy(() => import('./pages/TamanTeater')); // dalam Gedung Teater, Pulau Tunas
 // r5 — anfiteater, arsip donasi (Sorotan Kebaikan, data/galeriKebaikan.js).
 const TamanPanggungSorotanPage = lazy(() => import('./pages/TamanPanggungSorotan'));
 // r6 (Aula — working name, naming TBD) — virtual replica venue offline
@@ -298,6 +300,8 @@ function AppShell() {
             <Route path="/armeniacaTown/r2" element={<TamanArsipIngatanPage />} />
             <Route path="/armeniacaTown/r3" element={<TamanKolamKataPage />} />
             <Route path="/armeniacaTown/r4" element={<TamanMenaraJamPage />} />
+            <Route path="/armeniacaTown/sanggar" element={<TamanSanggarPage />} />
+            <Route path="/armeniacaTown/teater" element={<TamanTeaterPage />} />
             <Route path="/armeniacaTown/r5" element={<TamanPanggungSorotanPage />} />
             <Route path="/armeniacaTown/r6" element={<TamanAulaPage />} />
             {/* Backward-compat: rute /taman/* dari era sebelum rebrand

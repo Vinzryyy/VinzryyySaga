@@ -23,7 +23,8 @@
 import React, { useEffect, useMemo } from 'react';
 import * as THREE from 'three';
 import '../kit/register';
-import { BakedPiece } from '../kit/BakedProps';
+import { merge, place } from '../kit/geometry';
+import { paint } from '../kit/paint';
 
 const LAMP_POSITIONS = [
   // [x, z, threshold] — Y ground level di 0. Positioned di luar
@@ -34,6 +35,27 @@ const LAMP_POSITIONS = [
   { pos: [-7.5, 0, 1.8], threshold: 8700 }, // plaza W
   { pos: [6.0, 0, -6.5], threshold: 8900 }, // NE jalur Menara
 ];
+
+// Tiang besi hijau tua: kaki berundak, tiang ramping, cawan dan topi kecil
+// yang memegang bola kaca (bolanya utuh, tidak tertembus kait).
+let tiang = null;
+function tiangLampu() {
+  if (tiang) return tiang;
+  const g = [];
+  const putar = (r1, r0, h, y, hex) => g.push(paint(place(new THREE.CylinderGeometry(r1, r0, h, 16), { p: [0, y, 0] }), hex));
+  putar(0.12, 0.14, 0.05, 0.025, '#3d5a54');
+  putar(0.075, 0.1, 0.09, 0.095, '#4a6a62');
+  putar(0.026, 0.036, 1.26, 0.76, '#3d5a54');
+  putar(0.042, 0.042, 0.03, 0.42, '#c9a35c');
+  putar(0.042, 0.042, 0.025, 1.36, '#c9a35c');
+  putar(0.085, 0.03, 0.07, 1.41, '#4a6a62');
+  putar(0.03, 0.085, 0.045, 1.725, '#4a6a62');
+  g.push(paint(place(new THREE.SphereGeometry(0.02, 10, 8), { p: [0, 1.758, 0] }), '#c9a35c'));
+  tiang = merge(g, ['position', 'normal', 'color']);
+  return tiang;
+}
+let bahanTiang = null;
+const tiangMat = () => (bahanTiang ??= new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.1 }));
 
 const Lamp = ({ position, opacity, glow = 1 }) => {
   // Globe + pole. Globe emissive warm + faint PointLight (range
@@ -58,29 +80,13 @@ const Lamp = ({ position, opacity, glow = 1 }) => {
 
   return (
     <group position={position}>
-      <BakedPiece name="TiangLampu">
-      {/* Base — small disc */}
-      <mesh position={[0, 0.04, 0]}>
-        <townCylinderGeometry args={[0.12, 0.16, 0.08, 10]} />
-        <meshStandardMaterial color="#2a2018" roughness={0.95} />
-      </mesh>
-      {/* Pole — tall thin */}
-      <mesh position={[0, 0.85, 0]}>
-        <townCylinderGeometry args={[0.035, 0.04, 1.62, 8]} />
-        <meshStandardMaterial color="#3a3028" roughness={0.9} metalness={0.2} />
-      </mesh>
-      {/* Cross-arm hook (cosmetic) */}
-      <mesh position={[0, 1.62, 0]}>
-        <townBoxGeometry args={[0.18, 0.04, 0.04]} />
-        <meshStandardMaterial color="#3a3028" roughness={0.9} metalness={0.2} />
-      </mesh>
-      </BakedPiece>
+      <mesh geometry={tiangLampu()} material={tiangMat()} castShadow />
       {/* Globe — frosted glass */}
-      <mesh position={[0.08, 1.55, 0]} material={globeMat}>
+      <mesh position={[0, 1.58, 0]} material={globeMat}>
         <sphereGeometry args={[0.13, 14, 12]} />
       </mesh>
       {/* Soft halo billboard — additive blending, fade dgn opacity */}
-      <mesh position={[0.08, 1.55, 0]}>
+      <mesh position={[0, 1.58, 0]}>
         <sphereGeometry args={[0.28, 12, 10]} />
         <meshBasicMaterial
           color="#f8d090"
@@ -93,7 +99,7 @@ const Lamp = ({ position, opacity, glow = 1 }) => {
       {/* Subtle warm point light — short range supaya cuma highlight
           ground sekitar lamp, gak wash out scene global lighting */}
       <pointLight
-        position={[0.08, 1.55, 0]}
+        position={[0, 1.58, 0]}
         intensity={0.6 * opacity * glow}
         distance={3.5}
         decay={2}

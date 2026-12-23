@@ -30,6 +30,7 @@ import {
   worldToBandung,
 } from './bandung';
 import { availableOf } from './lenteraHarapan';
+import { WATER_Y, dekY, sabitY } from '../tanah';
 import { ERA_DEFS, ERA_LOOKUP } from '../../r1/era';
 
 const DEG = Math.PI / 180;
@@ -244,44 +245,11 @@ export function linimasaSdf(x, z) {
   return d;
 }
 
-// Profil tebing dari tepi dataran (jarak, y): mirip profil pulau utama.
-export const LINI_PROFILE = [
-  [0.0, 0.0],
-  [0.09, -0.04],
-  [0.16, -0.14],
-  [0.24, -0.7],
-  [0.33, -0.79],
-  [0.9, -0.86],
-  [1.0, -1.0],
-  [1.15, -1.52],
-  [1.3, -1.6],
-  [1.9, -1.66],
-  [2.8, -1.86],
-  [4.1, -2.6],
-];
-export const LINI_REACH = LINI_PROFILE[LINI_PROFILE.length - 1][0];
-
-/** y dari jarak d ke tepi dataran (d ≤ 0 → 0). */
-export function profileY(d) {
-  if (d <= 0) return 0;
-  let px = 0;
-  let py = 0;
-  for (let i = 1; i < LINI_PROFILE.length; i++) {
-    const [qx, qy] = LINI_PROFILE[i];
-    if (d <= qx) return py + ((d - px) / (qx - px)) * (qy - py);
-    px = qx;
-    py = qy;
-  }
-  return py;
-}
-
 export const DECK_Y = 0.06;
 
-/** Tinggi tanah alami kepulauan (tanpa rel), atau null bila laut lepas. */
+/** Tinggi tanah alami bulan sabit (tanpa rel), atau null bila laut lepas. */
 export function landY(x, z) {
-  const d = linimasaSdf(x, z);
-  if (d > LINI_REACH) return null;
-  return profileY(d) + (d < 0 ? hillY(x, z) : 0);
+  return sabitY(x, z, linimasaSdf(x, z), hillY(x, z));
 }
 
 /**
@@ -293,14 +261,16 @@ export function linimasaGroundY(x, z) {
   let g = landY(x, z);
   const b = bandungGroundY(x, z);
   if (b !== null) g = Math.max(g ?? -Infinity, b);
+  const dek = dekY(x, z);
+  if (dek !== null) g = Math.max(g ?? -Infinity, dek);
   if (railDist(x, z) <= RAIL_HALF + 0.06) return Math.max(g ?? -Infinity, DECK_Y);
   return g;
 }
 
-/** Boleh berdiri di sini (dataran pulau atau dek rel/jembatan)? */
+/** Boleh berdiri di sini (daratan sampai bibir air, dek rel, jembatan, dermaga)? */
 export function linimasaStand(x, z) {
   if (!active) return false;
-  return linimasaSdf(x, z) <= -0.12 || railDist(x, z) <= RAIL_HALF - 0.08 || bandungStand(x, z);
+  return railDist(x, z) <= RAIL_HALF - 0.08 || bandungStand(x, z) || dekY(x, z, -0.14) !== null || (landY(x, z) ?? -9) > WATER_Y - 0.08;
 }
 
 /** Titik rel ini di atas air (bagian jembatan)? */
@@ -787,7 +757,7 @@ export const LINIMASA_LANDMARKS = [
   })),
   ...LANDMARKS.filter((L) => BAB[L.id]).map((L) => ({
     id: `bab-${L.id}`,
-    label: `Lihat ${BAB[L.id].name}`,
+    label: `${L.id === 'theater' ? 'Masuki' : 'Lihat'} ${BAB[L.id].name}`,
     x: L.x,
     z: L.z,
     radius: L.r + 0.45,

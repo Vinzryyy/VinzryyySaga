@@ -18,11 +18,11 @@ import { useFrame } from '@react-three/fiber';
  * tidak dikompilasi ulang saat tombol Jalan-jalan ditekan.
  * golden: 1 = jam emas, 0 = malam (lampu ikut meredup dan membiru).
  */
-const DAY_SKY = new THREE.Color('#ffe6c6');
+const DAY_SKY = new THREE.Color('#f2efe6');
 const NIGHT_SKY = new THREE.Color('#8590c4');
-const DAY_GROUND = new THREE.Color('#6e7a3e');
+const DAY_GROUND = new THREE.Color('#93a062');
 const NIGHT_GROUND = new THREE.Color('#2e3346');
-const DAY_FILL = new THREE.Color('#fff0dc');
+const DAY_FILL = new THREE.Color('#fff6ea');
 const NIGHT_FILL = new THREE.Color('#aab4e6');
 const NO_SHADOW = { noShadow: true };
 

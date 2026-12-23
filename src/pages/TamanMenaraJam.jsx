@@ -30,7 +30,7 @@ import RotateRecommendation from '../components/ui/RotateRecommendation';
 import TownPageFade from '../components/taman/TownPageFade';
 import PetakQuickNav from '../components/taman/PetakQuickNav';
 import MenaraJamMusic from '../components/taman/r4/MenaraJamMusic';
-import { useIsMobile } from '../components/taman/r4/utils';
+import { useIsTouchDevice } from '../components/taman/r4/utils';
 import {
   TimePill,
   AlmanakCard,
@@ -53,7 +53,7 @@ import {
 } from '../components/taman/menara/ui';
 
 const TamanMenaraJamPage = () => {
-  const isMobile = useIsMobile();
+  const isMobile = useIsTouchDevice();
   // Roda dipakai untuk melihat sekeliling: halaman tidak ikut tergulir.
   const rootRef = useRef(null);
   useRoomScrollLock(rootRef);
@@ -118,7 +118,7 @@ const TamanMenaraJamPage = () => {
         <Suspense fallback={<MenaraFallback />}>
           <Canvas
             camera={{ fov: 57, near: 0.05, far: 420, position: [STAND.x, standY(STAND.x, STAND.z) + EYE, STAND.z] }}
-            dpr={isMobile ? [1, 1] : [1, 2]}
+            dpr={isMobile ? [1, 1.5] : [1, 2]}
             gl={{
               antialias: false,
               powerPreference: 'high-performance',
@@ -161,7 +161,7 @@ const TamanMenaraJamPage = () => {
                 bawah dibiarkan kosong karena di sana bangku + payung (warga). */}
             <TimePill
               compact={isMobile}
-              positionClass={isMobile ? 'top-[7.5rem]' : 'top-[9.5rem] !left-auto right-6 !translate-x-0'}
+              positionClass={isMobile ? 'top-[7.5rem] landscape:top-[9.25rem]' : 'top-[9.5rem] !left-auto right-6 !translate-x-0'}
             />
             {!isMobile && <AlmanakCard positionClass="top-[15rem] right-6" />}
           </>

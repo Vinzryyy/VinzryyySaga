@@ -9,6 +9,7 @@ import { MAP_THRESHOLDS } from '../constants';
 import { BakedPiece, useBakedPiece } from '../../kit/BakedProps';
 import { ApricotPetals } from '../backdrop/life';
 import { KOTA_OCCLUDER } from '../linimasa/occluder';
+import { OMIKUJI } from './tataLetak';
 
 // Plakat tidak tembus dinding Stasiun Kota (label HTML selalu di atas kanvas).
 const HTML_OCCLUDERS = [KOTA_OCCLUDER];
@@ -108,7 +109,7 @@ export const FestivalLanternPoles = ({ count }) => {
   return (
     <>
       {FESTIVAL_HEX_POINTS.map((p, i) => (
-        <group key={`pole-${i}`} position={[p[0], 0, p[2]]} rotation={[0, i * 1.1, 0]}>
+        <group key={`pole-${i}`} position={[p[0], 0, p[2]]} rotation={[0, i * 1.1, 0]} scale={[0.5, 1, 0.5]}>
           <BakedPiece name="TiangLentera">
           {/* Stone base footing — wider, kerasa anchored */}
           <mesh position={[0, 0.06, 0]}>
@@ -650,7 +651,7 @@ const OMIKUJI_DEFS = Array.from({ length: 6 }, (_, i) => ({
   length: 0.28 + ((i * 13) % 4) * 0.04,
   phase: i * 0.7,
 }));
-export const OmikujiStrips = ({ pos = [-4.0, 0, 2.5], rot = -0.2, drawn = false }) => {
+export const OmikujiStrips = ({ pos = OMIKUJI.pos, rot = OMIKUJI.rot, drawn = false }) => {
   const stripRefs = useRef([]);
   useFrame((state) => {
     const t = state.clock.elapsedTime;
@@ -711,7 +712,7 @@ export const OmikujiStrips = ({ pos = [-4.0, 0, 2.5], rot = -0.2, drawn = false 
 // to Omikuji Lembayung: tap → the place card → /mini-games/omikuji. An
 // invisible box over the rack is the tap target, thumb-sized on mobile.
 const OMIKUJI_WALK_DATA = { walkHint: 'Tarik kertas' };
-export const OmikujiRack = ({ pos = [-4.0, 0, 2.5], rot = -0.2, isMobile = false, onClick, children }) => (
+export const OmikujiRack = ({ pos = OMIKUJI.pos, rot = OMIKUJI.rot, isMobile = false, onClick, children }) => (
   <group
     userData={OMIKUJI_WALK_DATA}
     onPointerOver={(e) => {

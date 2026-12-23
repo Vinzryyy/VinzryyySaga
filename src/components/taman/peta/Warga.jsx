@@ -32,13 +32,16 @@ import React, { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import { Html } from '@react-three/drei';
+import { Gelembung } from '../kit/WargaBicara';
+import { PAYUNG_MAT, payungGeo } from '../kit/payung';
+import { hujan } from './cuaca';
 import { PetaWalkContext } from './walk/context';
 import { B, HAND_GRIP, LADLE, createFigure, disposeFigure, figureMaterial } from '../kit/figureKit';
 import { nightOf, townHour } from './dayClock';
 import { clearanceAt, findPath } from './wargaNav';
+import { balasLambai, selingan, selinganBaru } from '../kit/figureSelingan';
 import { createLantern } from './wargaLantern';
 import {
-  poseBenchSit,
   poseBow,
   poseBreath,
   poseBrowse,
@@ -47,22 +50,23 @@ import {
   poseClap,
   poseDrawWater,
   poseElder,
-  poseFloorSit,
   poseHandsBehind,
   poseHang,
   poseKnock,
   poseLantern,
   poseLook,
   poseNod,
+  poseLompat,
   posePlay,
   poseRead,
   poseReset,
   poseSprinkle,
-  poseStretch,
   poseSweep,
+  poseTalk,
   poseWalk,
   poseWave,
 } from '../kit/figureMotion';
+import { GAYA_SANDAR, gayaCocok, giliranObrol, pilihGaya, poseDuduk, poseObrol } from '../kit/figureDuduk';
 import { makeRng } from '../kit/rng';
 import {
   ACTIVE,
@@ -80,6 +84,9 @@ import {
 
 // Mode jalan kaki: warga = lingkaran tabrakan yang ikut berjalan, dan
 // bisa disapa lewat bidikan/ketukan.
+const PAYUNG_DATA = { walkIgnore: true, noBatch: true };
+const noRay = () => null;
+const _payung = new THREE.Vector3();
 const WARGA_WALK_DATA = { walkHint: 'Sapa', walkActor: 0.2 };
 const DROP_DATA = { walkIgnore: true, noBatch: true };
 // Pudar di ambang pintu: tak terlihat begitu tinggal sejauh ini dari `in`.
@@ -88,9 +95,23 @@ const DOOR_FADE = 0.22;
 // di samping dengan jarak AVOID_LANE (dua badan + sela).
 const AVOID_R = 1.0;
 const AVOID_LANE = 0.34;
+const TAMU = { x: 0, z: 0 };
 const _piv = new THREE.Vector3();
+const ROK = new Set(['dress', 'robe', 'kebaya']);
+/** Tidak ada warga lain dalam 0,7 satuan. */
+const sendiri = (uid, x, z) => {
+  for (const [id, p] of ACTIVE) if (id !== uid && Math.hypot(p.x - x, p.z - z) < 0.7) return false;
+  return true;
+};
+// Laju tetap: peralihan duduk dihaluskan di poseDuduk.
+const tetap = (cur, target, step) => (cur < target ? Math.min(target, cur + step) : Math.max(target, cur - step));
 // Kegiatan dua tangan: lentera diletakkan di tanah dulu.
-const LAMP_DOWN = new Set(['sweep', 'sprinkle', 'draw', 'play', 'read']);
+const LAMP_DOWN = new Set(['sweep', 'sprinkle', 'draw', 'play', 'lompat', 'read']);
+// Kegiatan yang memakai pose di lantai / menyandar (figureDuduk.js).
+const LANTAI = new Set(['floor', 'lean']);
+// Kegiatan berdiri yang boleh diselingi gerak acak.
+const SANTAI = new Set([null, 'watch', 'rest']);
+const TOPI = ['caping', 'brim', 'hood', 'headphones', 'beret'];
 const LAMP_DOWN_R = new Set(['knock', 'browse']);
 
 // Percikan air dari gayung: tetes kecil yang terlempar lalu jatuh.
@@ -193,7 +214,7 @@ function linger(s, face) {
   s.stop = { wait: [1, 2.5], face, linger: true };
   s.waitT = 1 + s.rnd() * 1.5;
   s.stopT = 0;
-  s.stretchT = 0;
+  s.lapang = false;
   s.clapT = 0;
 }
 
@@ -236,7 +257,9 @@ function applyPlan(s, def, key) {
   leg(s);
 }
 
-const Warga = ({ def, uid, seed, count, isActive, onSelect }) => {
+const Warga = ({ def, uid, seed, count, isActive, onSelect, obrol = null }) => {
+  const payung = useRef(null);
+  const teduh = useRef(0);
   const groupRef = useRef();
   const walking = useContext(PetaWalkContext);
   const walkingRef = useRef(walking);
@@ -332,13 +355,23 @@ const Warga = ({ def, uid, seed, count, isActive, onSelect }) => {
       floorAmt: 0,
       seat: null,
       seatH: 0,
+      duduk: { gaya: null, sisi: 1, ganti: 0 },
+      ragam: null,
+      bicara: 0,
+      dengar: 0,
+      kantuk: 0,
       spin: 1,
       flung: false,
-      stretchT: 0,
-      stretchAmt: 0,
+      lapang: false,
+      sela: selinganBaru(uid * 1.7),
+      sapaKe: null,
+      sapaT: 4 + (uid % 9) * 2,
       clapT: 0,
       clapAmt: 0,
       yieldT: 0,
+      sabar: 0,
+      macet: 0,
+      steerTamu: false,
     };
   }, [def, uid, seed, fig]);
 
@@ -388,11 +421,12 @@ const Warga = ({ def, uid, seed, count, isActive, onSelect }) => {
     const pdx = cam.x - s.x;
     const pdz = cam.z - s.z;
     const pd = Math.hypot(pdx, pdz);
-    const playerNear = inWalk && pd < 2.6;
+    // Yang sedang asyik mengobrol baru menoleh kalau didekati benar.
+    const playerNear = inWalk && s.kantuk < 0.5 && pd < (s.dengar + s.bicara > 0.2 ? 1.15 : 2.6);
     const seated = s.sitAmt > 0.04 || s.floorAmt > 0.04;
 
     // Menghampiri di mode jalan: lambaian sekali per 30 detik.
-    if (inWalk && pd < 1.5 && t - s.lastWave > 30 && s.greetT <= 0) {
+    if (inWalk && pd < 1.5 && s.kantuk < 0.5 && t - s.lastWave > 30 && s.greetT <= 0) {
       s.waveT = 2.2;
       s.lastWave = t;
     }
@@ -448,11 +482,24 @@ const Warga = ({ def, uid, seed, count, isActive, onSelect }) => {
           const [a, b] = n.stop.wait;
           s.waitT = a + (b - a) * s.rnd();
           s.stopT = 0;
-          s.stretchT = 0;
+          if (n.stop.act === 'sit' || LANTAI.has(n.stop.act)) {
+            s.ragam = n.stop.gaya || (n.stop.act === 'lean' ? GAYA_SANDAR : null) || gayaCocok(def.spec, n.stop.act === 'sit');
+            s.duduk.gaya = null;
+          }
+          s.lapang = clearanceAt(s.x, s.z) >= 0.3;
+          // Sesekali, di tempat singgah biasa yang lapang: berjongkok sebentar
+          // atau membetulkan tali sepatu.
+          const g0 = def.spec.gear || [];
+          if (!n.stop.act && !n.stop.spot && !n.stop.enter && s.lapang && !s.elder && !hold.left && !hold.right && !g0.includes('cloak') && !ROK.has(def.spec.outfit) && hujan() < 0.15 && night < 0.3 && s.rnd() < 0.22 && sendiri(uid, s.x, s.z)) {
+            s.stop = { ...n.stop, act: 'floor', gaya: [s.rnd() < 0.6 ? 'ikat' : 'jongkok'] };
+            s.ragam = s.stop.gaya;
+            s.duduk.gaya = null;
+            s.waitT = 6 + s.rnd() * 3;
+          }
           s.clapT = 0;
           s.spin = s.rnd() < 0.5 ? 1 : -1;
-          if (n.stop.seat) {
-            s.seat = n.stop.seat;
+          s.seat = n.stop.seat || null;
+          if (s.seat) {
             s.seatH = (n.stop.seatH ?? 0.32) / m.scale;
           }
         } else {
@@ -470,6 +517,13 @@ const Warga = ({ def, uid, seed, count, isActive, onSelect }) => {
         let ux = dx / d;
         let uz = dz / d;
         let blocked = inWalk && pd < 0.7 && (pdx * fx + pdz * fz) / (pd || 1) > 0.35;
+        // Pengunjung tidak kunjung minggir: jalan memutarinya, supaya yang
+        // di belakang tidak mengantre berdempetan.
+        if (blocked) s.sabar += dt;
+        else s.sabar = Math.max(0, s.sabar - dt * 0.4);
+        const memutar = inWalk && (s.sabar > 2.2 || (s.steerTamu && s.sabar > 0));
+        s.steerTamu = memutar;
+        if (memutar) blocked = false;
         s.steer = false;
         if (!blocked && !(last && d < 0.3)) {
           let bp = null;
@@ -489,6 +543,17 @@ const Warga = ({ def, uid, seed, count, isActive, onSelect }) => {
             bId = id;
             bLat = lat;
             bAhead = ahead;
+          }
+          if (memutar) {
+            const ahead = pdx * ux + pdz * uz;
+            const lat = pdx * uz - pdz * ux;
+            if (ahead > 0 && ahead < bAhead && Math.abs(lat) < AVOID_LANE) {
+              TAMU.x = cam.x;
+              TAMU.z = cam.z;
+              bp = TAMU;
+              bId = -1;
+              bLat = lat;
+            }
           }
           if (bp) {
             const first = bLat < -0.03 ? 1 : -1;
@@ -512,10 +577,12 @@ const Warga = ({ def, uid, seed, count, isActive, onSelect }) => {
               ok = true;
               break;
             }
-            if (!ok && bId > uid && Math.hypot(bp.x - s.x, bp.z - s.z) < 0.55) blocked = true;
+            if (!ok && bId > uid && Math.hypot(bp.x - s.x, bp.z - s.z) < 0.55 && s.macet < 5) blocked = true;
           }
         }
         wantYaw = Math.atan2(ux, uz);
+        // Tidak saling menunggu selamanya.
+        s.macet = blocked ? s.macet + dt : Math.max(0, s.macet - dt * 0.5);
         if (blocked) s.yieldT = 0.6;
         if (s.yieldT > 0) {
           s.yieldT -= dt;
@@ -611,9 +678,47 @@ const Warga = ({ def, uid, seed, count, isActive, onSelect }) => {
 
     // Duduk: di bangku (meluncur ke dudukan) atau di rumput.
     const staying = s.waitT > 0;
-    s.sitAmt = approach(s.sitAmt, stopAct === 'sit' && facing && staying ? 1 : 0, 2.6, dt);
-    s.floorAmt = approach(s.floorAmt, stopAct === 'floor' && facing && staying ? 1 : 0, 2.6, dt);
+    s.sitAmt = tetap(s.sitAmt, stopAct === 'sit' && facing && staying ? 1 : 0, dt / (s.elder ? 2 : 1.5));
+    s.floorAmt = tetap(s.floorAmt, LANTAI.has(stopAct) && facing && staying ? 1 : 0, dt / (s.elder ? 2.2 : 1.7));
     const sitting = Math.max(s.sitAmt, s.floorAmt);
+    if (s.ragam && sitting > 0.02) pilihGaya(s.duduk, s.ragam, t, s.rnd);
+    const rebah = s.duduk.gaya === 'rebah' && sitting > 0.3;
+    // Tidur siang: mata terpejam, bangun kalau disapa atau didekati.
+    const terjaga = s.greetT > 0 || s.waveT > 0 || (inWalk && pd < 0.8);
+    s.kantuk = approach(s.kantuk, s.stop && s.stop.tidur && sitting > 0.95 && !terjaga ? 1 : 0, terjaga ? 6 : 0.8, dt);
+
+    // Ada orang di dekatnya: siku dan tangan tidak melebar.
+    let lega = 1;
+    // Warga lain yang tampak di depannya: bisa dilambai.
+    let kawan = null;
+    let kawanD = 2.4;
+    for (const [id, p] of ACTIVE) {
+      if (id === uid) continue;
+      const jx = p.x - s.x;
+      const jz = p.z - s.z;
+      const j = Math.hypot(jx, jz);
+      if (j < 0.55) lega = 0;
+      if (j > 0.8 && j < kawanD && Math.abs(wrap(Math.atan2(jx, jz) - s.yaw)) < 1.15) {
+        kawanD = j;
+        kawan = p;
+      }
+    }
+    fig.lega = approach(fig.lega ?? 1, lega, lega ? 1.5 : 7, dt);
+
+    // Mengobrol dengan yang duduk di sebelah: bergantian bercerita.
+    const teman = sitting > 0.9 && s.greetT <= 0 && s.stop ? s.stop.teman : null;
+    let adaTeman = false;
+    if (teman) {
+      for (const [id, p] of ACTIVE) {
+        if (id !== uid && p.duduk && Math.hypot(p.x - teman.di[0], p.z - teman.di[1]) < 0.3) {
+          adaTeman = true;
+          break;
+        }
+      }
+    }
+    const giliran = adaTeman ? giliranObrol(t, teman.urut) : 0;
+    s.bicara = approach(s.bicara, giliran, 5, dt);
+    s.dengar = approach(s.dengar, adaTeman && giliranObrol(t, 1 - teman.urut) > 0.1 ? 1 : 0, 4, dt);
 
     // Lapisan kegiatan: target 1 selama kegiatan berlangsung, lalu meluruh
     // halus (kegiatan terakhir tetap dipakai selama meluruh).
@@ -621,17 +726,11 @@ const Warga = ({ def, uid, seed, count, isActive, onSelect }) => {
     let actTarget = act && facing ? 1 : 0;
     if (act === 'knock') actTarget = s.stopT < 3.4 ? actTarget : 0;
     if (act === 'bow') actTarget = s.stopT % 7 > 0.3 && s.stopT % 7 < 2.3 ? actTarget : 0;
-    if (act === 'sit' || act === 'floor') actTarget = 0;
+    if (act === 'sit' || LANTAI.has(act)) actTarget = 0;
     s.actAmt = approach(s.actAmt, actTarget, 3, dt);
     const bowTarget = act === 'bow' ? actTarget : act === 'knock' && s.waitT < 1.6 && s.waitT > 0.15 ? 0.5 : 0;
     s.bowAmt = approach(s.bowAmt, bowTarget, 3.5, dt);
-    const busy = act === 'bow' || act === 'knock' || act === 'sweep' || act === 'draw' || act === 'sprinkle' || act === 'play';
-    const holding = hold.left || hold.right;
-    if (s.mode === 'wait' && !act && s.greetT <= 0 && !sitting) {
-      s.stretchT -= dt;
-      if (s.stretchT < -9 - s.rnd() * 6 && s.waitT > 3 && !holding) s.stretchT = 1.8;
-    }
-    s.stretchAmt = approach(s.stretchAmt, s.stretchT > 0 && !busy ? 1 : 0, 4, dt);
+    const busy = act === 'bow' || act === 'knock' || act === 'sweep' || act === 'draw' || act === 'sprinkle' || act === 'play' || act === 'lompat';
     if (act === 'watch') {
       s.clapT -= dt;
       if (s.clapT < -4 - s.rnd() * 4) s.clapT = 1.8;
@@ -665,11 +764,27 @@ const Warga = ({ def, uid, seed, count, isActive, onSelect }) => {
       ly = wrap(Math.atan2(pdx, pdz) - s.yaw);
       lp = -Math.atan2(cam.y - headY, Math.max(0.3, pd)) * 0.8;
       if (!s.greetT && Math.abs(ly) > 1.6) ly = il.yaw;
+    } else if (s.sela.nama === 'lambai' && s.sapaKe) {
+      ly = Math.max(-1.3, Math.min(1.3, wrap(Math.atan2(s.sapaKe.x - s.x, s.sapaKe.z - s.z) - s.yaw)));
+    } else if (s.sela.nama && s.sela.nama !== 'senandung') {
+      // Kepala mengikuti gerak selingannya.
+      ly = 0;
+    } else if (adaTeman) {
+      // Menoleh ke lawan bicara, sesekali memandang ke depan.
+      idle(0.5, 1.2);
+      const ke = wrap(Math.atan2(teman.di[0] - s.x, teman.di[1] - s.z) - s.yaw);
+      if ((t * 0.13 + teman.urut * 0.4) % 1 < 0.78) ly = Math.max(-1.05, Math.min(1.05, ke)) + il.yaw * 0.3;
+    } else if (s.kantuk > 0.3) {
+      ly = 0;
+      lp = 0;
+    } else if (rebah) {
+      idle(0.5, 2);
+      lp = 0;
     } else if (stopAct === 'sit') {
       idle(1.9, 1.4);
     } else if (stopAct === 'floor') {
-      idle(0.9, 1.2);
-      lp = 0.3;
+      idle(1.3, 1.2);
+      lp = s.stop && s.stop.face ? 0.2 + il.pitch * 0.6 : il.pitch;
     } else if (act === 'look-up') {
       lp = -0.55;
     } else if (act === 'sweep' || act === 'draw' || act === 'browse' || act === 'sprinkle' || act === 'bow') {
@@ -700,8 +815,26 @@ const Warga = ({ def, uid, seed, count, isActive, onSelect }) => {
     // Sapu dibawa tegak seperti tongkat (lengan kanan menekuk).
     if (hold.right === 'broom') poseCarryStaff(fig, s.phase, s.walkAmt, 1 - sitting);
     if (def.walkHands === 'behind') poseHandsBehind(fig, 0.9 * (1 - sitting));
-    poseBenchSit(fig, s.seatH, s.sitAmt, t, uid);
-    poseFloorSit(fig, 0.7, s.floorAmt);
+    const bangku = s.sitAmt >= s.floorAmt;
+    poseDuduk(fig, sitting, {
+      gaya: s.duduk.gaya || (bangku ? 'pangku' : 'peluk'),
+      sisi: s.duduk.sisi,
+      seatH: bangku ? s.seatH : 0,
+      t,
+      seed: uid,
+      tanganL: hold.left ? 0 : 1,
+      tanganR: hold.right ? 0 : 1,
+    });
+    if (s.kantuk > 0.02) {
+      const mata = fig.bones[B.eyes].scale;
+      mata.y = Math.min(mata.y, 1 - 0.92 * s.kantuk);
+    }
+    if (s.bicara > 0.01 || s.dengar > 0.01) {
+      // Isyarat dengan tangan yang tidak menghalangi lawan bicaranya.
+      const ke = s.stop && s.stop.teman ? wrap(Math.atan2(s.stop.teman.di[0] - s.x, s.stop.teman.di[1] - s.z) - s.yaw) : 0;
+      poseObrol(fig, t, uid, s.bicara, s.dengar, ke > 0 ? -1 : 1, rebah ? 0 : 1);
+      poseTalk(fig, t, s.bicara);
+    }
     const a = s.actAmt;
     const last = s.act;
     if (last === 'read' && hold.left === 'book') poseRead(fig, t, a);
@@ -714,17 +847,49 @@ const Warga = ({ def, uid, seed, count, isActive, onSelect }) => {
     if (last === 'sprinkle') flick = poseSprinkle(fig, t, a);
     let hop = 0;
     if (last === 'play') hop = posePlay(fig, t, a);
+    if (last === 'lompat') hop = poseLompat(fig, t + uid * 0.31, a);
     poseBow(fig, s.bowAmt);
     // Membungkuk sambil tetap memegang sapu tegak di samping.
     if (hold.right === 'broom') poseCarryStaff(fig, 0, 0, s.bowAmt);
     poseClap(fig, t, 2.2, s.clapAmt);
-    poseStretch(fig, t, s.stretchAmt);
     // Lentera di genggaman (diletakkan di tanah selama duduk).
     const down = LAMP_DOWN.has(last) || (!lampLeft && LAMP_DOWN_R.has(last)) ? s.actAmt : 0;
     const lampDown = Math.max(sitting, down);
     if (lampHold > 0.001) poseLantern(fig, lampLeft, s.phase, s.walkAmt, lampHold * (1 - lampDown));
     const leftBusy = !!hold.left || (lampLeft && lampHold > 0.5);
     const rightBusy = !!hold.right || (!lampLeft && lampHold > 0.5);
+    // Gerak selingan acak: menguap, meregang, bersin, melambai ke tetangga, ...
+    s.sapaT -= dt;
+    const kering = hujan() < 0.15;
+    const diri = ACTIVE.get(uid);
+    const ctx = {
+      boleh: sitting < 0.02 && s.greetT <= 0 && s.waveT <= 0 && s.waveAmt < 0.05 && s.clapAmt < 0.05 && s.bowAmt < 0.05 && s.present > 0.95 && (s.mode === 'walk' || (s.mode === 'wait' && SANTAI.has(stopAct) && s.actAmt * (SANTAI.has(s.act) ? 0 : 1) < 0.05)),
+      jalan: s.mode === 'walk' || s.walkAmt > 0.25,
+      L: !leftBusy && kering,
+      R: !rightBusy && kering,
+      lega: lega > 0 && s.lapang,
+      jam: hour,
+      tua: s.elder,
+      anak: def.spec.body === 'short',
+      topi: (def.spec.gear || []).some((x) => TOPI.includes(x)),
+      sapa: kawan && s.sapaT <= 0 ? 1 : null,
+      rnd: s.rnd,
+    };
+    const dari = diri && diri.disapa;
+    if (dari && t - dari.t > 0.7) {
+      diri.disapa = null;
+      if (t - dari.t < 3 && balasLambai(s.sela, ctx)) {
+        s.sapaKe = dari.p;
+        s.sapaT = 45;
+      }
+    }
+    const dulu = s.sela.nama;
+    hop += selingan(s.sela, fig, dt, ctx);
+    if (s.sela.nama === 'lambai' && dulu !== 'lambai' && kawan) {
+      s.sapaKe = kawan;
+      s.sapaT = 45 + s.rnd() * 45;
+      kawan.disapa = { p: diri, t };
+    }
     // Menyapa: melambai, atau mengangguk kalau kedua tangan penuh / sedang
     // bekerja (gayung dan sapu tidak ikut dilambaikan).
     if ((leftBusy && rightBusy) || (busy && s.mode === 'wait')) poseNod(fig, t, s.waveAmt);
@@ -733,15 +898,39 @@ const Warga = ({ def, uid, seed, count, isActive, onSelect }) => {
     if (hold.left === 'bucket' || hold.left === 'basket') poseHang(fig, true, 1);
     poseLook(fig, s.lookYaw, s.lookPitch);
 
+    // Hujan: yang tangannya bebas membuka payung selama tidak duduk.
+    const mauTeduh = hujan() > 0.15 && !(leftBusy && rightBusy) && sitting < 0.1 && s.floorAmt < 0.1 ? 1 : 0;
+    teduh.current += (mauTeduh - teduh.current) * Math.min(1, dt * 3);
+    const kiri = !leftBusy;
+    if (payung.current) {
+      const k = teduh.current;
+      payung.current.visible = k > 0.05 && s.present > 0.6;
+      if (payung.current.visible) {
+        const arm = fig.bones[kiri ? B.armL : B.armR].rotation;
+        const fore = fig.bones[kiri ? B.foreL : B.foreR].rotation;
+        arm.x += (-1.0 - arm.x) * k;
+        arm.z += -arm.z * k;
+        fore.x += (-1.25 - fore.x) * k;
+        fore.z += -fore.z * k;
+        fig.mesh.updateWorldMatrix(true, true);
+        payung.current.position.copy(g.worldToLocal(_payung.setFromMatrixPosition(fig.bones[kiri ? B.handL : B.handR].matrixWorld)));
+        payung.current.scale.set(k, 0.6 + 0.4 * k, k);
+        payung.current.rotation.z = kiri ? 0.16 : -0.16;
+      }
+    }
+
     // Posisi: yang duduk di bangku meluncur dari titik depan ke dudukan.
     let rx = s.x;
     let rz = s.z;
-    if (s.seat && s.sitAmt > 0.001) {
-      const e = smooth(Math.min(1, s.sitAmt));
+    if (s.seat && sitting > 0.001) {
+      // Panggul naik setinggi dudukan dulu, baru meluncur ke atasnya.
+      const e = smooth(clamp01((sitting - 0.22) / 0.78));
       rx += (s.seat[0] - s.x) * e;
       rz += (s.seat[1] - s.z) * e;
     }
-    g.position.set(rx, hop * m.scale + s.lift, rz);
+    // Duduk di atas tikar: setebal kainnya.
+    const alas = s.stop && s.stop.alas ? s.stop.alas * s.floorAmt : 0;
+    g.position.set(rx, hop * m.scale + s.lift + alas, rz);
     g.rotation.y = s.yaw;
 
     // Tampak: pudar ambang batas siraman × pudar di ambang pintu.
@@ -766,6 +955,7 @@ const Warga = ({ def, uid, seed, count, isActive, onSelect }) => {
       }
       p.x = s.x;
       p.z = s.z;
+      p.duduk = sitting > 0.9;
     } else {
       ACTIVE.delete(uid);
     }
@@ -886,7 +1076,9 @@ const Warga = ({ def, uid, seed, count, isActive, onSelect }) => {
           <circleGeometry args={[m.hw * 1.65, 18]} />
         </mesh>
         <primitive object={fig.mesh} />
-        {isActive && (
+        <mesh ref={payung} visible={false} geometry={payungGeo(seed / 97, (m.headY + m.hs) * 0.62)} material={PAYUNG_MAT} userData={PAYUNG_DATA} raycast={noRay} />
+        {isActive && obrol && <Gelembung {...obrol} y={(m.headY + m.hs) + 0.34} bubble={0} />}
+        {isActive && !obrol && (
           <Html
             position={[0, m.headY + 0.45, 0]}
             center

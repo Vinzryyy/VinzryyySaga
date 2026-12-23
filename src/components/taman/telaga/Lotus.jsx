@@ -387,7 +387,7 @@ export function WishLotus({ pad, anchor, hovered, hideLabel, onHover, onOut, onC
         }}
         onClick={handleClick}
       />
-      <Html position={[0, stemH + (big ? 0.62 : 0.42), 0]} center zIndexRange={[20, 0]} pointerEvents="none">
+      <Html position={[0, stemH + (big ? 0.62 : 0.42), 0]} center zIndexRange={[20, 0]} style={{ pointerEvents: 'none' }}>
         <div
           ref={label}
           className="pointer-events-none select-none text-center whitespace-nowrap transition-transform duration-300"
