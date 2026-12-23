@@ -95,8 +95,8 @@ const TUTUP_PINTU = 1.8;
 let langsung = null;
 export const lamaLangsung = (jarak) => Math.min(30, Math.max(6, Math.abs(jarak) / LAJU_LANGSUNG));
 
-/** Kereta berangkat ke stasiun `ke` tanpa singgah, dari tempatnya sekarang. */
-export function mulaiLangsung(elapsed, ke) {
+/** Kereta berangkat ke stasiun `ke` tanpa singgah, dari tempatnya sekarang; lamanya paling sedikit `paling` detik. */
+export function mulaiLangsung(elapsed, ke, paling = 0) {
   const S = STATIONS.find((q) => q.id === ke);
   if (!S) return;
   const k = posisiKereta(elapsed);
@@ -110,7 +110,7 @@ export function mulaiLangsung(elapsed, ke) {
     // Ruas terakhir sebelum tujuan: kalimat perjalanannya yang dipakai.
     dari: STATIONS[i + (to >= k.s ? -1 : 1)]?.id ?? k.at,
     t0: elapsed + (k.dir === 0 ? TUTUP_PINTU : 0),
-    dur: lamaLangsung(to - k.s),
+    dur: Math.max(paling, lamaLangsung(to - k.s)),
     next: S.island || S.id,
   };
 }
@@ -164,7 +164,7 @@ export function posisiKereta(elapsed) {
   const A = 0.2;
   const v = 1 / (1 - A);
   const g = f < A ? (v * f * f) / (2 * A) : f > 1 - A ? 1 - (v * (1 - f) ** 2) / (2 * A) : v * (f - A / 2);
-  return { s: from + (to - from) * g, dir: Math.sign(to - from), next, dari, ke, dur };
+  return { s: from + (to - from) * g, dir: Math.sign(to - from), next, dari, ke, dur, lewat: t };
 }
 
 // ------------------------------------------------------------ penumpang

@@ -76,11 +76,14 @@ const _g = new THREE.Vector3();
  * sekali, di bawah tombol atas dan di atas ajakan bawah.
  */
 function dalamLayar(el, camera, size) {
-  _g.setFromMatrixPosition(el.matrixWorld).project(camera);
-  const x = (_g.x * 0.5 + 0.5) * size.width;
-  const y = (0.5 - _g.y * 0.5) * size.height;
+  _g.setFromMatrixPosition(el.matrixWorld).applyMatrix4(camera.matrixWorldInverse);
+  // Di samping atau di belakang pandangan: menempel di tepi layar sisi orangnya.
+  const samping = _g.z > -0.05 && Math.sign(_g.x);
+  _g.applyMatrix4(camera.projectionMatrix);
+  const x = samping ? (samping > 0 ? size.width : 0) : (_g.x * 0.5 + 0.5) * size.width;
+  const y = samping ? size.height * 0.4 : (0.5 - _g.y * 0.5) * size.height;
   const tepi = Math.min(146, size.width / 2);
-  return [Math.min(size.width - tepi, Math.max(tepi, x)), Math.min(size.height - 130, Math.max(112, y))];
+  return [Math.min(size.width - tepi, Math.max(tepi, x)), Math.min(size.height - 130, Math.max(size.height < 480 ? 74 : 112, y))];
 }
 
 /** Gelembung teks di atas kepala; tanpa `line` hanya nama dan ajakan menyapa. */

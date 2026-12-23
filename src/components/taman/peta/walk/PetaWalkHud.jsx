@@ -9,6 +9,7 @@
 import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { TUJUAN } from './tujuan';
 import { useAdaTeks } from '../linimasa/adaTeks';
+import { KarcisDisodorkan } from '../linimasa/KartuKarcis';
 import { JUDUL_BANDUNG, getKisah, subscribeKisah } from '../linimasa/kisahBandung';
 import { LANGKAH_SOROT, getSorot, subscribeSorot } from '../linimasa/jejakSorot';
 import { LANGKAH_TUNAS, getTunas, subscribeTunas } from '../linimasa/jejakTunas';
@@ -232,7 +233,7 @@ function Kalimat({ r, isMobile }) {
       className={`pw-ruas pointer-events-none absolute left-1/2 -translate-x-1/2 z-20 w-[min(86vw,620px)] text-center text-[#fff6e8] ${
         isMobile ? 'top-[14%]' : 'top-[10%]'
       }`}
-      style={{ animation: nama ? 'pw-nama .7s ease-out both' : `pw-ruas ${Math.min(14, r.dur).toFixed(2)}s ease-in-out both` }}
+      style={{ animation: nama ? 'pw-nama .7s ease-out both' : `pw-ruas ${Math.min(6, r.dur).toFixed(2)}s ease-in-out both` }}
     >
       {nama ? (
         <>
@@ -358,6 +359,7 @@ export default function PetaWalkHud({
       {on && <JelajahHud bus={bus} isMobile={isMobile} live={live && ready} />}
       {on && <ModeFoto bus={bus} isMobile={isMobile} live={live && ready} />}
       {on && <TeksKereta bus={bus} isMobile={isMobile} hidden={paused} />}
+      {live && <KarcisDisodorkan isMobile={isMobile} />}
       {on && <JudulPulau isMobile={isMobile} hidden={paused} />}
       {on && <LampuPadam />}
       {on && <TeksJejak isMobile={isMobile} hidden={paused} langganan={subscribeJejak} baca={getJejak} jumlah={LANGKAH.length} />}

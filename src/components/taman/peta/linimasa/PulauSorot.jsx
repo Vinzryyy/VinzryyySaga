@@ -8,6 +8,7 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
+import { baruLanjut } from './ceritaPulau';
 import { isMotionOff } from '../../../../lib/motionPref';
 import { playTrainSfx, trainSfxSpace } from '../../../../lib/trainSfx';
 import { useBakedProps } from '../../kit/BakedProps';
@@ -443,6 +444,7 @@ export function CeritaSorot() {
     }
     // Pejalan kaki di darat, bukan penumpang kereta dan bukan kamera peta.
     if (!on || y > 2.2 || railDist(x, z) < 0.62) return;
+    if (baruLanjut('sorot')) kabari('Ceritanya dilanjutkan', 'Ikuti cahaya ke perhentian berikutnya.');
     const u = majuTanjakan(x, z);
     if (u !== null) {
       const awal = getSorot().lampu;

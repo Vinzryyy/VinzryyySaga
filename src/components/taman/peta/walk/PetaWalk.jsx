@@ -19,6 +19,9 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { getBakedVersion, subscribeBaked } from '../../kit/BakedProps';
 import { islandGroundY, islandStand } from '../PetaIsland';
 import { CAR_BOGIE, placeOnRail } from '../linimasa/badanRel';
+import { KABIN, KURSI } from '../linimasa/kabin';
+import { LAMA_KARCIS } from '../linimasa/daftarPenumpang';
+import { lubangi, sudahLubang } from '../linimasa/karcis';
 import { PERON, akhiriLangsung, jalanPenumpang, mulaiLangsung, panggilDatang, panggilKereta, posisiKereta, ruteLangsung, setPenumpang, tujuanLangsung } from '../linimasa/jadwalKereta';
 import { STATIONS, linimasaActive, linimasaStand, railAt, stationToWorld } from '../linimasa/layout';
 import { isMotionOff } from '../../../../lib/motionPref';
@@ -160,7 +163,7 @@ function canStand(x, z) {
 // Tempat duduk di gerbong (bingkai gerbong, scripts/blender/kereta.py): di
 // tepi lorong dekat jendela; mata sedikit di atas mata duduk supaya
 // pemandangan mengisi jendela.
-const KURSI = { x: 0.17, y: 0.79, z: 0.62 };
+const SERONG = 0.5; // pandangan awal di kursi, diputar dari jendela ke bangku depan
 const GELAP = 0.45; // detik layar menggelap / terang lagi
 const LANGKAH_NAIK = 1.5; // detik melangkah dari peron ke pintu gerbong
 const LANGKAH_TURUN = 1.9; // detik melangkah dari kursi ke peron
@@ -183,16 +186,23 @@ function sisiPeron(S) {
  */
 const _p0 = new THREE.Vector3();
 const _p1 = new THREE.Vector3();
+const _p2 = new THREE.Vector3();
 function lewatPintu(el, sisi, luar, dalam, k, out) {
   placeOnRail(_car, posisiKereta(el).s, CAR_BOGIE, 1);
   _car.updateMatrixWorld();
   _p0.set(luar.x, luar.y, luar.z);
   _car.localToWorld(_p1.set(0.62 * sisi, 0.81, 0));
   _car.localToWorld(out.set(dalam.x * sisi, dalam.y, dalam.z));
-  // Dua ruas lurus yang bertemu di ambang pintu: tidak menembus dinding gerbong.
+  // Ruas lurus yang bertemu di ambang pintu, lalu lewat lorong ke kursi:
+  // tidak menembus dinding gerbong maupun penumpang di bangku sebelah.
   const a = 0.62;
-  if (k < a) out.copy(_p0).lerp(_p1, k / a);
-  else out.lerpVectors(_p1, _p0.copy(out), (k - a) / (1 - a));
+  const b = dalam.z > 0.2 ? 0.8 : 1;
+  if (k < a) return out.copy(_p0).lerp(_p1, k / a);
+  _p0.copy(out);
+  if (b === 1) return out.lerpVectors(_p1, _p0, (k - a) / (1 - a));
+  _car.localToWorld(_p2.set(0.02 * sisi, 0.82, 0.12));
+  if (k < b) out.lerpVectors(_p1, _p2, (k - a) / (b - a));
+  else out.lerpVectors(_p2, _p0, (k - b) / (1 - b));
   return out;
 }
 
@@ -403,6 +413,7 @@ export default function PetaWalkController(props) {
         s.angkot = null;
       }
       s.duduk = null;
+      if (!R) KABIN.menuju = id;
       if (R) {
         // Ganti tujuan di tengah jalan.
         mulaiLangsung(get().clock.elapsedTime, id);
@@ -643,6 +654,7 @@ export default function PetaWalkController(props) {
       bus.duduk = null;
       if (s.ride || tujuanLangsung()) {
         akhiriLangsung(get().clock.elapsedTime);
+        Object.assign(KABIN, { naik: false, menuju: null });
         setPenumpang(null);
       }
       s.angkot?.T.selesai();
@@ -670,6 +682,7 @@ export default function PetaWalkController(props) {
     const bus = latest.current.bus;
     if (s.ride) {
       s.ride = null;
+      Object.assign(KABIN, { naik: false, menuju: null });
       setPenumpang(null);
       bus.hud.ruas?.(null);
     }
@@ -717,6 +730,59 @@ export default function PetaWalkController(props) {
   }, [sceneKey, bakedV, scene]);
 
   // ---------------------------------------------------------------- frame
+  /**
+   * Bidikan: tengah layar saat kursor terkunci; di mode seret, benda di bawah
+   * kursor (kursor tangan kalau bisa diklik).
+   */
+  const bidik = (s, bus, P, dt, active) => {
+    s.aimT -= dt;
+    if (s.aimT <= 0) {
+      s.aimT = WALK.aimInterval;
+      const dragMode = bus.lockFailed && !s.locked && !P.isMobile;
+      let hint = null;
+      let probe = false;
+      if (active && s.locked) {
+        probe = true;
+        _ndc.set(0, 0);
+      } else if (active && dragMode && s.mouse.inside && !s.drag) {
+        probe = true;
+        _ndc.set(s.mouse.x, s.mouse.y);
+      }
+      if (probe) {
+        const inter = get().internal.interaction;
+        raycaster.setFromCamera(_ndc, camera);
+        raycaster.far = WALK.reach;
+        const raw = raycaster.intersectObjects(inter, true);
+        const hits = raw.length ? walkFilterHits(raw, scene, raycaster) : raw;
+        for (let i = 0; i < hits.length && !hint; i++) {
+          let o = hits[i].object;
+          let tag = null;
+          while (o) {
+            if (!tag && o.userData && o.userData.walkHint) tag = o.userData.walkHint;
+            const h = o.__r3f && o.__r3f.handlers;
+            if (h && h.onClick) {
+              hint = tag || 'Lihat';
+              break;
+            }
+            o = o.parent;
+          }
+        }
+      }
+      s.aimHit = s.locked && Boolean(hint);
+      if (dragMode) {
+        const cur = s.drag ? 'grabbing' : hint ? 'pointer' : 'grab';
+        if (gl.domElement.style.cursor !== cur) gl.domElement.style.cursor = cur;
+      }
+      const cross = bus.hud.cross;
+      if (cross) {
+        const want = hint ? '1' : '0';
+        if (cross.dataset.aim !== want) cross.dataset.aim = want;
+        const label = bus.hud.crossLabel;
+        if (label && hint && label.textContent !== hint) label.textContent = hint;
+      }
+    }
+  };
+
   useFrame((state, rawDt) => {
     const s = st.current;
     const P = latest.current;
@@ -863,18 +929,23 @@ export default function PetaWalkController(props) {
         if (tujuanLangsung() !== R.S.id) panggilKereta(el, R.S.id);
         setPenumpang(R.S.id);
         placeOnRail(_car, posisiKereta(el).s, CAR_BOGIE, 1);
-        mulaiLangsung(el, R.ke);
-        // Duduk di sisi peron tujuan, menghadap jendela.
+        // Bab yang belum pernah didatangi: sedikit lebih pelan, supaya kondektur sempat melubangi karcisnya.
+        mulaiLangsung(el, R.ke, sudahLubang(R.ke) ? 0 : LAMA_KARCIS + (R.ke === 'senja' ? 1 : 4.4));
+        // Duduk di sisi peron tujuan; jendela dan teman seperjalanan sama-sama terlihat.
         R.sisi = sisiPeron(STATIONS.find((q) => q.id === R.ke));
         R.yaw = _car.rotation.y;
         const cx = Math.cos(R.yaw) * R.sisi;
         const cz = -Math.sin(R.yaw) * R.sisi;
-        s.yaw = Math.atan2(-cx, -cz);
-        s.pitch = 0;
+        s.yaw = Math.atan2(-cx, -cz) + SERONG * R.sisi;
+        s.pitch = -0.04;
         s.vx = 0;
         s.vz = 0;
         R.fase = 'jalan';
         R.t = 0;
+        // Kalimat jejak yang baru muncul di peron tidak ikut naik.
+        setTunas({ teks: null });
+        setSorot({ teks: null });
+        setJejak({ teks: null });
       } else if (R.fase === 'turun' && R.t >= GELAP) {
         const S = STATIONS.find((q) => q.id === R.ke);
         const w = stationToWorld(S, 0, PERON.z);
@@ -896,6 +967,8 @@ export default function PetaWalkController(props) {
         akhiriLangsung(el);
         setPenumpang(null);
         s.ride = null;
+        Object.assign(KABIN, { naik: false, menuju: null });
+        if (!R.langsung) lubangi(R.ke); // perjalanan yang dilewati tetap tercatat
         bus.hud.ruas?.(null);
         s.terang = R.kursi ? 0 : GELAP;
         window.dispatchEvent(new CustomEvent('stasiun:panggil', { detail: S.id }));
@@ -910,6 +983,27 @@ export default function PetaWalkController(props) {
         const dy = _ypr.y - R.yaw;
         s.yaw += Math.atan2(Math.sin(dy), Math.cos(dy));
         R.yaw = _ypr.y;
+        Object.assign(KABIN, { naik: R.fase === 'jalan', sisi: R.sisi });
+        // Kondektur datang: pandangan menoleh pelan, dan kembali setelahnya. Digerakkan pengunjung = batal.
+        if (KABIN.toleh && !R.toleh) R.toleh = { yaw: s.yaw, pitch: s.pitch, kini: s.yaw, kiniP: s.pitch, usai: 0 };
+        if (R.toleh) {
+          const o = R.toleh;
+          if (KABIN.toleh) o.usai = 0;
+          else o.usai += dt;
+          if (Math.abs(s.yaw - o.kini) > 0.004 + Math.abs(dy) * 1.5 || Math.abs(s.pitch - o.kiniP) > 0.004) o.batal = true;
+          if (!o.batal && o.usai < 1.6) {
+            const [tx, tz] = KABIN.toleh ?? [0, 0];
+            const lokal = Math.atan2(-(tx - KURSI.x * R.sisi), -(tz - KURSI.z));
+            // Tidak memutar badan sepenuhnya: ia tampak di sisi layar, jendelanya tetap terlihat.
+            const ke = KABIN.toleh ? R.yaw + lokal : R.pandang;
+            s.yaw += Math.atan2(Math.sin(ke - s.yaw), Math.cos(ke - s.yaw)) * (1 - Math.exp(-2.6 * dt));
+            s.pitch += ((KABIN.toleh ? 0.2 : -0.04) - s.pitch) * (1 - Math.exp(-2.6 * dt));
+          }
+          o.kini = s.yaw;
+          o.kiniP = s.pitch;
+          if (!KABIN.toleh && o.usai >= 1.6) R.toleh = null;
+        }
+        R.pandang = R.yaw + (R.sisi > 0 ? -Math.PI / 2 : Math.PI / 2) + SERONG * R.sisi;
         R.turun = R.fase === 'jalan' ? k.turun : null;
         // Sampai di tujuan: nama stasiunnya tampil sebentar, lalu turun sendiri.
         if (R.fase === 'jalan' && R.ke && k.at === R.ke && k.tiba > JEDA_TIBA) Object.assign(R, { fase: 'turun', t: 0, kursi: isMotionOff() ? null : { yaw: s.yaw, pitch: s.pitch } });
@@ -932,8 +1026,9 @@ export default function PetaWalkController(props) {
           s.promptId = id;
           P.onPrompt?.(id);
         }
+        // Penumpang bisa disapa dengan klik; E tetap untuk turun.
+        bidik(s, bus, P, dt, active && R.fase === 'jalan');
         s.aimHit = false;
-        if (bus.hud.cross && bus.hud.cross.dataset.aim !== '0') bus.hud.cross.dataset.aim = '0';
         return;
       }
     } else if (s.terang > 0) {
@@ -1115,54 +1210,7 @@ export default function PetaWalkController(props) {
       P.onPrompt?.(id);
     }
 
-    // 7. Bidikan: tengah layar saat kursor terkunci; di mode seret, benda
-    //    di bawah kursor (kursor tangan kalau bisa diklik).
-    s.aimT -= dt;
-    if (s.aimT <= 0) {
-      s.aimT = WALK.aimInterval;
-      const dragMode = bus.lockFailed && !s.locked && !P.isMobile;
-      let hint = null;
-      let probe = false;
-      if (active && s.locked) {
-        probe = true;
-        _ndc.set(0, 0);
-      } else if (active && dragMode && s.mouse.inside && !s.drag) {
-        probe = true;
-        _ndc.set(s.mouse.x, s.mouse.y);
-      }
-      if (probe) {
-        const inter = get().internal.interaction;
-        raycaster.setFromCamera(_ndc, camera);
-        raycaster.far = WALK.reach;
-        const raw = raycaster.intersectObjects(inter, true);
-        const hits = raw.length ? walkFilterHits(raw, scene, raycaster) : raw;
-        for (let i = 0; i < hits.length && !hint; i++) {
-          let o = hits[i].object;
-          let tag = null;
-          while (o) {
-            if (!tag && o.userData && o.userData.walkHint) tag = o.userData.walkHint;
-            const h = o.__r3f && o.__r3f.handlers;
-            if (h && h.onClick) {
-              hint = tag || 'Lihat';
-              break;
-            }
-            o = o.parent;
-          }
-        }
-      }
-      s.aimHit = s.locked && Boolean(hint);
-      if (dragMode) {
-        const cur = s.drag ? 'grabbing' : hint ? 'pointer' : 'grab';
-        if (gl.domElement.style.cursor !== cur) gl.domElement.style.cursor = cur;
-      }
-      const cross = bus.hud.cross;
-      if (cross) {
-        const want = hint ? '1' : '0';
-        if (cross.dataset.aim !== want) cross.dataset.aim = want;
-        const label = bus.hud.crossLabel;
-        if (label && hint && label.textContent !== hint) label.textContent = hint;
-      }
-    }
+    bidik(s, bus, P, dt, active);
   });
 
   return null;

@@ -6,6 +6,8 @@
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
 import CatatanJelajah from '../walk/CatatanJelajah';
 import { getJelajah, subscribeJelajah } from '../walk/jelajah';
+import DaftarCerita from './DaftarCerita';
+import { KarcisDiBuku } from './KartuKarcis';
 import { useAdaTeks } from './adaTeks';
 import { CAPS, getCaps, subscribeCaps } from './capStasiun';
 
@@ -177,7 +179,8 @@ export default function CapBook({ isMobile, open, onOpen, onClose }) {
         onClose();
       } else if (e.key === 'Tab') {
         e.preventDefault();
-        closeBtn.current?.focus();
+        const t = [...(closeBtn.current?.closest('[role=dialog]')?.querySelectorAll('button') ?? [])];
+        t[(t.indexOf(document.activeElement) + (e.shiftKey ? -1 : 1) + t.length) % t.length]?.focus();
       }
     };
     window.addEventListener('keydown', onKey, true);
@@ -283,6 +286,8 @@ export default function CapBook({ isMobile, open, onOpen, onClose }) {
                 </div>
               ))}
             </div>
+            <KarcisDiBuku />
+        <DaftarCerita />
             <CatatanJelajah />
             <p className="mt-5 text-center text-[11px] opacity-50">Cap dan catatan tersimpan di perangkat ini saja.</p>
           </div>

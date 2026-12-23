@@ -19,6 +19,8 @@ import { getKisahRead, subscribeKisahRead } from './kisahRead';
 import { NAMA_LANDMARKS } from './namaStasiun';
 import PapanNama from './PapanNama';
 import PapanStasiun from './PapanStasiun';
+import Penumpang from './Penumpang';
+import { uLampu } from './kabin';
 import HiasanSenja from './HiasanSenja';
 import { JADWAL, POSTER, fontsReady, inkTexture } from './papanTeks';
 import { getIslandLoad, getIslandNear, makeIslandLoader, resetIslandLoad, subscribeIslandLoad } from './islandLoad';
@@ -36,6 +38,7 @@ import KembangApi from './KembangApi';
 import PulauBandung from './PulauBandung';
 import TamanPulau from './TamanPulau';
 import TanahBaru from './TanahBaru';
+import { nightOf, townHour } from '../dayClock';
 import { SEABED_Y, WATER_Y, cityY, dekY, jalurDist } from '../tanah';
 import { groundSlope, groundTint } from '../tanahWarna';
 import { dekatKonser, dibawahPanggung } from './konser';
@@ -676,6 +679,7 @@ function buildTrainCar(loco) {
 const LOCO_AXLES = [-0.55, -0.05, 0.45];
 const CAR_AXLES = [-1.07, -0.63, 0.63, 1.07];
 const ROD_R = 0.075;
+const ROD_L = 0.6; // batang utama: pena engkol as tengah ke kepala silang (y 0,22)
 const DOOR_OPEN = 0.31;
 
 // Lokomotif selalu di sisi +s (ke arah pulau), gerbong di sisi Kota: rel Kota
@@ -801,18 +805,58 @@ const _v = new THREE.Vector3();
 
 const ISLAND_COLOR = { bandung: BANDUNG.color, ...Object.fromEntries(ISLANDS.map((I) => [I.id, I.color])) };
 
+/**
+ * Bahan gerbong dengan cahaya lampu minyak di dalamnya: hanya titik di dalam
+ * badan gerbong (bingkai kereta.py) yang menghangat, jadi tidak perlu lampu 3D.
+ */
+function bahanGerbong(material) {
+  const m = material.clone();
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.uLampu = uLampu;
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vGerbong;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvGerbong = position;');
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vGerbong;\nuniform float uLampu;')
+      .replace(
+        '#include <emissivemap_fragment>',
+        `#include <emissivemap_fragment>
+        {
+          vec3 g = vGerbong;
+          float ax = abs(g.x);
+          float atap = ax < 0.24 ? 1.305 : 1.11 + 0.13 * (1.0 - pow(min(1.0, ax / 0.53), 1.6));
+          if (ax < 0.45 && abs(g.z) < 1.475 && g.y > 0.29 && g.y < atap) {
+            float k = 0.0;
+            for (int i = -1; i <= 1; i++) {
+              vec3 d = g - vec3(0.0, 1.13, 0.9 * float(i));
+              k += 1.0 / (1.0 + 9.0 * dot(d, d));
+            }
+            totalEmissiveRadiance += diffuseColor.rgb * vec3(1.0, 0.7, 0.4) * k * uLampu;
+          }
+        }`,
+      );
+  };
+  m.customProgramCacheKey = () => 'gerbong-lampu';
+  return m;
+}
+
 function TrainModel({ pieces }) {
-  const { Lokomotif, Gerbong, AsLoko, BatangLoko, AsGerbong, PintuGerbong, PapanKepala, material } = pieces;
+  const lite = React.useContext(MobileCtx);
+  const { Lokomotif, Gerbong, AsLoko, BatangLoko, BatangUtama, KepalaSilang, AsGerbong, PintuGerbong, PapanKepala, material } = pieces;
   const loco = useRef();
   const car = useRef();
   const axL = useRef([]);
   const axC = useRef([]);
   const rods = useRef([]);
+  const utama = useRef([]);
+  const silang = useRef([]);
   const doors = useRef([]);
   const face = useRef();
   const st = useRef({ dist: 0, prev: null, door: 0, dir: 0, chuff: 0, clack: 0, idle: 0, whistled: false, puff: 0, at: null, doorSnd: true });
   const smoke = useSmoke();
   const fire = useRef();
+  const carMat = useMemo(() => bahanGerbong(material), [material]);
+  useEffect(() => () => carMat.dispose(), [carMat]);
   const fireMat = useMemo(() => new THREE.MeshBasicMaterial({ color: '#ff8a3a', toneMapped: false }), []);
   const faceGeo = useMemo(() => new THREE.CircleGeometry(0.15, 32), []);
   const faceMat = useMemo(() => new THREE.MeshStandardMaterial({ color: '#ff9080', roughness: 0.6 }), []);
@@ -845,11 +889,27 @@ function TrainModel({ pieces }) {
     const r1 = rods.current[1];
     if (r0) r0.position.set(0.305, 0.17 - ROD_R * Math.sin(th), -0.05 + ROD_R * Math.cos(th));
     if (r1) r1.position.set(-0.305, 0.17 + ROD_R * Math.cos(th), -0.05 + ROD_R * Math.sin(th));
+    // Batang utama mendorong kepala silang maju mundur di rel luncurnya.
+    [
+      [0.17 - ROD_R * Math.sin(th), -0.05 + ROD_R * Math.cos(th)],
+      [0.17 + ROD_R * Math.cos(th), -0.05 + ROD_R * Math.sin(th)],
+    ].forEach(([y, z], i) => {
+      const x = i ? -0.33 : 0.33;
+      const dy = 0.22 - y;
+      const dz = Math.sqrt(ROD_L * ROD_L - dy * dy);
+      const b = utama.current[i];
+      if (b) {
+        b.position.set(x, y, z);
+        b.rotation.x = -Math.atan2(dy, dz);
+      }
+      silang.current[i]?.position.set(x, 0.22, z + dz);
+    });
     // Pintu geser terbuka saat berhenti.
     S.door += ((dir === 0 ? 1 : 0) - S.door) * Math.min(1, dt * 1.5);
     doors.current.forEach((o, i) => {
       if (o) o.position.z = (i === 0 ? 1 : -1) * S.door * DOOR_OPEN;
     });
+    uLampu.value = (0.2 + 0.75 * nightOf(townHour())) * (1 + 0.03 * Math.sin(clock.elapsedTime * 9));
     faceMat.color.set(ISLAND_COLOR[next] || '#f4c890');
 
     // Asap, uap, tungku, suara.
@@ -932,6 +992,12 @@ function TrainModel({ pieces }) {
         ))}
         <mesh ref={(o) => (rods.current[0] = o)} geometry={BatangLoko} material={material} userData={ud} />
         <mesh ref={(o) => (rods.current[1] = o)} geometry={BatangLoko} material={material} rotation={[0, Math.PI, 0]} userData={ud} />
+        {[0, 1].map((i) => (
+          <React.Fragment key={i}>
+            <mesh ref={(o) => (utama.current[i] = o)} geometry={BatangUtama} material={material} userData={ud} />
+            <mesh ref={(o) => (silang.current[i] = o)} geometry={KepalaSilang} material={material} userData={ud} />
+          </React.Fragment>
+        ))}
         <group position={[0, 0.68, 1.215]}>
           <mesh geometry={PapanKepala} material={material} userData={ud} />
           <mesh ref={face} geometry={faceGeo} material={faceMat} position={[0, 0, 0.002]} userData={ud} />
@@ -941,7 +1007,7 @@ function TrainModel({ pieces }) {
         <mesh ref={fire} geometry={FIRE_GEO} material={fireMat} position={[0, 0.61, -0.4565]} rotation={[0, Math.PI, 0]} userData={{ walkIgnore: true, noCast: true }} />
       </group>
       <group ref={car}>
-        <mesh geometry={Gerbong} material={material} castShadow receiveShadow userData={ud} />
+        <mesh geometry={Gerbong} material={carMat} castShadow receiveShadow userData={ud} />
         {CAR_AXLES.map((z, i) => (
           <group key={z} position={[0, 0.12, z]}>
             <mesh ref={(o) => (axC.current[i] = o)} geometry={AsGerbong} material={material} castShadow userData={ud} />
@@ -953,6 +1019,7 @@ function TrainModel({ pieces }) {
         <group position={[-0.487, 0.305, 0]} rotation={[0, Math.PI, 0]}>
           <mesh ref={(o) => (doors.current[1] = o)} geometry={PintuGerbong} material={material} userData={ud} />
         </group>
+        <Penumpang car={car} lite={lite} />
         {CAR_LAMPS.map((p) => (
           <Glow key={p[2]} position={p} r={0.028} />
         ))}
@@ -962,7 +1029,7 @@ function TrainModel({ pieces }) {
   );
 }
 
-const TRAIN_PIECES = ['Lokomotif', 'Gerbong', 'AsLoko', 'BatangLoko', 'AsGerbong', 'PintuGerbong', 'PapanKepala'];
+const TRAIN_PIECES = ['Lokomotif', 'Gerbong', 'AsLoko', 'BatangLoko', 'BatangUtama', 'KepalaSilang', 'AsGerbong', 'PintuGerbong', 'PapanKepala'];
 
 function TrainBlockout() {
   const loco = useMemo(() => buildTrainCar(true), []);
@@ -1005,6 +1072,8 @@ function Train() {
     useBakedPiece('Gerbong'),
     useBakedPiece('AsLoko'),
     useBakedPiece('BatangLoko'),
+    useBakedPiece('BatangUtama'),
+    useBakedPiece('KepalaSilang'),
     useBakedPiece('AsGerbong'),
     useBakedPiece('PintuGerbong'),
     useBakedPiece('PapanKepala'),

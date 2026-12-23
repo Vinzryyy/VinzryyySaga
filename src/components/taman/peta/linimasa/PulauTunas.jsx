@@ -7,6 +7,7 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
+import { baruLanjut } from './ceritaPulau';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { isMotionOff } from '../../../../lib/motionPref';
 import { playTrainSfx, trainSfxSpace } from '../../../../lib/trainSfx';
@@ -773,7 +774,9 @@ export function CeritaTunas() {
       if (!on && getTunas().at === LANGKAH_TUNAS.length - 1) setTunas({ usai: true });
     }
     // Pejalan kaki di darat, bukan penumpang kereta dan bukan kamera peta.
-    if (on && y < 1.4 && railDist(x, z) > 0.62 && sampaiTunas(x, z)) s.teks = LAMA_TEKS;
+    if (!on || y > 1.4 || railDist(x, z) < 0.62) return;
+    if (baruLanjut('tunas')) kabari('Ceritanya dilanjutkan', 'Ikuti cahaya ke perhentian berikutnya.');
+    if (sampaiTunas(x, z)) s.teks = LAMA_TEKS;
   });
   if (!dekat) return null;
   const next = LANGKAH_TUNAS[at + 1];

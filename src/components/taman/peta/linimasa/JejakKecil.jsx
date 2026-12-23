@@ -15,8 +15,10 @@ import { BANDUNG, CRATER, FALL_X, GEROBAK, TARI, bandungReady, worldToBandung } 
 import { Selendang } from './bandungHidup';
 import { uNight } from './cahayaBandung';
 import { gadisBerangkat, getKisah } from './kisahBandung';
+import { kabari } from '../walk/jelajah';
+import { baruLanjut } from './ceritaPulau';
 import { jemputKereta, tahanKereta } from './jadwalKereta';
-import { LAMA_RAMPAK, LAMA_TEKS, LANGKAH, PENUTUP, SAMBUNG, TELAPAK, getJejak, resetJejak, sampai, setJejak, subscribeJejak } from './jejak';
+import { LAMA_RAMPAK, LAMA_TEKS, LANGKAH, PENUTUP, SAMBUNG, TELAPAK, getJejak, sampai, setJejak, subscribeJejak } from './jejak';
 
 const SOFT = { walkIgnore: true, noCast: true, noShadow: true };
 const noRay = () => null;
@@ -296,7 +298,7 @@ export default function JejakKecil() {
   const night = nightOf(useTownHour());
   const [dekat, setDekat] = useState(false);
   const st = useRef({ t: 0, on: false, teks: 0, akhir: 0, jemput: false, tahan: 0 });
-  useEffect(() => () => resetJejak(), []);
+  useEffect(() => () => setJejak({ teks: null, rampak: false }), []);
   useFrame(({ camera, clock }, delta) => {
     const s = st.current;
     const dt = Math.min(delta, 0.1);
@@ -333,6 +335,7 @@ export default function JejakKecil() {
     }
     // Judul pulau dulu, baru jejak pertamanya.
     if (getKisah().judul) return;
+    if (baruLanjut('bandung')) kabari('Ceritanya dilanjutkan', 'Ikuti cahaya ke perhentian berikutnya.');
     if (sampai(p.x, p.z)) {
       s.teks = LAMA_TEKS;
       if (LANGKAH[getJejak().at].id === 'rampak') s.akhir = LAMA_RAMPAK;
