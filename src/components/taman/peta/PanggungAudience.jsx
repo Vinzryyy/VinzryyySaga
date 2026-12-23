@@ -51,6 +51,7 @@ import {
   poseWave,
 } from '../kit/figureMotion';
 import { pilihGaya, poseDuduk } from '../kit/figureDuduk';
+import { gerakPenuh, irama, iramaBaru } from '../kit/irama';
 import { merge } from '../kit/geometry';
 import { paint } from '../kit/paint';
 import { makeRng, smoothstep } from '../kit/rng';
@@ -708,12 +709,18 @@ function PanggungAudience({ night = 0, isMobile = false }) {
   const blobs = useMemo(() => createBlobs(people), [people]);
   useEffect(() => () => blobs.material.dispose(), [blobs]);
 
+  const tempo = useRef(iramaBaru(1));
+  const pusat = useMemo(() => ({ x: people.reduce((a, p) => a + p.x, 0) / people.length, z: people.reduce((a, p) => a + p.z, 0) / people.length }), [people]);
   const crowd = useRef({ rnd: makeRng(5150), nextApplause: 6, t0: -99, side: 1 });
 
   useFrame((state, delta) => {
     const root = rootRef.current;
     if (!root) return;
-    const dt = Math.min(0.05, delta);
+    const { x: rx, z: rz } = pusat;
+    const c = state.camera;
+    const dekat = Math.hypot(c.position.x - rx, c.position.z - rz) < 5;
+    const dt = irama(tempo.current, delta, !walkingRef.current || dekat || gerakPenuh(c, rx, rz));
+    if (!dt) return;
     const t = state.clock.elapsedTime;
     const night = nightRef.current;
     const beat = (t * BPM) / 60;

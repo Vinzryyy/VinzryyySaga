@@ -176,7 +176,7 @@ function fruits(out, clumps, rng, perClump = 2, min = 0.3, besar = 1) {
       const rr = Math.sqrt(Math.max(0, 1 - y * y));
       const n = V(Math.cos(th) * rr, y, Math.sin(th) * rr);
       const p = cl.c.clone().addScaledVector(n, cl.r * (0.82 + rng() * 0.14));
-      const g = new THREE.IcosahedronGeometry((0.026 + rng() * 0.006) * besar, 1);
+      const g = new THREE.SphereGeometry((0.026 + rng() * 0.006) * besar, 6, 5);
       // Semburat merah di sisi atas buah.
       _c2.set(FRUIT[Math.floor(rng() * FRUIT.length)]);
       paintBy(g, (gx, gy) => _c.copy(_c2).lerp(BLUSH, Math.max(0, gy / 0.03) * 0.35));
@@ -198,12 +198,11 @@ function kuntum(hex) {
     const b = pos.length / 3;
     at(0, 0, 0);
     at(0.62, -0.56, 0.1);
-    at(1, -0.22, 0.24);
-    at(1, 0.22, 0.24);
+    at(1.04, 0, 0.24);
     at(0.62, 0.56, 0.1);
-    for (let k = 0; k < 5; k++) col.push(...(k ? [_c.r, _c.g, _c.b] : [_c2.r, _c2.g, _c2.b]));
-    // Dua sisi: material hiasan tidak menggambar punggungnya.
-    for (const [p, q, r] of [[0, 1, 2], [0, 2, 3], [0, 3, 4]]) idx.push(b + p, b + r, b + q, b + p, b + q, b + r);
+    for (let k = 0; k < 4; k++) col.push(...(k ? [_c.r, _c.g, _c.b] : [_c2.r, _c2.g, _c2.b]));
+    // Satu sisi: kuntum selalu menghadap ke luar tajuk.
+    idx.push(b, b + 2, b + 1, b, b + 3, b + 2);
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));

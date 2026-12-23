@@ -4,9 +4,12 @@
  *
  * sample(rng) → [x, z] atau null (ditolak); dipanggil sampai `count`
  * helai terkumpul (maks. count × 6 percobaan). heightAt(x, z) → y tanah.
+ * `petak` (unit): padang dipotong per petak persegi, jadi petak di luar
+ * pandangan tidak digambar. `jauh`: saat kamera di dekat tanah, petak yang
+ * lebih jauh dari ini juga dilewati.
  * Tanpa `uniforms` rumput selalu sudah tumbuh dan angin jalan sendiri.
  */
-import React, { useMemo } from 'react';
+import React, { useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import { makeRng } from './rng';
@@ -15,6 +18,8 @@ import { createGrowthUniforms } from './grow';
 import GrowInstances from './GrowInstances';
 
 export const GRASS_GREEN = ['#5f7f34', '#748f3d', '#8d9a48', '#56732f', '#6b8a3a'];
+
+const GROW_OPTIONS = { dryColor: '#9c7a4f', bladeHeight: 0.26 };
 
 export default function GrassField({
   count = 4000,
@@ -26,6 +31,8 @@ export default function GrassField({
   uniforms: external,
   growFrom = null,
   glow = 0.14,
+  petak = 0,
+  jauh = 0,
 }) {
   const own = useMemo(() => {
     const u = createGrowthUniforms();
@@ -33,9 +40,7 @@ export default function GrassField({
     u.uGlow.value = glow;
     return u;
   }, [glow]);
-  useFrame((_, delta) => {
-    if (!external) own.uTime.value += delta;
-  });
+  const refs = useRef([]);
   const uniforms = external || own;
 
   const parts = useMemo(() => {
@@ -67,21 +72,52 @@ export default function GrassField({
       pos.setX(i, pos.getX(i) + 0.05 * y * y);
     }
     g.computeVertexNormals();
-    return {
-      geometry: g,
-      material: townMaterial('#ffffff', { roughness: 0.88, amp: 0.12, dirt: 0.15, scale: 3 }),
-      items,
-    };
+    const kelompok = new Map();
+    for (const it of items) {
+      const k = petak ? `${Math.floor(it.x / petak)},${Math.floor(it.z / petak)}` : '';
+      if (!kelompok.has(k)) kelompok.set(k, []);
+      kelompok.get(k).push(it);
+    }
+    return [...kelompok].map(([key, isi], i) => {
+      let r = 0;
+      const x = isi.reduce((s, it) => s + it.x, 0) / isi.length;
+      const z = isi.reduce((s, it) => s + it.z, 0) / isi.length;
+      for (const it of isi) r = Math.max(r, Math.hypot(it.x - x, it.z - z));
+      return {
+        key,
+        x,
+        z,
+        r,
+        set: {
+          // Tumbuh per helai disimpan di geometri, jadi tiap petak punya salinannya.
+          geometry: i ? g.clone() : g,
+          material: townMaterial('#ffffff', { roughness: 0.88, amp: 0.12, dirt: 0.15, scale: 3 }),
+          items: isi,
+        },
+      };
+    });
     // sample/heightAt dianggap stabil (fungsi modul atau useCallback).
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [count, scale, seed, colors]);
+  }, [count, scale, seed, colors, petak]);
 
-  return (
-    <GrowInstances
-      {...parts}
-      mode="blade"
-      uniforms={uniforms}
-      growOptions={{ dryColor: '#9c7a4f', bladeHeight: 0.26 }}
-    />
-  );
+  useFrame(({ camera }, delta) => {
+    if (!external) own.uTime.value += delta;
+    if (!jauh) return;
+    const { x, y, z } = camera.position;
+    parts.forEach((p, i) => {
+      const o = refs.current[i];
+      if (o) o.visible = y > 6 || Math.hypot(p.x - x, p.z - z) - p.r < jauh;
+    });
+  });
+
+  return parts.map((p, i) => (
+    <group
+      key={p.key}
+      ref={(o) => {
+        refs.current[i] = o;
+      }}
+    >
+      <GrowInstances {...p.set} mode="blade" uniforms={uniforms} growOptions={GROW_OPTIONS} />
+    </group>
+  ));
 }

@@ -23,6 +23,7 @@ import { buildWalkGrid, createWalkGrid, sampleSdf } from './walk/walkGrid';
 import { ISLAND_PATH, islandPathDist, stationFloorY, linimasaActive } from './linimasa/layout';
 
 const MEADOW_GREENS = ['#7fae48', '#8fba50', '#6fa046', '#9cc25a', '#669644', '#a8c464'];
+const PUSAT = [0, 0];
 const START_DELAY = 3.5;
 const BUDGET_MS = 4;
 const GROW_SPEED = 4.5;
@@ -108,7 +109,9 @@ function Meadow({ isMobile = false, golden = 0 }) {
         scale={0.42}
         seed={2026}
         uniforms={uniforms}
-        growFrom={[0, 0]}
+        growFrom={PUSAT}
+        petak={8}
+        jauh={22}
       />
     </group>
   );

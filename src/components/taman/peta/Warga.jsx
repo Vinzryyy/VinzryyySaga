@@ -40,6 +40,7 @@ import { B, HAND_GRIP, LADLE, createFigure, disposeFigure, figureMaterial } from
 import { nightOf, townHour } from './dayClock';
 import { clearanceAt, findPath } from './wargaNav';
 import { balasLambai, selingan, selinganBaru } from '../kit/figureSelingan';
+import { gerakPenuh, irama, iramaBaru } from '../kit/irama';
 import { createLantern } from './wargaLantern';
 import {
   poseBow,
@@ -363,6 +364,7 @@ const Warga = ({ def, uid, seed, count, isActive, onSelect, obrol = null }) => {
       spin: 1,
       flung: false,
       lapang: false,
+      irama: iramaBaru(uid),
       sela: selinganBaru(uid * 1.7),
       sapaKe: null,
       sapaT: 4 + (uid % 9) * 2,
@@ -388,9 +390,10 @@ const Warga = ({ def, uid, seed, count, isActive, onSelect, obrol = null }) => {
   useFrame((state, delta) => {
     const g = groupRef.current;
     if (!g) return;
-    const dt = Math.min(0.05, delta);
-    const t = state.clock.elapsedTime;
     const s = sim;
+    const dt = irama(s.irama, delta, !walkingRef.current || s.greetT > 0 || gerakPenuh(state.camera, s.x, s.z));
+    if (!dt) return;
+    const t = state.clock.elapsedTime;
     const m = fig.m;
     const cam = state.camera.position;
     const inWalk = walkingRef.current;

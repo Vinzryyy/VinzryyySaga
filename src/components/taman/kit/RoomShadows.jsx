@@ -17,6 +17,9 @@
  * pernak-pernik), supaya pass bayangan tidak menggambar ribuan benda kecil.
  * updateEvery: peta bayangan digambar ulang tiap N frame (scene yang
  * sangat ramai seperti Peta); 1 = tiap frame.
+ * ikut={{ r, maju }}: bayangan cuma dihitung di lingkaran r di sekitar
+ * kamera (digeser `maju` ke arah pandang), jadi lebih tajam dan jauh lebih
+ * sedikit yang digambar. null = seluruh scene.
  * fit={false}: kamera bayangan yang sudah diatur ruangan dibiarkan; cuma
  * flag cast/receive yang dipasang.
  *
@@ -32,6 +35,7 @@ const _box = new THREE.Box3();
 const _obj = new THREE.Box3();
 const _p = new THREE.Vector3();
 const _t = new THREE.Vector3();
+const _k = new THREE.Vector3();
 
 function litMaterial(m) {
   if (!m || m.isMeshBasicMaterial || m.isShaderMaterial || m.isPointsMaterial || m.isSpriteMaterial || m.isLineBasicMaterial) {
@@ -51,6 +55,26 @@ function classify(o, maxInstances) {
   return 2;
 }
 
+/** Geser kotak bayangan ke sekitar kamera, dibulatkan per texel supaya tepinya tidak bergetar. */
+function geserKe(sun, camera, { r, maju }, mapSize) {
+  const cam = sun.shadow.camera;
+  cam.position.setFromMatrixPosition(sun.matrixWorld);
+  cam.lookAt(_t.setFromMatrixPosition(sun.target.matrixWorld));
+  cam.updateMatrixWorld();
+  camera.getWorldDirection(_k).setY(0);
+  if (_k.lengthSq() > 1e-6) _k.normalize().multiplyScalar(maju);
+  _k.add(camera.position).applyMatrix4(cam.matrixWorldInverse);
+  const texel = (r * 2) / mapSize;
+  const x = Math.round(_k.x / texel) * texel;
+  const y = Math.round(_k.y / texel) * texel;
+  cam.left = x - r;
+  cam.right = x + r;
+  cam.bottom = y - r;
+  cam.top = y + r;
+  cam.updateProjectionMatrix();
+  sun.shadow.normalBias = THREE.MathUtils.clamp(texel * 1.5, 0.006, 0.08);
+}
+
 export default function RoomShadows({
   mapSize = 2048,
   intensity = 0.72,
@@ -61,6 +85,7 @@ export default function RoomShadows({
   minCasterSize = 0,
   updateEvery = 1,
   fit = true,
+  ikut = null,
 }) {
   const scene = useThree((s) => s.scene);
   const gl = useThree((s) => s.gl);
@@ -74,9 +99,14 @@ export default function RoomShadows({
       gl.shadowMap.autoUpdate = true;
     };
   }, [gl, updateEvery]);
+  useEffect(() => {
+    state.current.signature = '';
+    state.current.t = 0;
+  }, [ikut]);
 
-  useFrame((_, delta) => {
+  useFrame(({ camera }, delta) => {
     const st = state.current;
+    if (ikut && st.sun) geserKe(st.sun, camera, ikut, mapSize);
     if (updateEvery > 1) {
       st.frame = (st.frame + 1) % updateEvery;
       if (st.frame === 0) gl.shadowMap.needsUpdate = true;
@@ -119,6 +149,7 @@ export default function RoomShadows({
     st.signature = signature;
 
     sun.castShadow = true;
+    st.sun = null;
     const shadow = sun.shadow;
     if (!fit) return;
     if (shadow.mapSize.x !== mapSize) {
@@ -162,6 +193,8 @@ export default function RoomShadows({
     shadow.bias = -0.0005;
     shadow.normalBias = THREE.MathUtils.clamp((extent / mapSize) * 1.5, 0.006, 0.08);
     shadow.needsUpdate = true;
+    st.sun = sun;
+    if (ikut) geserKe(sun, camera, ikut, mapSize);
   });
 
   return null;

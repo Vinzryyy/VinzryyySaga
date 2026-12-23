@@ -1059,6 +1059,8 @@ function LinimasaGrass({ isMobile }) {
         scale={0.42}
         seed={2018}
         uniforms={uniforms}
+        petak={10}
+        jauh={22}
       />
     </group>
   );

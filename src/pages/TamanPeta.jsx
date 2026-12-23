@@ -88,6 +88,7 @@ import { useArmeniacaProgress } from '../components/taman/peta/hooks';
 import { useStableHandlers } from '../hooks/useStableHandlers';
 import '../components/taman/look/townShaders';
 import '../components/taman/kit/register';
+import LajuGambar, { tingkatDpr } from '../components/taman/kit/LajuGambar';
 import RoomShadows from '../components/taman/kit/RoomShadows';
 import WalkStartButton from '../components/taman/peta/walk/WalkStartButton';
 import {
@@ -120,6 +121,16 @@ const SceneFallback = () => (
     Memuat peta taman...
   </div>
 );
+
+// Saat jalan kaki bayangan cuma dihitung di sekitar pemain.
+const BAYANGAN_JALAN = { r: 11, maju: 7 };
+// N8AO menggambar ulang seluruh kota dua kali hanya untuk benda tembus
+// pandang (pendar, air). Bedanya nyaris tidak terlihat, jadi dimatikan.
+const tanpaPassTransparan = (ao) => {
+  if (!ao) return;
+  ao.autoDetectTransparency = false;
+  ao.configuration.transparencyAware = false;
+};
 
 const TamanPetaPage = () => {
   const navigate = useNavigate();
@@ -166,6 +177,10 @@ const TamanPetaPage = () => {
     walkPhaseRef.current = walkPhase;
   }, [walkPhase]);
   const walking = walkPhase !== 'off';
+  // Jalan kaki: 1,5 cukup tajam dan ±35% lebih cepat daripada 2 (Retina).
+  const dprMaks = isMobile || walking ? 1.5 : 2;
+  const [dprPilihan, setDpr] = useState(() => tingkatDpr(isMobile ? 1.5 : 2).at(-1));
+  const dpr = Math.min(dprPilihan, tingkatDpr(dprMaks).at(-1));
   const [walkPrompt, setWalkPrompt] = useState(null);
   // Buku cap stasiun terbuka: menjeda mode jalan seperti kartu lain.
   const [capBookOpen, setCapBookOpen] = useState(false);
@@ -959,7 +974,7 @@ const TamanPetaPage = () => {
         <Suspense fallback={<SceneFallback />}>
           <Canvas
             camera={{ fov: 38, position: [9, 11, 9] }}
-            dpr={isMobile ? [1, 1.5] : [1, 2]}
+            dpr={dpr}
             gl={{
               antialias: true,
               powerPreference: 'high-performance',
@@ -975,7 +990,8 @@ const TamanPetaPage = () => {
             }}
           >
             {/* Revamp: bayangan lembut otomatis (desktop). */}
-            {!isMobile && <RoomShadows intensity={0.6} minCasterSize={0.45} updateEvery={2} mapSize={1536} />}
+            {!isMobile && <RoomShadows intensity={0.6} minCasterSize={0.45} updateEvery={walkPhase === 'on' ? 3 : 2} mapSize={1536} ikut={walkPhase === 'on' ? BAYANGAN_JALAN : null} />}
+            <LajuGambar maks={dprMaks} dpr={dpr} onDpr={setDpr} pandang={walkPhase !== 'on' ? 0 : isMobile ? 0.009 : 0.005} />
             <TamanScene
               hoveredPetakId={hoveredPetakId}
               hoveredCenter={hoveredCenter}
@@ -1049,7 +1065,7 @@ const TamanPetaPage = () => {
                 {/* Revamp: AO kontak supaya benda menapak. */}
                 {/* Di tinggi mata radius AO dikecilkan: 1 unit = setinggi warga,
                     terlalu lebar untuk sudut-sudut dekat. */}
-                <N8AO halfRes aoRadius={walking ? 0.45 : 1.0} distanceFalloff={1} intensity={1.25} color="#1c1a20" />
+                <N8AO ref={tanpaPassTransparan} halfRes aoRadius={walking ? 0.45 : 1.0} distanceFalloff={1} intensity={1.25} color="#1c1a20" />
                 {/* Revamp: efek miniatur (tilt-shift) — atas & bawah layar
                     kabur lembut, pita tengah tajam. Sebelum Bloom supaya
                     pendar lampu tetap ada di area kabur. */}

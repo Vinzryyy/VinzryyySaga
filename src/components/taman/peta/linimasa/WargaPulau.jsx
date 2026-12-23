@@ -34,6 +34,7 @@ import {
 } from '../../kit/figureMotion';
 import { selingan, selinganBaru } from '../../kit/figureSelingan';
 import { poseDuduk } from '../../kit/figureDuduk';
+import { gerakPenuh, irama, iramaBaru } from '../../kit/irama';
 import { Gelembung } from '../../kit/WargaBicara';
 import { PAYUNG_MAT, payungGeo } from '../../kit/payung';
 import { hujan } from '../cuaca';
@@ -347,10 +348,12 @@ function Orang({ def, material, seed, urut }) {
   const gear = def.spec.gear ?? [];
   const sibuk = SIBUK.has(def.gaya) || !!def.lesehan;
   const teduhBisa = !def.lesehan && BERPAYUNG.has(def.gaya);
+  const tempo = useRef(iramaBaru(Math.floor(seed * 6)));
   useFrame(({ clock, camera }, delta) => {
     if (!g.current) return;
-    const dt = Math.min(delta, 0.05);
     const s = st.current;
+    const dt = irama(tempo.current, delta, !walking || bicara >= 0 || gerakPenuh(camera, s.x, s.z));
+    if (!dt) return;
     const calm = isMotionOff();
     const T = calm ? 0 : clock.elapsedTime;
     const t = calm ? seed * 9 : T + seed * 20;

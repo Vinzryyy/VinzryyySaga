@@ -11,6 +11,7 @@ import { VineDrape } from './greenery';
 import { KAMPUNG } from './tataLetak';
 
 // Satu set pohon kit (kulit kayu + daun + hiasan), masing-masing satu mesh.
+const DECO = { noCast: true };
 export const TreeSet = ({ build }) => {
   const set = useMemo(() => build(), [build]);
   useEffect(() => () => disposeTreeSet(set), [set]);
@@ -19,7 +20,8 @@ export const TreeSet = ({ build }) => {
       <mesh geometry={set.bark} material={petaBarkMaterial()} />
       <mesh geometry={set.leaves} material={petaLeafMaterial()} />
       {set.cores && <mesh geometry={set.cores} material={petaCoreMaterial()} />}
-      {set.deco && <mesh geometry={set.deco} material={petaDecoMaterial()} />}
+      {/* Bunga dan buah kecil tidak ikut memberi bayangan: inti tajuknya sudah. */}
+      {set.deco && <mesh geometry={set.deco} material={petaDecoMaterial()} userData={DECO} />}
       {set.vines?.map((v, i) => (
         <VineDrape key={`vine-${i}`} {...v} />
       ))}
