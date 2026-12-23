@@ -7,6 +7,7 @@
  * tombol masuknya ada di WalkStartButton.jsx.
  */
 import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { JUDUL_BANDUNG, getKisah, subscribeKisah } from '../linimasa/kisahBandung';
 import { LAMA_TEKS, LANGKAH, getJejak, subscribeJejak } from '../linimasa/jejak';
 import { KALIMAT, NAMA_ELI } from '../linimasa/namaStasiun';
 import { WALK_LANDMARKS } from './config';
@@ -232,9 +233,26 @@ function TeksJejak({ isMobile, hidden }) {
       <p className="font-header text-xl md:text-3xl leading-snug" style={{ textWrap: 'balance' }}>
         {T.kutip ? `“${T.kutip}”` : T.teks}
       </p>
-      {at >= 0 && T.id !== 'penutup' && <p className="mt-2 text-xs text-white/90">Jejak {at + 1} dari {LANGKAH.length}</p>}
+      {at >= 0 && T.x !== undefined && <p className="mt-2 text-xs text-white/90">Jejak {at + 1} dari {LANGKAH.length}</p>}
       {T.kutip && <p className="mt-2 text-xs md:text-sm text-white/90">@H_EliJKT48 · {T.tanggal}</p>}
     </div>
+  );
+}
+
+/** Judul Pulau Bandung saat pertama kali diinjak (linimasa/kisahBandung.js). */
+function JudulPulau({ isMobile, hidden }) {
+  const { judul } = useSyncExternalStore(subscribeKisah, getKisah);
+  if (!judul || hidden) return null;
+  return (
+    <p
+      aria-live="polite"
+      className={`pw-ruas font-header pointer-events-none absolute left-1/2 -translate-x-1/2 z-20 w-[min(90vw,820px)] text-center text-[#fff6e8] text-4xl md:text-6xl leading-tight ${
+        isMobile ? 'top-[16%]' : 'top-[14%]'
+      }`}
+      style={{ textWrap: 'balance', animation: 'pw-ruas 5.5s ease-in-out both' }}
+    >
+      {JUDUL_BANDUNG}
+    </p>
   );
 }
 
@@ -287,6 +305,7 @@ export default function PetaWalkHud({
       {on && <JelajahHud bus={bus} isMobile={isMobile} live={live && ready} />}
       {on && <ModeFoto bus={bus} isMobile={isMobile} live={live && ready} />}
       {on && <TeksKereta bus={bus} isMobile={isMobile} hidden={paused} />}
+      {on && <JudulPulau isMobile={isMobile} hidden={paused} />}
       {on && <TeksJejak isMobile={isMobile} hidden={paused} />}
 
       {isMobile && on && <TouchControls bus={bus} enabled={live} />}
@@ -345,7 +364,7 @@ export default function PetaWalkHud({
           style={{ transform: 'translateX(-50%)' }}
         >
           {!isMobile && <span className={keycap}>E</span>}
-          {isMobile && <i className={`${prompt.id.startsWith('kereta-') ? 'ri-train-line' : prompt.id.startsWith('pandang-') ? 'ri-windy-line' : prompt.id.startsWith('duduk-') ? 'ri-armchair-line' : 'ri-door-open-line'} text-base text-amber-200/90`} />}
+          {isMobile && <i className={`${prompt.id.startsWith('kereta-') ? 'ri-train-line' : prompt.id.startsWith('pandang-') ? 'ri-windy-line' : prompt.id === 'duduk-angkot' ? 'ri-train-line' : prompt.id.startsWith('duduk-') ? 'ri-armchair-line' : 'ri-door-open-line'} text-base text-amber-200/90`} />}
           <span className="whitespace-nowrap">{prompt.label}</span>
         </button>
       )}

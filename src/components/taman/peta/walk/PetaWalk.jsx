@@ -23,6 +23,8 @@ import { PERON, jalanPenumpang, jamKereta, panggilKereta, setPenumpang, trainS }
 import { STATIONS, linimasaActive, linimasaStand, railAt, stationToWorld } from '../linimasa/layout';
 import { isMotionOff } from '../../../../lib/motionPref';
 import { BANGKU } from './bangku';
+import { tumpangan } from '../linimasa/naikAngkot';
+import { setJejak } from '../linimasa/jejak';
 import { WALK, WALK_LANDMARKS, WALK_SPAWNS } from './config';
 import { avoidActors, buildWalkGrid, createWalkGrid, findFreeSpot, moveInGrid, sampleSdf } from './walkGrid';
 
@@ -361,15 +363,27 @@ export default function PetaWalkController(props) {
         if (s.ride && s.ride.fase === 'jalan' && s.ride.turun) Object.assign(s.ride, { fase: 'turun', t: 0, ke: s.ride.turun });
       } else if (!s.ride) {
         const S = STATIONS.find((q) => `kereta-${q.id}` === id);
-        if (S) s.ride = { fase: 'naik', t: 0, S, yaw: 0, sisi: 1, turun: null };
+        if (S) {
+          s.ride = { fase: 'naik', t: 0, S, yaw: 0, sisi: 1, turun: null };
+          setJejak({ teks: null }); // kalimat jejak tidak menumpuk dengan kalimat di kereta
+        }
       }
     };
 
     bus.duduk = (id) => {
       const L = latest.current;
       if (L.phase !== 'on' || L.paused || s.ride) return;
+      if (s.angkot) {
+        s.angkot.minta = true;
+        return;
+      }
       if (s.duduk) {
         s.duduk.bangun = true;
+        return;
+      }
+      if (id === 'duduk-angkot') {
+        const T = tumpangan();
+        if (T) s.angkot = { T, fase: 'naik', t: 0, yaw: 0 };
         return;
       }
       const b = BANGKU.find((q) => q.id === id);
@@ -558,6 +572,7 @@ export default function PetaWalkController(props) {
       bus.kereta = null;
       bus.duduk = null;
       if (s.ride) setPenumpang(null);
+      s.angkot?.T.selesai();
       const f = scene.fog;
       const o = latest.current.orbitFog;
       if (f && o) {
@@ -586,6 +601,8 @@ export default function PetaWalkController(props) {
       bus.hud.ruas?.(null);
     }
     s.duduk = null;
+    s.angkot?.T.selesai();
+    s.angkot = null;
     if (bus.hud.gelap) bus.hud.gelap.style.opacity = 0;
     if (document.pointerLockElement === gl.domElement) document.exitPointerLock?.();
     const o = bus.orbitPose;
@@ -794,6 +811,54 @@ export default function PetaWalkController(props) {
     } else if (s.terang > 0) {
       s.terang -= dt;
       if (bus.hud.gelap) bus.hud.gelap.style.opacity = Math.max(0, s.terang / GELAP);
+    }
+
+    // 3b2. Naik angkot: gelap sebentar, duduk di samping sopir, turun setelah angkotnya berhenti.
+    if (s.angkot) {
+      const R = s.angkot;
+      const { T } = R;
+      const t = state.clock.elapsedTime;
+      const kk = s.keys;
+      R.t += dt;
+      T.langkah(t, camera, dt);
+      if (R.fase === 'naik' && R.t >= GELAP) {
+        T.masuk();
+        Object.assign(R, { fase: 'jalan', t: 0, yaw: T.pose(t).yaw });
+        s.yaw = R.yaw;
+        s.pitch = 0;
+        s.vx = 0;
+        s.vz = 0;
+      } else if (R.fase === 'jalan') {
+        if (active && R.t > 1 && (kk.f || kk.b || kk.l || kk.r || Math.hypot(bus.joy.x, bus.joy.y) > 0.3)) R.minta = true;
+        if (R.minta) T.minta();
+        if (R.minta && T.berhenti()) Object.assign(R, { fase: 'turun', t: 0 });
+      }
+      const gelap = bus.hud.gelap;
+      if (gelap) gelap.style.opacity = R.fase === 'jalan' ? Math.max(0, 1 - R.t / GELAP) : Math.min(1, R.t / GELAP);
+      if (R.fase === 'turun' && R.t >= GELAP) {
+        const w = T.turun();
+        const f = findFreeSpot(s.grid, w.x, w.z, WALK.radius, 1.5, canStand);
+        Object.assign(s, { x: f.x, z: f.z, y: islandGroundY(f.x, f.z) + WALK.eye, yaw: w.yaw, pitch: 0, angkot: null, terang: GELAP });
+        T.selesai();
+      } else {
+        if (R.fase !== 'naik') {
+          const p = T.pose(t);
+          s.yaw += Math.atan2(Math.sin(p.yaw - R.yaw), Math.cos(p.yaw - R.yaw));
+          R.yaw = p.yaw;
+          camera.position.set(p.x, p.y, p.z);
+          Object.assign(s, { x: p.x, z: p.z, y: p.y });
+        }
+        camera.quaternion.copy(poseQuat(s.yaw, s.pitch, _q));
+        if (bus.pose) Object.assign(bus.pose, { x: s.x, z: s.z, yaw: s.yaw, pitch: s.pitch });
+        const id = active && R.fase === 'jalan' && !R.minta ? 'duduk-turun' : null;
+        if (id !== s.promptId) {
+          s.promptId = id;
+          P.onPrompt?.(id);
+        }
+        s.aimHit = false;
+        if (bus.hud.cross && bus.hud.cross.dataset.aim !== '0') bus.hud.cross.dataset.aim = '0';
+        return;
+      }
     }
 
     // 3c. Duduk di bangku: turun pelan, lalu pandangan hanyut sendiri sampai disentuh.

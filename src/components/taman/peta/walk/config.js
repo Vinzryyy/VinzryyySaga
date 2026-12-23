@@ -11,6 +11,7 @@ import { LINIMASA_LANDMARKS } from '../linimasa/layout';
 import { NAMA_LANDMARKS } from '../linimasa/namaStasiun';
 import { PAPAN_KOTA_LANDMARK } from '../linimasa/papanKota';
 import { BANGKU_LANDMARKS } from './bangku';
+import { NAIK_LANDMARK, TURUN_LANDMARK } from '../linimasa/naikAngkot';
 import { PANDANG_LANDMARKS } from './jelajah';
 import { LAPAK, OMIKUJI, PAPAN_ACARA, POHON_TAMAN } from '../town/tataLetak';
 import { CICIPAN, berlangsung, kiosBuka } from '../acara';
@@ -74,6 +75,8 @@ export const WALK_LANDMARKS = [
   ...PANDANG_LANDMARKS,
   // Bangku; 'duduk-berdiri' dipasang pengendali selama duduk.
   ...BANGKU_LANDMARKS,
+  NAIK_LANDMARK,
+  TURUN_LANDMARK,
   { id: 'duduk-berdiri', label: 'Berdiri', x: 1e6, z: 1e6, radius: 0 },
   { id: 'pohon', label: 'Hampiri Pohon Terakhir', x: 0, z: 0, radius: 3.3 },
   { id: 'gerbang', label: 'Lewati Gerbang', x: 0, z: 8.2, radius: 2.3 },

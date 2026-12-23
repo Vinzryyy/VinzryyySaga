@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { bandungGroundY, bandungInset, bandungStand, bandungToWorld, setBandungReady } from '../bandung';
+import { KERETA_LANDMARKS, jamKereta, jemputKereta, tahanKereta, trainS } from '../jadwalKereta';
 import { LANGKAH, TELAPAK, getJejak, resetJejak, sampai } from '../jejak';
 
 afterEach(() => {
@@ -26,6 +27,22 @@ describe('jejak kaki kecil di Bandung', () => {
     for (const T of LANGKAH.slice(1)) expect(sampai(T.x, T.z)?.id).toBe(T.id);
     expect(getJejak().rampak).toBe(true);
     expect(sampai(a.x, a.z)).toBeNull();
+  });
+
+  it('berakhir di titik naik kereta ke Pulau Tunas, dan keretanya datang lalu menunggu', () => {
+    const T = LANGKAH.at(-1);
+    const naik = KERETA_LANDMARKS.find((q) => q.id === 'kereta-bandung');
+    const w = bandungToWorld(T.x, T.z);
+    expect(naik.label).toContain('Tunas');
+    expect(Math.hypot(w.x - naik.x, w.z - naik.z)).toBeLessThan(0.1);
+    for (const mulai of [0, 40, 90, 160, 233]) {
+      jemputKereta(mulai, 'bandung', 7);
+      expect(trainS(jamKereta(mulai + 7.5)).at).toBe('bandung');
+      let t = mulai + 7.5;
+      for (let i = 0; i < 200; i++, t += 0.1) tahanKereta(t, 0.1, 'bandung');
+      expect(trainS(jamKereta(t)).at).toBe('bandung');
+      expect(trainS(jamKereta(t + 6)).ke).toBe('tunas');
+    }
   });
 
   it('kutipan selalu bertanggal', () => {

@@ -13,7 +13,10 @@ import { makeRng } from '../../kit/rng';
 import { nightOf, useTownHour } from '../dayClock';
 import { BANDUNG, CRATER, FALL_X, GEROBAK, TARI, bandungReady, worldToBandung } from './bandung';
 import { Selendang } from './bandungHidup';
-import { LAMA_RAMPAK, LAMA_TEKS, LANGKAH, PENUTUP, TELAPAK, getJejak, resetJejak, sampai, setJejak, subscribeJejak } from './jejak';
+import { uNight } from './cahayaBandung';
+import { gadisBerangkat, getKisah } from './kisahBandung';
+import { jemputKereta, tahanKereta } from './jadwalKereta';
+import { LAMA_RAMPAK, LAMA_TEKS, LANGKAH, PENUTUP, SAMBUNG, TELAPAK, getJejak, resetJejak, sampai, setJejak, subscribeJejak } from './jejak';
 
 const SOFT = { walkIgnore: true, noCast: true, noShadow: true };
 const noRay = () => null;
@@ -143,7 +146,7 @@ function Pemandu({ T }) {
   const o = useMemo(() => new THREE.Object3D(), []);
   useFrame(({ clock }) => {
     const t = isMotionOff() ? 0 : clock.elapsedTime;
-    mat.uniforms.uK.value = 0.85 + 0.15 * Math.sin(t * 1.7);
+    mat.uniforms.uK.value = (0.6 + 0.4 * uNight.value) * (0.85 + 0.15 * Math.sin(t * 1.7));
     for (let i = 0; i < KELOPAK_N; i++) {
       const f = (i / KELOPAK_N + t * 0.11) % 1;
       const a = f * 9 + i * 2.1;
@@ -158,7 +161,7 @@ function Pemandu({ T }) {
   });
   return (
     <group position={[T.x, 0.05, T.z]} userData={SOFT}>
-      <mesh geometry={TIANG_GEO} material={mat} scale={[1, 3.2, 1]} userData={SOFT} raycast={noRay} />
+      <mesh geometry={TIANG_GEO} material={mat} scale={[1, T.tinggi ?? 3.2, 1]} userData={SOFT} raycast={noRay} />
       <instancedMesh ref={kel} args={[DAUN_GEO, undefined, KELOPAK_N]} frustumCulled={false} userData={SOFT} raycast={noRay}>
         <meshBasicMaterial color="#ffb7a0" side={THREE.DoubleSide} toneMapped={false} />
       </instancedMesh>
@@ -292,11 +295,12 @@ export default function JejakKecil() {
   const { at, rampak } = useSyncExternalStore(subscribeJejak, getJejak);
   const night = nightOf(useTownHour());
   const [dekat, setDekat] = useState(false);
-  const st = useRef({ t: 0, on: false, teks: 0, akhir: 0 });
+  const st = useRef({ t: 0, on: false, teks: 0, akhir: 0, jemput: false, tahan: 0 });
   useEffect(() => () => resetJejak(), []);
-  useFrame(({ camera }, delta) => {
+  useFrame(({ camera, clock }, delta) => {
     const s = st.current;
     const dt = Math.min(delta, 0.1);
+    if (s.tahan > 0 && tahanKereta(clock.elapsedTime, dt, 'bandung')) s.tahan -= dt;
     if (s.akhir > 0) {
       s.akhir -= dt;
       if (s.akhir <= 0) setJejak({ rampak: false });
@@ -305,8 +309,8 @@ export default function JejakKecil() {
       s.teks -= dt;
       if (s.teks <= 0) {
         const habis = getJejak().teks;
-        const lanjut = habis?.id === 'rampak';
-        setJejak({ teks: lanjut ? PENUTUP : null });
+        const lanjut = { rampak: SAMBUNG, berangkat: PENUTUP }[habis?.id] ?? null;
+        setJejak({ teks: lanjut });
         s.teks = lanjut ? LAMA_TEKS : 0;
       }
     }
@@ -321,9 +325,18 @@ export default function JejakKecil() {
     }
     // Hanya pejalan kaki di dataran, bukan kamera peta di atasnya.
     if (!on || camera.position.y > 1.4) return;
+    // Masuk lorong stasiun: keretanya datang menjemput, lalu menunggu.
+    if (!s.jemput && getJejak().at === LANGKAH.length - 2 && p.z < -6.3 && Math.abs(p.x - TARI.x) < 1.9) {
+      s.jemput = true;
+      s.tahan = 25;
+      jemputKereta(clock.elapsedTime, 'bandung', 7);
+    }
+    // Judul pulau dulu, baru jejak pertamanya.
+    if (getKisah().judul) return;
     if (sampai(p.x, p.z)) {
       s.teks = LAMA_TEKS;
-      if (getJejak().rampak) s.akhir = LAMA_RAMPAK;
+      if (LANGKAH[getJejak().at].id === 'rampak') s.akhir = LAMA_RAMPAK;
+      if (LANGKAH[getJejak().at].id === 'berangkat') gadisBerangkat();
     }
   });
   if (!dekat) return null;

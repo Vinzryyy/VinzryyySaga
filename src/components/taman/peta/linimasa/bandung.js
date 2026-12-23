@@ -261,6 +261,9 @@ export const LAMPU_Z = -3.68;
 
 /** Gedung Sate di ujung timur jalan toko, menghadap gapura (panjangnya sejajar z). */
 export const SATE = { x: 13.15, z: -2.65, halfX: 0.72, halfZ: 1.92, puncak: 3.22 };
+/** Piknik di rumput utara lapangan, dan dua anak yang melempar bola. */
+export const PIKNIK = { x: 10.75, z: -6.6, r: 0.25 };
+export const ANAK_BOLA = [[7.35, -6.45], [8.85, -6.7]];
 const inSate = (x, z, pad = 0) => Math.abs(x - SATE.x) < SATE.halfX + pad && Math.abs(z - SATE.z) < SATE.halfZ + pad;
 /**
  * Jembatan penyeberangan Asia Afrika di ujung barat jalan toko: bentangannya
@@ -283,6 +286,8 @@ function diLapangan(x, z) {
   if (x < 6.4 && dz < 1) return true;
   return dz < 0.45 && x > 6.4;
 }
+/** Tiga anak yang berlatih menari di tepi air mancur. */
+export const ANAK_TARI = [-0.95, -1.57, -2.19].map((t) => [LAPANGAN.x + Math.cos(t) * 1.07, LAPANGAN.z + Math.sin(t) * 1.07]);
 export const LAMPU_TAMAN = [0.62, -0.62, 2.5, -2.5].map((t) => titikLingkar(t, 0.9));
 export const HALTE_BUS = (([x, z]) => ({ x, z }))(titikLingkar(0.95, 1.0));
 
@@ -320,7 +325,7 @@ export function bandungPlants(lite = false) {
   const rnd = makeRng(2018);
   const out = {};
   const add = (n, v) => {
-    if (diAspal(v[0], v[2]) || Math.hypot(v[0] - GEROBAK.x, v[2] - GEROBAK.z) < 0.7 || Math.hypot(v[0] - HALTE_BUS.x, v[2] - HALTE_BUS.z) < 0.5) return;
+    if (diAspal(v[0], v[2]) || Math.hypot(v[0] - GEROBAK.x, v[2] - GEROBAK.z) < 0.7 || Math.hypot(v[0] - HALTE_BUS.x, v[2] - HALTE_BUS.z) < 0.5 || Math.hypot(v[0] - PIKNIK.x, v[2] - PIKNIK.z) < 0.78) return;
     if (!inSate(v[0], v[2], 0.12) && !inMenara(v[0], v[2], 0.14)) (out[n] ??= []).push(v);
   };
   const spin = () => rnd() * 6.283;
@@ -371,6 +376,14 @@ export function bandungPlants(lite = false) {
       if (Math.abs(Math.sin(a)) < 0.32) continue;
       const rr = 1.36 + q * 0.07;
       add(n, [LAPANGAN.x + Math.cos(a) * rr, 0, LAPANGAN.z + Math.sin(a) * rr, spin(), 0.9 + rnd() * 0.3]);
+    }
+    // Padang bunga di rumput utara: hanyut berkelompok, tengahnya untuk bermain bola.
+    for (let i = 0; i < (lite ? 26 : 74); i++) {
+      const x = 6.6 + rnd() * 7.2;
+      const z = -7.4 + rnd() * 3.1;
+      const kelompok = Math.sin(x * 1.9 + q * 1.4) + Math.sin(z * 2.7 + x * 0.6 - q);
+      if (kelompok < 0.1 || bandungInset(x, z) < 0.35 || inSate(x, z, 0.25) || onRailBed(x, z) || (x > 7 && x < 9.2 && Math.abs(z + 6.55) < 0.5)) continue;
+      add(n, [x, 0, z, spin(), 0.9 + rnd() * 0.35]);
     }
     for (let x = 0.4 + q * 0.07; x < 6; x += lite ? 0.56 : 0.28) {
       const z = REL_Z + 0.98 + q * 0.15 + 0.05 * Math.sin(x * 3);

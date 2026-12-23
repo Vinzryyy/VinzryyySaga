@@ -3,6 +3,8 @@
  * pandang, dan kabar singkat saat menemukan sesuatu.
  */
 import React, { useEffect, useState, useSyncExternalStore } from 'react';
+import { getKisah } from '../linimasa/kisahBandung';
+import { getJejak, subscribeJejak } from '../linimasa/jejak';
 import { getKisahRead, subscribeKisahRead } from '../linimasa/kisahRead';
 import { CAHAYA, jumlahCahaya } from '../linimasa/konser';
 import HitungKelopak from '../../kit/HitungKelopak';
@@ -22,6 +24,8 @@ export const JUMLAH_NAMA = 7;
 export default function JelajahHud({ bus, isMobile, live }) {
   const { pesan, koleksi } = useSyncExternalStore(subscribeJelajah, getJelajah);
   const cahaya = jumlahCahaya(useSyncExternalStore(subscribeKisahRead, getKisahRead));
+  // Kalimat jejak memakai tempat di atas; kabar pindah ke bawah.
+  const penuh = !!useSyncExternalStore(subscribeJejak, getJejak).teks;
   // Kabar yang sudah tayang sebelum HUD ini dipasang tidak diulang.
   const [lewat, setLewat] = useState(() => getJelajah().pesan?.no ?? 0);
   const no = pesan?.no ?? 0;
@@ -52,7 +56,7 @@ export default function JelajahHud({ bus, isMobile, live }) {
     const t = kenal()
       ? 0
       : setTimeout(() => {
-          if (!kenal()) kabari('Mau ke mana dulu?', isMobile ? 'Ketuk Angin, nanti ia menunjukkan jalan.' : 'Tekan G, nanti angin menunjukkan jalan.');
+          if (!kenal() && !getKisah().lepas) kabari('Mau ke mana dulu?', isMobile ? 'Ketuk Angin, nanti ia menunjukkan jalan.' : 'Tekan G, nanti angin menunjukkan jalan.');
         }, 16000);
     return () => {
       window.removeEventListener('keydown', onKey);
@@ -121,7 +125,7 @@ export default function JelajahHud({ bus, isMobile, live }) {
         <div
           key={no}
           role="status"
-          className={`pw-rise pointer-events-none absolute left-1/2 ${pesan.bawah ? (isMobile ? 'bottom-[80px]' : 'bottom-[156px]') : 'top-[68px] md:top-24'} z-20 w-max max-w-[min(78vw,360px)] rounded-2xl bg-[#1c1614]/75 px-5 py-2.5 text-center text-[#fff6e8] shadow-lg backdrop-blur-sm`}
+          className={`pw-rise pointer-events-none absolute left-1/2 ${pesan.bawah || penuh ? (isMobile ? 'bottom-[80px]' : 'bottom-[156px]') : 'top-[68px] md:top-24'} z-20 w-max max-w-[min(78vw,360px)] rounded-2xl bg-[#1c1614]/75 px-5 py-2.5 text-center text-[#fff6e8] shadow-lg backdrop-blur-sm`}
           style={{ transform: 'translateX(-50%)' }}
         >
           <p className="font-header text-lg leading-tight">{pesan.judul}</p>

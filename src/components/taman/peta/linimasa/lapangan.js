@@ -24,7 +24,7 @@ export const buatLalin = () => [
 /** Majukan semua kendaraan sejauh dt detik; orang = [x, z] lokal pengunjung, atau null. */
 export function majuLalin(K, dt, orang) {
   for (const k of K) {
-    let target = k.laju;
+    let target = k.laju * (k.dipanggil ? 1.5 : 1);
     let olehOrang = false;
     for (const o of K) {
       if (o === k) continue;
@@ -36,8 +36,8 @@ export function majuLalin(K, dt, orang) {
       const uz = (orang[1] - LAPANGAN.z) / LAPANGAN.b;
       const sisi = Math.abs(Math.hypot(ux, uz) - 1) * BUSUR;
       const depan = maju(k.a, Math.atan2(uz, ux)) * BUSUR - k.r;
-      // Orang di jalan, atau berdiri di mulut penyeberangan.
-      if (sisi < 0.62 && depan > -0.15 && depan < 1.5) {
+      // Orang di aspal (yang menunggu di trotoar halte tidak dihitung), atau berdiri di mulut penyeberangan.
+      if (sisi < LAPANGAN.half + 0.08 && depan > -0.15 && depan < 1.5) {
         target = Math.min(target, Math.max(0, (depan - 0.35) * 0.9));
         olehOrang = true;
       }
@@ -50,7 +50,8 @@ export function majuLalin(K, dt, orang) {
         }
       }
     }
-    if (k.id === 'angkot') {
+    if (k.id === 'angkot' && (k.kiri || k.dipesan)) target = 0;
+    else if (k.id === 'angkot' && !k.naik) {
       const ke = maju(k.a, HALTE) * BUSUR;
       if (k.ngetem > 0) {
         k.ngetem -= dt;
@@ -58,7 +59,8 @@ export function majuLalin(K, dt, orang) {
       } else if (!k.lewat && ke < 0.7) {
         target = Math.min(target, Math.max(0.05, ke));
         if (ke < 0.06) {
-          k.ngetem = NGETEM;
+          k.ngetem = k.dipanggil ? NGETEM * 3 : NGETEM;
+          k.dipanggil = false;
           k.lewat = true;
         }
       } else if (ke > 1 && ke < 6) k.lewat = false;

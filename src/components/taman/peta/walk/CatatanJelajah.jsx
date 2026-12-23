@@ -3,12 +3,15 @@ import React, { useSyncExternalStore } from 'react';
 import { KEJUTAN, TEMPAT, aktif, getJelajah, subscribeJelajah } from './jelajah';
 import BungaKelopak from '../../kit/BungaKelopak';
 import { RUANG_KELOPAK, getKelopak, jumlahKelopak, subscribeKelopak, totalKelopak } from '../../kit/kelopakRuang';
+import { JUDUL_BANDUNG, KISAH_BANDUNG, getKisah, jumlahLembar, subscribeKisah, tamat } from '../linimasa/kisahBandung';
+import { linimasaActive } from '../linimasa/layout';
 import { TITIPAN, getTitipan, subscribeTitipan } from './titipan';
 
 export default function CatatanJelajah() {
   const { ketemu } = useSyncExternalStore(subscribeJelajah, getJelajah);
   const titip = useSyncExternalStore(subscribeTitipan, getTitipan);
   const kelopak = useSyncExternalStore(subscribeKelopak, getKelopak);
+  const kisah = useSyncExternalStore(subscribeKisah, getKisah);
   const adaTitipan = TITIPAN.filter((t) => titip[t.id]);
   const tempat = TEMPAT.filter(aktif);
   const judul = 'text-lg font-semibold';
@@ -44,6 +47,35 @@ export default function CatatanJelajah() {
           );
         })}
       </ul>
+      {linimasaActive() && (
+        <>
+          <h3 className={`${judul} mt-5`} style={huruf}>
+            {JUDUL_BANDUNG}
+          </h3>
+          <p className="mt-1 text-sm opacity-75">
+            {jumlahLembar(kisah)} dari {KISAH_BANDUNG.length} kisah. Sapa warga yang di atasnya ada lampion kecil.
+          </p>
+          <ul className="mt-3 grid gap-x-6 gap-y-3 text-sm leading-snug sm:grid-cols-2">
+            {KISAH_BANDUNG.map((K) => {
+              const n = kisah.bab[K.id] ?? 0;
+              return tamat(K.id, kisah) ? (
+                <li key={K.id}>
+                  <b className="block text-base" style={huruf}>
+                    {K.judul}
+                  </b>
+                  {K.lembar}
+                  {K.sumber && <span className="mt-1 block text-xs opacity-70">{K.sumber}</span>}
+                </li>
+              ) : (
+                <li key={K.id} className="italic opacity-75">
+                  {K.petunjuk}
+                  {n > 0 && ` Baru ${n} dari ${K.bagian.length} bagian.`}
+                </li>
+              );
+            })}
+          </ul>
+        </>
+      )}
       {adaTitipan.length > 0 && (
         <>
           <h3 className={`${judul} mt-5`} style={huruf}>

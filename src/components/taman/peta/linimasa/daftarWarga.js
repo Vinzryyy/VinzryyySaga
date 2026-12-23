@@ -6,7 +6,7 @@
  *
  * jam: [mulai, selesai] WIB saat ia ada di pulau (selesai boleh lewat 24).
  */
-import { LAPANGAN, titikLingkar, ANGKOT, FALL_X, GEROBAK, MEJA_KOPI, PAVILION, REL_Z, TARI, TITIAN, bandungH } from './bandung';
+import { ANAK_TARI, ANAK_BOLA, PIKNIK, LAPANGAN, titikLingkar, ANGKOT, FALL_X, GEROBAK, MEJA_KOPI, PAVILION, REL_Z, TARI, TITIAN, bandungH } from './bandung';
 
 /** Titik (mx, mz) di bingkai model Blender yang dipasang di T dengan putaran T.r. */
 export function diModel(T, mx, mz) {
@@ -26,6 +26,41 @@ function diTeras(x, k) {
 const KULIT = ['#e8c8a8', '#d8b08a', '#c99a72', '#e2bd98'];
 
 export const WARGA = [
+  ...ANAK_BOLA.map((di, i) => ({
+    id: `bola-${'ab'[i]}`,
+    nama: i ? 'Penangkap bola' : 'Pelempar bola',
+    di,
+    hadap: ANAK_BOLA[1 - i],
+    gaya: i ? 'lemparB' : 'lemparA',
+    jam: [7, 19.5],
+    kata: i ? ['Kalau jatuh ke rel, yang melempar yang ambil.', 'Eh, jangan dilempar dulu, aku lagi ngomong!'] : ['Satu, dua, tangkap!', 'Rekor kami dua puluh tiga kali tanpa jatuh.'],
+    spec: { body: 'short', outfit: 'shirt', top: i ? '#5a86c0' : '#f0b04a', bottom: i ? '#6a5a4a' : '#3f5a7a', shorts: true, longSleeve: false, skin: KULIT[i * 2], hair: '#241a14', hairStyle: i ? 'bob' : undefined, shoes: '#e8e2d4' },
+  })),
+  ...ANAK_TARI.map((di, i) => ({
+    id: `rampak-${'abc'[i]}`,
+    nama: ['Penari kecil', 'Yang paling hafal', 'Yang baru ikut'][i],
+    di,
+    hadap: [LAPANGAN.x - 2.2, LAPANGAN.z - 0.6],
+    gaya: 'rampak',
+    jam: [7, 21],
+    kata: [
+      ['Kami lagi latihan tari rampak. Tangannya harus barengan.', 'Nyalakan bulatannya, dong. Nanti kendangnya bunyi.'],
+      ['Dengar kendangnya dulu, baru gerak. Jangan kebalik.', 'Yang dari sanggar itu, dengar, kan?'],
+      ['Aku baru hafal sampai ketukan ketiga.', 'Kalau lupa, aku lihat yang di sebelah.'],
+    ][i],
+    spec: { body: 'short', outfit: 'dress', top: ['#c8323f', '#e0a63a', '#c8323f'][i], longSleeve: false, accent: '#fff1d8', pattern: 'flowers', skin: KULIT[(i * 2 + 1) % 4], hair: '#1f1610', hairStyle: ['bun', 'twin', 'bun'][i], hairPin: '#ffd27a', socks: '#ffffff', shoes: '#8a3a2a' },
+  })),
+  {
+    id: 'piknik',
+    nama: 'Ibu yang piknik',
+    di: diModel(PIKNIK, 0.5, 0.28),
+    hadap: diModel(PIKNIK, -0.4, -0.2),
+    duduk: 0.2,
+    gaya: 'makan',
+    jam: [7, 19.5],
+    kata: ['Bekalnya tiga. Yang makan nanti lima.', 'Keretanya lewat persis di belakang. Anak-anak betah.'],
+    spec: { body: 'medium', outfit: 'tunic', top: '#7f9f6a', bottom: '#4a4038', skin: KULIT[1], hair: '#2c1e18', hairStyle: 'bun', shoes: '#5a3a2a' },
+  },
   {
     id: 'batagor',
     nama: 'Mang Batagor',
@@ -264,7 +299,7 @@ PEJALAN.push(
 );
 
 /** Di HP cukup yang memberi hidup paling terasa. */
-export const RINGAN = new Set(['batagor', 'jajan-a', 'sopir', 'ngopi-b', 'ngopi-c', 'petugas', 'angklung', 'menari', 'layangan', 'belanja', 'balon', 'lari']);
+export const RINGAN = new Set(['batagor', 'jajan-a', 'sopir', 'ngopi-b', 'ngopi-c', 'petugas', 'angklung', 'menari', 'layangan', 'belanja', 'balon', 'lari', 'rampak-a', 'rampak-c', 'ngopi-a', 'kakek', 'piknik']);
 
 export const adaPada = ([a, b], jam) => (jam >= a && jam < b) || jam + 24 < b;
 

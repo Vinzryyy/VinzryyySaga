@@ -22,6 +22,8 @@ export const LIGHTS = [
   [JPO.x, 1.25, JPO.z, 1],
   [JPO.x - 1, 0.7, JPO.z, 0.8],
   [TITIAN.x, 0.6, TITIAN.z, 0.5],
+  [5.42, 1.1, -4.5, 0.8], // lampion di jalan ke sanggar
+  [5.2, 1.1, -6.0, 0.8],
   ...LENTERA_JALUR.map(([x, y, z]) => [x, y, z, y > DEK.y ? 0.6 : 0.5]),
 ].map(([x, y, z, k]) => {
   const p = bandungToWorld(x, z);

@@ -8,6 +8,7 @@ import { linimasaStand, setLinimasaActive } from '../../linimasa/layout';
 import { BANGKU } from '../bangku';
 import { KEJUTAN, getJelajah, setJelajah } from '../jelajah';
 import { suaraDi } from '../SuaraTempat';
+import { bandungToWorld } from '../../linimasa/bandung';
 import { KABAR, LAYANG_JATUH, TITIPAN, WARGA_KOTA, getTitipan, obrolan, pungut, semuaKalimat, setTitipan, tujuanTitipan } from '../titipan';
 
 beforeEach(() => {
@@ -108,6 +109,13 @@ describe('bangku, hujan, dan suara', () => {
     expect(pusat.pusat).toBeGreaterThan(pantai.pusat);
     expect(bdg.angklung).toBeGreaterThan(0.8);
     expect(pusat.angklung).toBe(0);
+    // Kendang sanggar: makin dekat makin jelas, malam larut diam.
+    const [dekat, jalan, jauh] = [[4.1, -6.5], [0, -3], [-6, -3]].map(([x, z]) => suaraDi(...Object.values(bandungToWorld(x, z)), 16, true).kendang);
+    expect(dekat).toBeGreaterThan(0.8);
+    expect(jalan).toBeGreaterThan(0.2);
+    expect(jalan).toBeLessThan(dekat);
+    expect(jauh).toBeLessThan(jalan);
+    expect(suaraDi(T.x, T.z, 23.5, true).kendang).toBe(0);
     expect(suaraDi(T.x, T.z, 23.5, true).angklung).toBe(0);
     expect(pantai.musik).toBeLessThan(pusat.musik);
   });

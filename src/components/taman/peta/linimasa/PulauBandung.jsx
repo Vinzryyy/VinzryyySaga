@@ -20,6 +20,7 @@ import { ModelBoundary, modelUrl, useBakedGeometry } from '../BakedModel';
 import { nightOf, useTownHour } from '../dayClock';
 import { getIslandLoad, subscribeIslandLoad } from './islandLoad';
 import {
+  ANAK_BOLA,
   ANGKOT,
   BANDUNG,
   BOLA_BATU,
@@ -46,6 +47,7 @@ import {
   PAVILION,
   PIJAK,
   REL_Z,
+  PIKNIK,
   SATE,
   SAUNG,
   TARI,
@@ -64,13 +66,15 @@ import {
 } from './bandung';
 import { BATU_GLSL, DINDING_JPO_GLSL, DINDING_SATE_GLSL, GLOW, KAWAH, TIRAI, uKabut, KOLAM, SUMBER_AIR, SUNGAI, TANAH_GLSL, batuLit, geometriKaca, tepiLingkaran, uAir } from './airBandung';
 import { lampLit, uNight } from './cahayaBandung';
+import KisahBandung from './LampionKisah';
 import { RAIL, STATIONS } from './layout';
 import { Ballast, Hidup, Selendang } from './bandungHidup';
 import KoleksiBandung, { Lukisan, Pesan, Mural, Poster, Reaksi } from './bandungReaksi';
 import { MEJA_KOPI, PAGAR_KAWAH, PAYUNG, PIRINGAN, POT_JALAN } from './bandungSentuh';
 import WargaBandung from './WargaBandung';
-import { Kendaraan, MainanSate } from './LapanganSate';
+import { BolaLempar, Kendaraan, MainanSate } from './LapanganSate';
 import { HALTE } from './lapangan';
+import { KENDANG } from './irama';
 import { basahi } from '../cuaca';
 import { roundedBox } from '../../kit/geometry';
 
@@ -433,6 +437,71 @@ function Lentera({ list }) {
   );
 }
 
+/** Jalan ke sanggar: tali bambu bergantung selendang dan lampion, melintang di atas jejak kaki kecil. */
+const GERBANG_SANGGAR = [[4.98, -4.12, 5.8, -4.12], [5.03, -4.86, 5.92, -4.86], [5.04, -5.62, 5.92, -5.72], [4.52, -6.1, 5.1, -6.95]];
+const KAIN_GEO = new THREE.PlaneGeometry(1, 1, 1, 8).translate(0, -0.5, 0);
+const KAIN_WARNA = ['#c8202f', '#e0a63a', '#d9849a', '#d9731c'];
+const uKain = { value: 0 };
+const KAIN = (() => {
+  const m = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 0.85, emissive: '#6a2016', emissiveIntensity: 0.25 });
+  m.onBeforeCompile = (s) => {
+    s.uniforms.uT = uKain;
+    s.vertexShader = `uniform float uT;\n${s.vertexShader}`.replace(
+      '#include <begin_vertex>',
+      `#include <begin_vertex>
+      float turun = -position.y;
+      float f = uT * 1.7 + instanceMatrix[3].x * 6.0 + instanceMatrix[3].z * 3.0;
+      transformed.z += turun * (0.10 * sin(f - turun * 2.4) + 0.03);
+      transformed.x += turun * turun * 0.35 * sin(f * 0.7);`,
+    );
+  };
+  return m;
+})();
+function JalanSanggar() {
+  const ref = useRef(null);
+  const { tiang, talis, kain, lampu } = useMemo(() => {
+    const out = { tiang: [], talis: [], kain: [], lampu: [] };
+    GERBANG_SANGGAR.forEach(([ax, az, bx, bz], g) => {
+      for (const [x, z] of [[ax, az], [bx, bz]]) out.tiang.push({ p: [x, 0.66, z], s: [0.022, 1.34, 0.022] });
+      out.talis.push(...tali([ax, 1.3, az], [bx, 1.3, bz], 0.06, 0.008, 6));
+      const yaw = Math.atan2(-(bz - az), bx - ax);
+      for (let i = 0; i < 7; i++) {
+        const t = (i + 0.5) / 7;
+        const p = [ax + (bx - ax) * t, 1.3 - 0.24 * t * (1 - t), az + (bz - az) * t];
+        if (i % 3 === 1) out.lampu.push([p[0], p[1] - 0.1, p[2]]);
+        else out.kain.push({ p, r: [0, yaw, 0], s: [0.1, 0.3 + 0.05 * ((i + g) % 2), 1], w: KAIN_WARNA[(i + g) % 4] });
+      }
+    });
+    return out;
+  }, []);
+  useLayoutEffect(() => {
+    const o = new THREE.Object3D();
+    const c = new THREE.Color();
+    kain.forEach((K, i) => {
+      o.position.set(...K.p);
+      o.rotation.set(...K.r);
+      o.scale.set(...K.s);
+      o.updateMatrix();
+      ref.current.setMatrixAt(i, o.matrix);
+      ref.current.setColorAt(i, c.set(K.w));
+    });
+    ref.current.instanceMatrix.needsUpdate = true;
+    ref.current.instanceColor.needsUpdate = true;
+    ref.current.computeBoundingSphere();
+  }, [kain]);
+  useFrame(({ clock }) => {
+    if (!isMotionOff()) uKain.value = clock.elapsedTime;
+  });
+  return (
+    <>
+      <Banyak geometry={TIANG_GEO} material={BAMBU} list={tiang} />
+      <Banyak geometry={TIANG_GEO} material={TALI} list={talis} />
+      <Lentera list={lampu} />
+      <instancedMesh ref={ref} args={[KAIN_GEO, KAIN, kain.length]} castShadow userData={{ walkIgnore: true }} raycast={() => null} />
+    </>
+  );
+}
+
 /** Titian bambu melengkung di atas sungai, dengan pegangan tali. */
 const TITIAN_LAMPU = [[TITIAN.x - TITIAN.half, 0.58, TITIAN.z - TITIAN.w - 0.05], [TITIAN.x + TITIAN.half, 0.58, TITIAN.z + TITIAN.w + 0.05]];
 function Titian() {
@@ -541,15 +610,20 @@ const BOLA_LIST = BOLA_BATU.map(([x, z], i) => ({ p: [x, 0.03, z], r: [0, i * 1.
 function Lapang({ lite }) {
   const baked = useBakedProps();
   const play = usePlay();
+  const jam = useTownHour();
   if (!baked) return null;
   const { geo } = baked;
   const mat = lampLit(baked.material);
   const p = { geo, mat };
+  const main = !lite && jam >= 7 && jam < 19.5; // seperti jam anak-anaknya
   return (
     <>
       <P {...p} name="Lapang" x={LAPANGAN.x} z={LAPANGAN.z} r={Math.PI} />
       <P {...p} name="AirMancur" x={LAPANGAN.x} z={LAPANGAN.z} castShadow />
       <P {...p} name="Halte" x={HALTE_BUS.x} z={HALTE_BUS.z} r={-HALTE - Math.PI / 2 + Math.PI} castShadow />
+      <Kendaraan i={0} geometry={geo.AngkotBiru} dalam={geo.AngkotDalam} material={mat} moncong={0.72} lebar={0.9} badan={0.5} play={play} />
+      <P {...p} name="Piknik" x={PIKNIK.x} z={PIKNIK.z} r={PIKNIK.r} castShadow />
+      {main && <BolaLempar a={ANAK_BOLA[0]} b={ANAK_BOLA[1]} y0={0.02} />}
       <Kendaraan i={1} geometry={geo.MotorA} material={mat} moncong={0.3} lebar={0.5} badan={0.26} />
       <Kendaraan i={2} geometry={geo.MotorB} material={mat} moncong={0.3} lebar={0.5} badan={0.26} />
       <MainanSate play={play} lite={lite} />
@@ -738,7 +812,6 @@ function Isi({ onReady }) {
       <Reaksi id="gerobak" gerak="goyang" pos={[GEROBAK.x, 0, GEROBAK.z]} r={GEROBAK.r}>
         <P {...p} name="Gerobak" />
       </Reaksi>
-      <Kendaraan i={0} geometry={geo.Angkot} material={mat} moncong={0.72} lebar={0.9} badan={0.5} play={play} />
       <P {...p} name="Paviliun" x={PAVILION.x} z={PAVILION.z} r={PAVILION.r} />
       <Angklung {...p} play={play} />
       <P {...p} name="Saung" x={SAUNG.x} y={SAUNG.y} z={SAUNG.z} />
@@ -787,12 +860,6 @@ function Isi({ onReady }) {
 // ------------------------------------------------------------ stasiun & panggung tari
 
 const ST = STATIONS.find((S) => S.id === 'bandung');
-// Pukulan kendang [detik, bunyi]: pola sendiri, delapan ketuk lalu gong.
-const KENDANG = [
-  [0, 'dang'], [0.28, 'pak'], [0.42, 'pak'], [0.56, 'dut'], [0.84, 'dang'], [0.98, 'pak'], [1.12, 'dut'],
-  [1.4, 'dang'], [1.54, 'dang'], [1.68, 'pak'], [1.96, 'dut'], [2.1, 'pak'], [2.24, 'dang'], [2.52, 'pak'], [2.66, 'pak'], [2.8, 'dut'],
-  [3.08, 'dang'], [3.22, 'pak'], [3.36, 'dang'], [3.5, 'pak'], [3.64, 'dut'], [3.92, 'gong'],
-];
 const HINT_TARI = { walkHint: 'Mainkan kendang' };
 
 function Stasiun({ night }) {
@@ -941,8 +1008,16 @@ function useClose(group) {
   return close;
 }
 
-function Koleksi() {
-  return <KoleksiBandung play={usePlay()} />;
+function Koleksi({ lite }) {
+  const play = usePlay();
+  return (
+    <>
+      <KoleksiBandung play={play} />
+      <group position={[BANDUNG.x, 0, BANDUNG.z]} rotation={[0, BANDUNG.rotY, 0]}>
+        <KisahBandung play={play} lite={lite} />
+      </group>
+    </>
+  );
 }
 
 export default function PulauBandung(props) {
@@ -989,6 +1064,7 @@ export default function PulauBandung(props) {
           <>
             <Tangga />
             <Titian />
+            <JalanSanggar />
             <Banyak geometry={PIJAK_GEO} material={BATU} list={PIJAK_LIST} />
           </>
         )}
@@ -1011,7 +1087,7 @@ export default function PulauBandung(props) {
           <Isi onReady={setIsi} />
         </group>
       </Model>
-      {land && isi && <Koleksi />}
+      {land && isi && <Koleksi lite={lite} />}
       {land && isi && <WargaBandung lite={lite} close={close} />}
     </group>
   );

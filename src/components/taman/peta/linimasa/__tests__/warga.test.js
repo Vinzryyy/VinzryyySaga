@@ -55,7 +55,7 @@ describe('warga Pulau Bandung', () => {
   });
 
   it('yang diam tidak menutupi titik cerita jejak kecil', () => {
-    for (const [x, z] of [[0.75, -3.2], [3.4, -2.1], [4.0, -6.6], [2.05, -5.3], [-3.2, -3.8]]) for (const w of WARGA) expect(Math.hypot(w.di[0] - x, w.di[1] - z), w.id).toBeGreaterThan(0.45);
+    for (const [x, z] of [[0.75, -3.2], [3.4, -2.1], [4.0, -6.6], [2.05, -5.3], [-3.2, -3.8], [-4.19, -8.53]]) for (const w of WARGA) expect(Math.hypot(w.di[0] - x, w.di[1] - z), w.id).toBeGreaterThan(0.45);
   });
 
   it('jam: lewat tengah malam tetap dihitung', () => {

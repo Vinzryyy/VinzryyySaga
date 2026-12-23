@@ -10,6 +10,7 @@ import { WARGA, adaPada } from '../linimasa/daftarWarga';
 import { bandungToWorld } from '../linimasa/bandung';
 import { linimasaActive } from '../linimasa/layout';
 import { townHour } from '../dayClock';
+import { KISAH_BANDUNG, ceritaDari, tujuanLampion } from '../linimasa/kisahBandung';
 import { getJelajah, kabari, pantai, temukan } from './jelajah';
 
 const KEY = 'armeniaca.titipan';
@@ -145,6 +146,9 @@ export function pungut(id) {
 
 /** Kalimat warga `id` sekarang. Memanggil ini = percakapan dimulai. */
 export function obrolan(id, dasar) {
+  // Cerita bersambung menunggu titipan yang sedang dibawa ke orang ini.
+  const cerita = TITIPAN.some((T) => T.ke === id && state[T.id] === 'dibawa') ? null : ceritaDari(id);
+  if (cerita) return cerita;
   for (const T of TITIPAN) {
     const s = state[T.id];
     if (s === 'dibawa' && id === T.ke) {
@@ -179,7 +183,7 @@ export function tujuanTitipan(jam = townHour()) {
     if (s === 'dicari') return { id: `titip-${T.id}`, jenis: 'titipan', judul: `Mencari: ${T.nama.toLowerCase()}`, nama: T.nama, r: 1.4, x: T.cari.x, z: T.cari.z };
     if (s === 'dibawa' && adaPada(T.tujuan.jam, jam)) return { id: `titip-${T.id}`, jenis: 'titipan', judul: `Mengantar: ${T.nama.toLowerCase()}`, nama: T.nama, r: 1.6, x: T.tujuan.x, z: T.tujuan.z };
   }
-  return null;
+  return tujuanLampion();
 }
 
 /** Semua kalimat yang bisa diucapkan warga: [id, nama, kalimat]. */
@@ -193,5 +197,6 @@ export function semuaKalimat(kota = []) {
     tambah(T.dari, ...T.minta, ...T.ingat, ...T.sesudahDari);
     tambah(T.ke, ...T.terima, ...T.sesudahKe);
   }
+  for (const K of KISAH_BANDUNG) for (const b of K.bagian ?? []) tambah(b.dari, ...b.kata, ...(K.salah ?? []));
   return out;
 }

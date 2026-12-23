@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { LAPANGAN, jarakLingkar, titikLingkar } from '../bandung';
-import { BULATAN, ZEBRA, buatLalin, letakLalin, majuLalin, sentuhBulatan } from '../lapangan';
+import { BULATAN, HALTE, ZEBRA, buatLalin, letakLalin, majuLalin, sentuhBulatan } from '../lapangan';
 
 const PUTAR = Math.PI * 2;
 const jalan = (K, detik, orang, tiap) => {
@@ -43,6 +43,36 @@ describe('lalu lintas lapangan', () => {
       jalan(K, 6, null);
       expect(Math.max(...K.map((k) => k.v))).toBeGreaterThan(0.4);
     }
+  });
+  it('angkot berhenti di halte walau ada yang menunggu di trotoarnya, dan menunggu yang naik', () => {
+    const K = buatLalin();
+    const orang = titikLingkar(HALTE, 0.56);
+    const [hx, hz] = titikLingkar(HALTE);
+    const diHalte = () => {
+      const p = letakLalin(K[0].a);
+      return K[0].v < 0.03 && Math.hypot(p.x - hx, p.z - hz) < 0.3;
+    };
+    let singgah = 0;
+    jalan(K, 60, orang, () => (singgah += diHalte() ? 1 / 30 : 0));
+    expect(singgah).toBeGreaterThan(4);
+    // Dipanggil: datang lebih cepat dari satu putaran dan menunggu lebih lama.
+    while (diHalte()) jalan(K, 1, orang);
+    K[0].dipanggil = true;
+    let tiba = 0;
+    while (!diHalte() && tiba < 60) {
+      jalan(K, 1, orang);
+      tiba++;
+    }
+    expect(tiba).toBeLessThan(26);
+    jalan(K, 8, orang);
+    expect(diHalte()).toBe(true);
+    // Penumpang minta turun: berhenti dalam dua detik.
+    Object.assign(K[0], { naik: true, ngetem: 0, lewat: true });
+    jalan(K, 6, null);
+    expect(K[0].v).toBeGreaterThan(0.3);
+    K[0].kiri = true;
+    jalan(K, 2, null);
+    expect(K[0].v).toBeLessThan(0.03);
   });
   it('selalu di sumbu aspal', () => {
     for (let a = 0; a < PUTAR; a += 0.1) {

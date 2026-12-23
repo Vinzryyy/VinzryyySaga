@@ -10,30 +10,16 @@ import { isMotionOff } from '../../../../lib/motionPref';
 import { makeRng } from '../../kit/rng';
 import { kabari } from '../walk/jelajah';
 import { AIR_MANCUR, tepiLingkaran } from './airBandung';
-import { LAPANGAN, SATE, worldToBandung } from './bandung';
+import { LAPANGAN, SATE } from './bandung';
 import { uNight } from './cahayaBandung';
-import { BULATAN, LAGU_SATE, LAMA_PESTA, NADA_SATE, buatLalin, letakLalin, majuLalin, sentuhBulatan } from './lapangan';
+import { PUTARAN, acara, ketukan, putaranKendang } from './irama';
+import { BULATAN, LAGU_SATE, LAMA_PESTA, NADA_SATE, letakLalin, sentuhBulatan } from './lapangan';
+import { getarLalin, lalin, langkahLalin } from './naikAngkot';
 
 const SOFT = { walkIgnore: true, noCast: true };
 const ayem = () => null;
 
 // ------------------------------------------------------------ lalu lintas
-
-const lalin = buatLalin();
-let terakhir = -1;
-/** Satu langkah per frame, siapa pun yang memanggil lebih dulu. */
-function langkah(clock, camera, dt, onKlakson) {
-  if (terakhir === clock.elapsedTime) return;
-  terakhir = clock.elapsedTime;
-  if (isMotionOff()) return;
-  const p = camera.position.y < 1.6 ? worldToBandung(camera.position.x, camera.position.z) : null;
-  majuLalin(lalin, Math.min(dt, 0.05), p && [p.x, p.z]);
-  const A = lalin[0];
-  if (A.tunggu > 4 && !A.klakson) {
-    A.klakson = true;
-    onKlakson?.(A);
-  } else if (A.tunggu === 0) A.klakson = false;
-}
 
 const SOROT = (() => {
   if (typeof document === 'undefined') return null;
@@ -55,12 +41,14 @@ const SOROT = (() => {
 const SOROT_GEO = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2).translate(0.5, 0, 0);
 
 /** Kendaraan ke-i di jalan melingkar. `moncong`: jarak lampu depannya dari tengah. */
-export function Kendaraan({ i, geometry, material, moncong, lebar, play, badan }) {
+export function Kendaraan({ i, geometry, dalam, material, moncong, lebar, play, badan }) {
   const ref = useRef(null);
+  const luar = useRef(null);
+  const kabin = useRef(null);
   const lampu = useMemo(() => new THREE.MeshBasicMaterial({ map: SOROT, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0 }), []);
   useEffect(() => () => lampu.dispose(), [lampu]);
   useFrame(({ clock, camera }, dt) => {
-    langkah(clock, camera, dt, (A) => {
+    langkahLalin(clock.elapsedTime, camera, dt, (A) => {
       const L = letakLalin(A.a);
       play?.('klakson', L.x, 0.6, L.z);
     });
@@ -68,15 +56,18 @@ export function Kendaraan({ i, geometry, material, moncong, lebar, play, badan }
     const L = letakLalin(k.a);
     const o = ref.current;
     const t = clock.elapsedTime;
-    const getar = isMotionOff() ? 0 : 1;
-    o.position.set(L.x, 0.052 + getar * 0.004 * Math.sin(t * 23 + i) * (0.4 + k.v), L.z);
+    o.position.set(L.x, 0.052 + getarLalin(t, i, k.v), L.z);
     // Motor rebah ke dalam tikungan.
     o.rotation.set(i ? 0.16 * k.v : 0, L.yaw, 0, 'YXZ');
+    // Dari dalam yang tampak kabinnya, bukan cangkang luarnya.
+    luar.current.visible = !k.naik;
+    if (kabin.current) kabin.current.visible = !!k.naik;
     lampu.opacity = 0.75 * uNight.value;
   });
   return (
     <group ref={ref} userData={{ walkActor: badan }}>
-      <mesh geometry={geometry} material={material} castShadow receiveShadow />
+      <mesh ref={luar} geometry={geometry} material={material} castShadow receiveShadow />
+      {dalam && <mesh ref={kabin} geometry={dalam} material={material} visible={false} userData={SOFT} raycast={ayem} />}
       <mesh geometry={SOROT_GEO} material={lampu} position={[moncong, 0.012, 0]} scale={[1.5, 1, lebar]} userData={SOFT} raycast={ayem} />
     </group>
   );
@@ -100,10 +91,10 @@ function Pancuran({ pesta, lite }) {
     const m = new THREE.ShaderMaterial({
       transparent: true,
       depthWrite: false,
-      uniforms: { uT: { value: 0 }, uPesta: { value: 0 }, uNight: uNight, uScale: { value: 800 } },
+      uniforms: { uT: { value: 0 }, uPesta: { value: 0 }, uKetuk: { value: 0 }, uNight: uNight, uScale: { value: 800 } },
       vertexShader: `
         attribute vec4 aJet;
-        uniform float uT, uPesta, uScale;
+        uniform float uT, uPesta, uScale, uKetuk;
         varying float vA; varying float vW;
         void main() {
           float f = fract(aJet.y + uT * 0.85);
@@ -111,8 +102,9 @@ function Pancuran({ pesta, lite }) {
           float tengah = step(aJet.x, -0.5);
           // Tinggi tiap pancuran berayun mengelilingi kolam saat menari.
           float tari = 0.5 + 0.5 * sin(uT * 2.6 + th * 2.0);
-          float H = mix(0.3, 0.45 + 0.75 * tari, uPesta);
-          H = mix(H, mix(0.34, 1.35 + 0.35 * sin(uT * 1.7), uPesta), tengah);
+          float H = mix(0.3, 0.3 + 0.9 * tari * abs(sin(th)), uPesta);
+          H = mix(H, mix(0.34, 0.56 + 0.12 * sin(uT * 1.7), uPesta), tengah);
+          H *= mix(1.0, 0.72 + 0.5 * uKetuk, uPesta);
           float r = mix(mix(0.56, 0.2, f), 0.05 * f, tengah);
           th += tengah * aJet.z * 6.2832 + uPesta * 0.5 * sin(uT * 1.3) * f * (1.0 - tengah);
           vec3 p = vec3(cos(th) * r, mix(0.16, 0.46, tengah) + 4.0 * H * f * (1.0 - f), sin(th) * r);
@@ -148,6 +140,9 @@ function Pancuran({ pesta, lite }) {
   useFrame(({ clock, camera, gl }, dt) => {
     const u = mat.uniforms;
     if (!isMotionOff()) u.uT.value = clock.elapsedTime;
+    // Tinggi pancurannya melonjak di tiap pukulan berat kendang.
+    const pukul = pesta.current > 0 ? ketukan(LAMA_PESTA - pesta.current - 0.9) : 0;
+    u.uKetuk.value += (pukul - u.uKetuk.value) * Math.min(1, dt * 14);
     u.uPesta.value += ((pesta.current > 0 ? 1 : 0) - u.uPesta.value) * Math.min(1, dt * 1.6);
     u.uScale.value = gl.domElement.height * 0.5 * camera.projectionMatrix.elements[5];
   });
@@ -156,7 +151,7 @@ function Pancuran({ pesta, lite }) {
 
 // ------------------------------------------------------------ bulatan sate
 
-const BULAT_GEO = new THREE.SphereGeometry(0.037, 14, 10);
+const BULAT_GEO = new THREE.SphereGeometry(0.056, 16, 12);
 const SINAR = (() => {
   if (typeof document === 'undefined') return null;
   const c = document.createElement('canvas');
@@ -172,7 +167,7 @@ const SINAR = (() => {
   return new THREE.CanvasTexture(c);
 })();
 // Letak bulatan di tusuk menara (pulau_bandung.py, gedung_sate).
-const tinggiBulatan = (k) => SATE.puncak + 0.055 + k * 0.066;
+const tinggiBulatan = (k) => SATE.puncak + 0.075 + k * 0.1;
 
 function Bulatan({ nyala, pesta }) {
   const isi = useRef([]);
@@ -188,7 +183,7 @@ function Bulatan({ nyala, pesta }) {
       m.visible = s.visible = e > 0.01;
       const denyut = pesta.current > 0 && !isMotionOff() ? 1 + 0.35 * Math.sin(t * 6 - k * 0.9) : 1;
       m.scale.setScalar(0.6 + 0.45 * e);
-      s.scale.setScalar(0.2 * e * denyut);
+      s.scale.setScalar(0.25 * e * denyut);
       s.material.opacity = 0.9 * e;
     }
   });
@@ -218,8 +213,11 @@ export function MainanSate({ play, lite }) {
       play('angklung', SATE.x - 2, 2, SATE.z, NADA_SATE[S.n - 1]);
       if (S.pesta) {
         pesta.current = LAMA_PESTA;
-        lagu = LAGU_SATE.map(([at, f]) => setTimeout(() => play('angklung', LAPANGAN.x, 0.8, LAPANGAN.z, f), 900 + at * 1000));
-        kabari('Enam bulatan menyala', 'Air mancurnya ikut menari.');
+        // Nada menumpang di irama kendang (satu ketuk 0,42 detik).
+        lagu = LAGU_SATE.map(([at, f]) => setTimeout(() => play('angklung', LAPANGAN.x, 0.8, LAPANGAN.z, f), 900 + at * 1050));
+        const kendang = putaranKendang(Math.floor((LAMA_PESTA - 1) / PUTARAN));
+        lagu.push(...kendang.map(([at, b]) => setTimeout(() => play(b === 'gong' ? 'gong' : 'kendang', LAPANGAN.x, 0.5, LAPANGAN.z, b), 900 + at * 1000)));
+        kabari('Enam bulatan menyala', 'Air mancur dan anak-anaknya ikut menari.');
       } else kabari(`Bulatan ${S.n} dari ${BULATAN}`, S.n === 1 ? 'Lihat puncak menaranya.' : 'Teruskan sampai ke ujung tusuknya.');
     };
     window.addEventListener('arme:bandung', on);
@@ -228,7 +226,14 @@ export function MainanSate({ play, lite }) {
       window.removeEventListener('arme:bandung', on);
     };
   }, [play]);
+  useEffect(
+    () => () => {
+      acara.k = 0;
+    },
+    [],
+  );
   useFrame((_, dt) => {
+    acara.k += ((pesta.current > 0 ? 1 : 0) - acara.k) * Math.min(1, dt * 2);
     if (pesta.current <= 0) return;
     pesta.current -= dt;
     if (pesta.current <= 0) nyala.current = 0;
@@ -240,5 +245,27 @@ export function MainanSate({ play, lite }) {
       <Pancuran pesta={pesta} lite={lite} />
       <Bulatan nyala={nyala} pesta={pesta} />
     </>
+  );
+}
+
+// ------------------------------------------------------------ bola anak-anak
+
+const BOLA_GEO = new THREE.IcosahedronGeometry(0.085, 2);
+/** Bola yang dilempar bolak-balik; irama yang sama dipakai lengan anaknya (WargaBandung). */
+export const LEMPAR = 1.7;
+export function BolaLempar({ a, b, y0 }) {
+  const ref = useRef(null);
+  useFrame(({ clock }) => {
+    const t = isMotionOff() ? 0.4 * LEMPAR : clock.elapsedTime;
+    const u = (t / LEMPAR) % 2;
+    const f = Math.min(1, (u % 1) / 0.72);
+    const [p, q] = u < 1 ? [a, b] : [b, a];
+    ref.current.position.set(p[0] + (q[0] - p[0]) * f, y0 + 0.36 + 2.2 * f * (1 - f), p[1] + (q[1] - p[1]) * f);
+    ref.current.rotation.set(t * 4, t * 2.6, 0);
+  });
+  return (
+    <mesh ref={ref} geometry={BOLA_GEO} castShadow userData={{ walkIgnore: true }} raycast={ayem}>
+      <meshStandardMaterial color="#e2503c" roughness={0.55} flatShading />
+    </mesh>
   );
 }

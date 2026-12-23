@@ -13,6 +13,8 @@ import { hujan } from '../cuaca';
 import { nightOf, townHour } from '../dayClock';
 import { WARGA, adaPada } from '../linimasa/daftarWarga';
 import { BANDUNG, bandungToWorld } from '../linimasa/bandung';
+import { PUTARAN, acara, putaranKendang } from '../linimasa/irama';
+import { getJejak } from '../linimasa/jejak';
 import { linimasaActive } from '../linimasa/layout';
 
 const clamp01 = (v) => Math.min(1, Math.max(0, v));
@@ -68,14 +70,18 @@ export function suaraDi(x, z, jam, diBandung) {
   const laut = Math.max(clamp01(1.25 - tepi / 6), bdg * 0.25);
   const malam = nightOf(jam);
   const angklung = diBandung && adaPada(guru.jam, jam) ? clamp01(1.1 - Math.hypot(x - PENDOPO.x, z - PENDOPO.z) / 9) : 0;
+  // Kendang latihan dari sanggar: samar di jalan toko, jelas di depan pintunya.
+  const kendang = diBandung && jam >= 7 && jam < 22 ? clamp01(1.12 - Math.hypot(x - PENDOPO.x, z - PENDOPO.z) / 10) ** 1.4 : 0;
   const pusat = clamp01(1.3 - r / 8) * (1 - 0.75 * malam);
-  return { laut, angklung, pusat, malam, musik: clamp01(1 - 0.55 * laut * (1 - bdg) - 0.6 * angklung) };
+  return { laut, angklung, kendang, pusat, malam, musik: clamp01(1 - 0.55 * laut * (1 - bdg) - 0.6 * Math.max(angklung, 0.8 * kendang)) };
 }
 
 export default function SuaraTempat({ bus }) {
   useEffect(() => {
     let N = null;
-    const kapan = { angklung: 2, pusat: 3, satwa: 2 };
+    let pukulan = [];
+    let kerasKendang = 0;
+    const kapan = { kendang: 1, angklung: 10, pusat: 3, satwa: 2 };
     let larik = 0;
     let antre = []; // [detik, nada]
     const tick = () => {
@@ -96,12 +102,22 @@ export default function SuaraTempat({ bus }) {
       N.hujan.g.gain.setTargetAtTime(0.022 * h * vol * dalam, t, 0.6);
       if (vol === 0 || s.ride) {
         antre = [];
+        kerasKendang = 0;
         return;
       }
       if (S.angklung > 0.05 && t > kapan.angklung) {
         const L = LAGU[larik++ % LAGU.length];
         antre = L.map((f, i) => [t + 0.1 + i * 0.95, f]);
-        kapan.angklung = t + L.length * 0.95 + 3.5;
+        kapan.kendang = t + L.length * 0.95 + 0.4;
+        kapan.angklung = t + L.length * 0.95 + 2 * PUTARAN + 1.6;
+      }
+      // Bergantian dengan angklung; diam selagi panggung atau air mancur punya kendangnya sendiri.
+      kerasKendang = getJejak().rampak || acara.k > 0.1 ? 0 : 0.6 * S.kendang * Math.min(1, vol) * (1 - 0.5 * h);
+      if (kerasKendang > 0.02 && t > kapan.kendang) {
+        pukulan = putaranKendang(2).map(([at, b]) =>
+          setTimeout(() => kerasKendang > 0.02 && playTrainSfx(b === 'gong' ? 'gong' : 'kendang', kerasKendang, 0, b), at * 1000),
+        );
+        kapan.kendang = t + 2 * PUTARAN + 3;
       }
       while (antre.length && antre[0][0] <= t) playTrainSfx('angklung', 0.32 * S.angklung * Math.min(1, vol), 0, antre.shift()[1]);
       if (S.pusat > 0.15 && h < 0.3 && t > kapan.pusat) {
@@ -129,6 +145,7 @@ export default function SuaraTempat({ bus }) {
     const id = setInterval(tick, 200);
     return () => {
       clearInterval(id);
+      pukulan.forEach(clearTimeout);
       writeTempat(1);
       if (!N) return;
       for (const q of [N.laut, N.hujan]) {

@@ -71,6 +71,22 @@ export function panggilKereta(elapsed, id) {
   geser += leg.start + leg.dur - BERANGKAT - (jamKereta(elapsed) % LOOP);
 }
 
+/** Kereta tiba di stasiun `id` paling lama `detik` lagi; dipanggil saat relnya tidak terlihat. */
+export function jemputKereta(elapsed, id, detik) {
+  const leg = LEGS.find((l) => l.at === id);
+  const kini = ((jamKereta(elapsed) % LOOP) + LOOP) % LOOP;
+  const sisa = leg ? leg.start - kini : 0;
+  if (!leg || (sisa <= detik && sisa > 1.6 - leg.dur)) return;
+  geser += sisa - detik;
+}
+/** Tahan kereta yang sedang singgah di `id` selama dipanggil; true bila tertahan. */
+export function tahanKereta(elapsed, dt, id) {
+  const k = trainS(jamKereta(elapsed));
+  if (k.at !== id || k.rem > 2) return false;
+  geser -= dt;
+  return true;
+}
+
 // ------------------------------------------------------------ penumpang
 
 const rider = { dari: null, tunggu: 0, at: null };

@@ -38,8 +38,12 @@ import { hujan } from '../cuaca';
 import { PetaWalkContext } from '../walk/context';
 import { diam, ucapkan } from '../walk/suaraWarga';
 import { getTitipan, obrolan, subscribeTitipan } from '../walk/titipan';
+import { acara } from './irama';
+import { LEMPAR } from './LapanganSate';
 import { BANDUNG, MATA_AIR, bandungGroundY, bandungH, bandungToWorld } from './bandung';
 import { lampLit } from './cahayaBandung';
+import { TandaKisah } from './LampionKisah';
+import { dengar } from './kisahBandung';
 import { LAYANG, PEJALAN, RINGAN, WARGA, adaPada } from './daftarWarga';
 import { linimasaGroundY } from './layout';
 
@@ -64,6 +68,20 @@ function to(bone, axis, v, k) {
 }
 
 // ------------------------------------------------------------ gaya
+
+/** Melempar di awal gilirannya, menangkap di akhir giliran temannya (irama BolaLempar). */
+function lempar(f, t, k, siapa) {
+  const u = (((t / LEMPAR) % 2) - siapa + 2) % 2;
+  const lepas = u < 0.35 ? Math.sin((u / 0.35) * Math.PI) : 0;
+  const siap = u > 1.3 ? Math.min(1, (u - 1.3) / 0.35) : u < 0.15 ? 1 : 0.35;
+  const b = f.bones;
+  for (const [lengan, siku, s] of [[B.armR, B.foreR, -1], [B.armL, B.foreL, 1]]) {
+    to(b[lengan], 'x', -0.7 * siap - 1.2 * lepas, k);
+    to(b[lengan], 'z', 0.12 * s, k);
+    to(b[siku], 'x', -0.9 * siap + 0.6 * lepas, k);
+  }
+  b[B.spine].rotation.x += (0.12 * siap - 0.2 * lepas) * k;
+}
 
 /** Tiap gaya menulis lapisan lengan dan badan; k = 0 saat sedang disapa. */
 const GAYA = {
@@ -173,6 +191,10 @@ const GAYA = {
     to(b[B.armL], 'z', 0.35 * u, k);
     to(b[B.foreL], 'x', -0.7 * u, k);
   },
+  // Berlatih pelan; begitu air mancurnya menari, gerakannya penuh dan serempak.
+  rampak: (f, t, k, seed) => GAYA.menari(f, (t - seed * 20) * 1.496, k * (0.4 + 0.6 * acara.k)),
+  lemparA: (f, t, k, seed) => lempar(f, t - seed * 20, k, 0),
+  lemparB: (f, t, k, seed) => lempar(f, t - seed * 20, k, 1),
   layangan(f, t, k) {
     // Benang ditarik-ulur, kepala mendongak.
     const b = f.bones;
@@ -186,7 +208,7 @@ const GAYA = {
   },
 };
 // Tangannya penuh: menyapa dengan anggukan, pekerjaannya jalan terus.
-const SIBUK = new Set(['masak', 'makan', 'baca', 'petik', 'layangan', 'angklung', 'balon']);
+const SIBUK = new Set(['masak', 'makan', 'baca', 'petik', 'layangan', 'angklung', 'balon', 'lemparA', 'lemparB']);
 // Yang membuka payung saat hujan; sisanya sudah teduh atau bertopi caping.
 const BERPAYUNG = new Set(['panggil', undefined, 'layangan', 'balon']);
 
@@ -285,6 +307,7 @@ function Orang({ def, material, seed, tangan }) {
   useEffect(() => {
     if (bicara < 0) return undefined;
     ucapkan(def.id, obrol[bicara]);
+    if (walking) dengar(def.id, obrol[bicara]);
     const tutup = () => setBicara(-1);
     tutupLain = tutup;
     const id = setTimeout(tutup, TUTUP * 1000);
@@ -293,7 +316,7 @@ function Orang({ def, material, seed, tangan }) {
       diam();
       if (tutupLain === tutup) tutupLain = null;
     };
-  }, [bicara, obrol, def]);
+  }, [bicara, obrol, def, walking]);
   useEffect(() => {
     if (!hover) return undefined;
     document.body.style.cursor = 'pointer';
@@ -475,6 +498,7 @@ function Orang({ def, material, seed, tangan }) {
       <mesh geometry={HIT_GEO} material={HIT_MAT} position={[0, tinggi * 0.55, 0]} userData={SOFT} />
       {!def.duduk && <mesh geometry={BAYANG_GEO} material={BAYANG_MAT} position={[0, 0.012, 0]} scale={m.hw * 1.6} userData={SOFT} raycast={noRay} />}
       <primitive object={fig.mesh} />
+      {walking && bicara < 0 && <TandaKisah warga={def.id} y={(m.headY + m.hs) * (def.duduk ? 0.94 : 1) + 0.24} />}
       {def.pijak && <mesh geometry={PETI_GEO} material={BENDA_MAT} scale={[1, def.pijak / m.scale + 0.05, 1]} userData={SOFT} raycast={noRay} />}
       {BENDA[def.gaya] && <mesh ref={benda} geometry={BENDA[def.gaya][0]} material={BENDA_MAT} userData={SOFT} raycast={noRay} />}
       {!def.duduk && BERPAYUNG.has(def.gaya) && <mesh ref={payung} visible={false} geometry={payungGeo(seed, tinggi * 0.62)} material={PAYUNG_MAT} userData={SOFT} raycast={noRay} />}

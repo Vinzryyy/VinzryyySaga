@@ -62,7 +62,8 @@ K.PAL.update({
     "ClothD": ("#7b9a63", "cloth"), "ClothE": ("#8b5fa0", "cloth"), "Shelf": ("#6a4630", "wood_h"),
     "Sett0": ("#6f6c68", "stone"), "Sett1": ("#7d7974", "stone"), "Sett2": ("#5f5c59", "stone"),
     "Walk0": ("#b9ab92", "stone"), "Walk1": ("#a99a80", "stone"), "Kerb": ("#928a7c", "stone"),
-    "AngGreen": ("#2f8a55", "paint"), "AngDark": ("#1f5f3b", "paint"), "AngYellow": ("#eac54a", "paint"),
+    "AngGreen": ("#2f8a55", "plain"), "AngDark": ("#1f5f3b", "plain"), "AngYellow": ("#eac54a", "plain"),
+    "AngBiru": ("#2f6f9f", "plain"), "AngBiruTua": ("#1f4a6c", "plain"),
     "AutoGlass": ("#9fc0c4", "plain"), "Tyre": ("#1d1c1b", "plain"), "Chrome": ("#b9bcb8", "metal"),
     "Lamp": ("#fff0cc", "plain"), "TailRed": ("#b0322a", "plain"), "Seat": ("#5a4a42", "cloth"),
     "CartRed": ("#bf5230", "paint"), "CartCream": ("#f0e3c4", "paint"), "CartGlass": ("#d3e2dc", "plain"),
@@ -410,7 +411,7 @@ def jalan(rng):
 
 
 # =========================================================== isi pulau
-def angkot(rng):
+def angkot(rng, cat="AngGreen", tua="AngDark", teks="KOTA - TUNAS", d=1):
     """Green city minivan, nose to +x, sliding side open on +z. 1.42 long."""
     st = [(-0.7, 0.24, 0.62, 0.27), (-0.69, 0.15, 0.7, 0.3), (-0.6, 0.12, 0.785, 0.315), (-0.2, 0.12, 0.81, 0.32), (0.2, 0.12, 0.8, 0.32),
           (0.36, 0.12, 0.76, 0.318), (0.5, 0.12, 0.56, 0.314), (0.56, 0.12, 0.48, 0.312), (0.68, 0.13, 0.43, 0.3), (0.71, 0.2, 0.36, 0.28)]
@@ -434,31 +435,31 @@ def angkot(rng):
         for i in range(n):
             f = bm.faces.new([vs[j][i], vs[j + 1][i], vs[j + 1][(i + 1) % n], vs[j][(i + 1) % n]])
             yy = f.calc_center_median().z
-            f.material_index = M("AngYellow" if 0.36 < yy < 0.0 else "AngGreen")
+            f.material_index = M("AngYellow" if 0.36 < yy < 0.0 else cat)
             f.smooth = True
             cc = B(V3((rows[j][0].x + rows[j + 1][0].x) / 2, 0.45, 0))
             f.normal_update()
             if f.normal.dot(f.calc_center_median() - cc) < 0:
                 f.normal_flip()
-    poly([V3(*p) for p in rows[0][:-1]], "AngGreen", -X)
-    poly([V3(*p) for p in rows[-1][:-1]], "AngGreen", X)
+    poly([V3(*p) for p in rows[0][:-1]], cat, -X)
+    poly([V3(*p) for p in rows[-1][:-1]], cat, X)
     for s in (-1, 1):
         wz = lambda y: s * (0.322 - 0.045 * max(0, (y - 0.42)) / 0.4)  # noqa: E731
         nrm = V3(0, 0.1, s).normalized()
         up = V3(0, 1, -0.1 * s).normalized()
         box((0.0, 0.37, s * 0.32), (1.32, 0.045, 0.012), "AngYellow", bevel=0.003)
         box((0.0, 0.335, s * 0.321), (1.32, 0.012, 0.012), "SignCream")
-        panes_ = [(-0.5, 0.22), (-0.24, 0.24)] + ([(0.06, 0.28)] if s < 0 else [])
+        panes_ = [(-0.5, 0.22), (-0.24, 0.24)] + ([(0.06, 0.28)] if s * d < 0 else [])
         for xc, ww in panes_:
             c = V3(xc, 0.57, wz(0.57))
-            tbox(c, X, up, nrm, (ww + 0.03, 0.235, 0.016), "AngDark", 0.006)
+            tbox(c, X, up, nrm, (ww + 0.03, 0.235, 0.016), tua, 0.006)
             tbox(c + nrm * 0.005, X, up, nrm, (ww, 0.205, 0.014), "AutoGlass", 0.004)
-            tbox(c + nrm * 0.009, X, up, nrm, (0.01, 0.205, 0.014), "AngDark")
+            tbox(c + nrm * 0.009, X, up, nrm, (0.01, 0.205, 0.014), tua)
         # cab window (raked front edge)
         q = [(0.24, 0.47), (0.47, 0.47), (0.36, 0.69), (0.24, 0.69)]
         poly([V3(x, y, wz(y) + s * 0.004) for x, y in q], "AutoGlass", Z * s)
         for (a, b) in zip(q, q[1:] + q[:1]):
-            beam(V3(a[0], a[1], wz(a[1]) + s * 0.004), V3(b[0], b[1], wz(b[1]) + s * 0.004), 0.014, 0.014, "AngDark")
+            beam(V3(a[0], a[1], wz(a[1]) + s * 0.004), V3(b[0], b[1], wz(b[1]) + s * 0.004), 0.014, 0.014, tua)
         for x in (-0.44, 0.45):
             cyl(V3(x, 0.13, s * 0.3), Z * s, 0.15, 0.024, "Tyre", segs=24)
             tlathe([(0.05, 0.0), (0.12, 0.0), (0.13, 0.02), (0.13, 0.07), (0.12, 0.085), (0.075, 0.085), (0.07, 0.07)], V3(x, 0.13, s * 0.25), Z * s, "Tyre", segs=24)
@@ -471,11 +472,11 @@ def angkot(rng):
         box((0.5, 0.56, s * 0.4), (0.014, 0.08, 0.05), "Steel", bevel=0.004)
         box((0.2, 0.42, s * 0.327), (0.05, 0.012, 0.01), "Chrome", bevel=0.002)
     # open passenger door: dark cabin, benches, step, grab rail
-    box((0.06, 0.45, 0.312), (0.29, 0.58, 0.016), "Steel", bevel=0.01)
-    box((0.06, 0.29, 0.318), (0.25, 0.1, 0.016), "Seat", bevel=0.01)
-    box((0.06, 0.45, 0.318), (0.25, 0.16, 0.012), "Seat", bevel=0.01)
-    box((0.06, 0.13, 0.36), (0.27, 0.02, 0.09), "Chrome", bevel=0.004)
-    tube3(V3(0.17, 0.3, 0.345), V3(0.17, 0.62, 0.325), 0.007, "Chrome", segs=6)
+    box((0.06, 0.45, d * 0.312), (0.29, 0.58, 0.016), "Steel", bevel=0.01)
+    box((0.06, 0.29, d * 0.318), (0.25, 0.1, 0.016), "Seat", bevel=0.01)
+    box((0.06, 0.45, d * 0.318), (0.25, 0.16, 0.012), "Seat", bevel=0.01)
+    box((0.06, 0.13, d * 0.36), (0.27, 0.02, 0.09), "Chrome", bevel=0.004)
+    tube3(V3(0.17, 0.3, d * 0.345), V3(0.17, 0.62, d * 0.325), 0.007, "Chrome", segs=6)
     # windscreen, rear window, grille, bumpers, plate
     for (p0, p1, hw, nn) in ((V3(0.505, 0.555, 0), V3(0.372, 0.745, 0), 0.25, X), (V3(-0.7, 0.47, 0), V3(-0.655, 0.72, 0), 0.23, -X)):
         off = Vector(nn) * 0.012 + Y * 0.008
@@ -492,8 +493,8 @@ def angkot(rng):
         text_mesh("BDG 2018", V3(x + sx * 0.031, 0.17, 0), Z * -sx, Y, X * sx, 0.03, 0.002, "SignCream")
     # roof sign and rack
     box((0.2, 0.875, 0), (0.05, 0.11, 0.5), "SignCream", bevel=0.012)
-    text_mesh("KOTA - TUNAS", V3(0.226, 0.875, 0), -Z, Y, X, 0.062, 0.003, "AngDark")
-    text_mesh("KOTA - TUNAS", V3(0.174, 0.875, 0), Z, Y, -X, 0.062, 0.003, "AngDark")
+    text_mesh(teks, V3(0.226, 0.875, 0), -Z, Y, X, 0.062, 0.003, tua)
+    text_mesh(teks, V3(0.174, 0.875, 0), Z, Y, -X, 0.062, 0.003, tua)
     for z in (-0.22, 0.22):
         tube3(V3(-0.56, 0.85, z), V3(0.08, 0.85, z), 0.008, "Chrome", segs=6)
         for x in (-0.55, -0.24, 0.07):
@@ -502,6 +503,85 @@ def angkot(rng):
         tube3(V3(x, 0.85, -0.22), V3(x, 0.85, 0.22), 0.006, "Chrome", segs=6)
     box((-0.4, 0.9, 0.02), (0.22, 0.09, 0.26), "BamSlat", bevel=0.01)
 
+
+
+def angkot_biru(rng):
+    angkot(rng, "AngBiru", "AngBiruTua", "BRAGA - SATE", -1)
+
+
+def angkot_dalam(rng):
+    """Cabin seen from the front passenger seat (eye near 0.13, 0.65, -0.17); driver on +z."""
+    box((-0.08, 0.17, 0), (1.3, 0.03, 0.74), "Steel")
+    box((-0.12, 0.905, 0), (1.12, 0.03, 0.76), "SignCream", bevel=0.01)
+    box((0.42, 0.88, 0), (0.05, 0.05, 0.74), "SignCream", bevel=0.012)
+    box((0.56, 0.4, 0), (0.17, 0.17, 0.74), "Vinyl", bevel=0.03)                 # dashboard
+    box((0.545, 0.492, 0), (0.17, 0.018, 0.72), "AngBiruTua", bevel=0.008)
+    box((0.73, 0.4, 0), (0.2, 0.07, 0.66), "AngBiru", bevel=0.03)
+    for s in (-1, 1):
+        beam(V3(0.6, 0.48, s * 0.36), V3(0.42, 0.89, s * 0.35), 0.035, 0.03, "AngBiruTua")
+        box((-0.06, 0.33, s * 0.37), (1.24, 0.33, 0.025), "AngBiru", bevel=0.01)
+        box((-0.06, 0.505, s * 0.365), (1.24, 0.025, 0.04), "AngBiruTua", bevel=0.006)
+        box((0.22, 0.4, s * 0.35), (0.3, 0.06, 0.03), "Seat", bevel=0.01)
+        for x in (-0.02, -0.34, -0.66):
+            box((x, 0.7, s * 0.365), (0.04, 0.4, 0.03), "AngBiruTua", bevel=0.006)
+        tube3(V3(-0.6, 0.86, s * 0.2), V3(0.0, 0.86, s * 0.2), 0.008, "Chrome", segs=6)
+        # kursi depan dan bangku panjang belakang
+        box((0.1, 0.27, s * 0.18), (0.26, 0.09, 0.27), "Seat", bevel=0.025)
+        tbox(V3(-0.045, 0.45, s * 0.18), V3(-0.15, 1, 0).normalized(), Z, X, (0.33, 0.27, 0.06), "Seat", 0.025)
+        box((-0.36, 0.3, s * 0.27), (0.58, 0.07, 0.17), "Seat", bevel=0.02)
+        box((-0.36, 0.45, s * 0.35), (0.58, 0.16, 0.03), "Seat", bevel=0.012)
+        # spion
+        tube3(V3(0.52, 0.55, s * 0.38), V3(0.56, 0.58, s * 0.46), 0.007, "Steel", segs=6)
+        box((0.56, 0.6, s * 0.48), (0.02, 0.1, 0.07), "Steel", bevel=0.008)
+        box((0.549, 0.6, s * 0.48), (0.004, 0.08, 0.055), "AutoGlass")
+    box((-0.7, 0.36, 0), (0.03, 0.38, 0.74), "AngBiru", bevel=0.01)
+    box((-0.7, 0.88, 0), (0.03, 0.05, 0.74), "AngBiruTua")
+    # setir, tuas, jam, dan papan jurusan di dashboard
+    c, ax = V3(0.4, 0.52, 0.18), V3(-0.75, 0.66, 0).normalized()
+    e1, e2 = Z, ax.cross(Z)
+    ring = [c + e1 * (math.cos(a) * 0.092) + e2 * (math.sin(a) * 0.092) for a in [math.tau * k / 24 for k in range(25)]]
+    polytube(ring, 0.009, "Vinyl", segs=8)
+    for a in (0, math.pi, math.pi * 1.5):
+        tube3(c, c + e1 * (math.cos(a) * 0.09) + e2 * (math.sin(a) * 0.09), 0.007, "Steel", segs=6)
+    cyl(c, ax, 0.022, 0.014, "AngYellow", segs=16)
+    tube3(c - ax * 0.12, c, 0.013, "Steel", segs=8)
+    tbox(V3(0.475, 0.41, -0.16), V3(0, 0, 1), V3(0.1, 1, 0).normalized(), V3(-1, 0.1, 0).normalized(), (0.24, 0.07, 0.012), "Walk0", 0.006)
+    box((0.53, 0.535, -0.06), (0.012, 0.065, 0.27), "SignCream", bevel=0.004)
+    text_mesh("BRAGA - SATE", V3(0.522, 0.535, -0.06), Z, Y, -X, 0.032, 0.002, "AngBiruTua")
+    box((0.43, 0.81, 0.0), (0.014, 0.05, 0.16), "Steel", bevel=0.008)
+    box((0.421, 0.81, 0.0), (0.004, 0.038, 0.145), "AutoGlass")
+    # hiasan kelopak yang tergantung di spion
+    tube3(V3(0.42, 0.79, 0.0), V3(0.42, 0.715, 0.0), 0.0025, "RopeB", segs=4)
+    for k in range(5):
+        a = math.tau * k / 5 + 0.3
+        ball((0.418, 0.695 + math.sin(a) * 0.017, math.cos(a) * 0.017), 0.013, "Blush", sub=2, squash=(0.5, 1, 1))
+    ball((0.412, 0.695, 0.0), 0.008, "AngYellow", sub=2)
+    # sopir
+    tbox(V3(0.03, 0.44, 0.18), V3(-0.08, 1, 0).normalized(), Z, X, (0.27, 0.2, 0.13), "ClothA", 0.05)
+    ball((0.03, 0.665, 0.18), 0.108, "Kulit", sub=3)
+    ball((0.018, 0.69, 0.18), 0.112, "Vinyl", sub=3, squash=(1, 0.86, 1.02))
+    cyl(V3(0.02, 0.745, 0.18), Y, 0.1, 0.05, "AngYellow", segs=24)
+    tbox(V3(0.13, 0.728, 0.18), X, Z, Y, (0.1, 0.15, 0.012), "AngYellow", 0.005)
+    for s in (-1, 1):
+        ball((0.128, 0.67, 0.18 + s * 0.038), 0.012, "Vinyl", sub=2)
+        polytube([V3(0.03, 0.53, 0.18 + s * 0.11), V3(0.17, 0.44, 0.18 + s * 0.15), V3(0.36, 0.53, 0.18 + s * 0.09)], 0.03, "ClothA", segs=8)
+        ball((0.372, 0.54, 0.18 + s * 0.085), 0.027, "Kulit", sub=2)
+        polytube([V3(0.08, 0.32, 0.18 + s * 0.06), V3(0.32, 0.32, 0.18 + s * 0.07), V3(0.38, 0.2, 0.18 + s * 0.07)], 0.042, "Navy", segs=8)
+
+
+def piknik(rng):
+    """Tikar, keranjang, termos, bekal, dan peti untuk duduk."""
+    for i in range(7):
+        for k in range(5):
+            box((-0.42 + 0.14 * i, 0.012, -0.28 + 0.14 * k), (0.139, 0.014, 0.139), "SignCream" if (i + k) % 2 else "AwnTerra")
+    box((-0.3, 0.09, -0.16), (0.24, 0.14, 0.16), "BamSlat", bevel=0.015)
+    polytube([V3(-0.41, 0.15, -0.16), V3(-0.38, 0.27, -0.16), V3(-0.22, 0.27, -0.16), V3(-0.19, 0.15, -0.16)], 0.01, "BamDark", segs=8)
+    tlathe([(0.04, 0), (0.042, 0.13), (0.03, 0.15), (0.034, 0.155), (0.034, 0.19), (0.001, 0.195)], V3(-0.02, 0.02, -0.2), Y, "Navy", segs=20)
+    for x, z in ((0.1, 0.0), (-0.16, 0.12), (0.16, -0.18)):
+        tlathe([(0.001, 0), (0.05, 0), (0.07, 0.016), (0.066, 0.02), (0.046, 0.008), (0.001, 0.008)], V3(x, 0.02, z), Y, "SignCream", segs=24)
+        for k in range(4):
+            ball((x + math.cos(k * 1.6) * 0.022, 0.045, z + math.sin(k * 1.6) * 0.022), 0.017, "Batagor", sub=2)
+    box((0.5, 0.1, 0.28), (0.26, 0.17, 0.24), "Pine", bevel=0.01)
 
 def gerobak(rng):
     """Batagor cart: glass case, wok on a stove, sauce bottles, striped canvas, two stools."""
@@ -1515,10 +1595,10 @@ def gedung_sate(rng):
             for j in (-1, 1):
                 tlathe([(0.013, 0), (0.017, 0.015), (0.001, 0.06)], V3(i * (a + over - 0.01), y + 0.015, j * (a + over - 0.01)), Y, "Batu", segs=6)
         y += rise - 0.02
-    tube3(V3(0, y, 0), V3(0, y + 0.5, 0), 0.009, "Steel", segs=8)
+    tube3(V3(0, y, 0), V3(0, y + 0.72, 0), 0.011, "Steel", segs=8)
     for k in range(6):
-        ball((0, y + 0.055 + k * 0.066, 0), 0.031 - 0.0015 * k, "Batu", sub=2, squash=(1, 0.92, 1))
-    print("@@SATE@@", round(y + 0.5, 3))
+        ball((0, y + 0.075 + k * 0.1, 0), 0.046 - 0.0018 * k, "Batu", sub=2, squash=(1, 0.92, 1))
+    print("@@SATE@@", round(y, 3))
 
 
 def alis(f, x, y, w, h):
@@ -1783,7 +1863,7 @@ def motor(cat, jaket, helm):
         for s in (-1, 1):
             polytube([V3(-0.07, 0.56, s * 0.085), V3(0.03, 0.47, s * 0.13), V3(0.125, 0.43, s * 0.115)], 0.028, jaket, segs=8)
             ball((0.13, 0.43, s * 0.115), 0.026, "Kulit", sub=2)
-            polytube([V3(-0.09, 0.385, s * 0.06), V3(0.05, 0.36, s * 0.085), V3(0.04, 0.2, s * 0.08)], 0.036, "Navy", segs=8)
+            polytube([V3(-0.09, 0.385, s * 0.06), V3(0.05, 0.36, s * 0.085), V3(0.04, 0.2, s * 0.08)], 0.036, "AngBiruTua", segs=8)
             box((0.06, 0.185, s * 0.08), (0.1, 0.035, 0.05), "Vinyl", bevel=0.012)
         ball((-0.06, 0.685, 0), 0.115, "Kulit", sub=3)
         ball((-0.072, 0.7, 0), 0.128, helm, sub=3, squash=(1, 0.96, 1.02))
@@ -2012,7 +2092,8 @@ TOKO = [("TokoBuku", 1.5, "Cream", "Terra", "AwnTerra", "TOKO BUKU", "buku", 1, 
         ("KainBenang", 1.6, "Blush", "Plum", "AwnPlum", "KAIN & BENANG", "kain", -1, False, 0.11)]
 GROUPS = {
     "lapang": ([("Lapang", lapang, 0.0, 0.0), ("AirMancur", air_mancur, 8.0, 0.0), ("Halte", halte, 10.0, 0.0),
-                ("MotorA", motor("AngYellow", "ClothA", "SignCream"), 12.0, 0.0), ("MotorB", motor("TailRed", "AngGreen", "Navy"), 13.5, 0.0)], 3072, 1536),
+                ("MotorA", motor("AngYellow", "ClothA", "SignCream"), 12.0, 0.0), ("MotorB", motor("TailRed", "AngGreen", "AngBiru"), 13.5, 0.0),
+                ("AngkotBiru", angkot_biru, 16.0, 0.0), ("AngkotDalam", angkot_dalam, 19.0, 0.0), ("Piknik", piknik, 22.0, 0.0)], 3072, 1536),
     "toko": ([(t[0], toko(*t), i * 5.0, 0.0) for i, t in enumerate(TOKO)]
              + [("Kaca" + t[0], kaca(t[0]), i * 5.0, 6.0) for i, t in enumerate(TOKO)] + [("Jalan", jalan, 28.0, 0.0)], 4096, 2048),
     "isi": ([("Angkot", angkot, 0.0, 0.0), ("Gerobak", gerobak, 4.0, 0.0), ("Paviliun", paviliun, 9.0, 0.0), ("Saung", saung, 14.0, 0.8),
