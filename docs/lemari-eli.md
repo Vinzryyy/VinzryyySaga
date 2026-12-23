@@ -117,6 +117,9 @@ a YouTube player can't be hidden or played as audio only.
 
 ## Colours, cards, undo
 
+- **Warna baju polos:** Kaos Polos, Kaus Kaki Pastel, dan Kaus Kaki Gelap
+  diwarnai dari gambar aslinya oleh `scripts/lemari-warna.mjs` (satu berkas
+  per warna). Jalankan lagi kalau gambar aslinya berubah.
 - **Warna:** items with `tintable: true` can be recoloured with `TINTS`
   (CSS filters on that layer). The VRoid items come in colours of their own
   instead, recoloured in Blender, each in its own file: `colorways` lists the
@@ -361,7 +364,8 @@ are VRoid's pastel versions. All eleven are in `dresses.cjs`, so one
 Ilustrator menggambar juga sisi dalam bagian belakang baju, yang lalu tampak di
 bawah tepi depannya (rok panjang renda, karet sweater, lubang kaki celana).
 `scripts/lemari-neck.mjs` memotongnya dan menggaris sambungannya. Periksa tepi
-bawah setiap baju baru dari dekat. Lengan yang menutupi rambut memakai
+bawah setiap baju baru dari dekat. Sepatu juga: bagian dalamnya dipotong
+hanya di tempat kaki Eli (`kaki`), supaya punggung kaki dan kaus kaki terlihat. Lengan yang menutupi rambut memakai
 `tanpaIkal`, supaya ikal ujung rambut tidak tampak seperti coretan lepas.
 
 ## Selalu berpakaian

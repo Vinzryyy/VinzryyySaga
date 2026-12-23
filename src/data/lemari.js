@@ -138,6 +138,9 @@ export const COLORWAYS = [
   { id: 'merah', label: 'Merah', swatch: '#9e2433' },
   { id: 'hitam', label: 'Hitam', swatch: '#2f2c33' },
   { id: 'navy', label: 'Navy', swatch: '#2e3d6b' },
+  { id: 'putih', label: 'Putih', swatch: '#f1eef2' },
+  { id: 'hijau-tua', label: 'Hijau Tua', swatch: '#33614f' },
+  { id: 'cokelat', label: 'Cokelat', swatch: '#7a5644' },
 ];
 
 /** How long an item with `added` stays "Baru" (and first in its tab), in days. */
@@ -242,7 +245,7 @@ export const LEMARI_ITEMS = [
   { ...komisi, id: 'dress-kerah-biru', slot: 'dress', name: 'Gaun Biru Kerah Putih', file: 'dress_kerah-biru', tags: ['manis', 'santai'], noOuter: true },
   { ...komisi, id: 'dress-halter-hitam', slot: 'dress', name: 'Gaun Halter Hitam', file: 'dress_halter-hitam', tags: ['formal', 'panggung'], shoesUnder: true },
 
-  { ...stage, id: 'top-kaos-hitam', slot: 'top', name: 'Kaos Hitam', file: 'top_kaos-hitam', tags: ['santai'] },
+  { ...stage, id: 'top-kaos-hitam', slot: 'top', name: 'Kaos Polos', file: 'top_kaos-hitam', tags: ['santai'], colorways: ['asli', 'putih', 'pink', 'lavender', 'biru-muda', 'mint', 'kuning', 'merah', 'navy'] },
   { ...daily, id: 'top-blus-biru-muda', slot: 'top', name: 'Blus Biru Muda', file: 'top_blus-biru-muda', tags: ['manis'], noOuter: true },
   // Sheer: a black inner tee (the commissioned Kaos Hitam, clipped to the
   // blouse) is baked into the file, so the base's tube top never shows through.
@@ -278,12 +281,12 @@ export const LEMARI_ITEMS = [
   { ...komisi, id: 'bottom-celana-pendek-putih', slot: 'bottom', name: 'Celana Pendek Putih', file: 'bottom_celana-pendek-putih', tags: ['santai'] },
   { ...komisi, id: 'bottom-kargo-pendek-hitam', slot: 'bottom', name: 'Kargo Pendek Hitam', file: 'bottom_kargo-pendek-hitam', tags: ['santai', 'festival'] },
 
-  { ...daily, id: 'legs-kaus-kaki-putih', slot: 'legs', name: 'Kaus Kaki Putih', file: 'legs_kaus-kaki-putih', tags: ['santai'] },
+  { ...daily, id: 'legs-kaus-kaki-putih', slot: 'legs', name: 'Kaus Kaki Pastel', file: 'legs_kaus-kaki-putih', tags: ['santai'], colorways: ['asli', 'pink', 'lavender', 'biru-muda', 'mint', 'kuning'] },
   { ...daily, id: 'legs-kaus-kaki-kerut', slot: 'legs', name: 'Kaus Kaki Kerut', file: 'legs_kaus-kaki-kerut', tags: ['manis', 'santai'] },
   { ...daily, id: 'legs-kaus-kaki-renda', slot: 'legs', name: 'Kaus Kaki Renda', file: 'legs_kaus-kaki-renda', tags: ['manis'] },
   { ...daily, id: 'legs-stoking-hitam', slot: 'legs', name: 'Stoking Hitam Tipis', file: 'legs_stoking-hitam', tags: ['formal', 'panggung'] },
   { ...komisi, id: 'legs-kaus-kaki-lipat', slot: 'legs', name: 'Kaus Kaki Lipat', file: 'legs_kaus-kaki-lipat', tags: ['manis', 'santai'] },
-  { ...komisi, id: 'legs-kaus-kaki-hitam', slot: 'legs', name: 'Kaus Kaki Hitam', file: 'legs_kaus-kaki-hitam', tags: ['santai'] },
+  { ...komisi, id: 'legs-kaus-kaki-hitam', slot: 'legs', name: 'Kaus Kaki Gelap', file: 'legs_kaus-kaki-hitam', tags: ['santai'], colorways: ['asli', 'merah', 'navy', 'hijau-tua', 'cokelat'] },
   { ...komisi, id: 'legs-overknee-putih', slot: 'legs', name: 'Kaus Kaki Panjang Putih', file: 'legs_overknee-putih', tags: ['manis'] },
   { ...komisi, id: 'legs-overknee-hitam', slot: 'legs', name: 'Kaus Kaki Panjang Hitam', file: 'legs_overknee-hitam', tags: ['formal', 'manis'] },
 
