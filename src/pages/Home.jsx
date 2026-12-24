@@ -4,7 +4,7 @@
  * Flow: Hero -> Data Eli -> About Eli -> Gallery Eli -> Storyline (X archive) -> Helismiley
  */
 
-import React, { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useGallery } from '../context';
 import Section from '../components/layout/Section';
@@ -29,7 +29,9 @@ import StatsStrip from '../components/home/StatsStrip';
 import CareerTimeline from '../components/home/CareerTimeline';
 import ChalkIllustrations from '../components/home/ChalkIllustrations';
 import HomeLatest from '../components/home/HomeLatest';
-import WrappedInvite, { isWrappedInviteOpen } from '../components/home/WrappedInvite';
+import WrappedInvite from '../components/home/WrappedInvite';
+import WrappedWelcome from '../components/home/WrappedWelcome';
+import { isWrappedInviteOpen, shouldWelcome } from '../lib/wrappedInvite';
 import { homeHeroSlides } from '../lib/homeHero';
 
 const OmikujiInvite = lazy(() => import('../components/home/OmikujiInvite'));
@@ -321,6 +323,9 @@ const HomePage = () => {
   // While the invitation to Wrapped is up, phones get it instead of the lead,
   // and the two links under it step back so it stays the first thing to press.
   const [wrappedOpen] = useState(() => isWrappedInviteOpen());
+  const [welcomed] = useState(() => shouldWelcome());
+  const [welcoming, setWelcoming] = useState(welcomed);
+  const endWelcome = useCallback(() => setWelcoming(false), []);
   const showroomLive = useShowroomLive('JKT48_Eli');
   const idnLive = useIdnLive('jkt48_eli');
 
@@ -670,7 +675,7 @@ const HomePage = () => {
               {hero.subtitle}.
             </p>
 
-            {wrappedOpen && <WrappedInvite visible={heroVisible} />}
+            {wrappedOpen && <WrappedInvite visible={heroVisible && !welcoming} soon={welcomed} />}
 
             <p
               style={{ transitionDelay: '450ms' }}
@@ -1135,6 +1140,7 @@ const HomePage = () => {
       {/* Pengumuman one-shot — Photo Frame Project. Auto-dismiss
           persisted di localStorage, kelar dengan satu klik. Mount
           terakhir biar overlay-nya selalu di atas section lainnya. */}
+      {welcoming && <WrappedWelcome onLeave={endWelcome} />}
       <AnnouncementPopup />
       <VideotronPopup />
     </main>

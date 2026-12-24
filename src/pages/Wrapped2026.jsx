@@ -25,6 +25,7 @@ import { setMotionOff } from '../lib/motionPref';
 import { PAGES } from '../lib/pageMeta';
 import { loadSchedule } from '../lib/scheduleSource';
 import { dataWrapped } from '../lib/wrapped2026';
+import { rememberWelcome } from '../lib/wrappedInvite';
 
 /** Jadwal dan Rekap Live hanya menambah log show, jadi keduanya tidak boleh menahan halaman. */
 const SABAR = 5000;
@@ -69,12 +70,12 @@ const Wrapped2026 = () => {
   const [isi, setIsi] = useState(null);
   const [gagal, setGagal] = useState(false);
   const [mulai, setMulai] = useState({ ke: 0, rata: false });
-  const [mulaiPada] = useState(() => performance.now() + TIRAI);
+  const { key, state } = useLocation();
+  const [mulaiPada] = useState(() => performance.now() + (state?.dive ? 0 : TIRAI)); // yang menyelam dari beranda tidak lewat tirai
   const [musik] = useState(buatMusik);
   const menyala = useSyncExternalStore(musik.dengar, () => musik.menyala);
   const diam = useMotionOff();
   const [sistemDiam] = useState(() => !diam && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-  const { key } = useLocation();
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -87,6 +88,9 @@ const Wrapped2026 = () => {
   }, []);
 
   useEffect(() => () => musik.tutup(), [musik]);
+
+  // yang sudah ke sini tidak perlu diajak lagi waktu membuka beranda
+  useEffect(rememberWelcome, []);
 
   // Halaman di belakangnya kosong; jangan ikut tergulir.
   useEffect(() => {

@@ -1,0 +1,511 @@
+/* WrappedWelcome: the sea over the lower part of the home page, with the
+   mermaid of Eli 2026 Wrapped at its surface. --line is where the surface
+   lies, measured from the top of .ww-stage; it crosses the bubble under Eli's
+   face. index.css stops the animations for "Jeda animasi". */
+
+.wrapped-welcome {
+  /* the mermaid's height, as large as the room above the text allows. cqw and
+     cqh are those of .ww-stage: every rule that uses these sits inside it */
+  --fig: min(94cqw, 100cqh, 600px);
+  --rest: 0px; /* from the mermaid's tail to the bottom of the stage */
+  --line: calc(100cqh - var(--rest) - var(--fig) * 0.533);
+  --crest: 26px; /* height of the waves above the surface */
+  --top: max(12px, env(safe-area-inset-top, 0px)); /* room above the stage */
+
+  position: fixed;
+  inset: 0;
+  display: none;
+  grid-template-rows: minmax(0, 1fr) fit-content(100%);
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  overflow: clip; /* a hidden box still scrolls to what gets the focus */
+  border: 0;
+  background: none;
+  color: #fff;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.wrapped-welcome[open] {
+  display: grid;
+}
+
+.wrapped-welcome::backdrop {
+  background: rgb(3 24 36 / 0.5);
+}
+
+.ww-stage {
+  position: relative;
+  min-height: 0;
+  margin-top: var(--top);
+  container-type: size;
+}
+
+.ww-page {
+  position: absolute;
+  inset: calc(-1 * var(--top)) 0 auto calc(100cqw - 100vw);
+  height: 100vh;
+}
+
+/* ---------- the water */
+
+.ww-sea {
+  position: absolute;
+  top: var(--line);
+  right: 0;
+  left: calc(100cqw - 100vw);
+  height: calc(100lvh + 80px);
+  background: linear-gradient(#a5e3df, #42b6bb 40%, #177c8d 60%, #052d40 85%);
+}
+
+.ww-sea img {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100dvh; /* where the dive ends it covers the screen exactly, like the picture Wrapped opens with */
+  object-fit: cover;
+  object-position: 50% 0;
+}
+
+/* the waves end in one colour; the picture's own colours come in below it */
+.ww-sea picture::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 90px;
+  background: linear-gradient(#d9f1ea, rgb(217 241 234 / 0));
+}
+
+/* darker towards the text */
+.ww-depth {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    rgb(24 150 166 / 0) calc(var(--fig) * 0.08),
+    rgb(14 122 144 / 0.55) calc(var(--fig) * 0.3),
+    rgb(5 74 98 / 0.86) calc(var(--fig) * 0.5),
+    rgb(3 32 50 / 0.96) calc(var(--fig) * 0.533 + 80px)
+  );
+}
+
+.ww-wave {
+  position: absolute;
+  bottom: calc(100% - 20px);
+  left: 0;
+  width: calc(100% + 480px);
+  height: 44px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 480 44'%3E%3Cpath d='M0 19.1C13 20.2 27 20.2 40 20C53 19.7 67 19.2 80 19.1C93 19 107 19.1 120 19.2C133 19.2 147 19.1 160 18.6C173 18.2 187 17.6 200 17.3C213 16.9 227 16.9 240 16.9C253 16.9 267 16.7 280 15.8C293 14.8 307 12.8 320 10.6C333 8.3 347 5.9 360 4.8C373 3.6 387 4 400 5.7C413 7.4 427 10.4 440 13.1C453 15.8 467 18.1 480 19.1V44H0Z' fill='%23d9f1ea'/%3E%3C/svg%3E") repeat-x 0 0 / 480px 44px;
+}
+
+.ww-wave-far {
+  bottom: calc(100% - 13px);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 480 44'%3E%3Cpath d='M0 19.1C13 20.2 27 20.2 40 20C53 19.7 67 19.2 80 19.1C93 19 107 19.1 120 19.2C133 19.2 147 19.1 160 18.6C173 18.2 187 17.6 200 17.3C213 16.9 227 16.9 240 16.9C253 16.9 267 16.7 280 15.8C293 14.8 307 12.8 320 10.6C333 8.3 347 5.9 360 4.8C373 3.6 387 4 400 5.7C413 7.4 427 10.4 440 13.1C453 15.8 467 18.1 480 19.1V44H0Z' fill='%237fdcd8' fill-opacity='.62'/%3E%3C/svg%3E");
+}
+
+/* the surface in front of the bubble: the same waves as the sea's edge */
+.ww-near {
+  position: absolute;
+  top: var(--line);
+  right: 0;
+  left: calc(100cqw - 100vw);
+  pointer-events: none;
+}
+
+.ww-wave-near {
+  top: -24px;
+  bottom: auto;
+  height: 90px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 480 90'%3E%3Cdefs%3E%3ClinearGradient id='g' x2='0' y2='1'%3E%3Cstop stop-color='%23fff' stop-opacity='.62'/%3E%3Cstop offset='1' stop-color='%23bdf1ea' stop-opacity='0'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M0 19.1C13 20.2 27 20.2 40 20C53 19.7 67 19.2 80 19.1C93 19 107 19.1 120 19.2C133 19.2 147 19.1 160 18.6C173 18.2 187 17.6 200 17.3C213 16.9 227 16.9 240 16.9C253 16.9 267 16.7 280 15.8C293 14.8 307 12.8 320 10.6C333 8.3 347 5.9 360 4.8C373 3.6 387 4 400 5.7C413 7.4 427 10.4 440 13.1C453 15.8 467 18.1 480 19.1V90H0Z' fill='url(%23g)'/%3E%3Cpath d='M0 19.1C13 20.2 27 20.2 40 20C53 19.7 67 19.2 80 19.1C93 19 107 19.1 120 19.2C133 19.2 147 19.1 160 18.6C173 18.2 187 17.6 200 17.3C213 16.9 227 16.9 240 16.9C253 16.9 267 16.7 280 15.8C293 14.8 307 12.8 320 10.6C333 8.3 347 5.9 360 4.8C373 3.6 387 4 400 5.7C413 7.4 427 10.4 440 13.1C453 15.8 467 18.1 480 19.1' fill='none' stroke='%23fff' stroke-width='2.4'/%3E%3C/svg%3E");
+  background-size: 480px 90px;
+}
+
+.ww-bubble {
+  --d: 14px;
+
+  position: absolute;
+  top: 62vh;
+  left: 95%;
+  width: var(--d);
+  height: var(--d);
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 32% 28%, #fff 0 7%, rgb(255 255 255 / 0) 17%),
+    radial-gradient(circle at 68% 74%, rgb(255 255 255 / 0.5) 0 5%, rgb(255 255 255 / 0) 15%),
+    radial-gradient(circle, rgb(255 255 255 / 0.03) 55%, rgb(224 255 250 / 0.42) 92%, rgb(224 255 250 / 0) 100%);
+  opacity: 0;
+}
+
+.ww-bubble:nth-of-type(5) { --d: 22px; left: 84%; }
+.ww-bubble:nth-of-type(6) { --d: 9px; left: 91%; }
+.ww-bubble:nth-of-type(7) { --d: 16px; left: 78%; }
+.ww-bubble:nth-of-type(8) { --d: 27px; left: 90%; }
+.ww-bubble:nth-of-type(9) { --d: 11px; left: 3%; }
+
+/* ---------- the mermaid */
+
+.ww-mermaid {
+  position: absolute;
+  bottom: var(--rest);
+  left: 50%;
+  width: calc(var(--fig) * 1.0129);
+  height: var(--fig);
+  margin-left: calc(var(--fig) * -0.5065);
+}
+
+.ww-mermaid img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform-origin: 34% 60%;
+}
+
+/* ---------- the text and the choices */
+
+.ww-text {
+  position: relative;
+  z-index: 1;
+  width: min(100%, 36rem);
+  margin-inline: auto;
+  padding: 8px 24px max(16px, env(safe-area-inset-bottom));
+  overflow-y: auto; /* with very large text */
+  outline: none;
+}
+
+.ww-text h2 {
+  font-size: clamp(26px, 7.6vw, 48px);
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+}
+
+.ww-text p {
+  max-width: 30em;
+  margin-top: 6px;
+  font-size: clamp(15px, 4.1vw, 19px);
+  font-weight: 500;
+  line-height: 1.45;
+}
+
+.ww-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.ww-see,
+.ww-enter {
+  display: flex;
+  flex: 1 1 13.5rem;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  min-height: 52px;
+  padding: 0 20px;
+  border-radius: 999px;
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  transition: background-color 0.2s;
+}
+
+.ww-see {
+  background: #86f0e2;
+  color: #062b36;
+}
+
+.ww-see i {
+  font-size: 22px;
+  font-weight: 400;
+}
+
+.ww-enter {
+  border: 2px solid rgb(255 255 255 / 0.75);
+  font-weight: 700;
+}
+
+.ww-see:focus-visible,
+.ww-enter:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
+}
+
+@media (hover: hover) {
+  .ww-see:hover {
+    background: #b4fff5;
+  }
+
+  .ww-enter:hover {
+    background: rgb(255 255 255 / 0.14);
+  }
+}
+
+.ww-text .ww-credit {
+  margin-top: 12px;
+  font-size: 13px;
+}
+
+/* a very small phone */
+@media (max-height: 560px) {
+  .ww-choices {
+    gap: 8px;
+    margin-top: 12px;
+  }
+
+  .ww-see,
+  .ww-enter {
+    min-height: 46px;
+  }
+
+  .ww-text .ww-credit {
+    margin-top: 8px;
+  }
+}
+
+/* wider than tall: the text beside the mermaid, both in the water */
+@media (min-aspect-ratio: 1/1) {
+  .wrapped-welcome {
+    --top: 0px;
+    --fig: min(49vw, 82vh, 760px);
+    --rest: calc((100vh - var(--fig)) * 0.45);
+    --line: calc(100vh - var(--rest) - var(--fig) * 0.533);
+    --below: clamp(20px, 7vh, 72px); /* from the surface to the text */
+    --dark: 47%; /* how far the water behind the text stays dark */
+
+    grid-template-rows: 100%;
+    grid-template-columns: 48vw 52vw;
+  }
+
+  .ww-stage {
+    grid-area: 1 / 2;
+  }
+
+  .ww-depth {
+    background: linear-gradient(
+      rgb(24 150 166 / 0),
+      rgb(12 112 134 / 0.94) calc(var(--below) * 0.7),
+      rgb(5 74 98 / 0.94) calc(var(--below) + 60px),
+      rgb(3 32 50 / 0.94) calc(var(--below) + 190px)
+    );
+    -webkit-mask: linear-gradient(to right, #000 var(--dark), transparent calc(var(--dark) + 24%));
+    mask: linear-gradient(to right, #000 var(--dark), transparent calc(var(--dark) + 24%));
+  }
+
+  .ww-text {
+    grid-area: 1 / 1;
+    align-self: start;
+    width: auto;
+    max-height: calc(100% - var(--line) - var(--below));
+    margin: calc(var(--line) + var(--below)) 0 0;
+    padding: 0 12px 12px clamp(24px, 6vw, 112px);
+  }
+
+  .ww-text h2 {
+    font-size: clamp(24px, 3.9vw, 60px);
+  }
+
+  .ww-text p {
+    font-size: clamp(14px, 1.35vw, 20px);
+  }
+
+  .ww-choices {
+    margin-top: clamp(10px, 2.6vh, 26px);
+  }
+
+  .ww-see,
+  .ww-enter {
+    flex: 0 1 auto;
+    padding: 0 26px;
+  }
+}
+
+/* a phone held sideways */
+@media (min-aspect-ratio: 1/1) and (max-height: 500px) {
+  .wrapped-welcome {
+    --fig: min(44vw, 70vh);
+    --rest: calc((100vh - var(--fig)) * 0.88);
+    --below: 24px;
+    --dark: 53%;
+
+    grid-template-columns: 54vw 46vw;
+  }
+
+  .ww-more {
+    display: none;
+  }
+
+  .ww-text p {
+    margin-top: 3px;
+    line-height: 1.33;
+  }
+
+  .ww-choices {
+    gap: 6px;
+    margin-top: 9px;
+  }
+
+  .ww-see,
+  .ww-enter {
+    min-height: 44px;
+    padding: 0 15px;
+    font-size: 14.5px;
+  }
+
+  .ww-text .ww-credit {
+    margin-top: 5px;
+    font-size: 12px;
+  }
+}
+
+/* the lowest of those have room for the choices only */
+@media (min-aspect-ratio: 1/1) and (max-height: 350px) and (max-width: 760px) {
+  #wrapped-welcome-line {
+    display: none;
+  }
+}
+
+/* ---------- movement */
+
+@media (prefers-reduced-motion: no-preference) {
+  .wrapped-welcome::backdrop {
+    animation: ww-fade 0.9s backwards;
+  }
+
+  .ww-sea,
+  .ww-near {
+    animation: ww-rise 1.15s cubic-bezier(0.2, 0.85, 0.3, 1.04) backwards;
+  }
+
+  .ww-wave {
+    animation: ww-roll 9s linear infinite;
+  }
+
+  .ww-wave-far {
+    animation: ww-roll 14s linear infinite reverse;
+  }
+
+  .ww-mermaid {
+    animation: ww-surface 1.1s cubic-bezier(0.2, 0.9, 0.3, 1.18) 0.55s backwards;
+  }
+
+  .ww-mermaid img {
+    animation: ww-bob 5.5s ease-in-out 1.6s infinite;
+  }
+
+  .ww-text {
+    animation: ww-text 0.6s ease-out 0.8s backwards;
+  }
+
+  .ww-bubble {
+    animation: ww-bubble 6.5s linear 1.4s infinite;
+  }
+
+  .ww-bubble:nth-of-type(5) { animation-duration: 8s; animation-delay: 2.6s; }
+  .ww-bubble:nth-of-type(6) { animation-duration: 5.4s; animation-delay: 3.4s; }
+  .ww-bubble:nth-of-type(7) { animation-duration: 7.2s; animation-delay: 4.8s; }
+  .ww-bubble:nth-of-type(8) { animation-duration: 9s; animation-delay: 5.6s; }
+  .ww-bubble:nth-of-type(9) { animation-duration: 5s; animation-delay: 2.1s; }
+
+  /* down into Wrapped: the surface passes over the screen */
+  [data-leaving='dive'] .ww-sea,
+  [data-leaving='dive'] .ww-near {
+    animation: ww-dive 0.8s cubic-bezier(0.5, 0, 0.25, 1) forwards;
+  }
+
+  [data-leaving='dive'] .ww-wave {
+    animation:
+      ww-roll 9s linear infinite,
+      ww-out 0.3s 0.4s forwards;
+  }
+
+  [data-leaving='dive'] picture::after {
+    animation: ww-out 0.3s 0.45s forwards;
+  }
+
+  [data-leaving='dive'] .ww-mermaid {
+    animation: ww-swim-down 0.7s cubic-bezier(0.5, 0, 0.8, 0.6) forwards;
+  }
+
+  [data-leaving='dive'] .ww-depth {
+    animation: ww-out 0.8s forwards;
+  }
+
+  /* out to the home page: the water runs off */
+  [data-leaving='drain']::backdrop {
+    animation: ww-out 0.6s forwards;
+  }
+
+  [data-leaving='drain'] .ww-sea,
+  [data-leaving='drain'] .ww-near,
+  [data-leaving='drain'] .ww-mermaid {
+    animation: ww-drain 0.75s cubic-bezier(0.6, 0, 0.9, 0.55) forwards;
+  }
+
+  [data-leaving] .ww-text {
+    animation: ww-out 0.22s forwards;
+  }
+}
+
+@keyframes ww-fade {
+  from { opacity: 0; }
+}
+
+@keyframes ww-out {
+  to { opacity: 0; }
+}
+
+@keyframes ww-rise {
+  from { transform: translateY(calc(100lvh - var(--line) + var(--crest))); }
+}
+
+@keyframes ww-roll {
+  to { transform: translateX(-480px); }
+}
+
+@keyframes ww-surface {
+  from {
+    opacity: 0;
+    transform: translateY(42%) rotate(-10deg);
+  }
+
+  30% { opacity: 1; }
+}
+
+@keyframes ww-bob {
+  50% { transform: translateY(7px) rotate(1.6deg); }
+}
+
+@keyframes ww-text {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+}
+
+@keyframes ww-bubble {
+  from { transform: translateY(0); }
+  12% { opacity: 0.9; }
+  80% { opacity: 0.9; }
+  to { opacity: 0; transform: translate(14px, -56vh); }
+}
+
+@keyframes ww-dive {
+  to { transform: translateY(calc(-1 * (var(--line) + var(--top)))); }
+}
+
+@keyframes ww-swim-down {
+  to {
+    opacity: 0;
+    transform: translateY(46%) rotate(12deg) scale(0.86);
+  }
+}
+
+@keyframes ww-drain {
+  to { transform: translateY(calc(100lvh - var(--line) + var(--crest))); }
+}

@@ -2,8 +2,9 @@ import React from 'react';
 import { describe, expect, it } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import WrappedInvite, { isWrappedInviteOpen } from '../WrappedInvite';
+import WrappedInvite from '../WrappedInvite';
 import { SITE_CONFIG } from '../../../config/siteConfig';
+import { isWrappedInviteOpen } from '../../../lib/wrappedInvite';
 
 const { wrapped } = SITE_CONFIG.home.hero;
 const end = Date.parse(wrapped.availableUntilIso);

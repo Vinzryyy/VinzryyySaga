@@ -5,6 +5,7 @@
 
 .wrapped-invite {
   --fig: min(46vw, 21svh, 190px);
+  --wait: 0.75s; /* the site's splash is still clearing */
 
   position: relative;
   z-index: 1; /* the rows after it are wider than their text and would lie over it */
@@ -13,6 +14,10 @@
   margin-top: 12px;
   color: #062b36;
   -webkit-tap-highlight-color: transparent;
+}
+
+.wrapped-invite.is-soon {
+  --wait: 0s;
 }
 
 .wrapped-invite img {
@@ -177,14 +182,14 @@
 
   .wrapped-invite.is-visible .wrapped-invite-button {
     animation:
-      wrapped-invite-button 0.6s cubic-bezier(0.2, 0.9, 0.3, 1.15) 0.75s backwards,
-      wrapped-invite-ring 1.5s ease-out 2.1s 2;
+      wrapped-invite-button 0.6s cubic-bezier(0.2, 0.9, 0.3, 1.15) var(--wait) backwards,
+      wrapped-invite-ring 1.5s ease-out calc(var(--wait) + 1.35s) 2;
   }
 
   .wrapped-invite.is-visible img {
     animation:
-      wrapped-invite-rise 0.9s cubic-bezier(0.2, 0.9, 0.3, 1.2) 1.15s backwards,
-      wrapped-invite-float 5s ease-in-out 2.05s infinite;
+      wrapped-invite-rise 0.9s cubic-bezier(0.2, 0.9, 0.3, 1.2) calc(var(--wait) + 0.4s) backwards,
+      wrapped-invite-float 5s ease-in-out calc(var(--wait) + 1.3s) infinite;
   }
 }
 
