@@ -9,7 +9,10 @@
  *   1. Read a capture list: [{ mediaKey, tweetId }] (one row per post is
  *      enough; the /media grid only shows each post's first photo).
  *   2. Fetch each tweet via the public syndication endpoint for the
- *      caption and ALL its photos.
+ *      caption and ALL its photos. X answers that endpoint with HTTP 403
+ *      since December 2026, so a row can carry the post itself instead,
+ *      copied from its page:
+ *      [{ tweetId, text, photos: [mediaKey, …], fav: 168 }]
  *   3. Skip media keys already in the gallery or in gallery-excludes.
  *   4. Download, write public/archive/x/x-KEY.{webp,avif} (max 1600×2048) and
  *      thumbs/x-KEY.{webp,avif} (400px).
@@ -77,17 +80,28 @@ const parseDigits = (d, upload) => {
 /**
  * Captions look like "Greeting @H_EliJKT48\n\n201126 || SCTV Awards 2026 🧜🏻‍♀️\n\n#tags".
  * The event is the line that starts with a date; fall back to line one.
+ * A line "at Summarecon Mall Bekasi" right under it is where it happened.
  */
 export const parseCaption = (text, upload) => {
   const lines = decode(text || '').split('\n').map((l) => l.trim()).filter(Boolean);
-  for (const line of lines) {
+  for (const [i, line] of lines.entries()) {
     const m = line.match(/^(\d{6})\d?\s*[,\-:.|/]*\s*(.+)$/);
     if (!m) continue;
     const name = clean(m[2]);
-    if (name) return { eventDate: parseDigits(m[1], upload) || upload, eventName: name };
+    const place = clean(lines[i + 1]?.match(/^at\s+(.+)$/i)?.[1] || '') || null;
+    if (name) return { eventDate: parseDigits(m[1], upload) || upload, eventName: name, place };
   }
   const first = lines.map(clean).find(Boolean) || null;
-  return { eventDate: upload, eventName: first };
+  return { eventDate: upload, eventName: first, place: null };
+};
+
+const wibDate = (date) => new Date(date.getTime() + 7 * 3600e3).toISOString().slice(0, 10);
+
+/** A post copied into the capture list; its upload time is part of its id. */
+export const postFromRow = ({ tweetId, text, photos, fav }) => {
+  const upload = wibDate(new Date(Number((BigInt(tweetId) >> 22n) + 1288834974657n)));
+  return { id: tweetId, upload, text, photos, fav: fav ?? null,
+    hashtags: [...text.matchAll(/#([\p{L}\p{N}_]+)/gu)].map((m) => m[1]), ...parseCaption(text, upload) };
 };
 
 const download = async (url) => {
@@ -122,14 +136,15 @@ const main = async () => {
     ...excludes.map((e) => e.mediaKey),
   ].filter(Boolean));
 
-  const tweetIds = [...new Set(capture.map((c) => c.tweetId))];
-  console.log(`Fetching ${tweetIds.length} posts…`);
+  const posts = capture.filter((c) => c.text && c.photos?.length).map(postFromRow);
+  const given = new Set(posts.map((p) => p.id));
+  const tweetIds = [...new Set(capture.map((c) => c.tweetId))].filter((id) => !given.has(id));
+  if (tweetIds.length) console.log(`Fetching ${tweetIds.length} posts…`);
 
-  const posts = [];
   for (const id of tweetIds) {
     try {
       const t = await fetchTweet(id);
-      const upload = new Date(new Date(t.created_at).getTime() + 7 * 3600e3).toISOString().slice(0, 10);
+      const upload = wibDate(new Date(t.created_at));
       const photos = (t.mediaDetails || []).filter((m) => m.type === 'photo')
         .map((m) => m.media_url_https.match(/\/media\/([\w-]+)/)?.[1]).filter(Boolean);
       posts.push({ id, upload, text: t.text || '', photos, fav: t.favorite_count ?? null,
@@ -142,7 +157,7 @@ const main = async () => {
 
   const jobs = posts.flatMap((p) => p.photos.filter((k) => !known.has(k)).map((key) => ({ key, post: p })));
   console.log(`${posts.length} posts → ${jobs.length} new photos (${posts.reduce((n, p) => n + p.photos.length, 0) - jobs.length} already known/excluded)`);
-  posts.forEach((p) => console.log(`  ${p.upload}  ${p.photos.length}×  ${p.eventName}`));
+  posts.forEach((p) => console.log(`  ${p.upload}  ${p.photos.length}×  ${p.eventName}${p.place ? `, ${p.place}` : ''}`));
   if (dry) return;
 
   const added = [];
@@ -176,7 +191,7 @@ const main = async () => {
       thumbnail: `https://pbs.twimg.com/media/${key}?format=jpg&name=small`,
       title, description: title, category: 'all',
       year: post.upload.slice(0, 4), month: MONTHS[+post.upload.slice(5, 7) - 1], date: post.upload,
-      location: 'JKT48 Theater', dimensions: { width: 4000, height: 6000 }, featured: false, tweetId: post.id,
+      location: post.place || 'JKT48 Theater', dimensions: { width: 4000, height: 6000 }, featured: false, tweetId: post.id,
     });
   }
   auth.sort((a, b) => b.date.localeCompare(a.date));
@@ -209,7 +224,7 @@ const main = async () => {
       id: `eli-tt-${key}`, url: `/archive/x/x-${key}.webp`, thumbnail: `/archive/x/x-${key}.webp`,
       title, description: title, category: 'all',
       year: post.upload.slice(0, 4), month: MONTHS[+post.upload.slice(5, 7) - 1], date: post.upload,
-      location: 'JKT48 Theater', dimensions: dims, featured: false,
+      location: post.place || 'JKT48 Theater', dimensions: dims, featured: false,
     });
   }
   records.sort((a, b) => b.date.localeCompare(a.date));

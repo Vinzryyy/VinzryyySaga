@@ -1,7 +1,7 @@
 {
   "generatedAt": "2026-05-03T06:09:45.249Z",
-  "totalFiles": 430,
-  "matched": 424,
+  "totalFiles": 433,
+  "matched": 427,
   "unmatched": 6,
   "notes": {
     "methodology": "Perceptual dHash (9x8 grayscale, Hamming distance threshold 12/64). Matched legacy img-NNN files to x-MEDIAKEY files imported from @armeniaca15.",
@@ -9431,9 +9431,81 @@
       "hashtags": [],
       "favoriteCount": 96,
       "source": "x"
+    },
+    {
+      "file": "x-HYJHzzIbMAAm3s-.webp",
+      "path": "/archive/x/x-HYJHzzIbMAAm3s-.webp",
+      "matched": true,
+      "confidence": 1,
+      "date": "2026-11-27",
+      "year": "2026",
+      "tweetId": "2126340939203707182",
+      "tweetUrl": "https://x.com/armeniaca15/status/2126340939203707182",
+      "caption": "stop ngeledek?? tft helisma yeppeo🤭🫰🏼 @h_elijkt48 \n\n271126 || Moshi Moshi Fest 🧜🏻‍♀️\nat Summarecon Mall Bekasi\n\n#HelismaPutri #EliJKT48 #armeniaca #エリ #헬리스마 #BloomInSpring",
+      "eventName": "Moshi Moshi Fest",
+      "uploadDate": "2026-11-27",
+      "eventDate": "2026-11-27",
+      "hashtags": [
+        "HelismaPutri",
+        "EliJKT48",
+        "armeniaca",
+        "エリ",
+        "헬리스마",
+        "BloomInSpring"
+      ],
+      "favoriteCount": 227,
+      "source": "x"
+    },
+    {
+      "file": "x-HYJcQdybAAApQwm.webp",
+      "path": "/archive/x/x-HYJcQdybAAApQwm.webp",
+      "matched": true,
+      "confidence": 1,
+      "date": "2026-11-28",
+      "year": "2026",
+      "tweetId": "2126363427186827525",
+      "tweetUrl": "https://x.com/armeniaca15/status/2126363427186827525",
+      "caption": "menarilah berdansa!! @H_EliJKT48 \n\n271126 || Moshi Moshi Fest 🧜🏻‍♀️\nat Summarecon Mall Bekasi\n\n#HelismaPutri #EliJKT48 #armeniaca #エリ #헬리스마 #BloomInSpring",
+      "eventName": "Moshi Moshi Fest",
+      "uploadDate": "2026-11-28",
+      "eventDate": "2026-11-27",
+      "hashtags": [
+        "HelismaPutri",
+        "EliJKT48",
+        "armeniaca",
+        "エリ",
+        "헬리스마",
+        "BloomInSpring"
+      ],
+      "favoriteCount": 143,
+      "source": "x"
+    },
+    {
+      "file": "x-HYPCxcvaoAAYxUl.webp",
+      "path": "/archive/x/x-HYPCxcvaoAAYxUl.webp",
+      "matched": true,
+      "confidence": 1,
+      "date": "2026-11-29",
+      "year": "2026",
+      "tweetId": "2126757618471620999",
+      "tweetUrl": "https://x.com/armeniaca15/status/2126757618471620999",
+      "caption": "matur suksma helisma kemBALI!!😝 @h_elijkt48 \n\n281126 || Healix The Fest🧜🏻‍♀️\nat Nuanu Creative City, Bali\n\n#HelismaPutri #EliJKT48 #armeniaca #エリ #헬리스마 #BloomInSpring",
+      "eventName": "Healix The Fest",
+      "uploadDate": "2026-11-29",
+      "eventDate": "2026-11-28",
+      "hashtags": [
+        "HelismaPutri",
+        "EliJKT48",
+        "armeniaca",
+        "エリ",
+        "헬리스마",
+        "BloomInSpring"
+      ],
+      "favoriteCount": 168,
+      "source": "x"
     }
   ],
-  "enrichedAt": "2026-11-21T14:26:56.996Z",
+  "enrichedAt": "2026-12-24T12:18:25.725Z",
   "enrichedCount": 358,
   "manualOverrideCount": 7
 }
