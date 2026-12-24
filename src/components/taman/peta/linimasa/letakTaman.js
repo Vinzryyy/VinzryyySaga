@@ -5,6 +5,7 @@
  * gambarnya di TamanPulau.jsx, modelnya dari pulau-bandung-alam.
  */
 import { WARGA_PULAU } from './daftarWargaPulau';
+import { LANTAI_MIMPI } from './jejakMimpi';
 import { dekatKonser } from './konser';
 import { makeRng } from '../../kit/rng';
 import {
@@ -202,6 +203,8 @@ export function tamanPulau(id, lite = false) {
         if (bolehTanam(x, z, 0)) add(n, x, z, 0.9 + rnd() * 0.25);
       }
     });
+    // Lantai latihan (jejakMimpi.js) dan tempat para murid berdiri: tanpa tanaman.
+    for (const n of Object.keys(out)) out[n] = out[n].filter(([x, , z]) => Math.hypot(x - LANTAI_MIMPI.x, z - LANTAI_MIMPI.z + 0.3) > (/Pohon|Pinus/.test(n) ? 2 : 1.35));
   }
   return out;
 }

@@ -30,6 +30,10 @@ import { CAR_OFF, SPEED, jamKereta, posisiKereta, trainS } from './jadwalKereta'
 import { CAR_BOGIE, placeOnRail, railBaseY } from './badanRel';
 import JalanKonser from './JalanKonser';
 import { CeritaTunas, KotaTunas, LangitTunas } from './PulauTunas';
+import { LANTAI_MIMPI } from './jejakMimpi';
+import { CeritaLangit } from './PulauLangit';
+import { CeritaMimpi } from './PulauMimpi';
+import { CeritaSenja } from './PulauSenja';
 import { CeritaSorot, KonserSorot } from './PulauSorot';
 import { dekatPanggung, diLapang, diUndakan, tanjakanDist } from './sorotTata';
 import { diKota } from './tunasTata';
@@ -1129,6 +1133,7 @@ function sampleGrass(rng) {
   if (railDist(x, z) < 0.9 || diTunas(x, z) > 0.5) return null; // rumput Tunas: TumbuhanTunas
   if (stationUnder(x, z, 0.12)) return null;
   if (setapakDist(x, z) < 0.24 || jalurDist(x, z) < 0.45 || diKota(x, z, 0.05) || dekatKonser(x, z, -0.1)) return null;
+  if (Math.hypot(x - LANTAI_MIMPI.x, z - LANTAI_MIMPI.z) < 1.1) return null;
   for (const [mx, mz, rr] of MARK_PTS) if ((x - mx) ** 2 + (z - mz) ** 2 < rr * rr) return null;
   return [x, z];
 }
@@ -1840,6 +1845,9 @@ export default function Linimasa({ isMobile = false }) {
           <KonserSorot lite={lite} />
         </Model>
         <CeritaSorot />
+        <CeritaLangit />
+        <CeritaMimpi />
+        <CeritaSenja />
         <TamanPulau lite={lite} />
         <KembangApi lite={lite} />
         <IslandLoadDriver />

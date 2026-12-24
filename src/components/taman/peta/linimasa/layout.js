@@ -631,16 +631,16 @@ export const STORY = {
   },
   langit: {
     name: 'Pulau Langit Biru',
-    eyebrow: 'Bab III · Dewasa · 2023–2025',
+    eyebrow: 'Bab III · Tetap menyala · 2022–2024',
     longDesc:
-      'Mercusuar dan langit yang lapang. Show ke-300, "Langit Biru Cinta Searah", Undergirls, dan sisi lain lewat JKT48 TV. Perjalanan yang makin matang.',
+      'Pulau yang lebih sepi, dengan mercusuar di tepi laut barat. Di sini ceritanya tentang tetap menyala: #SURVIVE, kembali naik panggung di Bandung, "Langit Biru Cinta Searah", show ke-300, dan peringkat ke-22 bersama Undergirls.\n\nTurunlah di peron, ikuti jejak kecilnya ke ruang tunggu, dan bawa apinya sampai ke puncak menara.',
     accent: '#d8a8ff',
   },
   mimpi: {
     name: 'Pulau Mimpi',
-    eyebrow: 'Bab IV · Mimpi · 2025–2026',
+    eyebrow: 'Bab IV · Giliran mengajari · 2025–2026',
     longDesc:
-      'Stasiun paling ramai di jalur ini. Team Dream, "Dream Bakudan", show ke-400, REVOICE, "Ayo Senyumlah". Di ujung rel, Terminal Senja menunggu.',
+      'Stasiun paling ramai di jalur ini. Yang dulu belajar, kini mengajak para trainee bercerita lewat "Belajar Konseling", lalu Team Dream, "Dream Bakudan", show ke-400, REVOICE, dan "Ayo Senyumlah".\n\nTiga murid baru menunggu di bangku peron. Kali ini kamu yang memberi contoh. Di ujung rel, Terminal Senja menunggu.',
     accent: '#ff9080',
   },
 };
@@ -711,7 +711,7 @@ const BAB_DEFS = {
   },
   mercusuar: {
     name: 'Mercusuar',
-    place: 'Menara lampu batu di tepi pulau, rumah lampunya dari kayu berkisi.',
+    place: 'Menara lampu batu di tepi pulau, rumah lampunya dari kayu berkisi. Pintunya terbuka bagi yang datang membawa api, dan dari balkonnya kelihatan perahu-perahu cadik di laut barat.',
     ids: ['sayonara-crawl', 'spv-langit-biru-2024', 'show-300', 'undergirl-bibir-2024', 'pertaruhan-cinta-shonichi'],
   },
   kafe: {

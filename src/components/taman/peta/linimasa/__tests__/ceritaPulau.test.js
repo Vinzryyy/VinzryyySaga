@@ -3,6 +3,9 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { CERITA_PULAU, KEY, baruLanjut, muatCerita, pernahTamat } from '../ceritaPulau';
 import { getJejak, setJejak } from '../jejak';
 import { faseSorot, getSorot, setSorot } from '../jejakSorot';
+import { malamLangit, setLangit } from '../jejakLangit';
+import { senjaMimpi, setMimpi } from '../jejakMimpi';
+import { malamSenja, setSenja, tamatSenja } from '../jejakSenja';
 import { getTunas, malamDebut, setTunas } from '../jejakTunas';
 
 const muatUlang = () => {
@@ -33,8 +36,14 @@ describe('cerita pulau tersimpan', () => {
   });
 
   it('yang sudah tamat tidak memutar malamnya lagi, dan bisa diulang', () => {
-    for (const C of CERITA_PULAU.slice(1)) (C.id === 'tunas' ? setTunas : setSorot)({ at: C.jumlah - 1, lampu: C.id === 'tunas' ? 99 : 100 });
+    setTunas({ at: CERITA_PULAU[1].jumlah - 1, lampu: 99 });
+    setSorot({ at: CERITA_PULAU[2].jumlah - 1, lampu: 100 });
+    setLangit({ at: CERITA_PULAU[3].jumlah - 1, perahu: 7 });
+    setMimpi({ at: CERITA_PULAU[4].jumlah - 1, babak: 3 });
+    setSenja({ at: CERITA_PULAU[5].jumlah - 1, lepas: true, pulau: 6 });
     muatUlang();
+    expect([malamLangit(), senjaMimpi(), malamSenja()]).toEqual([false, false, false]);
+    expect(tamatSenja()).toBe(true);
     expect(malamDebut()).toBe(false);
     expect(faseSorot()).toBe('biasa');
     expect(baruLanjut('sorot')).toBe(false);

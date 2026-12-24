@@ -788,6 +788,11 @@ const TamanPetaPage = () => {
       else openStasiun(id.slice('kereta-'.length));
       return;
     }
+    if (id === 'senja-lepas') {
+      playSfx('chime');
+      window.dispatchEvent(new CustomEvent('arme:lepas-lentera'));
+      return;
+    }
     if (id.startsWith('duduk-')) {
       walkBus.duduk?.(id);
       return;

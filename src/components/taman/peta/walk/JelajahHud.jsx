@@ -3,10 +3,8 @@
  * pandang, dan kabar singkat saat menemukan sesuatu.
  */
 import React, { useEffect, useState, useSyncExternalStore } from 'react';
+import { useAdaTeks } from '../linimasa/adaTeks';
 import { getKisah } from '../linimasa/kisahBandung';
-import { getSorot, subscribeSorot } from '../linimasa/jejakSorot';
-import { getTunas, subscribeTunas } from '../linimasa/jejakTunas';
-import { getJejak, subscribeJejak } from '../linimasa/jejak';
 import { getKisahRead, subscribeKisahRead } from '../linimasa/kisahRead';
 import { CAHAYA, jumlahCahaya } from '../linimasa/konser';
 import HitungKelopak from '../../kit/HitungKelopak';
@@ -27,18 +25,18 @@ export default function JelajahHud({ bus, isMobile, live }) {
   const { pesan, koleksi } = useSyncExternalStore(subscribeJelajah, getJelajah);
   const cahaya = jumlahCahaya(useSyncExternalStore(subscribeKisahRead, getKisahRead));
   // Kalimat jejak memakai tempat di atas; kabar pindah ke bawah.
-  const jejakTunas = useSyncExternalStore(subscribeTunas, getTunas);
-  const jejakSorot = useSyncExternalStore(subscribeSorot, getSorot);
-  const penuh = !!(useSyncExternalStore(subscribeJejak, getJejak).teks || jejakTunas.teks || jejakSorot.teks);
+  const penuh = useAdaTeks();
+  // Layar HP terlalu pendek untuk keduanya: kabar menunggu kalimatnya selesai.
+  const tunggu = isMobile && penuh;
   // Kabar yang sudah tayang sebelum HUD ini dipasang tidak diulang.
   const [lewat, setLewat] = useState(() => getJelajah().pesan?.no ?? 0);
   const no = pesan?.no ?? 0;
 
   useEffect(() => {
-    if (no <= lewat) return undefined;
+    if (no <= lewat || tunggu) return undefined;
     const t = setTimeout(() => setLewat(no), 4600);
     return () => clearTimeout(t);
-  }, [no, lewat]);
+  }, [no, lewat, tunggu]);
 
   useEffect(() => {
     if (!live) return undefined;
@@ -125,7 +123,7 @@ export default function JelajahHud({ bus, isMobile, live }) {
         </div>
       )}
 
-      {live && no > lewat && (
+      {live && no > lewat && !tunggu && (
         <div
           key={no}
           role="status"

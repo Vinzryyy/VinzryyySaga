@@ -109,16 +109,31 @@ export const WARGA_PULAU = [
   {
     id: 'langit-mercu', pulau: 'langit', nama: 'Penjaga mercusuar', di: [-30.44, 18.24], hadap: [-29.3, 17.9], gaya: 'jaga', jam: [4, 25], hp: true,
     kata: ['Lampunya berputar pelan. Kapal tidak butuh terang yang tergesa.', 'Sudah tiga puluh tahun aku naik tangga itu. Tangganya yang makin panjang.'],
+    cerita: 'langit',
+    bab: [
+      ['api', ['Ah, apinya sudah di tanganmu. Jalan pelan saja, angin di sini suka iseng.', 'Lampu di atas sudah lama tidak kunyalakan sendiri. Aku menunggu yang mengantar apinya.']],
+      ['mercusuar', ['Pintunya tidak dikunci. Dari dulu juga tidak pernah.', 'Naiklah. Lututku titip salam untuk anak tangganya.']],
+      ['jawab', ['Kau lihat? Mereka tidak pernah pergi. Mereka cuma menunggu ada yang kelihatan.', 'Malam ini aku bisa tidur. Lampunya sudah ada yang menjaga.']],
+    ],
     spec: { body: 'elder', outfit: 'shirt', top: '#e8e0d0', jacket: '#2f4a6a', bottom: '#3a3a44', gear: ['cap'], hatColor: '#24364e', beard: 'janggut', skin: KULIT[1], hair: '#d8d4cc', hairStyle: 'cropped', seed: 81 },
   },
   {
     id: 'langit-barista', pulau: 'langit', nama: 'Penjaga kedai teh', di: [-26.07, 20.15], hadap: [-27, 19.6], gaya: 'panggil', jam: [7, 22], hp: true,
     kata: ['Mari, tehnya baru diseduh. Ada melati, ada yang pahit.', 'Kursi yang menghadap laut kosong satu, tuh.'],
+    cerita: 'langit',
+    bab: [
+      ['api', ['Taruh dulu apinya di meja, tehnya biar hangat dua kali.']],
+      ['jawab', ['Para nelayan minta dibuatkan teh banyak-banyak. Malam ini mereka pulang semua.']],
+    ],
     spec: { body: 'medium', outfit: 'kebaya', top: '#c8506a', skirt: '#6a4028', skirtAccent: '#e0b878', skirtPattern: 'batik', skin: KULIT[2], hair: HITAM, hairStyle: 'bun', hairPin: '#f0c860', seed: 82 },
   },
   {
     id: 'langit-obrol-a', pulau: 'langit', nama: 'Kawan lama', di: [-28.08, 19.66], hadap: [-26.96, 19.85], gaya: 'ngobrol', regu: 'kedai', jam: [8, 22.5],
     kata: ['Dia bilang lima menit lagi. Itu setengah jam yang lalu.', 'Biarlah. Tehnya juga belum habis.'],
+    cerita: 'langit',
+    bab: [
+      ['jawab', ['Dia akhirnya datang. Katanya tadi cuma ikut arah lampu.']],
+    ],
     spec: { body: 'slim', outfit: 'shirt', top: '#d8e0e8', jacket: '#5a6a4a', bottom: '#5a4a3a', gear: ['sling'], skin: KULIT[0], hair: '#5a3420', hairStyle: 'wavy', seed: 83 },
   },
   {
@@ -129,6 +144,10 @@ export const WARGA_PULAU = [
   {
     id: 'langit-lukis', pulau: 'langit', nama: 'Pelukis langit', di: [-29.77, 13.39], hadap: [-30.6, 12.4], gaya: 'baca', jam: [6, 19],
     kata: ['Birunya ganti terus. Baru dicampur, sudah beda lagi.', 'Yang ini kuberi judul "Hampir". Karena memang hampir.'],
+    cerita: 'langit',
+    bab: [
+      ['puncak', ['Akhirnya ada kuning di lukisanku. Selama ini biru semua.']],
+    ],
     spec: { body: 'tall', outfit: 'shirt', top: '#ebe4d2', overall: '#4f6f9a', bottom: '#4f6f9a', gear: ['beret', 'book'], hatColor: '#8a3a4a', book: '#e8d8b0', skin: KULIT[3], hair: COKELAT, hairStyle: 'bob', seed: 85 },
   },
   {
@@ -139,38 +158,78 @@ export const WARGA_PULAU = [
   {
     id: 'langit-lihat', pulau: 'langit', nama: 'Pemandang awan', di: [-27.8, 15.7], hadap: [-28.8, 15.4], gaya: 'langit', lesehan: 'rebah', jam: [7, 24], hp: true,
     kata: ['Itu kereta. Bukan, itu ikan. Sekarang jadi kereta lagi.'],
+    cerita: 'langit',
+    bab: [
+      ['puncak', ['Itu bintang. Bukan, itu perahu. Eh, dua-duanya menyala.']],
+    ],
     spec: { body: 'teen', outfit: 'shirt', top: '#f0ead8', jacket: '#c8483c', bottom: '#3a4a6a', gear: ['headphones'], accent: '#f0c84a', skin: KULIT[0], hair: HITAM, hairStyle: 'spiky', shoes: '#f0f0f0', seed: 87 },
+  },
+  {
+    id: 'langit-nelayan', pulau: 'langit', nama: 'Istri nelayan', di: [-31.75, 15.4], hadap: [-36, 12.4], gaya: 'jaga', jam: [4, 25], hp: true,
+    kata: ['Suamiku melaut dari subuh. Kalau malam, dia cari lampu, bukan cari pulau.', 'Dulu dari sini kelihatan tujuh perahu. Tujuh-tujuhnya kuhafal namanya.'],
+    cerita: 'langit',
+    bab: [
+      ['api', ['Itu untuk mercusuar? Syukurlah. Perahunya sudah lama menunggu dipanggil pulang.']],
+      ['jawab', ['Lima, enam, tujuh. Lengkap. Itu yang paling jauh, itu suamiku.']],
+    ],
+    spec: { body: 'dewasa', outfit: 'kebaya', top: '#4f8a94', skirt: '#7a4632', skirtAccent: '#e8c890', skirtPattern: 'batik', skin: KULIT[2], hair: HITAM, hairStyle: 'hijab', hijab: '#f0e2c8', gear: ['basket'], seed: 88 },
   },
 
   // ------------------------------------------------------------ Mimpi: perayaan
   {
     id: 'mimpi-anak-a', pulau: 'mimpi', nama: 'Penari kecil', di: [-33.6, 3.4], hadap: KAIN, gaya: 'kain', regu: 'kain', jam: [7, 21], hp: true,
     kata: ['Aku ikuti kainnya. Kalau dia naik, aku naik!'],
+    cerita: 'mimpi',
+    bab: [
+      ['latihan', ['Kakak-kakak itu sedang belajar, ya? Aku juga mau, tapi habis ini!']],
+      ['menari', ['Semuanya ikut! Kainnya sampai bingung mau mengikuti siapa!']],
+    ],
     spec: { body: 'short', outfit: 'dress', top: '#e0566a', accent: '#ffe6b0', pattern: 'flowers', longSleeve: false, skin: KULIT[1], hair: HITAM, hairStyle: 'twin', hairPin: '#f0c84a', socks: '#ffffff', shoes: '#b83a4a', seed: 91 },
   },
   {
     id: 'mimpi-anak-b', pulau: 'mimpi', nama: 'Kakaknya', di: [-31.6, 1.6], hadap: KAIN, gaya: 'kain', regu: 'kain', jam: [7, 21],
     kata: ['Dia duluan yang menari. Aku cuma menemani. Tapi seru juga.'],
+    cerita: 'mimpi',
+    bab: [
+      ['menari', ['Tadi aku yang menemani dia. Sekarang satu pulau yang menemani.']],
+    ],
     spec: { body: 'teen', outfit: 'shirt', top: '#f4ead0', overall: '#7a5a9a', bottom: '#7a5a9a', longSleeve: false, skin: KULIT[1], hair: HITAM, hairStyle: 'braid', hairPin: '#f0c84a', shoes: '#f0f0f0', seed: 92 },
   },
   {
     id: 'mimpi-ibu', pulau: 'mimpi', nama: 'Ibu mereka', di: [-32.2, 1.3], hadap: KAIN, gaya: 'tepuk', regu: 'kain', jam: [7, 21], hp: true,
     kata: ['Dari tadi belum mau pulang. Ya sudah, satu putaran lagi.'],
+    cerita: 'mimpi',
+    bab: [
+      ['menari', ['Satu putaran lagi, kataku tadi. Sekarang aku yang tidak mau berhenti.']],
+    ],
     spec: { body: 'medium', outfit: 'dress', longSkirt: true, top: '#4f7f9a', skin: KULIT[1], hair: HITAM, hairStyle: 'hijab', hijab: '#e8a08a', seed: 93 },
   },
   {
     id: 'mimpi-bunga', pulau: 'mimpi', nama: 'Tukang bunga', di: [-33.2, 9], hadap: [-33.8, 8.2], gaya: 'siram', jam: [5.5, 19],
     kata: ['Yang merah untuk sambutan, yang ungu untuk pamitan.', 'Bunga tidak tahu hari apa ini. Dia mekar saja.'],
+    cerita: 'mimpi',
+    bab: [
+      ['kenal', ['Tiga anak itu ikut kamu? Bagus. Tunas baru memang perlu ada yang menyiram.']],
+    ],
     spec: { body: 'elder', outfit: 'kebaya', top: '#7a9a5a', skirt: '#3f3a5a', skirtAccent: '#c8b8e0', skirtPattern: 'batik', gear: ['bucket', 'ladle', 'caping'], skin: KULIT[2], hair: '#c8c4bc', hairStyle: 'bun', seed: 94 },
   },
   {
     id: 'mimpi-dua-a', pulau: 'mimpi', nama: 'Penumpang kereta', di: [-31.82, 6.2], hadap: [-35.6, 7.5], teman: [-31.82, 5.67], gaya: 'ngobrol', regu: 'penumpang', lesehan: 'sila', jam: [6, 24], hp: true,
     kata: ['Kereta berikutnya saja, ya? Senjanya belum selesai.'],
+    cerita: 'senja',
+    bab: [
+      ['ujung', ['Kami tidak jadi naik kereta. Ada yang mau melepas lentera, katanya.']],
+      ['lepas', ['Lihat yang di seberang itu! Pulaunya menyala satu-satu!']],
+    ],
     spec: { body: 'slim', outfit: 'shirt', hoodie: true, top: '#e8b04a', bottom: '#5a4a6a', skin: KULIT[3], hair: '#4a2a1c', hairStyle: 'bob', shoes: '#f0f0f0', seed: 95 },
   },
   {
     id: 'mimpi-dua-b', pulau: 'mimpi', nama: 'Teman seperjalanannya', di: [-31.82, 5.67], hadap: [-35.6, 7.0], teman: [-31.82, 6.2], gaya: 'ngobrol', regu: 'penumpang', lesehan: 'lututSatu', sisi: -1, jam: [6, 24], hp: true,
     kata: ['Kamu bilang begitu juga di tiga kereta sebelumnya.'],
+    cerita: 'senja',
+    bab: [
+      ['lepas', ['Untung kita tidak naik kereta yang tadi. Yang sebelumnya juga.']],
+    ],
     spec: { body: 'tall', outfit: 'shirt', top: '#e8e8e0', jacket: '#4a5a7a', bottom: '#3a3a44', gear: ['glasses'], skin: KULIT[2], hair: HITAM, hairStyle: 'spiky', seed: 96 },
   },
   {
@@ -181,6 +240,10 @@ export const WARGA_PULAU = [
   {
     id: 'mimpi-kakek', pulau: 'mimpi', nama: 'Kakek penunggu senja', di: [-28.6, 1.4], hadap: [-29.8, 1.6], gaya: 'jaga', jam: [15, 20],
     kata: ['Tiap sore aku ke sini. Mataharinya yang datang terlambat, bukan aku.'],
+    cerita: 'senja',
+    bab: [
+      ['umum', ['Matahari tenggelam tiap hari. Tidak ada yang pernah bilang itu kabar buruk.']],
+    ],
     spec: { body: 'elder', outfit: 'shirt', top: '#8a5a34', accent: '#e0c088', pattern: 'batik', bottom: '#3a3432', gear: ['peci'], beard: 'kumis', skin: KULIT[2], hair: '#d8d4cc', hairStyle: 'cropped', seed: 98 },
   },
 ];
@@ -209,6 +272,10 @@ export const PEJALAN_PULAU = [
     id: 'langit-jalan', pulau: 'langit', nama: 'Pejalan pulau', laju: 0.35, jam: [6, 23], hp: true,
     rute: [[-28.91, 14.83, 5, -29.1, 14.31], [-28.81, 17.28], [-28.99, 18.75], [-28.87, 20.05, 5, -29.05, 20.57]],
     kata: ['Langitnya lapang sekali hari ini. Rasanya ingin jalan sedikit lagi.'],
+    cerita: 'langit',
+    bab: [
+      ['api', ['Kamu juga sedang membawa sesuatu, ya? Hati-hati, jalannya menurun sedikit.']],
+    ],
     spec: { body: 'tall', outfit: 'dress', longSkirt: true, top: '#8a7ab8', skin: KULIT[3], hair: HITAM, hairStyle: 'hijab', hijab: '#d8c8f0', gear: ['sling'], bag: '#c88a4a', seed: 104 },
   },
   {
@@ -239,6 +306,13 @@ export const PENONTON_SOROT = [
   { p: [1.92, 0.5], nama: 'Yang menahan haru', kata: ['Lampunya terang sekali. Mataku jadi berair.'], spec: { body: 'dewasa', outfit: 'shirt', top: '#8a78b8', bottom: '#4a4a50', gear: ['stick'], stick: '#d8a8ff', skin: KULIT[1], hair: COKELAT, hairStyle: 'cropped', seed: 127 } },
 ].map(({ p: [d, a], ...w }, i) => ({ ...w, id: `sorot-tribun-${'abcdefg'[i]}`, pulau: 'sorot', di: diBukit(d, a), hadap: L.panggung, gaya: 'sorak', regu: 'sorak', jam: [0, 24], hp: i % 2 === 0, konser: true }));
 
+/** Yang ikut menari di sekeliling selendang saat cerita Mimpi sampai di puncaknya (jejakMimpi.js, senjaMimpi). */
+export const PENARI_MIMPI = [
+  { a: 0.35, nama: 'Penumpang yang turun', kata: ['Keretaku berangkat lima menit lagi. Biar saja.'], spec: { body: 'dewasa', outfit: 'shirt', top: '#d8b04a', bottom: '#3a4a6a', skin: KULIT[1], hair: HITAM, hairStyle: 'short', shoes: '#f0f0f0', seed: 151 } },
+  { a: 1.0, nama: 'Yang baru pertama ke sini', kata: ['Aku tidak hafal gerakannya. Tidak ada yang menegur juga.'], spec: { body: 'ramping', outfit: 'dress', top: '#5aa08a', accent: '#f4ead0', pattern: 'flowers', skin: KULIT[0], hair: COKELAT, hairStyle: 'wavy', shoes: '#c8503a', seed: 152 } },
+  { a: 5.95, nama: 'Nenek penari', kata: ['Selendangnya sama seperti punyaku dulu. Kakinya juga masih ingat.'], spec: { body: 'elder', outfit: 'kebaya', top: '#b8506a', skirt: '#4a3a2a', skirtAccent: '#e0c088', skirtPattern: 'batik', skin: KULIT[2], hair: '#c8c4bc', hairStyle: 'bun', hairPin: '#f0c860', seed: 153 } },
+].map(({ a, ...w }, i) => ({ ...w, id: `mimpi-tari-${'abc'[i]}`, pulau: 'mimpi', di: [KAIN[0] + Math.sin(a) * 1.3, KAIN[1] + Math.cos(a) * 1.3], hadap: KAIN, gaya: 'kain', regu: 'kain', jam: [0, 24], hp: i === 2, tari: true }));
+
 /**
  * Penjaga di peron tiap stasiun pulau: memanggil kereta dan menanyakan tujuan
  * (stasiun: id-nya). Kota dan Bandung sudah punya petugas sendiri.
@@ -250,6 +324,8 @@ const PENJAGA = [
   ['mimpi', 'mimpi', [1.7, -0.08], ['Jangan lupa barang bawaannya. Sebentar, keretanya kupanggil.'], { body: 'medium', skin: KULIT[3], hair: HITAM, hairStyle: 'cropped', gear: ['beret', 'glasses'], seed: 124 }],
   ['senja', 'mimpi', [1.5, 0], ['Dari ujung jalur pun selalu ada jalan pulang. Sebentar, keretanya kupanggil.'], { body: 'elder', skin: KULIT[1], hair: '#d8d4cc', hairStyle: 'cropped', seed: 125 }],
 ];
+/** Kalimat seseorang sekarang: baris `bab` terakhir yang sudah dilewati ceritanya, atau `kata`. */
+export const kataKini = (def, lewat) => def.bab?.filter(([id]) => lewat(def.cerita, id)).at(-1)?.[1] ?? def.kata;
 export const PENJAGA_STASIUN = PENJAGA.map(([id, pulau, p, kata, spec]) => {
   const S = STATIONS.find((q) => q.id === id);
   const w = (x, z) => Object.values(stationToWorld(S, x, z));

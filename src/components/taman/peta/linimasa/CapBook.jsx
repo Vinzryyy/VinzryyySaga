@@ -7,6 +7,7 @@ import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react'
 import CatatanJelajah from '../walk/CatatanJelajah';
 import { getJelajah, subscribeJelajah } from '../walk/jelajah';
 import DaftarCerita from './DaftarCerita';
+import KartuKenangan from './KartuKenangan';
 import { KarcisDiBuku } from './KartuKarcis';
 import { useAdaTeks } from './adaTeks';
 import { CAPS, getCaps, subscribeCaps } from './capStasiun';
@@ -287,7 +288,8 @@ export default function CapBook({ isMobile, open, onOpen, onClose }) {
               ))}
             </div>
             <KarcisDiBuku />
-        <DaftarCerita />
+            <DaftarCerita />
+            <KartuKenangan />
             <CatatanJelajah />
             <p className="mt-5 text-center text-[11px] opacity-50">Cap dan catatan tersimpan di perangkat ini saja.</p>
           </div>

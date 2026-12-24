@@ -5,6 +5,7 @@
 import { BANDUNG, bandungToWorld } from '../linimasa/bandung';
 import { linimasaActive } from '../linimasa/layout';
 import { pantai } from './jelajah';
+import { BALKON, PANDANG_LAUT, PINTU, bolehNaik } from '../linimasa/jejakLangit';
 import { KAMPUNG } from '../town/tataLetak';
 
 const hadap = (x, z, rot, extra) => ({ x, z, ux: Math.sin(rot), uz: Math.cos(rot), ...extra });
@@ -28,6 +29,8 @@ export const BANGKU = [
   hadap(KAMPUNG.x - 0.3, KAMPUNG.z + 0.3, -PI / 4, { id: 'duduk-kampung', min: 6000 }),
   diBandung(2.2, -3.9, 0, 'duduk-bandung-a'),
   diBandung(4.3, -3.9, 0, 'duduk-bandung-b'),
+  // Balkon mercusuar (cerita Langit Biru): didekati dari pintunya, naik di balik layar gelap.
+  { ...BALKON, ...PANDANG_LAUT, id: 'duduk-mercusuar', label: 'Naik ke mercusuar', di: PINTU, tangga: true, syarat: bolehNaik, lini: true },
   ...KAYU,
 ];
 let count = 0;
@@ -41,9 +44,10 @@ export const BANGKU_LANDMARKS = BANGKU.map((b) => ({
   id: b.id,
   label: 'Duduk sebentar',
   // Batang pantai didekati dari darat (dari < 0), bangku dari depannya.
-  x: b.x + b.ux * (b.dari ?? 0.35),
-  z: b.z + b.uz * (b.dari ?? 0.35),
-  radius: 0.62,
+  x: b.di?.x ?? b.x + b.ux * (b.dari ?? 0.35),
+  z: b.di?.z ?? b.z + b.uz * (b.dari ?? 0.35),
+  radius: b.di ? 0.95 : 0.62,
+  dulu: b.di ? 1 : 0,
   lini: b.lini,
   get mati() {
     return !bangkuAda(b);

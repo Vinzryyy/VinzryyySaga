@@ -11,9 +11,8 @@ import { TUJUAN } from './tujuan';
 import { useAdaTeks } from '../linimasa/adaTeks';
 import { KarcisDisodorkan } from '../linimasa/KartuKarcis';
 import { JUDUL_BANDUNG, getKisah, subscribeKisah } from '../linimasa/kisahBandung';
-import { LANGKAH_SOROT, getSorot, subscribeSorot } from '../linimasa/jejakSorot';
-import { LANGKAH_TUNAS, getTunas, subscribeTunas } from '../linimasa/jejakTunas';
-import { LAMA_TEKS, LANGKAH, getJejak, subscribeJejak } from '../linimasa/jejak';
+import { CERITA_PULAU } from '../linimasa/ceritaPulau';
+import { LAMA_TEKS } from '../linimasa/jejak';
 import { KALIMAT, NAMA_ELI } from '../linimasa/namaStasiun';
 import { WALK_LANDMARKS } from './config';
 import { pill } from './hudStyle';
@@ -261,15 +260,18 @@ function Kalimat({ r, isMobile }) {
   );
 }
 
-/** Lampu padam sejenak: malam debut (PulauTunas.jsx) dan panggung Sorot (PulauSorot.jsx). */
+const langgananPadam = (fn) => {
+  const lepas = CERITA_PULAU.map((C) => C.langganan(fn));
+  return () => lepas.forEach((f) => f());
+};
+const adaPadam = () => CERITA_PULAU.some((C) => Boolean(C.baca().padam));
+/** Lampu padam sejenak sebelum suasana sebuah cerita berganti, dan saat naik turun mercusuar. */
 function LampuPadam() {
-  const tunas = useSyncExternalStore(subscribeTunas, getTunas);
-  const sorot = useSyncExternalStore(subscribeSorot, getSorot);
-  const padam = tunas.padam || sorot.padam;
+  const padam = useSyncExternalStore(langgananPadam, adaPadam);
   return <div aria-hidden className={`pointer-events-none absolute inset-0 z-[15] bg-[#120c10] transition-opacity duration-700 ${padam ? 'opacity-100' : 'opacity-0'}`} />;
 }
 
-/** Kalimat di perhentian jejak kaki kecil Pulau Bandung (linimasa/jejak.js) dan Pulau Tunas (jejakTunas.js). */
+/** Kalimat di perhentian cerita sebuah pulau (linimasa/ceritaPulau.js). */
 function TeksJejak({ isMobile, hidden, langganan, baca, jumlah }) {
   const { teks: T, at } = useSyncExternalStore(langganan, baca);
   if (!T || hidden) return null;
@@ -362,9 +364,7 @@ export default function PetaWalkHud({
       {live && <KarcisDisodorkan isMobile={isMobile} />}
       {on && <JudulPulau isMobile={isMobile} hidden={paused} />}
       {on && <LampuPadam />}
-      {on && <TeksJejak isMobile={isMobile} hidden={paused} langganan={subscribeJejak} baca={getJejak} jumlah={LANGKAH.length} />}
-      {on && <TeksJejak isMobile={isMobile} hidden={paused} langganan={subscribeTunas} baca={getTunas} jumlah={LANGKAH_TUNAS.length} />}
-      {on && <TeksJejak isMobile={isMobile} hidden={paused} langganan={subscribeSorot} baca={getSorot} jumlah={LANGKAH_SOROT.length} />}
+      {on && CERITA_PULAU.map((C) => <TeksJejak key={C.id} isMobile={isMobile} hidden={paused} langganan={C.langganan} baca={C.baca} jumlah={C.jumlah} />)}
 
       {isMobile && on && <TouchControls bus={bus} enabled={live} />}
 

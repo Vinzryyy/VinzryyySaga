@@ -6,6 +6,7 @@
  * dari bawah, sama seperti kota yang dilihat dari jalan.
  */
 import { KERETA_LANDMARKS } from '../linimasa/jadwalKereta';
+import { LEPAS, bolehLepas } from '../linimasa/jejakSenja';
 import { KONSER_LANDMARKS } from '../linimasa/konser';
 import { LINIMASA_LANDMARKS } from '../linimasa/layout';
 import { NAMA_LANDMARKS } from '../linimasa/namaStasiun';
@@ -75,6 +76,13 @@ export const WALK_LANDMARKS = [
   ...PANDANG_LANDMARKS,
   // Bangku; 'duduk-berdiri' dipasang pengendali selama duduk.
   ...BANGKU_LANDMARKS,
+  // Lentera cerita di Terminal Senja; menang dari ajakan harapan di sebelahnya.
+  {
+    id: 'senja-lepas', label: 'Lepaskan lentera', x: LEPAS[0], z: LEPAS[1], radius: 1.6, lini: true, dulu: 1,
+    get mati() {
+      return !bolehLepas();
+    },
+  },
   NAIK_LANDMARK,
   TURUN_LANDMARK,
   { id: 'duduk-berdiri', label: 'Berdiri', x: 1e6, z: 1e6, radius: 0 },
