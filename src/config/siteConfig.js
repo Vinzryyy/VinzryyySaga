@@ -83,6 +83,12 @@ export const SITE_CONFIG = {
             icon: 'ri-bar-chart-box-line',
           },
           {
+            label: 'Wrapped 2026',
+            hash: 'wrapped-2026',
+            description: 'Setahun Eli dari dasar laut',
+            icon: 'ri-sparkling-2-line',
+          },
+          {
             label: 'Harmoni Kebaikan',
             hash: 'happy-helisma-day-26',
             description: 'Rekap seitansai ke-26',

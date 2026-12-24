@@ -292,13 +292,14 @@ const ArmeChatWidget = () => {
     [navigate],
   );
 
-  // Hide while the town is locked, on /peta (ArmeMascot owns that route) and in mini games, where
-  // the floating button would cover the bottom-right card.
+  // Hide while the town is locked, on /peta (ArmeMascot owns that route), in mini games, where
+  // the floating button would cover the bottom-right card, and over the full-screen Wrapped.
   const hidden =
     townLock ||
     pathname === '/armeniacaTown/peta' ||
     pathname.startsWith('/armeniacaTown/peta/') ||
-    pathname.startsWith('/mini-games');
+    pathname.startsWith('/mini-games') ||
+    pathname === '/wrapped-2026';
 
   // Phones: tuck the floating button aside while the page scrolls so it
   // doesn't sit on top of content; it slides back once scrolling stops.
