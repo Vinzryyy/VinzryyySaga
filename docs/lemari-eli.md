@@ -17,15 +17,12 @@ where Eli wore it, so the game leads back to real moments.
 | VRoid renders | `scripts/lemari-vroid/` (Blender fit, compose, colours; see **VRoid renders**) |
 | Neck fix | `scripts/lemari-neck.mjs` (see **Leher**) |
 | Art check | `npm run check-lemari` (`scripts/check-lemari.mjs`, `scripts/lemari-check/`; see **Pemeriksaan**) |
-| Hub card | `LEMARI_IN_HUB` in `src/data/lemari.js`: off, the game is link-only for now (see below) |
+| Hub card | `LEMARI_IN_HUB` in `src/data/lemari.js`: on since 24 December 2026 (see below) |
 
-**Link-only for now.** At the site owner's request the game is hidden from the
-public: no card on `/mini-games`, `noindex` on the page (`PAGES.lemari` in
-`src/lib/pageMeta.js`, written into the built HTML too) and no entry in
-`public/sitemap.xml`. Anyone with the link can still play, and shared links
-keep their preview. To list it, turn `LEMARI_IN_HUB` on, drop `noindex` and
-add the URL to the sitemap. A test checks that the hub card and `noindex`
-agree, and that a hidden game stays out of the sitemap.
+**Listed since 24 December 2026**, at the site owner's request: first card on
+`/mini-games`, first in the Games menu (`src/config/siteConfig.js`), in
+`public/sitemap.xml`, and open to search engines. To hide it again, turn
+`LEMARI_IN_HUB` off and undo the other three; a test checks that all four agree.
 
 ## Ruang ganti (tata letak)
 

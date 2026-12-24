@@ -35,8 +35,9 @@ import { kapanStatus } from '../lib/kapanIni';
 import { omikujiStatus } from '../lib/omikuji';
 import OmikujiBox from '../components/omikuji/OmikujiBox';
 import { QUIZ_MIN_NOTES, quizPool } from '../lib/eliNotes';
-import { CANVAS_ASPECT, LEMARI_IN_HUB, LEMARI_ITEMS, LEMARI_SETS, fullSrc } from '../data/lemari';
-import { applySet, defaultOutfit, layersFor } from '../lib/lemari';
+import { LEMARI_IN_HUB, LEMARI_ITEMS } from '../data/lemari';
+import { EKSPRESI } from '../data/lemariWajah';
+import { MukaKecil } from '../components/lemari/PilihKartu';
 import { IRAMA_IN_HUB, IRAMA_SONGS } from '../data/irama';
 import './miniGamesHub.css';
 
@@ -46,7 +47,7 @@ const PACK_ART = ['lightstick', 'sparkling', 'score10'].map((n) => `/minigames/a
 // A coarse mosaic for the Kapan Ini? card (colours only, no photo).
 const KAPAN_TILES = ['#2b211b', '#3d2a2e', '#5e1f26', '#5e1f26', '#3d2a2e', '#2b211b', '#3d2a2e', '#7c2d34', '#e0a3a8', '#dfae42', '#7c2d34', '#3d2a2e', '#5e1f26', '#9e3e4a', '#fdf6e3', '#f0d5a0', '#9e3e4a', '#5e1f26', '#3d2a2e', '#7c2d34', '#e0a3a8', '#c8952a', '#7c2d34', '#3d2a2e'];
 const MEMORY_TILES = ['/archive/img-036.webp', null, '/archive/img-142.webp', null, null, '/archive/img-211.webp'];
-const LEMARI_PREVIEW = LEMARI_SETS[0] ? layersFor(applySet(defaultOutfit(), LEMARI_SETS[0])) : [];
+const LEMARI_MUKA = [['ngakak', '#ffe3a8'], ['kucing', '#cfe9f7'], ['gembung', '#d9cffa']];
 // Only games that are actually being built. "Kuis Harian" became Tebak
 // Momen harian, and "Ritme" only showed because Irama is hidden, so both
 // went (P7 of the mini-games report). The row hides itself when empty.
@@ -263,6 +264,21 @@ const MiniGames = () => {
         <Featured s={armepack} />
 
         <div className="hub-grid">
+          {LEMARI_IN_HUB && (
+            <GameCard
+              to="/mini-games/lemari"
+              label="Dandan · photobooth"
+              title="Lemari Eli"
+              text="Dandani Eli dengan kostum panggungnya, pilih muka imutnya, tempel stiker, lalu simpan jadi photobooth."
+              status={`${LEMARI_ITEMS.filter((i) => i.slot !== 'bg').length} item · ${EKSPRESI.length} muka`}
+              cta="Dandani"
+              art={
+                <div className="flex h-full w-full items-center justify-center gap-2 rounded-xl p-2.5" style={{ background: '#ffd6e0' }}>
+                  {LEMARI_MUKA.map(([muka, warna]) => <MukaKecil key={muka} ekspresi={muka} className="w-[31%] rounded-xl border-[3px] border-[#fffdf8]" style={{ background: warna }} />)}
+                </div>
+              }
+            />
+          )}
           <GameCard
             to="/mini-games/kapan-ini"
             label="Teka-teki foto · harian"
@@ -342,23 +358,6 @@ const MiniGames = () => {
             cta={topLagu.started && !topLagu.done ? 'Lanjut' : topLagu.done ? 'Lihat' : 'Mulai'}
             art={<TopLaguArt />}
           />
-          {LEMARI_IN_HUB && (
-            <GameCard
-              to="/mini-games/lemari"
-              label="Dandan · kostum panggung"
-              title="Lemari Eli"
-              text="Dandani Eli dengan kostum panggungnya, kenali cerita di baliknya, lalu simpan gayamu sebagai kartu."
-              status={`${LEMARI_SETS.length} set panggung · ${LEMARI_ITEMS.filter((i) => i.slot !== 'bg').length} item`}
-              cta="Dandani"
-              art={
-                <div className="relative mx-auto h-full" style={{ aspectRatio: CANVAS_ASPECT }}>
-                  {LEMARI_PREVIEW.map(({ file }) => (
-                    <img key={file} src={fullSrc(file)} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-contain" />
-                  ))}
-                </div>
-              }
-            />
-          )}
           {IRAMA_IN_HUB && (
             <GameCard
               to="/mini-games/irama"

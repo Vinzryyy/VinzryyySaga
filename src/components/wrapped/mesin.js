@@ -1,0 +1,2008 @@
+/* Mesin Eli 2026 Wrapped. HP lipatnya berekor satu sisik untuk tiap show teater Eli tahun ini, dan airnya dihitung kartu grafis.
+   Foto Eli hanya digunting dan diberi tepi putih, isinya tidak diubah.
+   bukaWrapped() membangun semuanya di dalam wadahnya sendiri dan mengembalikan berhenti() untuk membereskannya lagi. */
+import {
+  Color, DirectionalLight, Group, LinearMipmapLinearFilter, Matrix4, Mesh, MeshBasicMaterial,
+  NeutralToneMapping, OrthographicCamera, PCFShadowMap, PerspectiveCamera, Plane, PlaneGeometry, Raycaster,
+  Scene, SRGBColorSpace, Texture, Vector2, Vector3, WebGLRenderer,
+} from 'three';
+import { AIR, buatDasar, buatGelembung, buatKaustik, buatPlankton, LATAR } from './air.js';
+import { KERANG_X, KOPER_X } from './tetapan.js';
+import { buatHP, TB } from './hp.js';
+import { kanvas, studioAir, tekstur } from './bahan.js';
+import { CAHAYA } from './permata.js';
+import { ARAH, tulisan } from './tinta.js';
+import * as LCD from './lcd.js';
+import { buatOrang, buatSebutan, buatSembur, buatTaliKota, buatUntaian } from './hias.js';
+import { buatKoper, KL as KOPER_L, KT as KOPER_T, TEMPAT } from './koper.js';
+import { buatMutiara } from './mutiara.js';
+import { angka, buatIsi, BULAN, catatan, HARI_PENGUMUMAN, KOPER, KUNCI, LAGU, lamanya, pendek, pukul, tanggal } from './isi.js';
+
+const KUNCI_SIMPAN = 'eli-wrapped-2026';
+const URUT = Object.keys(KOPER);
+const rad = d => d * Math.PI / 180;
+
+/** Tinggi foto Eli dalam cm dan letaknya. kerang: berdiri di kerang mutiara, bukan di HP. */
+const FIG = {
+  laut: { t: 9.6, x: .05, y: -.40 },
+  ungu: { t: 10.1, x: .15, y: -.25 },
+  jafair: { t: 9.8, x: .1, y: -.25 },
+  live: { t: 11.4, x: .1, y: -.35, kerang: 1 }
+};
+const HURUF_KANVAS = ["840 60px 'Mona 112'", "760 60px 'Mona 112'", "800 60px 'Mona 88'", "760 60px 'Mona 88'", "800 60px 'Mona Sans'", "640 27px 'Mona Sans'"];
+const siapkanHuruf = () => Promise.all(HURUF_KANVAS.map(f => document.fonts.load(f, 'E1a')));
+const muatGambar = async alamat => {
+  const g = new Image();
+  g.src = alamat;
+  await g.decode();
+  return g;
+};
+const tautan = t => t.replace(/\[(.+?)\]\((.+?)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+const svg = w => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${LCD.SISIK}" fill="${w}"/><path d="${LCD.RUSUK}" fill="none" stroke="#062b36" stroke-opacity=".28" stroke-width="1.2" stroke-linecap="round"/></svg>`;
+const camp = (a, b, t) => a + (b - a) * t;
+const halus = x => {
+  x = Math.max(0, Math.min(1, x));
+  return x * x * (3 - 2 * x);
+};
+/** Pegas teredam: o.x dikejar ke tuju. */
+const pegas = (o, tuju, dt, k, c) => {
+  const n = Math.max(1, Math.ceil(dt / .006));
+  const h = dt / n;
+  for (let i = 0; i < n; i++) {
+    o.v += ((tuju - o.x) * k - o.v * c) * h;
+    o.x += o.v * h;
+  }
+  if (Math.abs(tuju - o.x) < 2e-4 && Math.abs(o.v) < 2e-3) {
+    o.x = tuju;
+    o.v = 0;
+  }
+};
+const KERANGKA = `<canvas role="img"></canvas>
+<ol class="cerita"></ol>
+<div class="gulir" tabindex="0" role="region"></div>
+<div class="tanda" aria-live="polite"></div>
+<dialog class="daftar" aria-labelledby="wrapped-judul-daftar"><header><h3 id="wrapped-judul-daftar">Show yang kamu tonton</h3><button type="button" class="selesai">Selesai</button></header><div class="isi-daftar"></div></dialog>`;
+
+/**
+ * akar: elemen .wrapped; kelas dan data-* di sana dipakai CSS-nya.
+ * data: hasil dataWrapped() (lib/wrapped2026.js). gambar: GAMBAR (gambar.js).
+ * mulaiDari: bagian yang dibuka pertama. rata: tanpa 3D. mulaiPada: pembukaannya menunggu sampai performance.now() ini.
+ * saatHilang: dipanggil kalau kartu grafisnya melepas halaman ini. saatGagal: kalau 3D-nya tidak bisa disiapkan.
+ */
+export function bukaWrapped(akar, {
+  data,
+  gambar: { logo: LOGO, foto: FOTO, bulan: FOTO_BULAN, stiker: STIKER },
+  mulaiDari = 0,
+  mulaiPada = 0,
+  rata = false,
+  saatHilang,
+  saatGagal
+}) {
+  const {
+    babak: B,
+    cerita: CERITA,
+    show: SHOW,
+    lagi: LAGI,
+    total: TOTAL,
+    peringkat: PERINGKAT,
+    perBulan: PER_BULAN,
+    live: LIVE,
+    angkaKartu,
+    obrolan: D
+  } = buatIsi(data);
+  const N = SHOW.length;
+  const AKHIR = B.length - 1;
+  const wadah = document.createElement('div');
+  wadah.className = 'mesin';
+  wadah.innerHTML = KERANGKA;
+  akar.append(wadah);
+  const $ = s => wadah.querySelector(s);
+  const semua = s => [...wadah.querySelectorAll(s)];
+  const C = $('canvas');
+  const Q = $('.gulir');
+  const tenang = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const warnaTema = document.querySelector('meta[name=theme-color]');
+  const temaAsal = warnaTema?.content;
+
+  // ---------- membereskan: semua pendengar, jam, dan bingkai yang dipasang di sini dilepas lagi
+  let mati = false;
+  const putus = new AbortController();
+  const dengar = (e, n, f, o) => e.addEventListener(n, f, { ...o, signal: putus.signal });
+  const jam = new Set();
+  const nanti = (f, ms) => {
+    const id = setTimeout(() => {
+      jam.delete(id);
+      f();
+    }, ms);
+    jam.add(id);
+    return id;
+  };
+  const batalkan = id => {
+    clearTimeout(id);
+    jam.delete(id);
+  };
+  let bereskan3D = () => {};
+  let menyusun = Promise.resolve();
+  let kini = -1;
+  function berhenti() {
+    if (mati) {
+      return;
+    }
+    mati = true;
+    putus.abort();
+    jam.forEach(clearTimeout);
+    menyusun.then(bereskan3D);
+    if ($('.daftar').open) {
+      $('.daftar').close();
+    }
+    wadah.remove();
+    if (warnaTema) {
+      warnaTema.content = temaAsal;
+    }
+    akar.classList.remove('gelap', 'tanpa-gl');
+    delete akar.dataset.b;
+    delete akar.dataset.siap;
+  }
+  const iBulan = B.findIndex(b => b.bulan);
+  const iMalam = B.findIndex(b => b.malam);
+  const iKoper = B.findIndex(b => b.koper);
+  const iLagu = B.findIndex(b => b.lagu);
+  const iMutiara = B.findIndex(b => b.mutiara);
+
+  // ---------- show yang didatangi pengunjung, disimpan di browser ini saja
+  const KAMU = new Set();
+  try {
+    for (const n of JSON.parse(localStorage.getItem(KUNCI_SIMPAN) || '[]')) {
+      if (SHOW.some(s => s.no === n)) {
+        KAMU.add(n);
+      }
+    }
+  } catch {/* penyimpanan browser tertutup: mulai dari kosong */}
+  const simpanKamu = () => {
+    try {
+      localStorage.setItem(KUNCI_SIMPAN, JSON.stringify([...KAMU]));
+    } catch {/* pilihannya berlaku selama halaman ini terbuka */}
+  };
+
+  // ---------- isi halaman
+  const daftarLagu = `<ol class="lagu">${LAGU.map(({ judul, tgl, url }, i) => `<li><button type="button" data-lagu="${i}"><b>${i + 1}</b><span>${judul.join(' ')}</span></button><a href="${url}" target="_blank" rel="noopener" aria-label="Tonton ${judul.join(' ')} di YouTube, tayang ${tanggal(tgl, false)}">Tonton</a></li>`).join('')}</ol>`;
+  const batang = `<div class="batang" role="group" aria-label="Pilih bulan">${BULAN.map((b, i) => `<button type="button" aria-label="${b}, ${PER_BULAN[i].length} show" data-bulan="${i}" style="--n:${PER_BULAN[i].length}"><b>${PER_BULAN[i].length}</b><i></i><span>${b[0]}</span></button>`).join('')}</div>`;
+  Q.innerHTML = B.map((b, i) => `<section${b.malam ? ' class="malam"' : b.rendah ? ` class="hampar" style="--pasir:${b.pasir}"` : ''}><div class="teks${b.bulan ? ' per-bulan' : ''}">${b.judul ? `<h1><span class="sr">Eli 2026 Wrapped</span></h1>` : `<h2>${b.h}</h2>`}${b.bulan ? '<ol class="isi momen" aria-live="polite"></ol>' : `<p class="isi">${tautan(b.t)}</p>`}${b.lihat ? `<p class="sr">Fotonya: ${b.lihat}</p>` : ''}${b.koper ? `<ul class="sr" aria-label="Stiker di koper">${URUT.map(n => `<li>${KOPER[n].join('. ')}</li>`).join('')}</ul>` : ''}${b.bulan ? `<p class="sr uraian"></p>${batang}` : ''}${b.lagu ? daftarLagu : ''}${b.kamu ? '<div class="hitung"><p aria-live="polite"></p><button type="button" class="kosongkan">Kosongkan</button></div>' : ''}<button type="button" class="tombol" data-b="${i}">${b.tombol}</button>${b.kredit ? `<p class="kredit">${tautan(b.kredit)}</p>` : ''}</div></section>`).join('');
+  Q.setAttribute('aria-label', `Eli 2026 Wrapped, ${B.length} bagian, geser ke atas untuk lanjut`);
+  C.setAttribute('aria-label', `HP lipat mermaid gyaru di dasar laut. Ekornya bersisik ${N}, satu untuk tiap show teater Eli di 2026, dan Eli keluar dari busa laut di tengahnya`);
+  $('.cerita').innerHTML = B.map((b, i) => `<li><button type="button" aria-label="Bagian ${i + 1} dari ${B.length}: ${b.judul ? 'Eli 2026 Wrapped' : b.h.replace(/[“”]/g, '')}"><i></i></button></li>`).join('');
+  const babak = [...Q.children];
+  const ruas = semua('.cerita button');
+  const tanda = $('.tanda');
+  const h1 = $('h1');
+  const daftar = $('.daftar');
+  const hitung = $('.hitung p');
+  const kosongkan = $('.kosongkan');
+  const tuts12 = semua('.batang button');
+  const pilihan4 = semua('.lagu button');
+  daftar.querySelector('.isi-daftar').innerHTML = PER_BULAN.map((L, i) => `<fieldset><legend>${BULAN[i]}</legend>${L.map(s => `<label><input type="checkbox" value="${s.no}"${KAMU.has(s.no) ? ' checked' : ''}>${svg(s.warna)}<span><b>${tanggal(s.tgl, false)}</b> ${s.setlist}</span></label>`).join('')}</fieldset>`).join('');
+  Q.scrollTop = mulaiDari * Q.clientHeight;
+  const tulisHitung = () => {
+    hitung.innerHTML = KAMU.size ? `<b>${KAMU.size}</b> dari ${N} show` : 'Belum ada yang dipilih';
+    kosongkan.hidden = !KAMU.size;
+  };
+  tulisHitung();
+
+  // ---------- panggung
+  let R;
+  if (!rata) {
+    try {
+      R = new WebGLRenderer({ canvas: C, antialias: true, powerPreference: 'high-performance' });
+    } catch {/* browser tanpa WebGL2: pakai versi ratanya */}
+  }
+  if (R) {
+    bereskan3D = () => {
+      R.dispose();
+      R.forceContextLoss();
+    };
+    try {
+      mulai();
+    } catch (e) {
+      gagal(e);
+    }
+  } else {
+    tanpaGL();
+  }
+  return {
+    berhenti,
+    get babak() {
+      return kini < 0 ? mulaiDari : kini;
+    }
+  };
+
+  /** 3D-nya tidak jadi: halamannya diminta menyalakan versi ratanya. */
+  function gagal(e) {
+    if (mati) {
+      return;
+    }
+    console.error('[wrapped]', e);
+    nanti(() => saatGagal?.(), 0);
+  }
+  /** Browser lama: foto, kalimat, dan angkanya saja. */
+  function tanpaGL() {
+    akar.classList.add('tanpa-gl');
+    C.remove();
+    h1.innerHTML = 'Eli 2026 Wrapped';
+    const ke = i => Q.scrollTo({ top: i * Q.clientHeight, behavior: tenang ? 'auto' : 'smooth' });
+    babak.forEach((x, i) => {
+      const b = B[i];
+      if (b.rata) {
+        x.querySelector('.isi').innerHTML = b.rata;
+      }
+      const g = b.f ? FOTO[b.f].g : b.kartu ? FOTO.laut.g : '';
+      x.style.background = `linear-gradient(${b.air[1]}, ${b.air[0]} 55%, ${b.pasir} 56%)`;
+      if (g) {
+        x.insertAdjacentHTML('afterbegin', `<img class="foto" src="${g}" alt="${b.lihat || B[0].lihat}">`);
+      }
+      if (b.bulan) {
+        x.insertAdjacentHTML('afterbegin', '<img class="foto bulat" alt="">');
+      }
+      if (b.hitungMaju) {
+        x.insertAdjacentHTML('afterbegin', `<div class="foto lima-puluh" aria-hidden="true">${SHOW.map(y => svg(y.warna)).join('')}</div>`);
+      }
+      if (b.koper) {
+        x.insertAdjacentHTML('afterbegin', `<div class="foto koper-rata" aria-hidden="true">${TEMPAT.map(([n, u, v, t, r]) => `<img src="${STIKER[n].g}" alt="" style="left:${(50 + u / KOPER_L * 100).toFixed(1)}%;top:${(50 - v / KOPER_T * 100).toFixed(1)}%;height:${(t / KOPER_T * 100).toFixed(1)}%;rotate:${-r}deg">`).join('')}</div>`);
+      }
+      if (b.mutiara) {
+        x.insertAdjacentHTML('afterbegin', `<div class="foto butir-rata" aria-hidden="true">${LIVE.map(y => `<i${y.emas ? ' class="emas"' : y.hitam ? ' class="hitam"' : ''} style="--u:${Math.sqrt(Math.max(16, y.lama || 110)).toFixed(1)}"></i>`).join('')}</div>`);
+      }
+      if (b.lagu) {
+        x.insertAdjacentHTML('afterbegin', '<canvas class="foto bulat" width="640" height="1113" aria-hidden="true"></canvas>');
+      }
+      if (b.setlist) {
+        x.insertAdjacentHTML('afterbegin', `<ul class="foto peringkat">${PERINGKAT.map(([n, j, w]) => `<li>${svg(w)}<b>${j}</b> ${n}</li>`).join('')}</ul>`);
+      }
+    });
+    babak[AKHIR].querySelector('.tombol').remove();
+    const img = babak[iBulan].querySelector('.foto');
+    const pilih = i => {
+      isiBulan(i);
+      const g = FOTO_BULAN[KUNCI[i]];
+      img.hidden = !g;
+      if (g) {
+        img.src = g;
+        img.alt = CERITA[i].foto[1];
+      }
+    };
+    tuts12.forEach((x, i) => {
+      x.onclick = () => pilih(i);
+    });
+    const cl = babak[iLagu].querySelector('canvas').getContext('2d');
+    const pilihLagu = i => {
+      isiLagu(i);
+      LCD.lagu(cl, LAGU, i);
+    };
+    pilihan4.forEach((x, i) => {
+      x.onclick = () => pilihLagu(i);
+    });
+    pilihLagu(0);
+    siapkanHuruf().then(() => pilihLagu(pilihan4.findIndex(x => x.getAttribute('aria-pressed') === 'true')));
+    tinggiBulan(6);
+    dengar(window, 'resize', () => tinggiBulan(tuts12.findIndex(x => x.getAttribute('aria-pressed') === 'true')));
+    pilih(6);
+    ruas.forEach((x, i) => {
+      x.onclick = () => ke(i);
+    });
+    dengar(Q, 'scroll', () => Q.clientHeight && tandaiRuas(Math.round(Q.scrollTop / Q.clientHeight)), { passive: true });
+    tandaiRuas(mulaiDari);
+    dengar(Q, 'click', e => {
+      const t = e.target.closest('.tombol');
+      if (t) {
+        ke(+t.dataset.b + 1);
+      }
+    });
+    pasangDaftar(() => {});
+    akar.dataset.siap = 1;
+  }
+  function tandaiRuas(j) {
+    kini = j;
+    ruas.forEach((x, i) => {
+      x.classList.toggle('lewat', i < j);
+      if (i === j) {
+        x.setAttribute('aria-current', 'true');
+      } else {
+        x.removeAttribute('aria-current');
+      }
+    });
+    akar.classList.toggle('gelap', !!B[j].malam);
+    akar.dataset.b = j;
+    if (warnaTema) {
+      warnaTema.content = B[j].air[1];
+    }
+  }
+  function isiBulan(i) {
+    const { judul: h, momen: L, foto: [a, u] = [] } = CERITA[i];
+    const x = babak[iBulan];
+    x.querySelector('h2').textContent = h;
+    x.querySelector('.momen').innerHTML = L.map(([d, t]) => `<li><b>${d}<span class="sr"> ${BULAN[i]}:</span></b> <span>${t}</span></li>`).join('');
+    x.querySelector('.uraian').textContent = u ? 'Fotonya: ' + u : '';
+    x.querySelector('.kredit').textContent = a ? `Foto Armeniaca, ${a} 2026` : 'Belum ada foto bulan ini di arsip Armeniaca';
+    tuts12.forEach((y, j) => y.setAttribute('aria-pressed', j === i));
+  }
+  /** Tingginya disamakan, supaya judul dan batangnya diam waktu bulannya diganti. */
+  function tinggiBulan(kini) {
+    const k = babak[iBulan].querySelector('.teks');
+    let a = 0;
+    k.style.minHeight = '';
+    CERITA.forEach((_, i) => {
+      isiBulan(i);
+      a = Math.max(a, k.offsetHeight);
+    });
+    isiBulan(kini);
+    k.style.minHeight = a + 'px';
+  }
+  function isiLagu(i) {
+    pilihan4.forEach((x, j) => {
+      x.setAttribute('aria-pressed', j === i);
+      x.nextElementSibling.hidden = j !== i;
+    });
+  }
+  /** Daftar tanggal, untuk yang mau memilih tanpa mencari sisiknya. */
+  function pasangDaftar(ubah) {
+    const segarkan = () => {
+      daftar.querySelectorAll('input').forEach(x => {
+        x.checked = KAMU.has(+x.value);
+      });
+    };
+    dengar(Q, 'click', e => {
+      if (e.target.closest('.buka-daftar')) {
+        segarkan();
+        daftar.showModal();
+      }
+    });
+    dengar(daftar, 'change', e => {
+      const n = +e.target.value;
+      if (e.target.checked) {
+        KAMU.add(n);
+      } else {
+        KAMU.delete(n);
+      }
+      simpanKamu();
+      tulisHitung();
+      ubah();
+    });
+    daftar.querySelector('.selesai').onclick = () => daftar.close();
+    dengar(daftar, 'click', e => {
+      if (e.target === daftar) {
+        daftar.close();
+      }
+    });
+    kosongkan.onclick = () => {
+      KAMU.clear();
+      simpanKamu();
+      tulisHitung();
+      segarkan();
+      ubah();
+    };
+  }
+  function mulai() {
+    R.toneMapping = NeutralToneMapping;
+    R.shadowMap.enabled = true;
+    R.shadowMap.type = PCFShadowMap;
+    R.shadowMap.autoUpdate = false;
+    R.localClippingEnabled = true;
+    R.autoClear = false;
+    const S = new Scene();
+    const K = new PerspectiveCamera(22, 1, 2, 240);
+    const LAPIS = new Scene();
+    const KL = new OrthographicCamera(0, 1, 1, 0, -1, 1);
+    S.environment = studioAir(R);
+    const lampu = new DirectionalLight('#fff9ee', 2.9);
+    lampu.position.copy(CAHAYA.uL.value).multiplyScalar(42);
+    lampu.castShadow = true;
+    lampu.shadow.mapSize.set(2048, 2048);
+    Object.assign(lampu.shadow.camera, { left: -13, right: 13, top: 14, bottom: -12, near: 8, far: 80 });
+    lampu.shadow.radius = 3.2;
+    lampu.shadow.normalBias = .03;
+    lampu.shadow.bias = -.0004;
+    S.add(lampu, lampu.target);
+    const kaustik = buatKaustik(R);
+    const { latar, lantai } = buatDasar();
+    const gelembung = buatGelembung();
+    const plankton = buatPlankton(90);
+    const sembur = buatSembur();
+    const orang = buatOrang(D.malam.orang);
+    S.add(latar, lantai, gelembung, plankton, sembur.m, orang);
+    const badan = new Group();
+    const dudukan = new Group();
+    badan.add(dudukan);
+    S.add(badan);
+    let H;
+    let SEBUT = [];
+    let KOTA = [];
+    let untaian;
+    let koper;
+    let mutiara;
+
+    // ---------- keadaan
+    const s = {
+      buka: { x: 0, v: 0 },
+      mekar: { x: 0, v: 0 },
+      kota: { x: 0, v: 0 },
+      sebut: { x: 0, v: 0 },
+      rendah: 0,
+      masuk: 1,
+      untai: 0,
+      orang: 0
+    };
+    const G = {
+      jam: 0,
+      tx: 0,
+      ty: 0,
+      mx: 0,
+      my: 0,
+      pilih: -1,
+      putar: 0,
+      laju: 0,
+      hitung: N,
+      redup: 0,
+      bulan: 6,
+      dari: 6,
+      geser: 1,
+      arah: 1,
+      susun: 1,
+      malam: 0,
+      sebut: -1,
+      kartu: 0,
+      stiker: '',
+      angkat: null,
+      diKoper: 0,
+      lagu: 0,
+      cd: 1,
+      butir: -1
+    };
+    const redup = { value: 0 };
+
+    // ---------- foto Eli yang keluar dari busa
+    const potong = new Plane(new Vector3(0, 1, 0), -(TB - .06));
+    const figur = {};
+    function muatFoto(n) {
+      return (figur[n] ??= {
+        x: 0,
+        v: 0,
+        g: 0,
+        gv: 0,
+        janji: (async () => {
+          const F = FOTO[n];
+          const A = FIG[n];
+          const g = await muatGambar(F.g);
+          if (mati) {
+            return;
+          }
+          const T = new Texture(g);
+          T.colorSpace = SRGBColorSpace;
+          T.anisotropy = 8;
+          T.minFilter = LinearMipmapLinearFilter;
+          T.needsUpdate = true;
+          const w = A.t * F.w / F.h;
+          const m = new Mesh(new PlaneGeometry(w, A.t).translate(0, A.t / 2, 0), new MeshBasicMaterial({
+            map: T,
+            transparent: true,
+            alphaTest: .02,
+            toneMapped: false,
+            clippingPlanes: A.kerang ? [] : [potong],
+            clipShadows: true
+          }));
+          m.castShadow = true;
+          m.renderOrder = 5;
+          const [k, c] = kanvas(64, Math.round(64 * F.h / F.w));
+          c.drawImage(g, 0, 0, k.width, k.height);
+          const px = c.getImageData(0, 0, k.width, k.height).data;
+          Object.assign(figur[n], {
+            m,
+            w,
+            isi: (u, v) => px[(Math.min(k.height - 1, Math.floor((1 - v) * k.height)) * k.width + Math.min(k.width - 1, Math.floor(u * k.width))) * 4 + 3] > 90
+          });
+          R.initTexture(T);
+          (A.kerang ? mutiara.akar : dudukan).add(m);
+          m.visible = false;
+        })()
+      }).janji;
+    }
+    const judul = tulisan(B[0].judul, { tinggi: 222, layar: true, butir: 3, tinta: '#fff2fa', tepi: '#0a4f5c' });
+    const judulKartu = tulisan(B[0].judul, { tinggi: 222, layar: true, butir: 3, tinta: '#fff2fa', tepi: '#0a4f5c', rata: 'tengah' });
+    LAPIS.add(judul, judulKartu);
+    judulKartu.visible = false;
+
+    // ---------- ukuran layar dan letak tulisan
+    let Lw = 1;
+    let Lh = 1;
+    let skala = 1;
+    let letak = [];
+    let hp = false;
+    let kotakJudul = [0, 0, 1, 1];
+    function ukur() {
+      Lw = Q.clientWidth;
+      Lh = Q.clientHeight;
+      const d = Math.min(Math.min(devicePixelRatio || 1, 2) * skala, Math.sqrt(4.2e6 / (Lw * Lh)));
+      R.setPixelRatio(d);
+      R.setSize(Lw, Lh, false);
+      rasio(Lw, Lh, d);
+      hp = matchMedia('(max-width: 760px), (max-aspect-ratio: 95/100)').matches;
+      const pendek = Lh <= 520 && Lw >= Lh;
+      tinggiBulan(G.bulan);
+      letak = B.map((b, i) => {
+        const k = babak[i].querySelector('.teks');
+        const kn = k.offsetLeft + k.offsetWidth;
+        const a = k.offsetTop;
+        return hp ? { x0: 6, x1: Lw - 6, y0: b.rendah ? 40 : 66, y1: b.rendah ? a - 24 : a - 6 } : {
+          x0: kn + (pendek ? 8 : 16),
+          x1: Lw - (pendek ? 14 : 30),
+          y0: pendek && b.bulan ? 62 : b.f ? 14 : 24,
+          y1: Lh
+        };
+      });
+      const u = judul.userData;
+      const w = h1.offsetWidth;
+      const k = babak[0].querySelector('.teks');
+      h1.style.height = '';
+      const hh = w * u.h / u.w;
+      h1.style.height = hh + 'px';
+      kotakJudul = [k.offsetLeft + h1.offsetLeft, k.offsetTop + h1.offsetTop, w, hh];
+      if (hp) {
+        letak[0].y1 = k.offsetTop + hh * .16;
+      }
+      {
+        const t = babak[iMalam].querySelector('.teks');
+        const x0 = t.offsetLeft - 16;
+        const x1 = t.offsetLeft + t.offsetWidth + 16;
+        const y0 = t.offsetTop - 12;
+        const y1 = t.offsetTop + t.offsetHeight + 12;
+        orang.userData.atur([[x0 / Lw * 2 - 1.03, 1 - y1 / Lh * 2 - .03, x1 / Lw * 2 - .97, 1 - y0 / Lh * 2 + .03]]);
+      }
+      KL.right = Lw;
+      KL.top = 0;
+      KL.bottom = Lh;
+      KL.updateProjectionMatrix();
+    }
+    function rasio(w, h, d) {
+      LATAR.uRasio.value = w / h;
+      CAHAYA.uRasio.value = h / w;
+      orang.material.uniforms.uUkur.value = Math.max(9, Math.min(24, Math.sqrt(w * h / D.malam.orang) * .62)) * d;
+      plankton.material.uniforms.uPx.value = 46 * d;
+    }
+    const bidik = i => {
+      const b = B[i];
+      const q = b[hp ? 'hp' : 'pc'];
+      const L = letak[i];
+      const [w, h] = q.kotak;
+      const px = Math.min((L.x1 - L.x0) / w, (L.y1 - L.y0) / h);
+      return {
+        t: q.t,
+        T: Lh / px,
+        az: q.az,
+        el: q.el,
+        putar: q.putar,
+        sx: (L.x0 + L.x1) / Lw - 1,
+        sy: 1 - (L.y0 + L.y1) / Lh
+      };
+    };
+    const campBidik = (a, b, m) => ({
+      t: a.t.map((x, i) => camp(x, b.t[i], m)),
+      T: camp(a.T, b.T, m),
+      az: camp(a.az, b.az, m),
+      el: camp(a.el, b.el, m),
+      putar: camp(a.putar, b.putar, m),
+      sx: camp(a.sx, b.sx, m),
+      sy: camp(a.sy, b.sy, m)
+    });
+    function kamera(q) {
+      const i = Math.max(0, Math.min(AKHIR, Math.floor(q)));
+      const f = Math.min(1, Math.max(0, q - i));
+      let c = campBidik(bidik(i), bidik(Math.min(AKHIR, i + 1)), tenang && [i, i + 1].some(x => x === iKoper || x === iMutiara) ? +(f >= .5) : halus(f));
+      if (s.masuk < 1) {
+        const a = { ...c, t: [.2, 1.2, 5.4], T: c.T * .92, az: -20, el: 60, putar: c.putar - 18 };
+        c = campBidik(a, c, halus(s.masuk));
+      }
+      G.c = c;
+      const d = c.T / 2 / Math.tan(rad(11));
+      const gx = G.tx + (G.beku ? 0 : .30 * Math.sin(G.jam * .50));
+      const gy = G.ty + (G.beku ? 0 : .26 * Math.sin(G.jam * .37 + 1));
+      const a = rad(c.az + gx * 3.2);
+      const e = rad(Math.max(1.5, c.el - gy * 2.2));
+      K.position.set(c.t[0] + d * Math.sin(a) * Math.cos(e), c.t[1] + d * Math.sin(e), c.t[2] + d * Math.cos(a) * Math.cos(e));
+      K.up.set(0, 1, 0);
+      K.lookAt(c.t[0], c.t[1], c.t[2]);
+      K.near = Math.max(1, Math.min(d - 40, d * .28));
+      K.far = d + 110;
+      K.aspect = Lw / Lh;
+      K.setViewOffset(Lw, Lh, -c.sx * Lw / 2, c.sy * Lh / 2, Lw, Lh);
+      K.updateMatrixWorld();
+      badan.rotation.y = rad(c.putar) + G.putar;
+      const px = G.px = c.t[0];
+      LATAR.uPusat.value.set(px, 0, 4);
+      lantai.position.x = lampu.target.position.x = px;
+      lampu.position.x = CAHAYA.uL.value.x * 42 + px;
+      badan.visible = px < KOPER_X - 3 && px > KERANG_X + 3;
+      koper.akar.visible = px > 3;
+      mutiara.akar.visible = px < -3;
+      warnaAir(i, halus(f));
+    }
+    const w1 = new Color();
+    const w2 = new Color();
+    const BIRU = new Color('#6fb4ff');
+    const hex = (h, w) => w.setStyle(h, '');
+    const isiWarna = (o, a, b, f, l) => {
+      if (l) {
+        [a, b, f] = f < .5 ? [a, l, f * 2] : [l, b, f * 2 - 1];
+      }
+      hex(a, w1);
+      hex(b, w2);
+      w1.lerp(w2, f);
+      o.set(w1.r, w1.g, w1.b);
+    };
+    function warnaAir(i, f) {
+      const a = B[i];
+      const b = B[Math.min(AKHIR, i + 1)];
+      isiWarna(LATAR.uAir1.value, a.air[0], b.air[0], f, a.lewat?.[0]);
+      isiWarna(LATAR.uAir2.value, a.air[1], b.air[1], f, a.lewat?.[1]);
+      isiWarna(LATAR.uGelap.value, a.gelap, b.gelap, f);
+      isiWarna(LATAR.uPasir.value, a.pasir, b.pasir, f);
+      CAHAYA.uKertas.value.copy(w1).convertSRGBToLinear();
+      const m = G.malam = camp(a.malam ? 1 : 0, b.malam ? 1 : 0, f);
+      AIR.uMalam.value = m;
+      lampu.intensity = 2.9 * (1 - .80 * m);
+      lampu.color.set('#fff9ee').lerp(BIRU, m);
+      S.environmentIntensity = .62 * (1 - .87 * m);
+      CAHAYA.uKuat.value = 1 - .8 * m;
+      if (H) {
+        for (const t of H.B.tuts) {
+          t.material.emissiveIntensity = m * 1.2;
+        }
+        for (const x of H.B.busaPutih) {
+          x.emissiveIntensity = .24 * (1 - .8 * m);
+        }
+      }
+    }
+
+    // ---------- layar HP
+    const [kl, cl] = kanvas(LCD.LW, LCD.LH);
+    const tL = tekstur(kl);
+    const foto12 = {};
+    const [kk, ck] = kanvas(1080, 1920);
+    let isiL = '';
+    const dataBulan = i => ({
+      nama: BULAN[i],
+      show: PER_BULAN[i].map(x => x.warna),
+      foto: foto12[KUNCI[i]],
+      kosong: !!LAGI && LAGI.tgl.slice(5, 7) - 1 === i
+    });
+    function gambarLCD(j) {
+      const b = B[j];
+      const kunci = b.setlist ? 'S' + Math.round(G.susun * 160) : b.bulan ? `B${G.bulan}|${G.geser.toFixed(3)}|${Object.keys(foto12).length}` : b.kartu ? 'K' + G.kartu : b.lagu ? `G${G.lagu}|${G.cd.toFixed(3)}` : b.lcd ? 'L' + b.lcd : isiL;
+      if (kunci === isiL) {
+        return;
+      }
+      isiL = kunci;
+      if (b.setlist) {
+        LCD.setlist(cl, PERINGKAT, G.susun);
+      } else if (b.bulan) {
+        const g = halus(G.geser);
+        const w = LCD.LW;
+        if (g < 1) {
+          LCD.bulan(cl, dataBulan(G.dari), -g * w * G.arah);
+        }
+        LCD.bulan(cl, dataBulan(G.bulan), (1 - g) * w * G.arah);
+      } else if (b.lagu) {
+        LCD.lagu(cl, LAGU, G.lagu, 1 - Math.pow(1 - G.cd, 3));
+      } else if (b.kartu) {
+        cl.drawImage(kk, 0, 15, 1080, 1890, 0, 0, LCD.LW, LCD.LH);
+      } else {
+        LCD.laut(cl, b.lcd);
+      }
+      tL.needsUpdate = true;
+    }
+    function pilihBulan(i, arah) {
+      if (i === G.bulan) {
+        return;
+      }
+      G.dari = G.bulan;
+      G.arah = arah || (i > G.bulan ? 1 : -1);
+      G.bulan = i;
+      G.geser = tenang ? 1 : 0;
+      isiBulan(i);
+      H.tulisKecil(String(PER_BULAN[i].length), BULAN[i]);
+      gambarkan();
+    }
+    function pilihLagu(i) {
+      isiLagu(i);
+      if (i === G.lagu) {
+        return;
+      }
+      G.lagu = i;
+      G.cd = tenang ? 1 : 0;
+      gambarkan();
+    }
+    function tekanTuts(i) {
+      const t = H.B.tuts[i];
+      if (!t) {
+        return;
+      }
+      t.position.y = TB - .09;
+      nanti(() => {
+        t.position.y = TB;
+        R.shadowMap.needsUpdate = true;
+        gambarkan();
+      }, 140);
+      R.shadowMap.needsUpdate = true;
+    }
+
+    // ---------- menunjuk benda
+    const v3 = new Vector3();
+    const keLayar = v => {
+      v.project(K);
+      return [(v.x + 1) / 2 * Lw, (1 - v.y) / 2 * Lh];
+    };
+    const tengah = [];
+    const titikSisik = i => keLayar(v3.copy(tengah[i]).applyMatrix4(H.tutup.matrixWorld));
+    const titikTuts = i => keLayar(v3.set(0, .1, 0).applyMatrix4(H.B.tuts[i].matrixWorld));
+    function dekat(L, x, y, titik, r) {
+      let d = r;
+      let k = -1;
+      for (let i = 0; i < L; i++) {
+        const [a, b] = titik(i);
+        const j = Math.hypot(a - x, b - y);
+        if (j < d) {
+          d = j;
+          k = i;
+        }
+      }
+      return k;
+    }
+    const cariSisik = (x, y) => s.buka.x > 4 || !B[kini]?.sisik ? -1 : dekat(TOTAL, x, y, titikSisik, Math.max(18, .46 * Lh / G.c.T));
+    const cariTuts = (x, y) => s.buka.x < 90 ? -1 : dekat(12, x, y, titikTuts, Math.max(20, .62 * Lh / G.c.T));
+    const sinar = new Raycaster();
+    const tikus = new Vector2();
+    const arahkan = (x, y) => {
+      sinar.setFromCamera(tikus.set(x / Lw * 2 - 1, 1 - y / Lh * 2), K);
+      return sinar;
+    };
+    const dasar = new Plane(new Vector3(0, 1, 0), 0);
+    const kePasir = (x, y) => arahkan(x, y).ray.intersectPlane(dasar, new Vector3());
+    function cariFoto(x, y) {
+      const f = figur[B[kini]?.f];
+      if (!f?.m?.visible || f.x < .8) {
+        return '';
+      }
+      const k = arahkan(x, y).intersectObject(f.m)[0];
+      return k && f.isi(k.uv.x, k.uv.y) && k.point.y > TB + 1 ? B[kini].f : '';
+    }
+    function cariSebut(x, y) {
+      if (!B[kini]?.sebut) {
+        return -1;
+      }
+      let k = -1;
+      let d = 1;
+      SEBUT.forEach((g, i) => {
+        const u = g.userData;
+        if (!g.visible || u.q.x < .6 || u.pecah) {
+          return;
+        }
+        const [a, b] = keLayar(g.getWorldPosition(v3));
+        const r = u.r * g.scale.x * Lh / G.c.T;
+        const j = Math.hypot(a - x, b - y) / Math.max(r, 20);
+        if (j < d) {
+          d = j;
+          k = i;
+        }
+      });
+      return k;
+    }
+    const balik = new Matrix4();
+    const mukaKoper = new Plane(new Vector3(0, 0, 1), 0);
+    const titikKoper = (x, y) => {
+      arahkan(x, y).ray.applyMatrix4(balik.copy(koper.badan.matrixWorld).invert());
+      mukaKoper.constant = -koper.muka;
+      return sinar.ray.intersectPlane(mukaKoper, new Vector3());
+    };
+    const titikStiker = (t, dy = 0) => keLayar(v3.set(t.x, t.y + dy, koper.muka).applyMatrix4(koper.badan.matrixWorld));
+    const stiker = n => koper.S.find(t => t.n === n);
+    function pilihStiker(n) {
+      G.stiker = n || '';
+      for (const t of koper.S) {
+        t.tg = t.n === n && t !== G.angkat?.t ? .17 : 0;
+      }
+    }
+    const keterangan = i => {
+      if (i === N) {
+        return `<b>Show ke-${LAGI.no}</b>${tanggal(LAGI.tgl)}${LAGI.jam ? `, ${pukul(LAGI.jam)}` : ''}<br>${LAGI.setlist}`;
+      }
+      const x = SHOW[i];
+      const c = catatan(x);
+      return `<b>Show ke-${x.no}</b>${tanggal(x.tgl)}<br>${x.setlist}${c ? `<br>${c}` : ''}${B[kini].kamu ? `<br><em>${KAMU.has(x.no) ? 'Kamu nonton ini' : 'Sentuh untuk menandai'}</em>` : ''}`;
+    };
+    let isiTanda = '';
+    function pasangTanda() {
+      const i = G.pilih;
+      const b = B[kini];
+      let html = '';
+      let p = null;
+      let atasnya = 0;
+      if (b?.sisik && i >= 0) {
+        html = keterangan(i);
+        p = titikSisik(i);
+      } else if (b?.sebut && G.sebut >= 0 && (SEBUT[G.sebut].userData.r < .95 || SEBUT[G.sebut].userData.pecah)) {
+        const g = SEBUT[G.sebut];
+        html = `<b>${g.userData.kata}</b>${angka(g.userData.jumlah)} kali`;
+        p = keLayar(g.getWorldPosition(v3));
+      } else if (b?.koper && G.stiker && !G.angkat) {
+        const t = stiker(G.stiker);
+        if (t) {
+          html = `<b>${KOPER[t.n][0]}</b>${KOPER[t.n][1]}`;
+          p = titikStiker(t, -t.t * .46);
+          atasnya = titikStiker(t, t.t * .46)[1];
+        }
+      } else if (b?.mutiara && G.butir >= 0) {
+        const x = LIVE[G.butir];
+        html = `<b>${tanggal(x.tgl)}, ${pukul(x.jam)}</b>${lamanya(x.lama)}${x.emas ? ', yang paling lama' : x.hitam ? '<br>Jam sahur' : ''}`;
+        p = keLayar(mutiara.titik(G.butir, v3));
+      }
+      if (html !== isiTanda) {
+        isiTanda = html;
+        if (html) {
+          tanda.innerHTML = html;
+        }
+        tanda.classList.toggle('ada', !!html);
+      }
+      if (!html) {
+        return;
+      }
+      const w = tanda.offsetWidth;
+      const h = tanda.offsetHeight;
+      let [x, y] = p;
+      let a;
+      let c;
+      if (b.koper) {
+        a = x - w / 2;
+        c = y + 8;
+        // di HP tulisannya di bawah koper: jangan sampai menutup judulnya
+        if (c + h > (hp ? babak[kini].querySelector('.teks').getBoundingClientRect().top - 4 : Lh - 14)) {
+          c = atasnya - h - 8;
+        }
+      } else if (G.jari || b.sebut || b.mutiara) {
+        a = x - w / 2;
+        c = y - h - 38;
+        if (c < 70) {
+          c = y + 38;
+        }
+      } else {
+        a = x + 30 + w > Lw - 12 ? x - w - 30 : x + 30;
+        c = y - h / 2;
+      }
+      tanda.style.transform = `translate(${Math.round(Math.max(10, Math.min(Lw - w - 10, a)))}px, ${Math.round(Math.max(70, Math.min(Lh - h - 12, c)))}px)`;
+    }
+
+    // ---------- jalannya
+    let minta = 0;
+    let siap = false;
+    let tadi = 0;
+    let qh = 0;
+    let lambat = 0;
+    let hitungan = 0;
+    let bergerak = 9;
+    const posisi = () => Math.max(0, Math.min(AKHIR, Q.clientHeight ? Q.scrollTop / Q.clientHeight : kini));
+    const kecil = b => b.kamu ? H.tulisKecil(String(KAMU.size), 'kamu nonton') : b.bulan ? H.tulisKecil(String(PER_BULAN[G.bulan].length), BULAN[G.bulan]) : H.tulisKecil(...b.kecil);
+    function ganti(j) {
+      const b = B[j];
+      tandaiRuas(j);
+      babak.forEach((x, i) => {
+        x.inert = i !== j;
+      });
+      G.pilih = -1;
+      G.sebut = -1;
+      G.butir = -1;
+      jatuhkan();
+      pilihStiker('');
+      Q[b.koper ? 'addEventListener' : 'removeEventListener']('touchmove', tahanGulir, { passive: false });
+      for (const i of [j, j + 1, j - 1, j + 2]) {
+        if (B[i]?.f) {
+          muatFoto(B[i].f).then(gambarkan);
+        }
+      }
+      if (b.hitungMaju) {
+        G.hitung = tenang ? N : -6;
+      }
+      if (b.setlist) {
+        G.susun = tenang ? 1 : 0;
+      }
+      if (b.lagu) {
+        G.cd = tenang ? 1 : 0;
+      }
+      if (b.sebut) {
+        s.untai = tenang ? 1.1 : 0;
+        for (const g of SEBUT) {
+          g.userData.pecah = 0;
+        }
+      }
+      if (b.malam) {
+        s.orang = tenang ? 1.05 : 0;
+      }
+      if (b.kartu) {
+        buatKartu();
+      }
+      kecil(b);
+      if (b.hitungMaju && G.hitung < N) {
+        H.tulisKecil('0', 'show');
+      }
+    }
+    const tahanGulir = e => {
+      if (G.angkat && e.cancelable) {
+        e.preventDefault();
+      }
+    }; // selama stikernya dipegang, halamannya diam
+    function angkat(a) {
+      G.angkat = a;
+      const t = a.t;
+      t.ta = 1;
+      pilihStiker('');
+      t.tg = .10;
+      koper.keDepan(t);
+      koper.ayun.v += .9;
+      Q.style.cursor = 'grabbing';
+      gambarkan();
+    }
+    function jatuhkan() {
+      const a = G.angkat;
+      if (!a) {
+        return;
+      }
+      G.angkat = null;
+      a.t.ta = a.t.tg = 0;
+      koper.batas(a.t);
+      koper.ayun.v -= 1.6;
+      Q.style.cursor = '';
+      if (!tenang) {
+        sembur.sembur(koper.badan.localToWorld(v3.set(a.t.x, a.t.y - a.t.t * .3, koper.muka + .5)).clone(), 9, .8);
+      }
+      gambarkan();
+    }
+    function terapkan() {
+      // pasang keadaan ke benda-bendanya
+      const o = s.buka.x;
+      const tutup = 1 - Math.min(1, o / 60);
+      const m = Math.max(0, s.mekar.x);
+      H.tutup.rotation.x = -rad(o);
+      H.B.busa.position.set(0, TB - .15 + .80 * tutup - .50 * s.rendah, -.95 * tutup);
+      {
+        const g = H.B.busa.userData.sisi;
+        g.visible = m > .02;
+        g.scale.set(Math.max(.02, .35 + .65 * m), Math.max(.02, m), Math.max(.02, m));
+      }
+      H.B.sirip.rotation.x = -.05 * Math.sin(G.jam * .9) * (1 - tutup) - s.buka.v * .0010;
+      H.B.sirip.rotation.z = .035 * Math.sin(G.jam * .7);
+      for (const n in figur) {
+        const q = figur[n];
+        if (!q.m) {
+          continue;
+        }
+        const A = FIG[n];
+        q.m.visible = q.x > .004;
+        if (!q.m.visible) {
+          continue;
+        }
+        if (A.kerang) {
+          q.m.position.set(A.x, A.y - A.t * .86 * (1 - q.x) + .05 * Math.sin(G.jam * .8), mutiara.EZ);
+        } else {
+          q.m.position.set(A.x, TB + A.y - A.t * .55 * Math.max(0, 1 - q.x) + .05 * Math.sin(G.jam * .8), .72);
+        }
+        q.m.rotation.set(rad(A.kerang ? -5 : -2.5), 0, q.g + .006 * Math.sin(G.jam * .6));
+        const b = .72 + .28 * q.x;
+        q.m.scale.set(b, b, 1);
+      }
+      KOTA.forEach((g, i) => {
+        const x = s.kota.x;
+        const u = g.userData;
+        const [px, py, pz] = u[hp ? 'hp' : 'pc'];
+        g.visible = x > .01;
+        if (!g.visible) {
+          return;
+        }
+        g.position.set(px, py + (1 - x) * 14, pz);
+        g.rotation.z = u.q.x + .03 * Math.sin(G.jam * .8 + i * 1.7);
+        u.h.rotation.z = u.w.x + .035 * Math.sin(G.jam * .8 + i * 1.7 - .7);
+      });
+      SEBUT.forEach(g => {
+        const u = g.userData;
+        const letakG = u[hp ? 'hp' : 'pc'];
+        const x = Math.max(0, u.q.x);
+        g.visible = !!letakG && x > .01;
+        if (!g.visible) {
+          return;
+        }
+        const [px, py, pz] = letakG;
+        g.position.set(px + .12 * Math.sin(G.jam * .5 + u.fase), py + .18 * Math.sin(G.jam * .62 + u.fase * 2) - (1 - Math.min(1, x)) * 3, pz);
+        g.scale.setScalar(Math.max(.01, x) * (hp ? u.bh : 1));
+        u.b.material.uniforms.uPecah.value = u.pecah > 0 ? Math.min(1, u.pecah / .22) : 0;
+        u.b.visible = u.t.visible = !(u.pecah > .22);
+      });
+      untaian.visible = s.untai > .01;
+      untaian.material.uniforms.uMaju.value = s.untai;
+      orang.visible = s.orang > .001 && G.malam > .02;
+      orang.material.uniforms.uNyala.value = s.orang * Math.min(1, G.malam * 1.6);
+      orang.material.uniforms.uGeser.value.set(-G.tx, -G.ty, 0);
+      AIR.uJam.value = CAHAYA.uT.value = ARAH.uT.value = G.jam;
+      ARAH.uArah.value.set(G.tx * .5 + .12, G.ty * .4);
+      LATAR.uArah.value.set(G.tx, G.ty);
+      koper.terapkan(G.tx, G.ty);
+      if (mutiara.akar.visible) {
+        mutiara.terapkan();
+      }
+    }
+    function langkah(dt) {
+      const b = B[kini];
+      const mauBuka = b.buka;
+      const naik = Object.values(figur).some(f => f.x > .16);
+      const boleh = s.masuk > .35;
+      const f0 = b.f && figur[b.f];
+      if (tenang) {
+        s.buka.x = mauBuka;
+        s.mekar.x = b.f && !b.mutiara ? 1 : 0;
+        s.rendah = b.rendah ? 1 : 0;
+      } else {
+        if (mauBuka) {
+          pegas(s.buka, boleh ? mauBuka : 0, dt, 62, 10.5);
+        } else {
+          pegas(s.buka, naik && s.buka.x > 20 ? s.buka.x : 0, dt, 70, 15);
+          if (s.buka.x < 0) {
+            s.buka.x = 0;
+            s.buka.v *= -.22;
+          }
+        }
+        {
+          const m = b.f && !b.mutiara;
+          pegas(s.mekar, m && s.buka.x > 62 ? 1 : 0, dt, m ? 70 : 90, m ? 9.5 : 18);
+        }
+        if (s.mekar.x < 0) {
+          s.mekar.x = 0;
+          s.mekar.v = 0;
+        }
+        s.rendah += ((b.rendah ? 1 : 0) - s.rendah) * (1 - Math.exp(-dt * 6));
+      }
+      let lain = false;
+      for (const n in figur) {
+        if (b.f !== n && figur[n].x > .3) {
+          lain = true;
+        }
+      }
+      for (const n in figur) {
+        const q = figur[n];
+        const diKerang = FIG[n].kerang;
+        const mau = n === b.f && q.m && (diKerang ? Math.abs(G.px - KERANG_X) < 7 : s.buka.x > 78) && !lain;
+        if (tenang) {
+          q.x = n === b.f && q.m ? 1 : 0;
+          q.g = 0;
+          continue;
+        }
+        if (mau) {
+          if (!q.v && q.x < .01) {
+            q.gv += 1.1;
+            if (sembur) {
+              sembur.sembur((diKerang ? mutiara.akar : badan).localToWorld(diKerang ? v3.set(0, 3.4, 1) : v3.set(0, TB + 1.4, 1.4)).clone(), 16, 1.8);
+            }
+          }
+          pegas(q, 1, dt, 105, 11.2);
+        } else {
+          pegas(q, 0, dt, 210, 29);
+          if (q.x < 0) {
+            q.x = 0;
+            q.v = 0;
+          }
+        }
+        const n2 = Math.max(1, Math.ceil(dt / .006));
+        const h = dt / n2;
+        for (let k = 0; k < n2; k++) {
+          q.gv += (-q.g * 190 - q.gv * 6.5) * h;
+          q.g += q.gv * h;
+        }
+      }
+      {
+        const t = b.kota && f0?.x > .5 ? 1 : 0;
+        if (tenang) {
+          s.kota.x = b.kota ? 1 : 0;
+        } else {
+          pegas(s.kota, t, dt, t ? 34 : 60, t ? 7.6 : 15);
+        }
+        for (const g of KOTA) {
+          const u = g.userData;
+          const h = dt / 4;
+          if (!tenang) {
+            for (let k = 0; k < 4; k++) {
+              u.q.v += (-u.q.x * 17 - u.q.v * 1.15) * h;
+              u.q.x += u.q.v * h;
+              u.w.v += ((u.q.x * 1.1 - u.w.x) * 34 - u.w.v * 1.7) * h;
+              u.w.x += u.w.v * h;
+            }
+          }
+        }
+      }
+      SEBUT.forEach((g, i) => {
+        const u = g.userData;
+        const t = b.sebut && (tenang || f0?.x > .4) ? 1 : 0;
+        if (u.pecah) {
+          u.pecah += dt;
+          if (u.pecah > (tenang ? .6 : 1.5)) {
+            u.pecah = 0;
+            u.q.x = 0;
+            u.q.v = 0;
+          }
+          return;
+        }
+        if (tenang) {
+          u.q.x = t;
+          return;
+        }
+        u.tunda = t ? (u.tunda || 0) + dt : 0;
+        pegas(u.q, t && u.tunda > .1 + i * .075 ? 1 : 0, dt, t ? 95 : 160, t ? 9 : 24);
+        if (u.q.x < 0) {
+          u.q.x = 0;
+        }
+      });
+      if (b.sebut) {
+        if (f0?.x > .6 || tenang) {
+          s.untai = Math.min(1.1, s.untai + dt / 2.6);
+        }
+      } else {
+        s.untai = tenang ? 0 : Math.max(0, s.untai - dt * 2.4);
+      }
+      if (b.malam && s.buka.x < 6 && G.malam > .6) {
+        s.orang = Math.min(1.05, s.orang + dt / 5.5);
+      } else if (!b.malam && G.malam < .02) {
+        s.orang = 0;
+      }
+      if (b.koper && Math.abs(G.px - KOPER_X) < 9) {
+        G.diKoper += dt;
+      }
+      koper.langkah(dt, G.diKoper);
+      if (b.mutiara && !mutiara.mulai && Math.abs(G.px - KERANG_X) < 9) {
+        if (tenang) {
+          mutiara.tenangkan();
+        } else {
+          mutiara.jatuh();
+        }
+      }
+      if (b.mutiara || mutiara.jalan) {
+        mutiara.langkah(dt, b.mutiara ? G.butir : -1);
+      }
+      if (b.lagu && G.cd < 1) {
+        G.cd = Math.min(1, G.cd + dt / .9);
+      }
+      if (b.setlist && s.buka.x > 84) {
+        G.susun = Math.min(1, G.susun + dt / 1.7);
+      }
+      if (G.geser < 1) {
+        G.geser = Math.min(1, G.geser + dt / .34);
+      }
+      if (s.masuk < 1 && performance.now() > mulaiPada) {
+        s.masuk = Math.min(1, s.masuk + dt / 1.7);
+      }
+      sisikan(dt, b);
+    }
+    function sisikan(dt, b) {
+      // tiap sisik: naik, terpilih, kilat
+      if (b.hitungMaju && s.buka.x < 3 && G.hitung < N) {
+        G.hitung = Math.min(N, G.hitung + dt * 19);
+        H.tulisKecil(String(Math.max(0, Math.floor(G.hitung))), 'show');
+      }
+      const jalan = b.hitungMaju && G.hitung < N;
+      const d = H.sisik.ket.array;
+      const p = b.sisik ? G.pilih : -1;
+      const e = tenang ? 1 : 1 - Math.exp(-dt * 12);
+      const malam = SHOW.findIndex(x => x.tgl === HARI_PENGUMUMAN);
+      let ubah = false;
+      for (let i = 0; i < N; i++) {
+        const k = i * 4;
+        const x = d[k];
+        const y = d[k + 1];
+        const z = d[k + 2];
+        let naik = 0;
+        let nyala = 0;
+        if (jalan) {
+          nyala = i < G.hitung ? .5 : 0;
+          if (i < G.hitung && i >= G.hitung - dt * 19 - .01) {
+            d[k + 2] = 1;
+          }
+        } else if (b.kamu) {
+          const ada = KAMU.has(SHOW[i].no);
+          nyala = ada ? .54 : 0;
+          naik = ada ? .10 : 0;
+          if (i === p) {
+            nyala = Math.max(nyala, .5);
+            naik += .08;
+          }
+        } else if (b.malam) {
+          nyala = i === malam ? .54 : i === p ? .5 : 0;
+          naik = i === malam ? .14 : i === p ? .1 : 0;
+        } else if (p >= 0) {
+          nyala = i === p ? 1 : p < N && SHOW[i].setlist === SHOW[p].setlist ? .5 : 0;
+          naik = i === p ? .24 : 0;
+        }
+        d[k] += (naik - d[k]) * e;
+        d[k + 1] += (nyala - d[k + 1]) * e;
+        d[k + 2] = tenang ? 0 : d[k + 2] * Math.exp(-dt * 4.2);
+        if (d[k + 2] < .004) {
+          d[k + 2] = 0;
+        }
+        if (Math.abs(x - d[k]) + Math.abs(y - d[k + 1]) + Math.abs(z - d[k + 2]) > 1e-5) {
+          ubah = true;
+        }
+      }
+      if (ubah) {
+        H.sisik.ket.needsUpdate = true;
+      }
+      const r = jalan ? 1 : b.kamu ? KAMU.size ? .86 : 0 : b.malam ? 0 : p >= 0 ? .9 : 0;
+      G.redup += (r - G.redup) * e;
+      redup.value = G.redup;
+    }
+    let lamaBayang = '';
+    const intiBayang = () => [G.px, s.buka.x, s.mekar.x, s.rendah, badan.rotation.y, ...(tenang ? [] : [Math.round(G.jam * 20) % 1e6 * (s.buka.x > 60 ? 1 : 0)]), mutiara.jalan ? G.jam : G.butir, ...Object.values(figur).map(f => f.x + f.g * 3)].map(x => (+x).toFixed(3)).join();
+    function gambar(q, dt = 0) {
+      terapkan();
+      kamera(q);
+      kaustik.gambar(G.jam, dt);
+      const k = intiBayang();
+      if (k !== lamaBayang) {
+        lamaBayang = k;
+        R.shadowMap.needsUpdate = true;
+      }
+      const [x, y, w, h] = kotakJudul;
+      const d = Math.min(1, Math.abs(q) * 3);
+      judul.visible = d < 1;
+      judul.position.set(x + w / 2, y + h / 2, 0);
+      judul.scale.set(w, -h, 1);
+      judul.material.uniforms.uAda.value = 1 - d;
+      R.clear();
+      R.render(S, K);
+      if (judul.visible) {
+        R.render(LAPIS, KL);
+      }
+    }
+    function bingkai(t) {
+      minta = 0;
+      // tinggi nol: halamannya baru saja ditutup, tinggal menunggu dibereskan
+      if (mati || !siap || document.hidden || G.beku || !Q.clientHeight) {
+        return;
+      }
+      const asli = (t - tadi) / 1000;
+      const dt = Math.min(.05, asli || .016);
+      tadi = t;
+      const p = posisi();
+      qh = tenang ? p : qh + (p - qh) * (1 - Math.exp(-dt * 7.5));
+      if (Math.abs(p - qh) < 1e-4) {
+        qh = p;
+      }
+      const j = Math.round(p);
+      if (j !== kini) {
+        ganti(j);
+      }
+      gambarLCD(j);
+      if (asli < .2 && !tenang) {
+        lambat += (asli - lambat) * .05;
+        if (++hitungan > 90 && lambat > .026 && skala > .5) {
+          skala *= .8;
+          hitungan = 0;
+          ukur();
+        }
+      }
+      const e = 1 - Math.exp(-dt * 5);
+      G.tx += (G.mx - G.tx) * e;
+      G.ty += (G.my - G.ty) * e;
+      if (!tenang) {
+        G.jam += dt;
+      }
+      const b = B[j];
+      G.laju *= Math.exp(-dt * (G.seret ? 30 : 2.2));
+      if (!G.seret) {
+        G.putar += G.laju * dt;
+      }
+      if (!b.sisik) {
+        if (Math.abs(G.putar) > Math.PI) {
+          G.putar = Math.atan2(Math.sin(G.putar), Math.cos(G.putar));
+        }
+        G.putar *= Math.exp(-dt * 5);
+      }
+      if (!tenang && s.masuk > .7) {
+        judul.material.uniforms.uMaju.value = Math.min(1.02, judul.material.uniforms.uMaju.value + dt * .95);
+      }
+      for (let i = 0; i < (G.kali || 1); i++) {
+        langkah(dt);
+      }
+      gambar(qh, dt);
+      pasangTanda();
+      if (!tenang || --bergerak > 0) {
+        minta = requestAnimationFrame(bingkai);
+      }
+    }
+    const gambarkan = () => {
+      if (mati) {
+        return;
+      }
+      bergerak = 4;
+      minta ||= requestAnimationFrame(bingkai);
+    };
+    const pergi = k => {
+      const j = Math.max(0, Math.min(AKHIR, k));
+      Q.scrollTo({ top: j * Q.clientHeight, behavior: tenang || Math.abs(j - kini) > 1 ? 'auto' : 'smooth' });
+      gambarkan();
+    };
+    function tandaiShow(i) {
+      if (i < 0 || i >= N) {
+        return;
+      }
+      const n = SHOW[i].no;
+      if (KAMU.has(n)) {
+        KAMU.delete(n);
+      } else {
+        KAMU.add(n);
+      }
+      simpanKamu();
+      tulisHitung();
+      if (KAMU.has(n) && !tenang) {
+        H.sisik.ket.array[i * 4 + 2] = 1;
+        H.sisik.ket.needsUpdate = true;
+        sembur.sembur(v3.copy(tengah[i]).applyMatrix4(H.tutup.matrixWorld).clone(), 6, .7);
+      }
+      kecil(B[kini]);
+      gambarkan();
+    }
+    dengar(Q, 'scroll', gambarkan, { passive: true });
+    let rodaTerakhir = 0;
+    dengar(Q, 'wheel', e => {
+      // Roda tetikus biasa: satu putaran satu bagian. Tanpa ini halamannya kembali lagi kalau diputar sedikit.
+      // Trackpad tidak kena, gerakannya sudah halus sendiri.
+      const berundak = e.deltaMode === 1 || Math.abs(e.wheelDeltaY) >= 120 && Math.abs(e.wheelDeltaY) < Math.abs(e.deltaY) * 2;
+      if (!berundak || e.ctrlKey || !e.deltaY) {
+        return;
+      }
+      e.preventDefault();
+      if (e.timeStamp - rodaTerakhir > 420) {
+        rodaTerakhir = e.timeStamp;
+        pergi(kini + Math.sign(e.deltaY));
+      }
+    }, { passive: false });
+    ruas.forEach((x, i) => {
+      x.onclick = () => pergi(i);
+    });
+    pilihan4.forEach((x, i) => {
+      x.onclick = () => {
+        tekanTuts(i);
+        pilihLagu(i);
+      };
+    });
+    isiLagu(0);
+    tuts12.forEach((x, i) => {
+      x.onclick = () => {
+        tekanTuts(i);
+        pilihBulan(i);
+      };
+    });
+    pasangDaftar(() => {
+      kecil(B[kini]);
+      gambarkan();
+    });
+    dengar(Q, 'click', e => {
+      const t = e.target.closest('.tombol');
+      if (!t) {
+        return;
+      }
+      if (+t.dataset.b < AKHIR) {
+        pergi(+t.dataset.b + 1);
+      } else {
+        simpan(t);
+      }
+    });
+    {
+      // menyentuh: sisik, tuts, gelembung, Eli, dan airnya; menggeser: memutar HP atau berganti bulan
+      let x0 = 0;
+      let y0 = 0;
+      let tahan = null;
+      let geser = 0;
+      let riak = 0;
+      let calon = null;
+      let tunggu = 0;
+      const tunjuk = e => {
+        G.mx = e.clientX / Lw * 2 - 1;
+        G.my = 1 - e.clientY / Lh * 2;
+        if (e.pointerType !== 'mouse') {
+          batalkan(G.w);
+          G.w = nanti(() => {
+            G.mx = G.my = 0;
+          }, 1500);
+        }
+      };
+      const pilih = (e, tekan) => {
+        G.jari = e.pointerType !== 'mouse';
+        const b = B[kini];
+        const bebas = !e.target.closest?.('button, a, label');
+        const x = e.clientX;
+        const y = e.clientY;
+        let k = false;
+        if (!b || !bebas) {
+          G.pilih = -1;
+          Q.style.cursor = '';
+          return;
+        }
+        if (b.sisik) {
+          const p = cariSisik(x, y);
+          if (p !== G.pilih) {
+            G.pilih = p;
+            if (!b.kamu) {
+              if (p < 0) {
+                kecil(b);
+              } else {
+                H.tulisKecil(String(p === N ? LAGI.no : SHOW[p].no), pendek(p === N ? LAGI.tgl : SHOW[p].tgl));
+              }
+            }
+          }
+          k = p >= 0;
+          if (tekan && b.kamu) {
+            tandaiShow(p);
+          }
+        }
+        if (!k && b.bulan) {
+          const t = cariTuts(x, y);
+          k = t >= 0;
+          if (tekan && k) {
+            tekanTuts(t);
+            pilihBulan(t);
+          }
+        }
+        if (!k && b.lagu) {
+          const t = cariTuts(x, y);
+          k = t >= 0 && t < 4;
+          if (tekan && k) {
+            tekanTuts(t);
+            pilihLagu(t);
+          }
+        }
+        if (b.mutiara) {
+          const n = mutiara.kena(arahkan(x, y).ray);
+          k = n >= 0;
+          if (tekan || !G.jari) {
+            G.butir = n;
+          }
+          if (tekan && k && !tenang) {
+            mutiara.senggol(v3.set(mutiara.P[n * 3], mutiara.P[n * 3 + 1] - .6, mutiara.P[n * 3 + 2]), .62);
+            sembur.sembur(mutiara.titik(n), 6, .7);
+          }
+        }
+        if (!k && b.sebut) {
+          const g = cariSebut(x, y);
+          k = g >= 0;
+          if (g !== G.sebut && (tekan || e.pointerType === 'mouse')) {
+            G.sebut = g;
+          }
+          if (tekan && k) {
+            const o = SEBUT[g];
+            const p = o.getWorldPosition(new Vector3());
+            o.userData.pecah = .001;
+            if (!tenang) {
+              sembur.sembur(p, 12, o.userData.r + .5);
+            }
+            batalkan(G.ws);
+            G.sebut = g;
+            G.ws = nanti(() => {
+              G.sebut = -1;
+              gambarkan();
+            }, 1500);
+          }
+        }
+        if (b.koper && !G.angkat) {
+          const q = titikKoper(x, y);
+          const t = q && koper.kena(q.x, q.y);
+          k = !!t;
+          pilihStiker(t?.n);
+          if (tekan && !k && q && Math.abs(q.x) < KOPER_L / 2 && Math.abs(q.y) < KOPER_T / 2) {
+            koper.ayun.v += x > Lw * .6 ? -2.4 : 2.4;
+            Q.style.cursor = '';
+            gambarkan();
+            return;
+          }
+          if (t && !t.tetap && !G.jari) {
+            Q.style.cursor = 'grab';
+            gambarkan();
+            return;
+          }
+        }
+        if (!k && b.f) {
+          const n = cariFoto(x, y);
+          k = !!n;
+          if (tekan && n && !tenang) {
+            figur[n].gv += x > Lw * .5 ? -2.4 : 2.4;
+          }
+        }
+        if (tekan && b.kota && !tenang) {
+          KOTA.forEach((g, i) => {
+            g.userData.q.v += (.9 + .3 * i) * (x > Lw * .5 ? -1 : 1);
+          });
+        }
+        if (tekan && !k) {
+          const p = kePasir(x, y);
+          if (p && Math.hypot(p.x - G.px, p.z) < 26) {
+            kaustik.sentuh(p.x, p.z, 1);
+            if (!tenang) {
+              sembur.sembur(p.setY(.2), 7, .9);
+            }
+          }
+        }
+        Q.style.cursor = k ? 'pointer' : '';
+        gambarkan();
+      };
+      dengar(Q, 'pointerdown', e => {
+        x0 = e.clientX;
+        y0 = e.clientY;
+        tahan = e.pointerId;
+        geser = 0;
+        tunjuk(e);
+        batalkan(tunggu);
+        calon = null;
+        if (B[kini]?.koper && e.isPrimary && !e.button && !e.target.closest?.('button, a, label')) {
+          const q = titikKoper(x0, y0);
+          const t = q && koper.kena(q.x, q.y);
+          if (t && !t.tetap) {
+            calon = { t, dx: t.x - q.x, dy: t.y - q.y, id: e.pointerId };
+            if (e.pointerType !== 'mouse') {
+              tunggu = nanti(() => {
+                if (calon) {
+                  angkat(calon);
+                }
+              }, 170);
+            }
+          }
+        }
+      });
+      dengar(Q, 'pointermove', e => {
+        tunjuk(e);
+        const b = B[kini];
+        if (calon?.id === e.pointerId) {
+          const dx = Math.abs(e.clientX - x0);
+          const dy = Math.abs(e.clientY - y0);
+          if (!G.angkat) {
+            if (e.pointerType === 'mouse' ? dx + dy > 3 : dx > 6 && dx > dy) {
+              batalkan(tunggu);
+              angkat(calon);
+            } else if (dy > 8) {
+              batalkan(tunggu);
+              calon = null;
+            }
+          }
+          if (G.angkat) {
+            if (!Q.hasPointerCapture(e.pointerId)) {
+              Q.setPointerCapture(e.pointerId);
+            }
+            const q = titikKoper(e.clientX, e.clientY);
+            const t = calon.t;
+            if (q) {
+              t.x = q.x + calon.dx;
+              t.y = q.y + calon.dy;
+              koper.batas(t);
+            }
+            gambarkan();
+            return;
+          }
+        }
+        if (tahan === e.pointerId && (b?.sisik || b?.bulan)) {
+          const dx = e.clientX - x0;
+          if (!G.seret && Math.abs(dx) > 6 && Math.abs(dx) > Math.abs(e.clientY - y0)) {
+            G.seret = 1;
+            Q.setPointerCapture(tahan);
+          }
+          if (G.seret) {
+            if (b.sisik) {
+              G.putar += (e.clientX - (geser || x0)) * .0046;
+              G.laju = (e.movementX || 0) * .12;
+            }
+            geser = e.clientX;
+            G.pilih = -1;
+            gambarkan();
+            return;
+          }
+        }
+        if (e.pointerType === 'mouse' && !e.buttons) {
+          pilih(e);
+          if (!tenang && G.jam - riak > .34) {
+            const p = kePasir(e.clientX, e.clientY);
+            if (p && Math.hypot(p.x - G.px, p.z) < 26) {
+              riak = G.jam;
+              kaustik.sentuh(p.x, p.z, .30);
+            }
+          }
+        }
+      });
+      for (const n of ['pointerup', 'pointercancel']) {
+        dengar(Q, n, e => {
+          batalkan(tunggu);
+          calon = null;
+          const lepas = !!G.angkat;
+          if (lepas) {
+            jatuhkan();
+          }
+          if (n === 'pointerup' && !(lepas && Math.hypot(e.clientX - x0, e.clientY - y0) >= 10)) {
+            if (!G.seret && Math.hypot(e.clientX - x0, e.clientY - y0) < 10) {
+              pilih(e, true);
+            } else if (G.seret && B[kini]?.bulan && Math.abs(e.clientX - x0) > 40) {
+              const a = e.clientX < x0 ? 1 : -1;
+              pilihBulan((G.bulan + a + 12) % 12, a);
+            }
+          }
+          G.seret = 0;
+          tahan = null;
+          geser = 0;
+        });
+      }
+      dengar(Q, 'pointerleave', e => {
+        if (e.pointerType === 'mouse') {
+          G.mx = G.my = 0;
+          G.pilih = G.butir = -1;
+          if (B[kini]?.koper) {
+            pilihStiker('');
+          }
+          if (B[kini]) {
+            kecil(B[kini]);
+          }
+          gambarkan();
+        }
+      });
+    }
+    dengar(window, 'keydown', e => {
+      if (daftar.open || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) {
+        return;
+      }
+      if (e.key === 'Escape') {
+        G.pilih = -1;
+        G.sebut = -1;
+        G.butir = -1;
+        pilihStiker('');
+        gambarkan();
+        return;
+      }
+      const b = B[kini];
+      const m = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+      const tombol = e.target.closest?.('button, a');
+      if (e.key === ' ' && tombol) {
+        return;
+      }
+      if (b?.bulan && m) {
+        e.preventDefault();
+        const i = (G.bulan + m + 12) % 12;
+        tekanTuts(i);
+        pilihBulan(i, m);
+        if (tombol?.dataset.bulan) {
+          tuts12[i].focus();
+        }
+        return;
+      }
+      if (b?.lagu && m) {
+        e.preventDefault();
+        const i = (G.lagu + m + LAGU.length) % LAGU.length;
+        tekanTuts(i);
+        pilihLagu(i);
+        if (tombol?.dataset.lagu) {
+          pilihan4[i].focus();
+        }
+        return;
+      }
+      if (b?.mutiara && m) {
+        e.preventDefault();
+        G.jari = false;
+        G.butir = G.butir < 0 ? m > 0 ? 0 : LIVE.length - 1 : (G.butir + m + LIVE.length) % LIVE.length;
+        gambarkan();
+        return;
+      }
+      if (b?.sisik && m) {
+        e.preventDefault();
+        G.jari = false;
+        G.pilih = G.pilih < 0 ? m > 0 ? 0 : TOTAL - 1 : (G.pilih + m + TOTAL) % TOTAL;
+        if (!b.kamu) {
+          H.tulisKecil(String(G.pilih === N ? LAGI.no : SHOW[G.pilih].no), pendek(G.pilih === N ? LAGI.tgl : SHOW[G.pilih].tgl));
+        }
+        gambarkan();
+        return;
+      }
+      if (b?.koper && e.shiftKey && G.stiker) {
+        const g = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key];
+        const t = stiker(G.stiker);
+        if (g && t) {
+          e.preventDefault();
+          if (!t.tetap) {
+            t.x += g[0] * .4;
+            t.y += g[1] * .4;
+            koper.batas(t);
+            koper.keDepan(t);
+          }
+          gambarkan();
+          return;
+        }
+      }
+      if (b?.koper && m) {
+        e.preventDefault();
+        const i = URUT.indexOf(G.stiker);
+        pilihStiker(URUT[i < 0 ? m > 0 ? 0 : URUT.length - 1 : (i + m + URUT.length) % URUT.length]);
+        gambarkan();
+        return;
+      }
+      if (b?.kamu && e.key === 'Enter' && !tombol && G.pilih >= 0) {
+        e.preventDefault();
+        tandaiShow(G.pilih);
+        return;
+      }
+      const d = { ArrowDown: 1, ArrowRight: 1, PageDown: 1, ' ': 1, ArrowUp: -1, ArrowLeft: -1, PageUp: -1 }[e.key];
+      if (d) {
+        e.preventDefault();
+        pergi(kini + d);
+      } else if (e.key === 'Home' || e.key === 'End') {
+        e.preventDefault();
+        pergi(e.key === 'Home' ? 0 : AKHIR);
+      }
+    });
+    let lama = 0;
+    dengar(window, 'resize', () => {
+      const k = Math.max(0, kini);
+      ukur();
+      if (lama !== Q.clientHeight) {
+        Q.scrollTop = k * Q.clientHeight;
+      }
+      lama = Q.clientHeight;
+      qh = posisi();
+      gambarkan();
+    });
+    dengar(document, 'visibilitychange', gambarkan);
+    dengar(C, 'webglcontextlost', () => {
+      if (!mati) {
+        saatHilang?.();
+      }
+    });
+
+    // ---------- gambar story: babak pertama digambar ulang tegak, lalu diberi angka. Gambar yang sama dipasang di layar HP
+    function buatKartu() {
+      const w = 1080;
+      const h = 1920;
+      const L = figur.laut;
+      if (!L?.m) {
+        return;
+      }
+      const dulu = {
+        G: { tx: G.tx, ty: G.ty, putar: G.putar, jam: G.jam, c: G.c },
+        buka: s.buka.x,
+        bv: s.buka.v,
+        mekar: s.mekar.x,
+        rendah: s.rendah,
+        masuk: s.masuk,
+        fig: Object.fromEntries(Object.entries(figur).map(([n, f]) => [n, [f.x, f.g]])),
+        L: [Lw, Lh, hp, letak]
+      };
+      for (const n in figur) {
+        figur[n].x = n === 'laut' ? 1 : 0;
+        figur[n].g = 0;
+      }
+      Object.assign(G, { tx: 0, ty: 0, putar: 0, jam: 7.4 });
+      s.buka.x = 107;
+      s.buka.v = 0;
+      s.mekar.x = 1;
+      s.rendah = 0;
+      s.masuk = 1;
+      const sk = [s.kota.x, s.untai, s.orang];
+      const sq = SEBUT.map(g => g.userData.q.x);
+      s.kota.x = s.untai = s.orang = 0;
+      SEBUT.forEach(g => {
+        g.userData.q.x = 0;
+      });
+      LCD.laut(cl, B[0].lcd);
+      tL.needsUpdate = true;
+      isiL = '';
+      Lw = w;
+      Lh = h;
+      hp = true;
+      letak = B.map(() => ({ x0: 10, x1: w - 10, y0: 60, y1: 1470 }));
+      R.setPixelRatio(1);
+      R.setSize(w, h, false);
+      rasio(w, h, 1);
+      const J = kotakJudul;
+      terapkan();
+      kamera(0);
+      kaustik.gambar(G.jam);
+      R.shadowMap.needsUpdate = true;
+      R.clear();
+      R.render(S, K);
+      KL.right = w;
+      KL.bottom = h;
+      KL.updateProjectionMatrix();
+      {
+        const u = judulKartu.userData;
+        const lw = 716;
+        const lh = lw * u.h / u.w;
+        judul.visible = false;
+        judulKartu.visible = true;
+        judulKartu.position.set(w / 2, 1372 - lh / 2, 0);
+        judulKartu.scale.set(lw, -lh, 1);
+        R.render(LAPIS, KL);
+        judulKartu.visible = false;
+      }
+      LCD.kartu(ck, {
+        gambar: C,
+        sisik: SHOW.map(x => x.warna),
+        angka: angkaKartu,
+        aku: KAMU.size ? `Aku nonton ${KAMU.size} show Eli tahun ini` : '',
+        kredit: 'Foto Armeniaca, Juni 2026. armeniaca.online'
+      });
+      Object.assign(G, dulu.G);
+      s.buka.x = dulu.buka;
+      s.buka.v = dulu.bv;
+      s.mekar.x = dulu.mekar;
+      s.rendah = dulu.rendah;
+      s.masuk = dulu.masuk;
+      [s.kota.x, s.untai, s.orang] = sk;
+      SEBUT.forEach((g, i) => {
+        g.userData.q.x = sq[i];
+      });
+      for (const n in dulu.fig) {
+        [figur[n].x, figur[n].g] = dulu.fig[n];
+      }
+      [Lw, Lh, hp, letak] = dulu.L;
+      kotakJudul = J;
+      ukur();
+      G.kartu++;
+      lamaBayang = '';
+      if (kini >= 0 && siap) {
+        gambarLCD(kini);
+        gambar(qh);
+      }
+    }
+    async function simpan(t) {
+      t.disabled = true;
+      try {
+        await siapkanHuruf();
+        buatKartu();
+        const g = await new Promise(r => kk.toBlob(r, 'image/jpeg', .93));
+        await bagikan(g);
+      } finally {
+        t.disabled = false;
+      }
+    }
+    async function bagikan(g) {
+      const nama = 'eli-wrapped-2026.jpg';
+      const b = new File([g], nama, { type: 'image/jpeg' });
+      if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [b] })) {
+        try {
+          await navigator.share({ files: [b] });
+          return;
+        } catch (e) {
+          if (e.name === 'AbortError') {
+            return;
+          }
+        }
+      }
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(g);
+      a.download = nama;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    }
+
+    // ---------- mulai
+    async function siapkan() {
+      const [logo] = await Promise.all([muatGambar(LOGO), siapkanHuruf()]);
+      if (mati) {
+        return;
+      }
+      H = buatHP({ show: SHOW, warna: x => x.warna, gambarLogo: logo, redup, lagi: !!LAGI });
+      badan.add(H.akar);
+      H.B.layar.map = tL;
+      H.B.layar.needsUpdate = true;
+      koper = buatKoper(H.B, tenang);
+      mutiara = buatMutiara(H.B, tenang, LIVE);
+      S.add(koper.akar, mutiara.akar);
+      for (const q of H.sisik.letak) {
+        tengah.push(new Vector3(0, .12, .74).multiply(new Vector3(q.lebar, q.lebar, q.panjang)).applyQuaternion(q.q).add(new Vector3(...q.t)));
+      }
+      for (const q of H.B.permata) {
+        const m = q.batu.material;
+        m.uniforms.uMalam = AIR.uMalam;
+        m.fragmentShader = m.fragmentShader.replace('uniform float uRedup;', 'uniform float uRedup, uMalam;').replace('gl_FragColor = vec4(o, 1.);', 'gl_FragColor = vec4(o*mix(1., .13, uMalam), 1.);');
+      }
+      for (const [kata, besar, pc, h, atas = 16] of [['SURABAYA★★★', 1, [-4.35, 14.4, 1.2], [-3.45, 14.0, 1.4]], ['JOGJA★★★', 1, [4.25, 13.2, 1.2], [3.5, 12.4, 1.4]], ['BELITUNG♥', .8, [-5.75, 11.4, .2], [-4.35, 9.2, .9], 32], ['MANADO♥', .8, [5.55, 10.2, .2], [4.35, 8.2, .9], 36]]) {
+        const g = buatTaliKota(kata, H.B, { besar, atas });
+        Object.assign(g.userData, { pc, hp: h });
+        g.traverse(o => {
+          o.castShadow = false;
+        });
+        g.visible = false;
+        KOTA.push(g);
+        dudukan.add(g);
+      }
+      const T = [[-5.5, 9.4, .2, -3.0, 11.9, -.6], [5.3, 8.5, .3, 3.05, 10.9, -.4], [-5.2, 6.1, .6, -3.75, 8.8, .4], [4.75, 5.55, .9, 3.80, 8.2, .8], [-3.75, 11.7, -.8, -3.95, 6.4, 1.1], [4.0, 11.4, -.8, 3.90, 6.0, 1.3], [-3.95, 7.9, 1.0], [6.35, 10.9, -.2], [-6.45, 7.4, .2]];
+      D.budhe.teratas.slice(0, T.length).forEach(([kata, n], i) => {
+        const r = Math.max(.60, 1.42 * Math.sqrt(n / D.budhe.teratas[0][1]));
+        const g = buatSebutan(kata, n, r, i);
+        Object.assign(g.userData, {
+          pc: T[i].slice(0, 3),
+          hp: T[i].length > 3 && T[i].slice(3),
+          bh: i < 2 ? .88 : Math.max(1, .82 / r)
+        });
+        g.visible = false;
+        SEBUT.push(g);
+        dudukan.add(g);
+      });
+      untaian = buatUntaian(D.budhe.e);
+      dudukan.add(untaian);
+      untaian.visible = false;
+      ukur();
+    }
+    const tempelStiker = () => koper.tempelkan(STIKER, R).then(() => {
+      gambarkan();
+    });
+    Promise.all(Object.entries(FOTO_BULAN).map(async ([n, g]) => {
+      foto12[n] = await muatGambar(g);
+    })).then(gambarkan, gambarkan); // foto bulan yang gagal dimuat tidak menghentikan halamannya
+    siapkan().then(async () => {
+      if (mati) {
+        return;
+      }
+      lama = Q.clientHeight;
+      qh = posisi();
+      const j = Math.round(qh);
+      const b = B[j];
+      isiBulan(6);
+      await Promise.all([muatFoto('laut'), b.f && muatFoto(b.f), tempelStiker()]);
+      if (mati) {
+        return;
+      }
+      if (R.compileAsync) {
+        menyusun = R.compileAsync(S, K).catch(() => {});
+        await menyusun;
+      }
+      if (mati) {
+        return;
+      }
+      siap = true;
+      ganti(j);
+      gambarLCD(j);
+      s.masuk = tenang || j ? 1 : 0;
+      judul.material.uniforms.uMaju.value = tenang || j ? 1.02 : 0;
+      if (j) {
+        s.buka.x = b.buka;
+        s.rendah = b.rendah ? 1 : 0;
+        if (b.hitungMaju) {
+          G.hitung = N;
+        }
+      }
+      akar.dataset.siap = 1;
+      gambarkan();
+    }).catch(gagal);
+    bereskan3D = () => {
+      cancelAnimationFrame(minta);
+      siap = false;
+      for (const x of [S, LAPIS]) {
+        x.traverse(o => {
+          o.geometry?.dispose();
+          for (const m of [o.material].flat()) {
+            if (m) {
+              for (const v of Object.values(m)) {
+                if (v?.isTexture) {
+                  v.dispose();
+                }
+              }
+              for (const u of Object.values(m.uniforms || {})) {
+                if (u?.value?.isTexture) {
+                  u.value.dispose();
+                }
+              }
+              m.dispose();
+            }
+          }
+        });
+      }
+      S.environment?.dispose();
+      kaustik.rt.dispose();
+      if (AIR.uKaus.value === kaustik.rt.texture) {
+        AIR.uKaus.value = null;
+      }
+      R.dispose();
+      R.forceContextLoss();
+    };
+  }
+}

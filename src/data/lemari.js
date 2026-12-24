@@ -36,12 +36,11 @@
  */
 
 /**
- * Show the game card on /mini-games. Off for now: the game is link-only, so
- * only people given the link find it (PAGES.lemari also keeps it out of
- * search engines). The page itself is always reachable at /mini-games/lemari.
- * To list it again, turn this on and drop `noindex` from PAGES.lemari.
+ * Show the game card on /mini-games. On since 24 December 2026. To make the
+ * game link-only again, turn this off, put `noindex` back on PAGES.lemari,
+ * and take it out of the Games menu (siteConfig) and public/sitemap.xml.
  */
-export const LEMARI_IN_HUB = false;
+export const LEMARI_IN_HUB = true;
 
 export const ASSET_BASE = '/minigames/lemari';
 export const fullSrc = (file) => `${ASSET_BASE}/full/${file}.webp`;

@@ -463,7 +463,8 @@ describe('real wardrobe data', () => {
     // Link-only means: no hub card, noindex, not in the sitemap. Listed means the opposite.
     expect(Boolean(PAGES.lemari.noindex), 'PAGES.lemari.noindex').toBe(!LEMARI_IN_HUB);
     const inSitemap = readFileSync(resolve(cwd(), 'public/sitemap.xml'), 'utf8').includes('/mini-games/lemari');
-    if (!LEMARI_IN_HUB) expect(inSitemap, 'public/sitemap.xml').toBe(false);
+    expect(inSitemap, 'public/sitemap.xml').toBe(LEMARI_IN_HUB);
+    expect(readFileSync(resolve(cwd(), 'src/config/siteConfig.js'), 'utf8').includes("'mini-games/lemari'"), 'menu Games').toBe(LEMARI_IN_HUB);
   });
 
   it("a song's one-line story is short enough for the card", () => {
