@@ -86,7 +86,7 @@ export default function SuaraTempat({ bus }) {
     let larik = 0;
     let antre = []; // [detik, nada]
     const tick = () => {
-      const s = bus.jalan;
+      const s = bus.jalan?.duduk?.b.hanabi ? { ...bus.jalan, ...bus.jalan.duduk.b } : bus.jalan;
       const vol = !document.hidden && readEnabled() && readDuckFactor() > 0 ? Math.min(1.4, readVolume() / 0.25) : 0;
       const ctx = N?.ctx ?? (vol > 0 ? sfxContext() : null);
       if (!s || !ctx || ctx.state !== 'running') return;

@@ -1,7 +1,7 @@
 /**
  * Gambar dan gerak untuk malamKota.js: enam lentera kisah di sekeliling Pohon
  * Terakhir (selalu ada), dan malam penutupnya: warga yang berkumpul, lentera
- * yang menyala bergiliran, bunga di Pohon, dan kembang api di atas kota.
+ * yang menyala bergiliran, bunga di Pohon, lalu hanabi (HanabiLaut.jsx).
  */
 import React, { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
@@ -10,13 +10,14 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { isMotionOff } from '../../../../lib/motionPref';
 import { playTrainSfx, trainSfxSpace } from '../../../../lib/trainSfx';
 import { createFigure, disposeFigure, figureMaterial } from '../../kit/figureKit';
-import { poseBounce, poseBreath, poseCheer, poseClap, poseLook, poseReset } from '../../kit/figureMotion';
+import { poseBreath, poseClap, poseLook, poseReset } from '../../kit/figureMotion';
 import { nightOf, pinjamJam, townHour } from '../dayClock';
-import { kabari } from '../walk/jelajah';
+import { kabari, kabariLangsung, tahanKabar } from '../walk/jelajah';
 import { Pendar, SOFT, ayem, belumMalam, detak } from './ceritaBersama';
-import { Pertunjukan } from './KembangApi';
+import HanabiLaut from './HanabiLaut';
+import { DUDUK_HANABI } from './hanabi';
 import { cincin, kotak, silinder } from './SetTunas';
-import { JAM_MALAM, JAUH, LENTERA_KISAH, WAKTU, adegan, berhentiMalam, getMalam, kalimatDi, kisahTamat, letusanMalam, setMalam, subscribeMalam, tandaiMalam } from './malamKota';
+import { JAM_HANABI, JAM_MALAM, JAUH, LENTERA_KISAH, WAKTU, adegan, berhentiMalam, getMalam, kalimatDi, kisahTamat, setMalam, subscribeMalam, tandaiMalam } from './malamKota';
 
 const TINGGI = 0.98; // titik tengah kertas lentera
 const _v = new THREE.Vector3();
@@ -137,29 +138,23 @@ function WargaKumpul({ lite }) {
     orang.list.forEach((q) => disposeFigure(q.fig));
     orang.material.dispose();
   }, [orang]);
-  const st = useRef({ api: 0, tepuk: 0 });
+  const tepuk = useRef(0);
   useFrame(({ clock }, delta) => {
     const dt = Math.min(delta, 0.1);
     const t = detak(clock);
     const A = adegan(malamT.t);
-    const s = st.current;
-    s.api = ke(s.api, A.api ? 1 : 0, 2, dt);
-    s.tepuk = ke(s.tepuk, malamT.t > WAKTU.apiUsai - 1 && malamT.t < WAKTU.selesai - 1.5 ? 1 : 0, 3, dt);
-    orang.list.forEach((q, i) => {
+    tepuk.current = ke(tepuk.current, A.bunga && malamT.t < WAKTU.bunga + 4 ? 1 : 0, 3, dt);
+    orang.list.forEach((q) => {
       const f = q.fig;
       poseReset(f);
       poseBreath(f, t, q.seed);
-      // Memandang lentera yang baru menyala, lalu menengadah ke kembang api.
+      // Memandang lentera yang baru menyala, lalu menengadah ke bunganya.
       const L = LENTERA_KISAH[Math.max(0, A.nyala - 1)];
-      const arah = s.api > 0.5 ? Math.atan2(LANGIT.pusat.x - q.p[0], LANGIT.pusat.z - q.p[1]) : A.nyala > 0 && !A.bunga ? Math.atan2(L.x - q.p[0], L.z - q.p[1]) : q.yaw;
+      const arah = A.nyala > 0 && !A.bunga ? Math.atan2(L.x - q.p[0], L.z - q.p[1]) : q.yaw;
       const beda = Math.atan2(Math.sin(arah - q.yaw), Math.cos(arah - q.yaw));
       q.toleh = ke(q.toleh ?? 0, Math.max(-1, Math.min(1, beda)), 2, dt);
-      poseLook(f, q.toleh, -0.12 - 0.22 * s.api - (A.bunga ? 0.12 : 0), 1);
-      if (!isMotionOff()) {
-        if (i % 3 === 1 && s.api > 0.01) poseCheer(f, t + q.seed, s.api * (0.5 + 0.5 * Math.sin(t * 0.4 + q.seed)));
-        if (i % 3 === 2 && s.api > 0.01) poseBounce(f, t * 1.4 + q.seed, 0.3 * s.api);
-        if (s.tepuk > 0.01) poseClap(f, t + q.seed, 2.1, s.tepuk);
-      }
+      poseLook(f, q.toleh, A.bunga ? -0.3 : -0.12, 1);
+      if (!isMotionOff() && tepuk.current > 0.01) poseClap(f, t + q.seed, 2.1, tepuk.current);
     });
   });
   return orang.list.map((q) => (
@@ -173,8 +168,11 @@ function WargaKumpul({ lite }) {
 
 /** Detik malam yang sedang berjalan; dibaca bagian lain tiap frame. */
 const malamT = { t: 0 };
-// Langitnya di seberang Pohon dilihat dari pengunjung, ditetapkan saat letusan pertama.
-const LANGIT = { pusat: new THREE.Vector3(0, 0, -22), kanan: new THREE.Vector3(1, 0, 0), dalam: { x: 0, z: -1 }, cermin: false, baca: (max) => ({ now: malamT.t * 1000, list: letusanMalam(malamT.t, max), fig: null }) };
+// Dev saja: lompat ke detik tertentu.
+if (import.meta.env.DEV && typeof window !== 'undefined') window.__malamKe = (t) => (malamT.t = t);
+const waktuHanabi = () => malamT.t - WAKTU.api;
+/** Pengunjung ikut duduk di tepi teluk, dan kembali ke Pohon sesudahnya (PetaWalk.jsx). */
+const dudukkan = (b) => window.dispatchEvent(new CustomEvent('arme:duduk', { detail: b }));
 // Lagu penutup: kalimat pendek angklung, sendiri-sendiri, tidak meniru lagu mana pun.
 const LAGU = [523.25, 659.25, 783.99, 880, 783.99, 659.25, 587.33, 659.25, 523.25, 587.33, 659.25, 783.99, 1046.5, 880, 783.99, 659.25];
 
@@ -182,37 +180,56 @@ function Malam({ lite }) {
   const camera = useThree((s) => s.camera);
   const lama = useRef(0);
   const nada = useRef(0);
-  const [siap, setSiap] = useState(false);
+  const [babak, setBabak] = useState(0); // 0 gelap, 1 di Pohon, 2 di tepi laut
+  const pulang = useRef(-1);
   useEffect(() => {
     malamT.t = 0;
     setMalam({ padam: true });
+    tahanKabar(true);
     const a = setTimeout(() => {
       if (belumMalam(townHour())) pinjamJam(JAM_MALAM);
-      setSiap(true);
+      setBabak(1);
     }, 900);
     const b = setTimeout(() => setMalam({ padam: false }), 1600);
     return () => {
       clearTimeout(a);
       clearTimeout(b);
+      dudukkan(null);
+      tahanKabar(false);
       pinjamJam(null);
       malamT.t = 0;
     };
   }, []);
   useFrame((_, delta) => {
     const { x, y, z } = camera.position;
-    if (Math.hypot(x, z) > JAUH || y > 3) {
+    const t = (malamT.t += Math.min(delta, 0.1));
+    const diLaut = Math.hypot(x - DUDUK_HANABI.x, z - DUDUK_HANABI.z) < 2;
+    if (babak === 2 ? !diLaut && t > WAKTU.pindah + 3 : t < WAKTU.pindah && (Math.hypot(x, z) > JAUH || y > 3)) {
+      const usai = t >= WAKTU.tutup;
       berhentiMalam();
-      kabari('Malam lenteranya ditunda', 'Kembali ke Pohon untuk memulainya lagi.');
+      if (!usai) kabari('Malam lenteranya ditunda', 'Kembali ke Pohon untuk memulainya lagi.');
       return;
     }
-    const t = (malamT.t += Math.min(delta, 0.1));
+    if (lama.current < WAKTU.pindah && t >= WAKTU.pindah) {
+      if (isMotionOff()) {
+        // Tanpa gerak: hanabinya dilewati, langsung ke penutup.
+        malamT.t = WAKTU.tutup - 0.05;
+        lama.current = malamT.t;
+        return;
+      }
+      dudukkan(DUDUK_HANABI);
+    }
+    if (babak === 1 && diLaut) {
+      pinjamJam(JAM_HANABI);
+      setBabak(2);
+    }
     const K = kalimatDi(lama.current, t);
     const play = (nama, p, note, keras) => {
       const s = trainSfxSpace(camera, _v.set(...p), 14);
       playTrainSfx(nama, Math.max(0.25, s.level) * keras, s.pan, note);
     };
     if (K) {
-      kabari(K[1], K[2]);
+      kabariLangsung(K[1], K[2]);
       const i = LENTERA_KISAH.findIndex((L) => L.nama === K[1]);
       if (i >= 0) play('angklung', tempatKertas[i], LENTERA_KISAH[i].nada, 0.9);
       if (K[0] === WAKTU.bunga) {
@@ -221,15 +238,7 @@ function Malam({ lite }) {
       }
       if (K[0] === WAKTU.tutup) tandaiMalam();
     }
-    if (lama.current < WAKTU.api && t >= WAKTU.api) {
-      const d = Math.hypot(x, z);
-      const [ux, uz] = d > 0.3 ? [-x / d, -z / d] : [0, -1];
-      LANGIT.pusat.set(ux * 22, 0, uz * 22);
-      LANGIT.kanan.set(-uz, 0, ux);
-      Object.assign(LANGIT.dalam, { x: ux, z: uz });
-      window.dispatchEvent(new CustomEvent('arme:toleh', { detail: { x: ux * 22, z: uz * 22, t: 2.6 } }));
-    }
-    if (t > WAKTU.bunga + 1 && t < WAKTU.tutup) {
+    if (t > WAKTU.bunga + 1 && t < WAKTU.pindah) {
       const n = Math.floor((t - WAKTU.bunga - 1) / 0.62);
       if (n !== nada.current) {
         nada.current = n;
@@ -237,14 +246,14 @@ function Malam({ lite }) {
       }
     }
     lama.current = t;
-    if (adegan(t).selesai) berhentiMalam();
+    if (adegan(t).selesai && pulang.current < 0) {
+      pulang.current = t;
+      dudukkan(null);
+    }
+    if (pulang.current >= 0 && (!diLaut || t > pulang.current + 4)) berhentiMalam();
   });
-  return siap ? (
-    <>
-      <WargaKumpul lite={lite} />
-      <Pertunjukan lite={lite} acara={LANGIT} />
-    </>
-  ) : null;
+  if (babak === 0) return null;
+  return babak === 1 ? <WargaKumpul lite={lite} /> : <HanabiLaut lite={lite} waktu={waktuHanabi} />;
 }
 
 export default function LenteraKota({ lite = false }) {

@@ -2,8 +2,11 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { KEY, muatCerita } from '../ceritaPulau';
 import {
-  KALIMAT, LENTERA_KISAH, MALAM_LANDMARK, WAKTU, adegan, berhentiMalam, getMalam, kalimatDi, kisahTamat, lakukanMalam, lengkap, letusanMalam,
+  KALIMAT, LENTERA_KISAH, MALAM_LANDMARK, WAKTU, adegan, berhentiMalam, getMalam, kalimatDi, kisahTamat, lakukanMalam, lengkap,
 } from '../malamKota';
+import { DUDUK_HANABI, JENIS, LAMA_HANABI, PALING_BANYAK, SUSUNAN, diTeluk, menyala } from '../hanabi';
+import { islandGroundY } from '../../PetaIsland';
+import { getJelajah, kabari, kabariLangsung, tahanKabar } from '../../walk/jelajah';
 import { lakukanMain } from '../mainPulau';
 import { lapisanPulau } from '../../walk/suaraPulau';
 import { ISLAND_BY_ID, TERRACE } from '../layout';
@@ -37,10 +40,10 @@ describe('malam semua lentera', () => {
     expect(getMalam().jalan).toBe(false);
   });
 
-  it('urutan malam: enam lentera, bunga, kembang api, penutup', () => {
-    expect(adegan(0)).toEqual({ nyala: 0, bunga: false, api: false, selesai: false });
+  it('urutan malam: enam lentera, bunga, pindah ke laut, hanabi, penutup', () => {
+    expect(adegan(0)).toEqual({ nyala: 0, bunga: false, laut: false, selesai: false });
     expect(adegan(WAKTU.bunga - 0.1).nyala).toBe(6);
-    expect(adegan(WAKTU.api + 1).api).toBe(true);
+    expect(adegan(WAKTU.api).laut).toBe(true);
     expect(adegan(WAKTU.selesai).selesai).toBe(true);
     let n = 0;
     for (let t = 0; t < WAKTU.selesai; t += 0.05) if (kalimatDi(t, t + 0.05)) n++;
@@ -48,11 +51,30 @@ describe('malam semua lentera', () => {
     for (let i = 1; i < KALIMAT.length; i++) expect(KALIMAT[i][0] - KALIMAT[i - 1][0]).toBeGreaterThan(4.55);
   });
 
-  it('kembang api hanya di waktunya dan padam sebelum penutup', () => {
-    expect(letusanMalam(WAKTU.api - 1)).toEqual([]);
-    expect(letusanMalam(WAKTU.api + 8).length).toBeGreaterThan(3);
-    expect(letusanMalam(WAKTU.tutup + 2)).toEqual([]);
-    expect(letusanMalam(WAKTU.api + 12, 5).length).toBeLessThanOrEqual(5);
+  it('hanabi: muat di slotnya, ada hening sebelum puncak, dan padam sebelum penutup', () => {
+    for (let t = 0; t < LAMA_HANABI; t += 0.1) {
+      expect(menyala(t).length, `detik ${t}`).toBeLessThanOrEqual(PALING_BANYAK.penuh);
+      expect(menyala(t, true).length, `lite ${t}`).toBeLessThanOrEqual(PALING_BANYAK.lite);
+    }
+    expect(menyala(47.5)).toEqual([]);
+    expect(menyala(55).length).toBeGreaterThan(5);
+    expect(SUSUNAN.at(-1).jenis).toBe(JENIS.kamuro);
+    expect(WAKTU.api + LAMA_HANABI).toBeLessThan(WAKTU.tutup);
+  });
+
+  it('tempat duduknya rata di darat, letusannya di atas laut', () => {
+    expect(islandGroundY(DUDUK_HANABI.x, DUDUK_HANABI.z)).toBeCloseTo(0, 1);
+    const api = diTeluk(40, 0);
+    expect(islandGroundY(api.x, api.z)).toBeLessThan(-1.7);
+  });
+
+  it('kabar lain menunggu sampai pertunjukan selesai', () => {
+    tahanKabar(true);
+    kabariLangsung('Hanabi');
+    kabari('Kabar lain');
+    expect(getJelajah().pesan.judul).toBe('Hanabi');
+    tahanKabar(false);
+    expect(getJelajah().pesan.judul).toBe('Kabar lain');
   });
 
   it('kalimatnya tidak menyebut nama atau menebak tanggal', () => {
