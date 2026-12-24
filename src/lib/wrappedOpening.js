@@ -1,7 +1,7 @@
 /**
  * The opening screen of /wrapped-2026, written into that page's own HTML by
  * scripts/prerender-meta.js. Without it a visitor from a shared link first
- * sees the site's brown splash, and Eli only once the 3D has loaded: about
+ * sees the site's own splash, and Eli only once the 3D has loaded: about
  * 4 seconds on 4G and 14 on a bad signal.
  *
  * What it shows and how it is laid out live with the page

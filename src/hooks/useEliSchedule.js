@@ -3,9 +3,9 @@
  * /data/eli-schedule.json merged with /data/eli-schedule.manual.json,
  * see src/lib/scheduleSource.js).
  *
- * EliStatusHero (full status section) and Home hero (compact "berikutnya"
- * chip) both need the same data. Module-level promise cache dedupes the
- * HTTP request so mounting both components only fetches once.
+ * EliStatusHero (full status section) and the home page's first screen (one
+ * line, nextShowLine) both need the same data. Module-level promise cache
+ * dedupes the HTTP request so mounting both components only fetches once.
  *
  * Exports `deriveLiveState` so each consumer can reuse the same
  * idle/upcoming/imminent/live classification logic.
@@ -54,4 +54,16 @@ export const deriveLiveState = ({ schedule, idnLive, showroomLive, now }) => {
   else if (diffToNext != null && diffToNext <= IMMINENT_MS) state = 'imminent';
   else if (diffToNext != null && diffToNext <= UPCOMING_WINDOW_MS) state = 'upcoming';
   return { state, nextEvent, diffToNext, isIdnLive, isShowroomLive };
+};
+
+/**
+ * Eli's next show for one line of text, or null when nothing is planned within
+ * the upcoming window: { title, when: 'hari ini' | 'besok' | 'N hari lagi' }.
+ */
+export const nextShowLine = (schedule, now) => {
+  const event = pickNextEvent(schedule, now);
+  if (!event?.title || new Date(event.date).getTime() - now > UPCOMING_WINDOW_MS) return null;
+  const midnight = (date) => new Date(date).setHours(0, 0, 0, 0);
+  const days = Math.round((midnight(event.date) - midnight(now)) / (24 * 60 * 60 * 1000));
+  return { title: event.title, when: days > 1 ? `${days} hari lagi` : days === 1 ? 'besok' : 'hari ini' };
 };

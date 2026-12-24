@@ -26,6 +26,7 @@ const start = (onLeave = vi.fn()) => {
   return onLeave;
 };
 const box = () => document.querySelector('dialog');
+const opened = () => waitFor(() => expect(box().open).toBe(true), { timeout: 4000 });
 
 describe('WrappedWelcome', () => {
   beforeEach(() => {
@@ -46,7 +47,7 @@ describe('WrappedWelcome', () => {
     await act(() => new Promise((r) => { setTimeout(r, 450); }));
     expect(box().open).toBe(false);
     await clear();
-    await waitFor(() => expect(box().open).toBe(true));
+    await opened();
     expect(document.documentElement.style.overflow).toBe('hidden');
     expect(document.activeElement).toBe(document.querySelector('.ww-text'));
     expect(localStorage.getItem(WELCOME_KEY)).toBe(null); // not answered yet
@@ -55,7 +56,7 @@ describe('WrappedWelcome', () => {
   it('"Lihat Wrapped 2026" dives into the page', async () => {
     const onLeave = start();
     await clear();
-    await waitFor(() => expect(box().open).toBe(true));
+    await opened();
     fireEvent.click(screen.getByRole('link', { name: 'Lihat Wrapped 2026' }));
     expect(box().dataset.leaving).toBe('dive');
     await waitFor(() => expect(screen.getByRole('status').textContent).toBe('/wrapped-2026 dive'));
@@ -71,7 +72,7 @@ describe('WrappedWelcome', () => {
   ])('%s leads to the home page', async (_, answer) => {
     const onLeave = start();
     await clear();
-    await waitFor(() => expect(box().open).toBe(true));
+    await opened();
     answer();
     expect(box().dataset.leaving).toBe('drain');
     await waitFor(() => expect(onLeave).toHaveBeenCalledOnce());
@@ -82,7 +83,7 @@ describe('WrappedWelcome', () => {
   it('leaves a click for a new tab to the browser', async () => {
     start();
     await clear();
-    await waitFor(() => expect(box().open).toBe(true));
+    await opened();
     fireEvent.click(screen.getByRole('link', { name: 'Lihat Wrapped 2026' }), { ctrlKey: true });
     expect(box().dataset.leaving).toBeUndefined();
   });

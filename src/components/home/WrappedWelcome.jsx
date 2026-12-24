@@ -5,7 +5,8 @@
  * the page opens under it. "Masuk ke Armeniaca" lets the water run out again.
  *
  * Once per browser, until the invitation's end date (lib/wrappedInvite.js).
- * Home.jsx mounts it, and holds back the hero's Wrapped button meanwhile.
+ * Home.jsx mounts it, and holds back the hero's branch, its links and the
+ * Wrapped button meanwhile.
  *
  * The sea and the mermaid are stills from the page's own 3D engine.
  */
@@ -17,15 +18,16 @@ import lautTegak from '../../assets/wrapped/laut-tegak.webp';
 import duyungBesar from '../../assets/wrapped/rata-laut.webp';
 import duyungKecil from '../../assets/wrapped/undangan-760.webp';
 import { SITE_CONFIG } from '../../config/siteConfig';
+import { homeSplash } from '../../lib/splash';
 import { rememberWelcome, warmWrapped } from '../../lib/wrappedInvite';
 import './wrappedWelcome.css';
 
 const { label } = SITE_CONFIG.home.hero.wrapped;
 
-/** The splash starts to clear, the page shows, then the water comes. */
-const AFTER_SPLASH = 350;
-/** Length of the petal curtain on a route change (layout/PageBlossomTransition.jsx). */
-const AFTER_CURTAIN = 950;
+/** The splash starts to clear, the arch, Eli and the title have arrived (apricotHero), then the water comes. */
+const AFTER_SPLASH = 850;
+/** The same after the petal curtain of a route change (layout/PageBlossomTransition.jsx). */
+const AFTER_CURTAIN = 2100;
 /** Never wait longer than this for an animation or a download that doesn't finish. */
 const PATIENCE = { move: 1500, code: 8000 };
 
@@ -35,7 +37,7 @@ const pause = (ms) => new Promise((done) => { setTimeout(done, ms); });
 const whenVisible = (open) => {
   const splash = document.getElementById('preloader');
   const root = document.documentElement;
-  const clearing = splash?.classList.contains('is-hidden') || root.classList.contains('preloader-skip');
+  const clearing = splash?.classList.contains('is-hidden') || (root.classList.contains('preloader-skip') && !homeSplash());
   if (!splash || clearing) {
     const id = setTimeout(open, splash ? AFTER_SPLASH : AFTER_CURTAIN);
     return () => clearTimeout(id);

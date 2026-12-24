@@ -44,19 +44,8 @@ const S = ({ className = '' }) => (
 
 const HomeSkeleton = () => (
   <>
-    {/* Hero — dark full-bleed */}
-    <div className="sk-dark relative h-[100svh] min-h-[640px] bg-[color:var(--retro-brown-dark)]">
-      <div className="absolute bottom-16 left-6 md:left-16 lg:left-24 max-w-lg space-y-4">
-        <S className="h-3 w-28 rounded-full" />
-        <S className="h-12 w-full" />
-        <S className="h-12 w-4/5" />
-        <S className="h-4 w-2/3 mt-2" />
-        <div className="flex gap-3 mt-5">
-          <S className="h-12 w-36 rounded-full" />
-          <S className="h-12 w-28 rounded-full" />
-        </div>
-      </div>
-    </div>
+    {/* First screen — plain cream: ApricotHero makes its own entrance */}
+    <div className="h-[100svh] min-h-[540px] bg-[color:var(--retro-bg-primary)]" />
 
     {/* Stats strip */}
     <div className="sk-dark bg-[color:var(--retro-brown-dark)] py-12">

@@ -1,10 +1,10 @@
 /**
  * WrappedInvite — the invitation to Eli 2026 Wrapped on the home page's first
  * screen: the mermaid from its opening page, rising behind the button. On wide
- * screens it stands at the right of the hero, on phones it follows the title.
+ * screens it stands at the bottom right, on phones it follows the title.
  *
- * Shown until the date in lib/wrappedInvite.js; Home.jsx asks there too,
- * because the text beside it makes room meanwhile.
+ * Shown until the date in lib/wrappedInvite.js; ApricotHero asks there, because
+ * its text makes room meanwhile.
  *
  * The picture is a still of the mermaid drawn by components/wrapped/duyung.js.
  */
@@ -17,11 +17,10 @@ import { SITE_CONFIG } from '../../config/siteConfig';
 import { warmWrapped } from '../../lib/wrappedInvite';
 import './wrappedInvite.css';
 
-/** soon: it comes in right away, when the water of WrappedWelcome has just run out. */
-const WrappedInvite = ({ visible = true, soon = false }) => (
+const WrappedInvite = () => (
   <Link
     to="/wrapped-2026"
-    className={`wrapped-invite${visible ? ' is-visible' : ''}${soon ? ' is-soon' : ''}`}
+    className="wrapped-invite"
     onPointerEnter={warmWrapped}
     onTouchStart={warmWrapped}
     onFocus={warmWrapped}
@@ -29,7 +28,7 @@ const WrappedInvite = ({ visible = true, soon = false }) => (
     <img
       src={duyungBesar}
       srcSet={`${duyungKecil} 420w, ${duyungBesar} 760w`}
-      sizes="(min-width: 1024px) 24vw, 190px"
+      sizes="(min-aspect-ratio: 1/1) 20vw, 128px"
       width="760"
       height="762"
       alt=""

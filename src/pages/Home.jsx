@@ -4,7 +4,7 @@
  * Flow: Hero -> Data Eli -> About Eli -> Gallery Eli -> Storyline (X archive) -> Helismiley
  */
 
-import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useGallery } from '../context';
 import Section from '../components/layout/Section';
@@ -18,7 +18,7 @@ import Seo from '../components/Seo';
 import { PAGES } from '../lib/pageMeta';
 import { useShowroomLive } from '../hooks/useShowroomLive';
 import { useIdnLive } from '../hooks/useIdnLive';
-import { useEliSchedule, deriveLiveState } from '../hooks/useEliSchedule';
+import { nextShowLine, useEliSchedule } from '../hooks/useEliSchedule';
 import { useTheaterTotal } from '../hooks/useTheaterTotal';
 import EliStatusHero from '../components/home/EliStatusHero';
 import GraduationNotice from '../components/home/GraduationNotice';
@@ -29,10 +29,9 @@ import StatsStrip from '../components/home/StatsStrip';
 import CareerTimeline from '../components/home/CareerTimeline';
 import ChalkIllustrations from '../components/home/ChalkIllustrations';
 import HomeLatest from '../components/home/HomeLatest';
-import WrappedInvite from '../components/home/WrappedInvite';
+import ApricotHero from '../components/home/apricotHero/ApricotHero';
 import WrappedWelcome from '../components/home/WrappedWelcome';
-import { isWrappedInviteOpen, shouldWelcome } from '../lib/wrappedInvite';
-import { homeHeroSlides } from '../lib/homeHero';
+import { shouldWelcome } from '../lib/wrappedInvite';
 
 const OmikujiInvite = lazy(() => import('../components/home/OmikujiInvite'));
 
@@ -51,11 +50,6 @@ const staggerClassH = (visible) =>
   `transition-all duration-500 ease-out ${
     visible ? 'opacity-100 translate-x-0' : 'opacity-0 -translate-x-3'
   }`;
-
-// The hero's own two links while the invitation to Wrapped is up: on phones
-// they become two small outlined buttons side by side.
-const QUIET_ON_PHONES =
-  ' max-sm:min-h-11 max-sm:px-3 max-sm:py-2 max-sm:text-[13px] max-sm:normal-case max-sm:tracking-normal max-sm:border max-sm:border-[color:var(--retro-cream)]/40 max-sm:bg-transparent max-sm:text-[color:var(--retro-cream)] max-sm:shadow-none';
 
 // Count-up animation — fires once when `trigger` turns true.
 // Pure RAF, no GSAP dependency needed for a simple counter.
@@ -317,43 +311,25 @@ const HighlightReel = ({ highlights, eyebrow, title }) => {
 
 const HomePage = () => {
   const { featuredImages, images } = useGallery();
-  const { hero, about, gallery, community } = SITE_CONFIG.home;
+  const { about, gallery, community } = SITE_CONFIG.home;
   const eli = SITE_CONFIG.eli;
   const { open: openLightbox } = useLightbox();
-  // While the invitation to Wrapped is up, phones get it instead of the lead,
-  // and the two links under it step back so it stays the first thing to press.
-  const [wrappedOpen] = useState(() => isWrappedInviteOpen());
-  const [welcomed] = useState(() => shouldWelcome());
-  const [welcoming, setWelcoming] = useState(welcomed);
+  const [welcoming, setWelcoming] = useState(() => shouldWelcome());
   const endWelcome = useCallback(() => setWelcoming(false), []);
   const showroomLive = useShowroomLive('JKT48_Eli');
   const idnLive = useIdnLive('jkt48_eli');
 
-
   // Shared schedule load — EliStatusHero uses the same hook, module-level
-  // promise cache dedupes the request. Drives the hero "Berikutnya" chip
-  // for the 'upcoming' state (>24h, ≤30d) where EliStatusHero renders null.
+  // promise cache dedupes the request. Drives the line about Eli's next show
+  // on the first screen (within 30 days).
   const eliSchedule = useEliSchedule();
   const { total: theaterTotal } = useTheaterTotal(eliSchedule?.events);
-  const eliStatus = useMemo(
-    () => deriveLiveState({
-      schedule: eliSchedule,
-      idnLive,
-      showroomLive,
-      now: Date.now(),
-    }),
-    [eliSchedule, idnLive, showroomLive],
-  );
-  const upcomingChipDays = useMemo(() => {
-    if (eliStatus.state !== 'upcoming' || !eliStatus.nextEvent) return null;
-    const eventDate = new Date(eliStatus.nextEvent.date);
-    const today = new Date();
-    eventDate.setHours(0, 0, 0, 0);
-    today.setHours(0, 0, 0, 0);
-    const diffDays = Math.round((eventDate - today) / (24 * 60 * 60 * 1000));
-    if (diffDays <= 1) return 'Besok';
-    return `${diffDays} hari lagi`;
-  }, [eliStatus.state, eliStatus.nextEvent]);
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 10 * 60_000);
+    return () => clearInterval(id);
+  }, []);
+  const nextShow = useMemo(() => nextShowLine(eliSchedule, now), [eliSchedule, now]);
 
   const profileFacts = useMemo(
     () => [
@@ -457,10 +433,6 @@ const HomePage = () => {
     return shuffleArray(filtered).slice(0, Math.min(filtered.length, 14));
   }, [marqueeCandidates, marqueeYear]);
 
-  const { elementRef: heroRef, isVisible: heroVisible } = useScrollReveal({
-    threshold: 0.1,
-    triggerOnce: true,
-  });
   const { elementRef: factsRef, isVisible: factsVisible } = useScrollReveal({
     threshold: 0.1,
     rootMargin: '-40px',
@@ -488,105 +460,6 @@ const HomePage = () => {
   const galleryTitleRef = useSplitTextReveal();
   const communityTitleRef = useSplitTextReveal({ delay: 0.15 });
 
-  // GSAP SplitText hero entrance — lazy-loaded so the ~30KB GSAP core only
-  // ships when the user lands on the home page, and only when the hero is
-  // visible (no work for reduced-motion or background tab cases).
-  const heroTitleRef = useRef(null);
-  const splitTextFiredRef = useRef(false);
-  useEffect(() => {
-    if (!heroVisible || !heroTitleRef.current || splitTextFiredRef.current) return undefined;
-    splitTextFiredRef.current = true;
-
-    if (
-      typeof window === 'undefined' ||
-      !window.matchMedia ||
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    ) {
-      return undefined;
-    }
-
-    let split;
-    let tween;
-    let cancelled = false;
-    (async () => {
-      try {
-        const [{ gsap }, { SplitText }] = await Promise.all([
-          import('gsap'),
-          import('gsap/SplitText'),
-        ]);
-        if (cancelled || !heroTitleRef.current) return;
-        gsap.registerPlugin(SplitText);
-
-        split = new SplitText(heroTitleRef.current, { type: 'chars,words' });
-        tween = gsap.from(split.chars, {
-          y: 70,
-          opacity: 0,
-          rotateX: -60,
-          duration: 0.9,
-          ease: 'back.out(1.6)',
-          stagger: { amount: 0.7, from: 'start' },
-          transformOrigin: '50% 50% -20',
-        });
-      } catch {
-        // GSAP failed to load — h1 stays visible via the existing markup
-      }
-    })();
-
-    return () => {
-      cancelled = true;
-      if (tween) tween.kill();
-      if (split) split.revert();
-    };
-  }, [heroVisible]);
-
-  // Rotating hero backdrop — falls back to a single legacy `background` field
-  // if no array is configured. The build preloads slide 0 in the home page's
-  // HTML (scripts/prerender-meta.js), from this same helper.
-  const heroSlides = useMemo(() => homeHeroSlides({ hero, eli }), [hero, eli]);
-
-  const [slideIndex, setSlideIndex] = useState(0);
-
-  useEffect(() => {
-    if (heroSlides.length <= 1) return undefined;
-    const interval = hero.backgroundIntervalMs ?? 10000;
-    const id = window.setInterval(() => {
-      setSlideIndex((current) => (current + 1) % heroSlides.length);
-    }, interval);
-    return () => window.clearInterval(id);
-  }, [heroSlides.length, hero.backgroundIntervalMs]);
-
-  // Prefetch every hero slide once via requestIdleCallback so subsequent
-  // cycles don't flicker. Browser already loads the first slide eagerly
-  // (it's painted), and the next slide stays preloaded via the second
-  // effect below — this one fills in slides 2..N during idle time so a
-  // visitor who stays for two cycles never sees an uncached crossfade.
-  useEffect(() => {
-    if (heroSlides.length <= 1) return undefined;
-    const idle = window.requestIdleCallback || ((cb) => window.setTimeout(cb, 200));
-    const cancel = window.cancelIdleCallback || window.clearTimeout;
-    const handle = idle(() => {
-      heroSlides.forEach((src) => {
-        const img = new Image();
-        img.src = src;
-      });
-    });
-    return () => cancel(handle);
-  }, [heroSlides]);
-
-  // Belt-and-braces — explicitly preload the immediate next slide on
-  // every index tick. Redundant after the idle prefetch above resolves,
-  // but covers the gap between mount and idle-callback firing.
-  useEffect(() => {
-    if (heroSlides.length <= 1) return;
-    const next = heroSlides[(slideIndex + 1) % heroSlides.length];
-    const img = new Image();
-    img.src = next;
-  }, [slideIndex, heroSlides]);
-
-  const previousSlide =
-    heroSlides[(slideIndex - 1 + heroSlides.length) % heroSlides.length];
-  const currentSlide = heroSlides[slideIndex];
-
   return (
     <main className="relative overflow-hidden">
       <ChalkIllustrations />
@@ -606,154 +479,7 @@ const HomePage = () => {
           },
         }}
       />
-      {/* HERO — full-bleed Eli portrait with Ken Burns reveal */}
-      <section
-        id="home"
-        className="relative h-[100svh] md:h-[88svh] min-h-[640px] w-full overflow-hidden bg-[color:var(--retro-brown-dark)]"
-      >
-        {/* Rotating Ken Burns Background — previous slide stays as a static
-            underlay while the new slide fades in + zooms over the top */}
-        <div className="absolute inset-0 overflow-hidden">
-          {heroSlides.length > 1 && (
-            <img
-              key={`underlay-${previousSlide}`}
-              src={previousSlide}
-              alt=""
-              aria-hidden="true"
-              className="absolute inset-0 w-full h-full object-cover"
-            />
-          )}
-          <img
-            key={`overlay-${slideIndex}`}
-            src={currentSlide}
-            alt={about.portraitAlt}
-            // The first slide is the page's largest paint: fetch it ahead of
-            // other images when the preload in the HTML didn't (client-side
-            // navigation to the home page, dev server).
-            fetchPriority={slideIndex === 0 ? 'high' : undefined}
-            className="absolute inset-0 w-full h-full object-cover animate-hero-slide-in"
-          />
-          {/* Tonal grade — warms to the cream palette while keeping text legible */}
-          <div className="absolute inset-0 bg-gradient-to-t from-[color:var(--retro-brown-dark)] via-[color:var(--retro-brown-dark)]/60 to-[color:var(--retro-brown-dark)]/30" />
-          <div className="absolute inset-0 bg-gradient-to-r from-[color:var(--retro-brown-dark)]/80 via-transparent to-transparent" />
-        </div>
-
-        {/* Vertical side caption */}
-        <div className="absolute right-6 top-1/2 -translate-y-1/2 z-20 hidden lg:block">
-          <div className="rotate-90 origin-right text-[10px] font-black tracking-[0.3em] text-[color:var(--retro-cream)]/65 uppercase whitespace-nowrap">
-            Armeniaca | Mermaid Archive | {new Date().getFullYear()}
-          </div>
-        </div>
-
-        {/* Content — bottom-anchored on tall viewports, but pt-36 + tighter sizing
-            keeps the title clear of the fixed navbar even on short browser windows.
-            Each child has its own delay so the entrance reads as a sequence
-            (eyebrow → headline → lead → CTAs) instead of one block. */}
-        <div
-          ref={heroRef}
-          className="relative z-10 h-full flex items-end pt-36 md:pt-40 pb-16 md:pb-24 px-6 md:px-16 lg:px-24"
-        >
-          <div className={`max-w-3xl${wrappedOpen ? ' beside-wrapped-invite' : ''}`}>
-            <span
-              style={{ transitionDelay: '100ms' }}
-              className={`inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[color:var(--retro-cream)]/10 backdrop-blur-md text-[color:var(--retro-cream)] text-[10px] md:text-[10px] font-black uppercase tracking-[0.35em] mb-4 md:mb-6 border border-[color:var(--retro-cream)]/20 transition-all duration-700 ease-out ${
-                heroVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-3'
-              }`}
-            >
-              <span className="w-1 h-1 rounded-full bg-[color:var(--retro-gold)]" />
-              {hero.eyebrow}
-            </span>
-
-            <h1
-              ref={heroTitleRef}
-              className="font-header text-3xl sm:text-4xl md:text-5xl lg:text-6xl xl:text-7xl font-black leading-[0.95] tracking-tighter text-[color:var(--retro-cream)]"
-              style={{ perspective: '600px' }}
-            >
-              {hero.title}
-            </h1>
-            <p className="font-header text-xl sm:text-2xl md:text-3xl lg:text-4xl font-black leading-[1.1] tracking-tight text-[color:var(--retro-gold-light)] mt-2 md:mt-3">
-              {hero.subtitle}.
-            </p>
-
-            {wrappedOpen && <WrappedInvite visible={heroVisible && !welcoming} soon={welcomed} />}
-
-            <p
-              style={{ transitionDelay: '450ms' }}
-              className={`mt-4 md:mt-6 text-xs sm:text-sm md:text-base text-[color:var(--retro-cream)]/75 leading-relaxed max-w-xl line-clamp-none transition-all duration-1000 ease-out ${
-                heroVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'
-              } ${wrappedOpen ? 'max-sm:hidden' : ''}`}
-            >
-              {hero.lead}
-            </p>
-
-            <div
-              style={{ transitionDelay: '650ms' }}
-              className={`mt-6 md:mt-8 flex sm:flex-row items-start gap-3 transition-all duration-1000 ease-out ${
-                heroVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'
-              } ${wrappedOpen ? 'max-sm:mt-4 max-sm:gap-2 max-sm:flex-wrap' : 'flex-col'}`}
-            >
-              <Link
-                to={hashToHref(hero.primaryCta.hash)}
-                className={`group inline-flex items-center gap-3 px-6 md:px-8 py-3 md:py-4 rounded-full bg-[color:var(--retro-cream)] text-[color:var(--retro-brown-dark)] font-bold text-xs md:text-sm uppercase tracking-widest shadow-2xl hover:-translate-y-0.5 transition-all btn-press${wrappedOpen ? QUIET_ON_PHONES : ''}`}
-              >
-                {hero.primaryCta.label}
-                <i className={`${hero.primaryCta.icon} group-hover:translate-x-1 transition-transform ${wrappedOpen ? 'max-sm:hidden' : ''}`} />
-              </Link>
-              <Link
-                to={hashToHref(hero.secondaryCta.hash)}
-                className={`group inline-flex items-center gap-3 px-6 md:px-8 py-3 md:py-4 rounded-full bg-transparent border-2 border-[color:var(--retro-cream)]/30 text-[color:var(--retro-cream)] font-bold text-xs md:text-sm uppercase tracking-widest hover:bg-[color:var(--retro-cream)]/10 hover:border-[color:var(--retro-cream)] transition-all${wrappedOpen ? QUIET_ON_PHONES : ''}`}
-              >
-                <i className={`${hero.secondaryCta.icon} ${wrappedOpen ? 'max-sm:hidden' : ''}`} />
-                {hero.secondaryCta.label}
-              </Link>
-            </div>
-
-            {/* Berikutnya chip — only renders for 'upcoming' state
-                (>24h, ≤30d). Live/imminent get the full EliStatusHero
-                section below; idle has nothing actionable. */}
-            {upcomingChipDays && eliStatus.nextEvent && (
-              <div
-                style={{ transitionDelay: '800ms' }}
-                className={`mt-5 transition-all duration-1000 ease-out ${
-                  heroVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'
-                }`}
-              >
-                <Link
-                  to="/schedule"
-                  title={eliStatus.nextEvent.title || 'Event Eli berikutnya'}
-                  className="group inline-flex items-center gap-2.5 px-4 py-2 rounded-full bg-[color:var(--retro-cream)]/10 backdrop-blur-md border border-[color:var(--retro-cream)]/20 hover:bg-[color:var(--retro-cream)]/15 hover:border-[color:var(--retro-cream)]/35 transition-all"
-                >
-                  <i className="ri-calendar-event-line text-[color:var(--retro-gold-light)] text-sm" />
-                  <span className="text-[10px] font-black uppercase tracking-[0.3em] text-[color:var(--retro-cream)]/70">
-                    Berikutnya
-                  </span>
-                  <span className="text-xs font-bold text-[color:var(--retro-cream)] tracking-wide">
-                    {upcomingChipDays}
-                  </span>
-                  <i className="ri-arrow-right-line text-[color:var(--retro-cream)]/55 text-xs group-hover:translate-x-0.5 transition-transform" />
-                </Link>
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* Scroll cue — anchors to first numbered spread (01 Data Eli).
-            Hidden when the Berikutnya chip renders so hero doesn't end up
-            with four competing anchor elements (eyebrow + CTAs + chip +
-            cue). Without the chip, this stays as the scroll affordance. */}
-        {!upcomingChipDays && (
-          <a
-            href="#data"
-            aria-label="Lanjut ke Data Eli"
-            className="absolute bottom-6 left-1/2 -translate-x-1/2 z-10 hidden md:flex flex-col items-center gap-2 text-[color:var(--retro-cream)]/65 hover:text-[color:var(--retro-cream)]/80 transition-colors group"
-          >
-            <span className="text-[10px] font-black uppercase tracking-[0.3em]">
-              Lanjut ke Data Eli
-            </span>
-            <div className="w-px h-8 bg-gradient-to-b from-current to-transparent group-hover:h-10 transition-all" />
-          </a>
-        )}
-      </section>
+      <ApricotHero nextShow={nextShow} held={welcoming} />
 
       {/* KABAR KELULUSAN — Eli announced her graduation on 3 Dec 2026. */}
       <GraduationNotice />

@@ -2,6 +2,8 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App.jsx";
 import { installMotionPref } from "./lib/motionPref";
+import { applySiteStyles } from "./lib/siteStyles";
+import { hideSplash, homeSplash } from "./lib/splash";
 import { startVisitorStats } from "./lib/visitorStats";
 // Self-hosted fonts via @fontsource. Variable variants give us the full
 // weight + axis range from a single woff2 each — smaller total bytes
@@ -20,33 +22,23 @@ import "./remixicon.css";
 installMotionPref();
 if (import.meta.env.PROD) startVisitorStats();
 
-ReactDOM.createRoot(document.getElementById("root")).render(
-  <React.StrictMode>
-    <App />
-  </React.StrictMode>
-);
-
-// Fade out the inline preloader once React has painted AND the splash
-// has been visible for at least PRELOADER_MIN_MS (so it's a deliberate
-// brand moment, not a flash). performance.now() measures ms since the
-// browser began navigating — so the math accounts for time the user
-// has already been looking at the splash before main.jsx executes.
-const PRELOADER_MIN_MS = 800;
-const hidePreloader = () => {
-  const el = document.getElementById("preloader");
-  if (!el) return;
-  el.classList.add("is-hidden");
-  // Mark splash as seen so the next route change / refresh in this
-  // tab session skips it via the inline gate in index.html.
-  try {
-    sessionStorage.setItem("armeniaca-preloader-seen", "1");
-  } catch {
-    /* sessionStorage blocked — no-op, splash shows again next visit */
-  }
-  setTimeout(() => el.remove(), 900);
-};
+// Fades the splash out (index.html) once React has painted. The home page's own
+// splash is the start of its first screen, so ApricotHero hides that one when
+// it has taken over; the timer here is only for when it never does. The logo on
+// the other pages stays at least LOGO_MIN_MS, so it isn't a flash.
+// performance.now() counts from the start of the navigation, so the time the
+// visitor has already been looking at it is included.
+const LOGO_MIN_MS = 800;
+const TAKEOVER_MAX_MS = 6000;
 const scheduleHide = () => {
-  const remaining = Math.max(0, PRELOADER_MIN_MS - performance.now());
-  setTimeout(hidePreloader, remaining);
+  setTimeout(hideSplash, homeSplash() ? TAKEOVER_MAX_MS : Math.max(0, LOGO_MIN_MS - performance.now()));
 };
-requestAnimationFrame(() => requestAnimationFrame(scheduleHide));
+
+applySiteStyles().then(() => {
+  ReactDOM.createRoot(document.getElementById("root")).render(
+    <React.StrictMode>
+      <App />
+    </React.StrictMode>
+  );
+  requestAnimationFrame(() => requestAnimationFrame(scheduleHide));
+});
