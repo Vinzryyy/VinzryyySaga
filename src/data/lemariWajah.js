@@ -19,6 +19,15 @@ export const EKSPRESI = [
   { id: 'bingung', label: 'Bingung', alis: 'sebelah', mulut: 'datar', tanda: 'tanya' },
   { id: 'gugup', label: 'Gugup', alis: 'sedih', mulut: 'gelombang', tanda: 'keringat' },
   { id: 'mengantuk', label: 'Mengantuk', mata: 'sayu', mulut: 'menguap', tanda: 'zzz' },
+  { id: 'juling', label: 'Juling', mata: 'juling', alis: 'naik', mulut: 'lidah', pipi: 'hangat' },
+  { id: 'ngakak', label: 'Ngakak', mata: 'pejam', mulut: 'ngakak', pipi: 'hangat' },
+  { id: 'mewek', label: 'Mewek', mata: 'banjir', alis: 'sedih', mulut: 'mewek', pipi: 'merona' },
+  { id: 'gembung', label: 'Pipi gembung', mata: 'lirik', alis: 'tegas', mulut: 'kuncup', pipi: 'gembung', tanda: 'asap' },
+  { id: 'kucing', label: 'Mode kucing', mata: 'senyum', mulut: 'kucing', pipi: 'kumis' },
+  { id: 'lapar', label: 'Lapar', mata: 'binar', alis: 'naik', mulut: 'nyam', pipi: 'hangat', tanda: 'onigiri' },
+  { id: 'terpukau', label: 'Terpukau', mata: 'bintang', alis: 'naik', mulut: 'tawa', pipi: 'hangat', tanda: 'kilau' },
+  { id: 'bengong', label: 'Bengong', mata: 'titik', mulut: 'segitiga', tanda: 'titik3' },
+  { id: 'curiga', label: 'Curiga', mata: 'curiga', alis: 'sebelah', mulut: 'datar' },
   { id: 'pusing', label: 'Pusing', mata: 'spiral', alis: 'sedih', mulut: 'gelombang' },
 ];
 
@@ -36,10 +45,24 @@ export const EKSPRESI_SET = {
 };
 
 /** Wajah Eli saat kepalanya dielus, menurut berapa kali berturut-turut. */
-const ELUSAN = ['malu', 'ceria', 'jatuh-hati', 'melet', 'ngambek', 'ngambek', 'ngambek', 'pusing'];
+const ELUSAN = ['malu', 'ceria', 'kucing', 'jatuh-hati', 'ngambek', 'ngambek', 'ngambek', 'pusing'];
 /** Jeda (ms) sampai hitungan elusan mulai dari awal lagi. */
 export const JEDA_ELUS = 2600;
 export const wajahElus = (ke) => ELUSAN[Math.min(Math.max(ke, 1), ELUSAN.length) - 1];
+
+/** Wajah Eli saat dicolek, menurut bagiannya dan berapa kali berturut-turut; yang terakhir terus dipakai. */
+const COLEKAN = {
+  kepala: ELUSAN,
+  pipi: ['kaget', 'malu', 'melet', 'gembung', 'gembung', 'ngakak', 'jatuh-hati'],
+  hidung: ['juling', 'bengong', 'juling', 'curiga', 'ngambek', 'pusing'],
+  tangan: ['ceria', 'semangat', 'ngakak', 'terpukau'],
+};
+export const wajahColek = (bagian, ke) => {
+  const urut = COLEKAN[bagian] || COLEKAN.pipi;
+  return urut[Math.min(Math.max(ke, 1), urut.length) - 1];
+};
+/** Bagian wajah di titik `x` (0 = tepi kiri tombol, 1 = kanan). */
+export const bagianWajah = (x) => (x > 0.36 && x < 0.64 ? 'hidung' : 'pipi');
 
 /** Cara Eli bergoyang saat cuplikan lagu diputar, menurut ekspresi lagunya. */
 const GOYANG = { ceria: 'riang', jahil: 'riang', malu: 'manis' };

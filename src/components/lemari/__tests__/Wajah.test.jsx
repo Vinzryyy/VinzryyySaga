@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { render } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { LEMARI_SETS } from '../../../data/lemari';
-import { EKSPRESI, EKSPRESI_SET, goyangLagu, wajahElus } from '../../../data/lemariWajah';
+import { EKSPRESI, EKSPRESI_SET, bagianWajah, goyangLagu, wajahColek, wajahElus } from '../../../data/lemariWajah';
 import { bacaWajah, tulisWajah } from '../../../lib/lemariGaya';
 import { RESEP, SUASANA } from '../../../lib/lemariSfx';
 import Wajah from '../Wajah';
@@ -38,6 +38,13 @@ describe('Wajah', () => {
     expect(wajahElus(1)).toBe('malu');
     expect(wajahElus(5)).toBe('ngambek');
     for (let i = 1; i < 20; i++) expect(EKSPRESI.some((e) => e.id === wajahElus(i))).toBe(true);
+  });
+  it('dicolek: setiap bagian punya reaksi yang ada; kepala sama dengan dielus', () => {
+    for (const b of ['kepala', 'pipi', 'hidung', 'tangan']) for (let i = 1; i < 12; i++) expect(EKSPRESI.some((e) => e.id === wajahColek(b, i)), `${b} ${i}`).toBe(true);
+    expect(wajahColek('kepala', 3)).toBe(wajahElus(3));
+    expect(wajahColek('hidung', 1)).toBe('juling');
+    expect([0.1, 0.5, 0.9].map(bagianWajah)).toEqual(['pipi', 'hidung', 'pipi']);
+    for (const r of ['colek', 'tos', 'stiker']) expect(RESEP[r]).toBeTypeOf('function');
   });
   it('pilihan pemain diingat; yang asing diabaikan', () => {
     expect(bacaWajah()).toBeNull();

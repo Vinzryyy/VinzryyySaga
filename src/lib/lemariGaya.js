@@ -168,6 +168,7 @@ const KEY_TANTANGAN = 'armeniaca_lemari_tantangan';
 const KEY_WAJAH = 'armeniaca_lemari_wajah';
 const KEY_DEKAT = 'armeniaca_lemari_dekat';
 const KEY_UKURAN = 'armeniaca_lemari_ukuran';
+const KEY_COLEK = 'armeniaca_lemari_colek';
 const KEY_ACAK = 'armeniaca_lemari_acak';
 const baca = (key) => {
   try {
@@ -210,6 +211,10 @@ export const tulisDekat = (ya) => tulis(KEY_DEKAT, ya);
 /** Ukuran kartu: 'post' (4:5) atau 'story' (9:16). */
 export const bacaUkuran = () => (baca(KEY_UKURAN) === 'story' ? 'story' : 'post');
 export const tulisUkuran = (id) => tulis(KEY_UKURAN, id);
+
+/** Pernah mencolek Eli: ajakannya tidak muncul lagi. */
+export const bacaSudahColek = () => baca(KEY_COLEK) === true;
+export const tulisSudahColek = () => tulis(KEY_COLEK, true);
 
 /** Pilihan Acak terakhir: { tema, kunci }. */
 export const bacaAcak = () => {

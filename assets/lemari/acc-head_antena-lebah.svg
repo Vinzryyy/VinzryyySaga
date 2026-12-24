@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2480" height="3507" viewBox="0 0 2480 3507">
+  <!-- Two bouncy bee feelers on a striped headband. Same units and transform as acc-head_telinga-kucing.svg. -->
+  <g transform="translate(461.47 121.04) scale(4.5422)" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M141 19.5Q141 6 133 -1" fill="none" stroke="#3b2a2a" stroke-width="1.5"/><circle cx="131.6" cy="-3.4" r="5" fill="#f8cf4a" stroke="#8a6212" stroke-width=".6"/><path d="M128.6 -5Q129.4 -6.9 131.3 -7.1" fill="none" stroke="#fff3c4" stroke-width="1.1"/><g transform="translate(310 0) scale(-1 1)"><path d="M141 19.5Q141 6 133 -1" fill="none" stroke="#3b2a2a" stroke-width="1.5"/><circle cx="131.6" cy="-3.4" r="5" fill="#f8cf4a" stroke="#8a6212" stroke-width=".6"/><path d="M128.6 -5Q129.4 -6.9 131.3 -7.1" fill="none" stroke="#fff3c4" stroke-width="1.1"/></g><path d="M115 64 C 115 46 120 34 130 25 C 138 18 147 15.5 155 15.5 C 163 15.5 172 18 180 25 C 190 34 195 46 195 64" fill="none" stroke="#8a6212" stroke-width="4" stroke-linecap="round"/>
+    <path d="M115 64 C 115 46 120 34 130 25 C 138 18 147 15.5 155 15.5 C 163 15.5 172 18 180 25 C 190 34 195 46 195 64" fill="none" stroke="#f8cf4a" stroke-width="2.4" stroke-linecap="round" /><path d="M115 64 C 115 46 120 34 130 25 C 138 18 147 15.5 155 15.5 C 163 15.5 172 18 180 25 C 190 34 195 46 195 64" fill="none" stroke="#3b2a2a" stroke-width="2.4" stroke-linecap="butt" stroke-dasharray="4.5 6.5" stroke-dashoffset="-2"/>
+  </g>
+</svg>

@@ -7,6 +7,7 @@
 import React from 'react';
 import { CANVAS_ASPECT, LEMARI_ITEMS, fullSrc, wideSrc } from '../../data/lemari';
 import Stage from './Stage';
+import { LapisStiker } from './Stiker';
 import Wajah from './Wajah';
 
 const SITE = 'armeniaca.online';
@@ -69,7 +70,7 @@ const Label = ({ children, style }) => (
   <span style={{ position: 'absolute', borderRadius: 99, background: 'rgba(253,246,238,0.92)', color: '#7c2d34', padding: '6px 13px', lineHeight: 1.1, ...style }}>{children}</span>
 );
 
-export const CardBoard = ({ template, ukuran = 'post', outfit, ekspresi, dekat, setLabel, about, name, tanggal }) => {
+const Papan = ({ template, ukuran = 'post', outfit, ekspresi, dekat, setLabel, about, name, tanggal }) => {
   const H = tinggiKartu(ukuran);
   const story = ukuran === 'story';
   const title = setLabel || 'Gaya pilihanku';
@@ -139,16 +140,26 @@ export const CardBoard = ({ template, ukuran = 'post', outfit, ekspresi, dekat, 
   );
 };
 
-/** Salinan kecil kartu yang hidup, supaya bentuknya terlihat sebelum disimpan. */
+/** Papan kartu dengan stiker pemain di atasnya. */
+export const CardBoard = ({ stiker, ...kartu }) => (
+  <div style={{ position: 'relative', width: LEBAR, height: tinggiKartu(kartu.ukuran), overflow: 'hidden' }}>
+    <Papan {...kartu} />
+    <LapisStiker stiker={stiker} />
+  </div>
+);
+
+/** Salinan kecil kartu yang hidup, supaya bentuknya terlihat sebelum disimpan. `children(skala)` = pegangan di atasnya. */
 const LEBAR_PRATINJAU = { post: 200, story: 156 };
-export const CardPreview = (props) => {
+const LEBAR_HIAS = { post: 280, story: 232 }; // lebih besar selama ada stiker untuk digeser
+export const CardPreview = ({ besar = false, children, ...props }) => {
   const H = tinggiKartu(props.ukuran);
-  const skala = (LEBAR_PRATINJAU[props.ukuran] ?? LEBAR_PRATINJAU.post) / LEBAR;
+  const skala = ((besar ? LEBAR_HIAS : LEBAR_PRATINJAU)[props.ukuran] ?? LEBAR_PRATINJAU.post) / LEBAR;
   return (
-    <div aria-hidden="true" className="relative flex-shrink-0 overflow-hidden rounded-lg shadow-md ring-1 ring-black/5" style={{ width: LEBAR * skala, height: H * skala }}>
-      <div style={{ width: LEBAR, height: H, transform: `scale(${skala})`, transformOrigin: 'top left' }}>
+    <div className="relative flex-shrink-0 overflow-hidden rounded-lg shadow-md ring-1 ring-black/5" style={{ width: LEBAR * skala, height: H * skala }}>
+      <div aria-hidden="true" style={{ width: LEBAR, height: H, transform: `scale(${skala})`, transformOrigin: 'top left' }}>
         <CardBoard {...props} />
       </div>
+      {children?.(skala)}
     </div>
   );
 };

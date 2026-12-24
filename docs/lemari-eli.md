@@ -368,6 +368,14 @@ bawah setiap baju baru dari dekat. Sepatu juga: bagian dalamnya dipotong
 hanya di tempat kaki Eli (`kaki`), supaya punggung kaki dan kaus kaki terlihat. Lengan yang menutupi rambut memakai
 `tanpaIkal`, supaya ikal ujung rambut tidak tampak seperti coretan lepas.
 
+## Colek dan stiker
+
+- **Colek:** kepala dielus, pipi dan hidung dicolek, tangan diajak tos.
+  Urutan wajahnya di `COLEKAN` (`src/data/lemariWajah.js`). Hanya ekspresi dan
+  efek, tanpa kalimat yang seolah diucapkan Eli, dan tidak ada bagian badan lain.
+- **Stiker kartu:** gambarnya di `src/components/lemari/Stiker.jsx`, aturannya
+  di `src/lib/lemariStiker.js` (paling banyak 12, letaknya pecahan kartu).
+
 ## Selalu berpakaian
 
 Tanpa gaun, atasan dan bawahan yang kosong diisi yang sederhana

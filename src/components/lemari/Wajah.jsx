@@ -34,6 +34,22 @@ const SENYUM = {
 const IRIS = 'M182 362Q300 340 452 392Q474 500 404 622L240 612Q166 490 182 362ZM1080 384Q1200 338 1352 356Q1366 500 1292 606L1132 614Q1066 490 1080 384Z';
 const HATI = 'M0 112Q-128 22 -112 -42Q-88 -104 -30 -84Q-6 -74 0 -44Q6 -74 30 -84Q88 -104 112 -42Q128 22 0 112Z';
 
+const BINTANG = 'M0 -122L34 -44L118 -36L54 20L74 104L0 58L-74 104L-54 20L-118 -36L-34 -44Z';
+const Iris = ({ x }) => (
+  <g transform={`translate(${x} 492)`}>
+    <ellipse rx="82" ry="104" fill="#8b6f6c" stroke={TINTA} strokeWidth="12" />
+    <ellipse cy="22" rx="60" ry="70" fill="#b89a95" />
+    <ellipse rx="36" ry="46" fill={TINTA} />
+    <circle cx="26" cy="-44" r="24" fill="#fff" />
+  </g>
+);
+const Tetes = ({ x, y, r }) => (
+  <g transform={`translate(${x} ${y}) rotate(${r})`}>
+    <path d="M0 0Q40 62 36 92Q28 124 0 124Q-28 124 -36 92Q-40 62 0 0Z" fill="#cfeafa" stroke="#7fb4d6" strokeWidth="8" />
+    <path d="M-14 84Q-12 104 6 106" fill="none" stroke="#fff" strokeWidth="9" strokeLinecap="round" />
+  </g>
+);
+
 const MATA = {
   tutup: (f) => (
     <>
@@ -74,12 +90,7 @@ const MATA = {
     <>
       {MATA.binar()}
       <path d="M205 586Q320 626 430 590Q400 630 322 634Q240 630 205 586ZM1096 584Q1210 620 1330 582Q1290 624 1212 628Q1130 624 1096 584Z" fill="#dff1fb" opacity=".95" />
-      {[[128, 622], [1424, 616]].map(([x, y]) => (
-        <g key={x} transform={`translate(${x} ${y})`}>
-          <path d="M0 0Q40 62 36 92Q28 124 0 124Q-28 124 -36 92Q-40 62 0 0Z" fill="#cfeafa" stroke="#7fb4d6" strokeWidth="8" />
-          <path d="M-14 84Q-12 104 6 106" fill="none" stroke="#fff" strokeWidth="9" strokeLinecap="round" />
-        </g>
-      ))}
+      <Tetes x={128} y={622} r={0} /><Tetes x={1424} y={616} r={0} />
     </>
   ),
   hati: () => (
@@ -99,6 +110,61 @@ const MATA = {
       {[322, 1216].map((x) => (
         <path key={x} transform={`translate(${x} 484)`} d="M4 4Q18 -18 -8 -26Q-42 -24 -38 12Q-28 52 18 48Q68 34 62 -20Q46 -78 -20 -76Q-90 -62 -88 14Q-72 98 14 100Q92 92 108 20" fill="none" stroke={TINTA} strokeWidth="16" strokeLinecap="round" />
       ))}
+    </>
+  ),
+  /** Kedua iris melirik ke hidung. */
+  juling: () => (
+    <>
+      <path d={IRIS} fill="#fdf1ea" />
+      <Iris x={398} /><Iris x={1140} />
+    </>
+  ),
+  /** Kedua iris melirik ke samping. */
+  lirik: () => (
+    <>
+      <path d={IRIS} fill="#fdf1ea" />
+      <Iris x={392} /><Iris x={1296} />
+    </>
+  ),
+  /** Melirik dengan kelopak setengah turun. */
+  curiga: (f) => <>{MATA.lirik()}{MATA.sayu(f)}</>,
+  /** Dipejamkan rapat sampai jadi > <, dengan air mata tawa. */
+  pejam: (f) => (
+    <>
+      <path d={TUTUP.kiri + TUTUP.kanan} fill={KULIT} filter={f} />
+      <path d="M176 392Q330 440 450 490Q320 540 196 596M1364 392Q1210 440 1090 490Q1220 540 1344 596" fill="none" stroke={TINTA} strokeWidth="38" strokeLinecap="round" strokeLinejoin="round" />
+      <Helai />
+      <Tetes x={104} y={600} r={34} /><Tetes x={1440} y={594} r={-34} />
+    </>
+  ),
+  /** Menangis lebay: dua aliran air mata. */
+  banjir: (f) => (
+    <>
+      {MATA.tutup(f)}
+      {[300, 1244].map((x) => (
+        <g key={x} transform={`translate(${x} 596)`}>
+          <path d="M-62 0Q0 22 62 0Q54 200 74 400Q82 470 40 462Q20 500 0 470Q-24 506 -42 462Q-84 470 -74 400Q-54 200 -62 0Z" fill="#c4e6f9" stroke="#7fb4d6" strokeWidth="9" strokeLinejoin="round" />
+          <path d="M-26 50Q-20 200 -32 370M22 40Q18 130 26 230" fill="none" stroke="#fff" strokeWidth="13" strokeLinecap="round" />
+        </g>
+      ))}
+    </>
+  ),
+  bintang: () => (
+    <>
+      {[[322, 486], [1216, 480]].map(([x, y]) => (
+        <g key={x} transform={`translate(${x} ${y})`}>
+          <path d={BINTANG} fill="#ffc83d" stroke="#b5761a" strokeWidth="10" strokeLinejoin="round" />
+          <circle cx="-26" cy="-34" r="16" fill="#fff" />
+        </g>
+      ))}
+    </>
+  ),
+  /** Dua titik kosong. */
+  titik: (f) => (
+    <>
+      <path d={TUTUP.kiri + TUTUP.kanan} fill={KULIT} filter={f} />
+      <ellipse cx="330" cy="492" rx="40" ry="50" fill={TINTA} /><ellipse cx="1212" cy="488" rx="40" ry="50" fill={TINTA} />
+      <Helai />
     </>
   ),
   /** Kilau tambahan di kedua iris. */
@@ -208,6 +274,42 @@ const MULUT = {
       <path d="M712 1266Q780 1218 848 1266Q826 1304 780 1306Q734 1304 712 1266Z" fill="#f08f92" />
     </>
   ),
+  ngakak: (id) => (
+    <>
+      <clipPath id={`${id}n`}><path d="M540 1096Q780 1160 1020 1096Q1010 1380 780 1392Q550 1380 540 1096Z" /></clipPath>
+      <g clipPath={`url(#${id}n)`}>
+        <path d="M520 1080H1040V1400H520Z" fill="#a03c49" />
+        <ellipse cx="780" cy="1390" rx="150" ry="92" fill="#f08f92" />
+        <path d="M530 1080Q780 1164 1030 1080V1132Q780 1206 530 1132Z" fill="#fffaf5" />
+      </g>
+      <path d="M540 1096Q780 1160 1020 1096Q1010 1380 780 1392Q550 1380 540 1096Z" {...garisMulut} />
+    </>
+  ),
+  mewek: () => (
+    <>
+      <path d="M612 1268Q606 1130 780 1124Q954 1130 948 1268Q908 1308 864 1276Q822 1304 780 1278Q738 1304 696 1276Q652 1308 612 1268Z" fill="#a03c49" stroke={TINTA} strokeWidth="16" strokeLinejoin="round" />
+      <path d="M690 1262Q780 1196 870 1262Q822 1290 780 1266Q738 1290 690 1262Z" fill="#f08f92" />
+    </>
+  ),
+  kuncup: () => (
+    <>
+      <path d="M734 1206Q742 1164 780 1182Q818 1164 826 1206Q816 1250 780 1250Q744 1250 734 1206Z" fill={BIBIR} stroke={TINTA} strokeWidth="13" strokeLinejoin="round" />
+      <path d="M750 1210Q780 1200 810 1210" {...garisMulut} strokeWidth="10" />
+    </>
+  ),
+  kucing: () => (
+    <>
+      <path d="M736 1206Q780 1290 824 1206Q794 1214 780 1180Q766 1214 736 1206Z" fill="#f08f92" stroke={TINTA} strokeWidth="13" strokeLinejoin="round" />
+      <path d="M614 1130Q626 1214 700 1212Q768 1208 780 1150Q792 1208 860 1212Q934 1214 946 1130" {...garisMulut} />
+    </>
+  ),
+  nyam: () => (
+    <>
+      <path d="M842 1192Q862 1282 922 1256Q972 1226 936 1146Z" fill="#f08f92" stroke={TINTA} strokeWidth="13" strokeLinejoin="round" />
+      <path d="M590 1128Q780 1240 976 1122M572 1140Q584 1122 602 1118M994 1134Q982 1116 962 1112" {...garisMulut} strokeWidth="15" />
+    </>
+  ),
+  segitiga: () => <path d="M780 1150Q800 1184 836 1226Q780 1240 724 1226Q760 1184 780 1150Z" fill="#a03c49" stroke={TINTA} strokeWidth="14" strokeLinejoin="round" />,
   bulat: () => (
     <>
       <path d="M780 1128Q862 1130 860 1210Q852 1290 780 1292Q708 1290 700 1210Q698 1130 780 1128Z" fill="#a03c49" stroke={TINTA} strokeWidth="15" />
@@ -218,6 +320,16 @@ const MULUT = {
 
 const PIPI = {
   hangat: () => <path d="M150 716L120 770M220 722L190 776M290 722L260 776M1270 722L1240 776M1340 722L1310 776M1410 716L1380 770" fill="none" stroke="#ef9a96" strokeWidth="11" strokeLinecap="round" opacity=".8" />,
+  kumis: () => <path d="M330 850L90 806M330 906L76 920M340 962L110 1030M1230 850L1470 806M1230 906L1484 920M1220 962L1450 1030" fill="none" stroke={TINTA} strokeWidth="13" strokeLinecap="round" opacity=".85" />,
+  /** Pipi ditiup: dua bulatan merah di dalam garis wajah. */
+  gembung: (f) => (
+    <>
+      <ellipse cx="318" cy="900" rx="165" ry="150" fill="#f58f92" opacity=".62" filter={f} />
+      <ellipse cx="1242" cy="900" rx="165" ry="150" fill="#f58f92" opacity=".62" filter={f} />
+      <path d="M470 820Q528 930 454 1040M1090 820Q1032 930 1106 1040" fill="none" stroke={TINTA} strokeWidth="13" strokeLinecap="round" />
+      <path d="M232 832Q258 796 304 794M1328 832Q1302 796 1256 794" fill="none" stroke="#fff" strokeWidth="20" strokeLinecap="round" />
+    </>
+  ),
   merona: (f) => (
     <>
       <ellipse cx="270" cy="750" rx="190" ry="92" fill="#f58f92" opacity=".5" filter={f} />
@@ -247,6 +359,34 @@ const TANDA = {
     <g transform="translate(1690 -120) rotate(10)">
       <path d="M0 -130Q86 0 78 62Q62 126 0 126Q-62 126 -78 62Q-86 0 0 -130Z" fill="#a9d8f2" {...bertepi} />
       <path d="M-34 44Q-32 84 4 90" fill="none" stroke="#fff" strokeWidth="18" strokeLinecap="round" />
+    </g>
+  ),
+  asap: () => (
+    <g fill="#fffaf3" stroke="#b9837c" strokeWidth="11" strokeLinejoin="round">
+      {['translate(2130 -60) scale(1.7)', 'translate(-570 -60) scale(-1.7 1.7)'].map((k) => (
+        <path key={k} transform={k} d="M-70 70Q-130 60 -124 0Q-110 -60 -46 -50Q-10 -110 54 -74Q120 -70 110 -4Q116 64 46 68Q-10 110 -70 70Z" />
+      ))}
+    </g>
+  ),
+  onigiri: () => (
+    <g transform="translate(2180 -330) rotate(10) scale(2)" strokeLinejoin="round">
+      <path d="M0 -140Q40 -140 66 -96L146 44Q170 112 100 120H-100Q-170 112 -146 44L-66 -96Q-40 -140 0 -140Z" fill="#fffdf6" {...bertepi} />
+      <path d="M0 -140Q40 -140 66 -96L146 44Q170 112 100 120H-100Q-170 112 -146 44L-66 -96Q-40 -140 0 -140Z" fill="#fffdf6" stroke={TINTA} strokeWidth="13" />
+      <path d="M-62 26H62V120H-62Z" fill="#33483d" />
+      <circle cx="-52" cy="-26" r="11" fill={TINTA} /><circle cx="52" cy="-26" r="11" fill={TINTA} />
+      <path d="M-20 -14Q0 8 20 -14" fill="none" stroke={TINTA} strokeWidth="10" strokeLinecap="round" />
+    </g>
+  ),
+  kilau: () => (
+    <g fill="#f6b93b" {...bertepi}>
+      <path d="M1740 -440Q1756 -310 1870 -290Q1756 -270 1740 -140Q1724 -270 1610 -290Q1724 -310 1740 -440Z" />
+      <path d="M-220 -330Q-210 -240 -130 -226Q-210 -212 -220 -120Q-230 -212 -310 -226Q-230 -240 -220 -330Z" />
+    </g>
+  ),
+  titik3: () => (
+    <g transform="translate(2200 -360)">
+      <path d="M-250 -130H250Q310 -130 310 -70V50Q310 110 250 110H-120L-270 210L-220 110H-250Q-310 110 -310 50V-70Q-310 -130 -250 -130Z" fill="#fffaf3" stroke={TINTA} strokeWidth="16" strokeLinejoin="round" />
+      {[-140, 0, 140].map((x) => <circle key={x} cx={x} cy="-10" r="38" fill="#7c2d34" />)}
     </g>
   ),
   zzz: () => (
@@ -283,7 +423,7 @@ const Lapis = ({ potong }) => {
 /** `diam` = tanpa kedip (kartu, cutscene, pratinjau). */
 const Wajah = ({ ekspresi = 'senyum', diam = false }) => {
   const e = EKSPRESI.find((x) => x.id === ekspresi) || EKSPRESI[0];
-  const bisaKedip = !diam && [undefined, 'sayu', 'binar', 'basah'].includes(e.mata);
+  const bisaKedip = !diam && [undefined, 'sayu', 'binar', 'basah', 'lirik', 'curiga'].includes(e.mata);
   return (
     <>
       {(e.mata || e.mulut) && <Lapis potong={e} />}

@@ -16,6 +16,8 @@ import SetCutscene, { readCutscenePref, readSongPref, shouldPlayCutscene, startC
 import BendaKenangan from '../components/lemari/BendaKenangan';
 import GarisWaktu from '../components/lemari/GarisWaktu';
 import { CardBoard, CardPreview, TEMPLATES, UKURAN } from '../components/lemari/Kartu';
+import { LaciStiker, PeganganStiker, Stiker } from '../components/lemari/Stiker';
+import { STIKER_MAX, tambahStiker } from '../lib/lemariStiker';
 import Stage from '../components/lemari/Stage';
 import Suasana from '../components/lemari/Suasana';
 import Wajah from '../components/lemari/Wajah';
@@ -61,6 +63,8 @@ import {
   bacaRak,
   bacaTantanganSelesai,
   bacaDekat,
+  bacaSudahColek,
+  tulisSudahColek,
   bacaUkuran,
   bacaWajah,
   hapusGaya,
@@ -74,7 +78,7 @@ import {
   tulisUkuran,
   tulisWajah,
 } from '../lib/lemariGaya';
-import { EKSPRESI, EKSPRESI_SET, JEDA_ELUS, goyangLagu, wajahElus } from '../data/lemariWajah';
+import { EKSPRESI, EKSPRESI_SET, JEDA_ELUS, bagianWajah, goyangLagu, wajahColek } from '../data/lemariWajah';
 import { KENANGAN } from '../data/lemariKenangan';
 import { bacaKenangan, gayaHari, kenanganBerikut, kenanganDi, muatShow, tanggalHari, tulisKenangan } from '../lib/lemariKenangan';
 import { readSoundOn, writeSoundOn } from '../lib/gameSfx';
@@ -415,6 +419,39 @@ const REAKSI = {
   goyang: { ms: 760, bingkai: [{ transform: 'none', filter: 'brightness(1.15)' }, { transform: 'rotate(-1.5deg)', offset: 0.28 }, { transform: 'rotate(1.2deg)', offset: 0.62 }, { transform: 'none', filter: 'brightness(1)' }] },
   angguk: { ms: 520, bingkai: [{ transform: 'none' }, { transform: 'scaleY(0.986)', offset: 0.35 }, { transform: 'scaleY(1.004)', offset: 0.7 }, { transform: 'none' }] },
 };
+/** Dicolek: kepala dan badan terdorong sedikit ke arah `arah` (−1 kiri, 0 ke belakang, 1 kanan), lalu memantul. */
+const colekan = (arah) => ({
+  ms: 480,
+  bingkai: arah
+    ? [{ transform: 'none' }, { transform: `rotate(${arah * 1.7}deg)`, offset: 0.25 }, { transform: `rotate(${arah * -0.7}deg)`, offset: 0.6 }, { transform: 'none' }]
+    : [{ transform: 'none' }, { transform: 'scale(0.982)', offset: 0.25 }, { transform: 'scale(1.008)', offset: 0.6 }, { transform: 'none' }],
+});
+/** Letak tombol wajah di kanvas, dalam persen: dari bawah mata sampai dagu. */
+const WAJAH = { x: 40, y: 13.8, w: 14, h: 6.2 };
+/**
+ * Tiga stiker kecil yang meloncat dari tempat yang dicolek; jenisnya menurut bagian.
+ * Untuk wajah mulainya di luar pipi, supaya ekspresinya tetap terlihat.
+ */
+const LONCAT = {
+  kepala: ['hati'],
+  pipi: ['hati', 'bunga', 'hati'],
+  hidung: ['bintang', 'kilau', 'bintang'],
+  tangan: ['kilau', 'hati', 'bintang'],
+};
+const EfekColek = ({ bagian, x, y, n }) => (
+  <div aria-hidden="true" className="pointer-events-none absolute inset-0 motion-reduce:hidden">
+    {LONCAT[bagian].map((jenis, i) => {
+      const arah = bagian === 'pipi' ? (x < 47 ? -1 : 1) : bagian === 'hidung' ? (i % 2 ? 1 : -1) : i - 1;
+      const kiri = bagian === 'pipi' || bagian === 'hidung' ? 47 + arah * 11 : x;
+      const dx = bagian === 'pipi' || bagian === 'hidung' ? arah * (70 + i * 80) : arah * 170;
+      return (
+        <span key={i} className="absolute w-[6%] opacity-0 animate-[lm-colek_950ms_cubic-bezier(.2,.8,.3,1)_forwards]" style={{ left: `${kiri}%`, top: `${bagian === 'kepala' ? 3 : y}%`, animationDelay: `${i * 80}ms`, '--dx': `${dx + ((n * 37) % 30)}%`, '--dy': `${-150 - ((i + n) % 3) * 80}%`, '--dr': `${arah * 24}deg` }}>
+          <Stiker jenis={jenis} className="block w-full" />
+        </span>
+      );
+    })}
+  </div>
+);
 const reaksiUntuk = (a, b) => {
   const beda = (...slots) => slots.some((s) => a[s] !== b[s]);
   if (beda('dress')) return 'putar';
@@ -585,6 +622,8 @@ const Lemari = () => {
   const [sparkTick, setSparkTick] = useState(0); // bumps on every change: sparkle + "pop"
   const [dekat, setDekat] = useState(bacaDekat); // kartu setengah badan
   const [ukuran, setUkuran] = useState(bacaUkuran);
+  const [stiker, setStiker] = useState([]);
+  const [stikerPilih, setStikerPilih] = useState(null);
   const cardRef = useRef(null);
   const tabRefs = useRef([]);
   const figureRef = useRef(null);
@@ -654,18 +693,36 @@ const Lemari = () => {
     const id = setTimeout(() => setLagu(lagu === 'salam' ? 'senyum' : null), lagu === 'salam' ? 2600 : 2200);
     return () => clearTimeout(id);
   }, [lagu]);
-  // Mengelus kepala Eli: malu, senang, lalu ngambek kalau keterusan.
-  const [elus, setElus] = useState(0);
+  // Menyentuh Eli: elus kepala, colek pipi atau hidung, tos tangan. `ke` = berapa kali berturut-turut di bagian itu.
+  const [colek, setColek] = useState(null); // { bagian, ke, x, y, n }
   useEffect(() => {
-    if (!elus) return undefined;
-    const id = setTimeout(() => setElus(0), JEDA_ELUS);
+    if (!colek) return undefined;
+    const id = setTimeout(() => setColek(null), JEDA_ELUS);
     return () => clearTimeout(id);
-  }, [elus]);
-  const elusKepala = () => {
-    const ke = elus + 1;
-    setElus(ke);
-    bunyi('elus', { ke, ngambek: wajahElus(ke) === 'ngambek' });
+  }, [colek]);
+  const sentuh = (bagian, x, y) => {
+    const ke = colek?.bagian === bagian ? colek.ke + 1 : 1;
+    setColek({ bagian, ke, x, y, n: (colek?.n || 0) + 1 });
+    if (bagian === 'kepala') bunyi('elus', { ke, ngambek: wajahColek(bagian, ke) === 'ngambek' });
+    else bunyi(bagian === 'tangan' ? 'tos' : 'colek', { ke, hidung: bagian === 'hidung' });
+    if (bagian !== 'kepala' && !isMotionOff() && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      const { bingkai, ms } = bagian === 'tangan' ? REAKSI.lompat : colekan(bagian === 'hidung' ? 0 : x < 47 ? 1 : -1);
+      figureRef.current?.animate?.(bingkai, { duration: ms, easing: 'cubic-bezier(.3,.7,.3,1)' });
+    }
+    if (!bacaSudahColek()) tulisSudahColek();
   };
+  const colekWajah = (e) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    // Lewat papan ketik tidak ada titiknya: hidung.
+    const x = e.detail && r.width ? (e.clientX - r.left) / r.width : 0.5;
+    sentuh(bagianWajah(x), WAJAH.x + x * WAJAH.w, WAJAH.y + WAJAH.h * 0.4);
+  };
+  // Ajakan sekali per kunjungan, sampai pemain pernah mencoba.
+  useEffect(() => {
+    if (bacaSudahColek()) return undefined;
+    const id = setTimeout(() => !bacaSudahColek() && setPesan((p) => p || { teks: 'Coba colek pipi Eli' }), 6000);
+    return () => clearTimeout(id);
+  }, []);
   const alt = useMemo(() => describeOutfit(outfit), [outfit]);
   const wornDraft = wornEntries(outfit).some(([, id]) => itemById.get(id)?.draft);
   const setLabel = match ? `${match.set.name}${match.modified ? ' (modifikasi)' : ''}` : null;
@@ -936,9 +993,20 @@ const Lemari = () => {
   // The card: live preview, shape, "Didandani oleh" and save. Beside the
   // stage on wide screens, after the wardrobe on phones.
   const ukuranKini = UKURAN.find((u) => u.id === ukuran);
+  const tempel = (jenis) => {
+    const next = tambahStiker(stiker, jenis);
+    setStiker(next);
+    setStikerPilih(next.at(-1).id);
+    bunyi('stiker');
+  };
   const cardSection = (
     <div className="flex flex-col items-center gap-4 sm:flex-row sm:items-start">
-      <CardPreview template={template} ukuran={ukuran} outfit={outfit} ekspresi={ekspresi} dekat={dekat} setLabel={judulKartu} about={kalimatKartu} tanggal={hari ? tanggalHari(hari.date) : undefined} name={cleanName(name)} />
+      <div className="flex w-full max-w-[280px] flex-shrink-0 flex-col items-center gap-3">
+        <CardPreview template={template} ukuran={ukuran} outfit={outfit} ekspresi={ekspresi} dekat={dekat} setLabel={judulKartu} about={kalimatKartu} tanggal={hari ? tanggalHari(hari.date) : undefined} name={cleanName(name)}stiker={stiker} besar={stiker.length > 0}>
+          {(skala) => <PeganganStiker stiker={stiker} skala={skala} pilih={stikerPilih} onPilih={setStikerPilih} onUbah={setStiker} />}
+        </CardPreview>
+        <LaciStiker stiker={stiker} pilih={stikerPilih} penuh={stiker.length >= STIKER_MAX} onTambah={tempel} onUbah={setStiker} />
+      </div>
       <div className="w-full min-w-0 flex-1">
         <p className="text-[10px] font-black uppercase tracking-[0.2em] text-[color:var(--retro-text-muted)]">Bentuk kartu</p>
         <div role="radiogroup" aria-label="Bentuk kartu" className="mt-1.5 flex flex-wrap gap-2">
@@ -1051,8 +1119,8 @@ const Lemari = () => {
   const activeTab = tab === 'acak' ? ACAK : LACI.find((t) => t.key === tab);
   const suasana = (match?.set.bg === outfit.bg && match.set.suasana) || itemById.get(outfit.bg)?.suasana || null;
   // Bunyi suasana; berhenti bersama "Jeda animasi", seperti gambarnya.
-  const tampil = elus ? wajahElus(elus) : lagu === 'salam' ? 'tenang' : lagu === 'senyum' ? 'ceria' : !motionOff && kilas && !(kilas === 'ceria' && ekspresi !== 'senyum') ? kilas : ekspresi;
-  const gerak = elus ? tampil : lagu === 'salam' ? 'salam' : lagu === 'main' && match ? goyangLagu(match.set.id) : tampil;
+  const tampil = colek ? wajahColek(colek.bagian, colek.ke) : lagu === 'salam' ? 'tenang' : lagu === 'senyum' ? 'ceria' : !motionOff && kilas && !(kilas === 'ceria' && ekspresi !== 'senyum') ? kilas : ekspresi;
+  const gerak = colek ? tampil : lagu === 'salam' ? 'salam' : lagu === 'main' && match ? goyangLagu(match.set.id) : tampil;
   const suasanaBunyi = motionOff ? null : suasana;
   useEffect(() => (suasanaBunyi ? putarSuasana(suasanaBunyi, adaLagu) : undefined), [suasanaBunyi]);
   const ubahSuara = () => {
@@ -1068,7 +1136,7 @@ const Lemari = () => {
   const tabColours = !KHUSUS.has(tab) ? coloursOf(itemById.get(outfit[tab])) : [];
 
   return (
-    <div className="relative flex h-[100dvh] w-full select-none flex-col overflow-hidden bg-[#170c0e] text-[#f6ece2]" style={{ fontFamily: SANS }}>
+    <div className="relative flex h-[100dvh] w-full select-none flex-col overflow-hidden supports-[overflow:clip]:overflow-clip bg-[#170c0e] text-[#f6ece2]" style={{ fontFamily: SANS }}>
       <Seo {...PAGES.lemari} />
 
       {/* RUANGAN — latar kostum diperbesar dan dikaburkan, digelapkan ke tepi,
@@ -1190,13 +1258,22 @@ const Lemari = () => {
         </div>
         <div className="pointer-events-none absolute inset-0 z-10 flex items-end justify-center">
           <div className="relative h-full max-w-full" style={{ aspectRatio: CANVAS_ASPECT, ...(frame ? { width: frame.w, height: frame.h } : null) }}>
-            <button
-              type="button"
-              onClick={elusKepala}
-              aria-label="Elus kepala Eli"
-              className="pointer-events-auto absolute touch-manipulation rounded-[45%] outline-none focus-visible:ring-2 focus-visible:ring-[#e3bd6a]"
-              style={{ left: '38%', top: '5.5%', width: '18%', height: '14%', WebkitTapHighlightColor: 'transparent' }}
-            />
+            {[
+              { nama: 'Elus kepala Eli', letak: { x: 38, y: 5.5, w: 18, h: 8.2 }, onClick: () => sentuh('kepala', 47, 8) },
+              { nama: 'Colek wajah Eli', letak: WAJAH, onClick: colekWajah },
+              { nama: 'Tos tangan kanan Eli', letak: { x: 27, y: 45.5, w: 10, h: 8.5 }, onClick: () => sentuh('tangan', 32, 48) },
+              { nama: 'Tos tangan kiri Eli', letak: { x: 57, y: 45.5, w: 10, h: 8.5 }, onClick: () => sentuh('tangan', 62, 48) },
+            ].map(({ nama, letak, onClick }) => (
+              <button
+                key={nama}
+                type="button"
+                onClick={onClick}
+                aria-label={nama}
+                className="pointer-events-auto absolute touch-manipulation rounded-[45%] outline-none focus-visible:ring-2 focus-visible:ring-[#e3bd6a]"
+                style={{ left: `${letak.x}%`, top: `${letak.y}%`, width: `${letak.w}%`, height: `${letak.h}%`, WebkitTapHighlightColor: 'transparent' }}
+              />
+            ))}
+            {colek && !motionOff && <EfekColek key={colek.n} {...colek} />}
           </div>
         </div>
         {/* Benda kenangan di samping kaki Eli. */}
@@ -1354,7 +1431,7 @@ const Lemari = () => {
               </div>
             )}
             {hari && <p className="flex-shrink-0 text-[11px] text-white/65">Show ke-{hari.no} dari {shows.length}<span className="max-sm:hidden"> yang tercatat sampai {tanggalHari(shows.at(-1).date).replace(/^\S+ /, '')}</span></p>}
-            {tab === 'wajah' && <p className="flex-shrink-0 text-[11px] text-white/65">Ikut tercetak di kartu · coba elus kepala Eli</p>}
+            {tab === 'wajah' && <p className="flex-shrink-0 text-[11px] text-white/65">Ikut tercetak di kartu · coba elus kepala, colek pipi, atau tos dengan Eli</p>}
             {tab === 'gayaku' && <p className="flex-shrink-0 text-[11px] text-white/65">{rak.length} dari {GAYA_MAX} · tersimpan di browser ini</p>}
             {tab === 'harian' && <p className="flex-shrink-0 text-[11px] text-white/65">{selesaiHari === today ? 'Sudah jadi kartu hari ini. Boleh bikin versi lain.' : 'Satu ajakan baru setiap hari, tanpa nilai.'}</p>}
             {tab === 'sets' && (
@@ -1707,7 +1784,7 @@ const Lemari = () => {
       {/* Off-screen card for "Simpan kartu" (capture the inner board, not the moved holder). */}
       <div aria-hidden="true" style={{ position: 'fixed', left: -10000, top: 0, pointerEvents: 'none' }}>
         <div ref={cardRef}>
-          <CardBoard template={template} ukuran={ukuran} outfit={outfit} ekspresi={ekspresi} dekat={dekat} setLabel={judulKartu} about={kalimatKartu} tanggal={hari ? tanggalHari(hari.date) : undefined} name={cleanName(name)} />
+          <CardBoard template={template} ukuran={ukuran} outfit={outfit} ekspresi={ekspresi} dekat={dekat} setLabel={judulKartu} about={kalimatKartu} tanggal={hari ? tanggalHari(hari.date) : undefined} name={cleanName(name)} stiker={stiker} />
         </div>
       </div>
 

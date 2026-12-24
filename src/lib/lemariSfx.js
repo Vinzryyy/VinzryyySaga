@@ -73,6 +73,19 @@ export const RESEP = {
       nada(c, out, { hz: 262, ke: 215, mulai: 0.2, lama: 0.22, keras: 0.05, bentuk: 'triangle' });
     } else bilah(c, out, PENTA[Math.min(ke + 1, PENTA.length - 1)], 0.05, 0.04);
   },
+  /** Dicolek: "boing" kecil yang makin tinggi; di hidung lebih melengking. */
+  colek: (c, out, { ke = 1, hidung = false } = {}) => {
+    const hz = (hidung ? 620 : 380) * 1.09 ** Math.min(ke - 1, 5);
+    nada(c, out, { hz, ke: hz * 1.9, lama: 0.09, keras: 0.07 });
+    nada(c, out, { hz: hz * 1.7, ke: hz * 1.05, mulai: 0.09, lama: 0.16, keras: 0.05 });
+  },
+  /** Tos: tepukan, lalu dua bilah riang. */
+  tos: (c, out, { ke = 1 } = {}) => {
+    desir(c, out, { lama: 0.07, keras: 0.3, dari: 1900, ke: 1100, naik: 0.04 });
+    bilah(c, out, PENTA[Math.min(ke + 1, 5)], 0.07, 0.04);
+    bilah(c, out, PENTA[Math.min(ke + 3, 8)], 0.15, 0.04);
+  },
+  stiker: (c, out) => nada(c, out, { hz: 520, ke: 980, lama: 0.08, keras: 0.06 }),
   /** Kain ringan bergeser: atasan, bawahan, luaran. */
   kain: (c, out) => {
     desir(c, out, { lama: 0.22, keras: 0.16, dari: 1100, ke: 2900 });

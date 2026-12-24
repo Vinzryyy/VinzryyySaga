@@ -338,6 +338,13 @@ export const LEMARI_ITEMS = [
   { id: 'acc-telinga-kelinci', slot: 'accHead', name: 'Bando Telinga Kelinci', file: 'acc-head_telinga-kelinci', credit: 'Armeniaca', tags: ['manis', 'santai'], unlock: null, draft: false },
   { id: 'acc-baret', slot: 'accHead', name: 'Baret Burgundy', file: 'acc-head_baret', credit: 'Armeniaca', tags: ['santai', 'formal'], unlock: null, draft: false, note: 'Baret burgundy, warna utama Armeniaca.' },
   { id: 'acc-topi-pesta', slot: 'accHead', name: 'Topi Pesta', file: 'acc-head_topi-pesta', credit: 'Armeniaca', tags: ['seitansai', 'manis'], unlock: null, draft: false, note: 'Topi pesta untuk seitansai Eli, 15 Juni.' },
+  // Aksesori hewan (24 Desember 2026), digambar sendiri seperti telinga kucing.
+  { id: 'acc-telinga-beruang', slot: 'accHead', name: 'Bando Telinga Beruang', file: 'acc-head_telinga-beruang', credit: 'Armeniaca', tags: ['manis', 'santai'], unlock: null, draft: false, added: '2026-12-24' },
+  { id: 'acc-telinga-rubah', slot: 'accHead', name: 'Bando Telinga Rubah', file: 'acc-head_telinga-rubah', credit: 'Armeniaca', tags: ['manis', 'santai'], unlock: null, draft: false, added: '2026-12-24' },
+  { id: 'acc-bando-kodok', slot: 'accHead', name: 'Bando Mata Kodok', file: 'acc-head_bando-kodok', credit: 'Armeniaca', tags: ['santai', 'manis'], unlock: null, draft: false, added: '2026-12-24' },
+  { id: 'acc-bando-domba', slot: 'accHead', name: 'Bando Domba', file: 'acc-head_bando-domba', credit: 'Armeniaca', tags: ['manis', 'santai'], unlock: null, draft: false, added: '2026-12-24' },
+  { id: 'acc-antena-lebah', slot: 'accHead', name: 'Antena Lebah', file: 'acc-head_antena-lebah', credit: 'Armeniaca', tags: ['santai', 'seitansai'], unlock: null, draft: false, added: '2026-12-24' },
+  { id: 'acc-bebek-duduk', slot: 'accHead', name: 'Bebek di Kepala', file: 'acc-head_bebek-duduk', credit: 'Armeniaca', tags: ['santai', 'manis'], unlock: null, draft: false, added: '2026-12-24' },
   { ...daily, id: 'acc-bando-cokelat', slot: 'accHead', name: 'Bando Cokelat', file: 'acc-head_bando-cokelat', tags: ['santai', 'manis'] },
   { ...komisi, id: 'acc-pita-besar-putih', slot: 'accHead', name: 'Pita Besar Putih', file: 'acc-head_pita-besar-putih', tags: ['manis', 'formal'] },
   { ...komisi, id: 'acc-jepit-pita-pink', slot: 'accHead', name: 'Jepit Pita Pink', file: 'acc-head_jepit-pita-pink', tags: ['manis'] },
