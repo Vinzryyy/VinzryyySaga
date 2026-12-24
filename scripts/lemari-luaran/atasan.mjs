@@ -7,6 +7,10 @@
  *
  * Hoodie Es Krim: tertutup di depan, tudungnya turun, badannya es krim
  * bertabur meses yang meleleh ke keliman dan manset wafel.
+ *
+ * Blus Rimpel: bahu terbuka, rimpel di dada, kerah renda dan pita. Digambar
+ * ulang mengikuti model blus gratis buatan ビンの工房 (booth.pm/ja/items/6855453,
+ * boleh diubah dan dipakai di luar VRoid); tekstur aslinya tidak dipakai.
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -67,6 +71,39 @@ ${tubuh}${cermin((k) => lengan(l, c, k))}${cermin(tudung)}
 </svg>\n`;
 };
 
+/** [kain, pita] per warna. */
+const BLUS = { pink: ['#f8c9dc', '#5a5560'], lavender: ['#d9cbf4', '#7a62ae'], 'biru-muda': ['#c9e2f7', '#5b7fb5'], putih: ['#fbf7f5', '#e07a98'] };
+const blus = (hex, pita) => {
+ const c=cat(hex), p=cat('#fbf8fa'), t=cat(pita); p.teduh='#ddd6e2';p.dalam='#bcb2c6';p.garis=c.garis;
+ const kn=[[42,366],[52,392],[74,428],[100,462],[102,500],[101,560],[103,612],[110,664],[118,696],[122,724]], kr=[...kn].reverse().map(([u,y])=>[-u,y]);
+ const badan=`${lewat(kn)}Q0 738 ${kr[0].join(' ')}${lewat(kr,'L')}Q0 392 42 366Z`;
+ const lp=[1,-1].map(s=>lipat(s*98,520,s*76,540,s*50,536,7*s)+lipat(s*94,580,s*74,606,s*48,612,7*s)+lipat(s*104,716,s*76,680,s*70,632,7*s)+lipat(s*64,730,s*52,690,s*50,650,6*s)+lipat(s*26,732,s*22,700,s*25,668,5*s)).join('');
+ const tubuh=`<g transform="translate(${AX} 0)"><clipPath id="t"><path d="${badan}"/></clipPath><path d="${badan}" fill="${c.dasar}"/><g clip-path="url(#t)"><path d="M130 440L90 470Q84 560 80 612Q84 680 96 740H190V440ZM-130 440L-90 470Q-84 560 -80 612Q-84 680 -96 740H-190V440Z" fill="${c.teduh}"/><path d="${lp}" fill="${c.teduh}"/><path d="M-6 440V740" stroke="${c.dalam}" stroke-width="1.2" opacity=".8"/><path d="M6 440V740" stroke="${c.garis}" stroke-width="1" opacity=".5"/></g><path d="${badan}" fill="none" stroke="${c.garis}" stroke-width="1.7" stroke-linejoin="round"/>${[520,562,604,646,688].map(y=>`<circle cx="0" cy="${y}" r="4" fill="${p.dasar}" stroke="${c.garis}" stroke-width="1"/>`).join('')}</g>`;
+ // Rimpel: gelombang di bawah, kerut di atas.
+ const rimpel=(atas,bawah,k,w,wg)=>{ // atas/bawah: titik sepasang
+   let d=lewat(atas),v='',g='';const N=bawah.length;
+   d+=`L${bawah[N-1].map(n).join(' ')}`;
+   for(let i=N-1;i>0;i--){const [x1,y1]=bawah[i],[x2,y2]=bawah[i-1];const mx=(x1+x2)/2,my=(y1+y2)/2;const l=Math.hypot(x2-x1,y2-y1),nx=(y2-y1)/l,ny=-(x2-x1)/l;const s=k*((i%2)?1:.55);d+=`Q${n(mx-nx*-s)} ${n(my-ny*-s)} ${n(x2)} ${n(y2)}`;}
+   d+='Z';
+   for(let i=1;i<N-1;i++){const f=i/(N-1);const j=f*(atas.length-1),a=Math.floor(j),e=j-a;const A2=atas[a],B2=atas[Math.min(a+1,atas.length-1)];const x=A2[0]+(B2[0]-A2[0])*e,y=A2[1]+(B2[1]-A2[1])*e;const [bx,by]=bawah[i];
+     v+=`M${n(x)} ${n(y)}L${n(bx-5)} ${n(by)}L${n(bx+3)} ${n(by+1)}Z`;g+=`M${n(x+(bx-x)*.35)} ${n(y+(by-y)*.35)}L${n(bx)} ${n(by)}`;}
+   return `<path d="${d}" fill="${w.dasar}"/><path d="${v}" fill="${w.teduh}"/><path d="${g}" stroke="${wg.garis}" stroke-width=".9" opacity=".6"/><path d="${d}" fill="none" stroke="${wg.garis}" stroke-width="1.6" stroke-linejoin="round"/>`;};
+ const bagi=(p,m)=>{const o=[];for(let i=0;i<=m;i++){const j=i/m*(p.length-1),a=Math.min(Math.floor(j),p.length-2),e=j-a;o.push([p[a][0]+(p[a+1][0]-p[a][0])*e,p[a][1]+(p[a+1][1]-p[a][1])*e]);}return o;};
+ const at=[[-160,452],[-126,449],[-98,456],[-60,462],[0,466],[60,462],[98,456],[126,449],[160,452]].map(([u,y])=>[u,y-10]);
+ const bw=bagi([[-176,496],[-140,506],[-104,502],[-60,510],[0,516],[60,510],[104,502],[140,506],[176,496]],18);
+ const dada=`<g transform="translate(${AX} 0)">${rimpel(at,bw,9,c,c)}<path d="${lewat(at)}" fill="none" stroke="${p.dasar}" stroke-width="3.4"/><path d="${lewat(at.map(([u,y])=>[u,y-2.4]))}" fill="none" stroke="${c.garis}" stroke-width="1.1"/></g>`;
+ const yoke=`<g transform="translate(${AX} 0)"><path d="M-42 362Q0 384 42 362L52 392L74 426Q40 440 0 442Q-40 440 -74 426L-52 392Z" fill="${p.dasar}" stroke="${c.garis}" stroke-width="1.5" stroke-linejoin="round"/><path d="${[-46,-30,-15,15,30,46].map(u=>`M${n(u*.8)} ${n(382-Math.abs(u)*.18)}L${n(u*1.15)} 436`).join('')}" stroke="${p.dalam}" stroke-width="1.1"/></g>`;
+ const krh=`<g transform="translate(${AX} 0)">${rimpel([[-40,352],[-20,364],[0,368],[20,364],[40,352]],bagi([[-49,372],[-26,385],[0,390],[26,385],[49,372]],10),5,p,c)}</g>`;
+ const pt=`<g transform="translate(${AX} 398)"><path d="M-3 5Q-14 26 -20 56L-10 51L-4 60Q2 32 3 8ZM3 5Q14 26 20 52L11 49L5 57Q-1 32 -3 8Z" fill="${t.dasar}" stroke="${t.garis}" stroke-width="1.4" stroke-linejoin="round"/><path d="M0 0Q-18 -17 -37 -13Q-41 1 -36 14Q-18 15 0 0ZM0 0Q18 -17 37 -13Q41 1 36 14Q18 15 0 0Z" fill="${t.dasar}" stroke="${t.garis}" stroke-width="1.4" stroke-linejoin="round"/><path d="M-4 0Q-18 -5 -27 -3Q-18 3 -4 0ZM4 0Q18 -5 27 -3Q18 3 4 0Z" fill="${t.dalam}"/><rect x="-7" y="-7.500" width="14" height="15" rx="4.500" fill="${t.terang}" stroke="${t.garis}" stroke-width="1.3"/></g>`;
+ // Lengan mulai di bawah bahu: sembunyikan bagian di atas rimpel.
+ const lg=(k)=>`<clipPath id="p${k}"><path d="M60 ${456}H300V900H60Z"/></clipPath><g clip-path="url(#p${k})">${lengan({longgar:21,manset:30,trim:'#fbf8fa',lenganHias:()=>`<path d="${lipat(214,790,206,740,196,716,7)}${lipat(182,776,170,740,160,716,6)}" fill="${c.dalam}" opacity=".7"/>`},c,k)}</g>`;
+ return `<svg xmlns="http://www.w3.org/2000/svg" width="2480" height="3507" viewBox="0 0 1240 1753.5">
+<!-- Dibuat oleh scripts/lemari-luaran/atasan.mjs; ubah di sana. -->
+${tubuh}${yoke}${cermin(lg)}${dada}${krh}${pt}
+</svg>\n`;
+};
+
 mkdirSync(OUT, { recursive: true });
 Object.entries(HOODIE).forEach(([id, hex], i) => writeFileSync(resolve(OUT, `top_hoodie-es-krim${i ? `-${id}` : ''}.svg`), hoodie(hex)));
-console.log(`${Object.keys(HOODIE).length} berkas di ${OUT}`);
+Object.entries(BLUS).forEach(([id, w], i) => writeFileSync(resolve(OUT, `top_blus-rimpel${i ? `-${id}` : ''}.svg`), blus(...w)));
+console.log(`${Object.keys(HOODIE).length + Object.keys(BLUS).length} berkas di ${OUT}`);

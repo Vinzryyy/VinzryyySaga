@@ -370,6 +370,14 @@ folds stay. The same script draws Atasan Pelaut and Cheongsam Aprikot, whose
 collars, bow and buttons are a layer on top of the tee. The pleated skirts (Rok
 Kotak, Rok Pelaut, Rok Aprikot) are vectors from `scripts/lemari-luaran/rok.mjs`.
 
+**After free BOOTH items** (24 December 2026). Blus Rimpel is redrawn as a
+vector (`atasan.mjs`) after a free blouse by ビンの工房 (booth.pm/ja/items/6855453).
+Hoodie Aprikot (`hoodie-aprikot.py`, then `.mjs`) has our outline, ribs and
+embroidery over the fabric shading of a free texture by BLUE & GREY
+(booth.pm/ja/items/6208458), without its lettering. Both allow changes and
+commercial use and need no credit, but forbid sharing the files again: the
+downloads and textures stay out of this repo. VRoid's own 3D models are not used.
+
 **Tops from a set** (`tops.cjs`): a Whole Set without its skirt, so its top goes
 with every bottom. Kardigan Pita (24 December 2026) is WS-45's cardigan, shirt
 and bow. Each part that changes colour is rendered on its own as a mask, and

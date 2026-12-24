@@ -182,6 +182,11 @@
     "why": "Kerah kotak dengan renda.",
     "hash": "a920d9464f07"
   },
+  "neck:top-blus-rimpel": {
+    "status": "ok",
+    "why": "Kerah halter dengan renda dan pita, memang menutupi leher dari depan.",
+    "hash": "5b4bac492a0e"
+  },
   "neck:top-blus-sifon-putih": {
     "status": "ok",
     "why": "Kerah bulat kaos hitam di balik sifon.",
@@ -191,6 +196,11 @@
     "status": "ok",
     "why": "Kerah tegak cheongsam, memang menutupi leher dari depan.",
     "hash": "8a81b4483c4a"
+  },
+  "neck:top-hoodie-aprikot": {
+    "status": "ok",
+    "why": "Tudung turun yang bertemu di depan leher; lehernya sendiri bebas.",
+    "hash": "198fff3bdd42"
   },
   "neck:top-hoodie-es-krim": {
     "status": "ok",

@@ -277,6 +277,10 @@ export const LEMARI_ITEMS = [
   { ...stage, id: 'top-kaos-hati', slot: 'top', name: 'Kaos Hati', file: 'top_kaos-hati', tags: ['santai', 'manis'], added: '2026-12-24', colorways: ['putih', 'pink', 'lavender'] },
   // Digambar Armeniaca (scripts/lemari-luaran/atasan.mjs).
   { ...luaran, id: 'top-hoodie-es-krim', slot: 'top', name: 'Hoodie Es Krim', file: 'top_hoodie-es-krim', tags: ['santai', 'manis'], added: '2026-12-24', noOuter: true, colorways: ['mint', 'pink', 'lavender', 'putih'] },
+  // Digambar ulang dari model blus ビンの工房 (scripts/lemari-luaran/atasan.mjs).
+  { ...luaran, id: 'top-blus-rimpel', slot: 'top', name: 'Blus Rimpel', file: 'top_blus-rimpel', tags: ['manis', 'formal'], added: '2026-12-24', noOuter: true, colorways: ['pink', 'lavender', 'biru-muda', 'putih'], credit: 'Ilustrasi: Armeniaca, model blus: ビンの工房 (BOOTH)' },
+  // Bayangan kainnya dari tekstur BLUE & GREY (scripts/lemari-luaran/hoodie-aprikot.mjs).
+  { ...luaran, id: 'top-hoodie-aprikot', slot: 'top', name: 'Hoodie Aprikot', file: 'top_hoodie-aprikot', tags: ['santai', 'manis'], added: '2026-12-24', noOuter: true, colorways: ['pink', 'putih', 'hitam', 'lavender'], note: 'Bordir di dadanya bunga aprikot, bunga Armeniaca.', credit: 'Ilustrasi: Armeniaca, tekstur kain: BLUE & GREY (BOOTH)' },
   { ...vroid, id: 'top-kardigan-pita', slot: 'top', name: 'Kardigan Pita', file: 'top_kardigan-pita', tags: ['manis', 'santai'], added: '2026-12-24', noOuter: true, colorways: ['pink', 'lavender', 'biru-muda', 'mint', 'kuning', 'putih'] },
   { ...komisi, id: 'top-hoodie-kucing', slot: 'top', name: 'Hoodie Kucing Putih', file: 'top_hoodie-kucing', tags: ['santai', 'manis'], noOuter: true, noHead: true },
   { ...komisi, id: 'top-sweater-rajut-krem', slot: 'top', name: 'Sweater Rajut Krem', file: 'top_sweater-rajut-krem', tanpaIkal: true, tags: ['santai', 'manis'], noOuter: true },
