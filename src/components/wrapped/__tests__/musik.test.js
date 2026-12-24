@@ -66,6 +66,16 @@ describe('nadaKe', () => {
   });
 });
 
+describe('musik latarnya lembut', () => {
+  it('pelan, dan sama kerasnya di semua bagian', () => {
+    for (const [nama, { bpm, lufs }] of Object.entries(DAFTAR)) {
+      expect(bpm, nama).toBeLessThanOrEqual(90);
+      expect(lufs, nama).toBeCloseTo(DAFTAR.laut.lufs, 0);
+      expect(lufs, nama).toBeLessThanOrEqual(-19);
+    }
+  });
+});
+
 describe('buatMusik', () => {
   it('tidak memuat atau membunyikan apa pun sebelum dinyalakan', async () => {
     musik.babak('panggung', 'setlist');
@@ -172,6 +182,20 @@ describe('buatMusik', () => {
     await tunggu();
     expect(musik.lagu).toMatchObject({ id: -1, keadaan: 'diam' });
     expect(ctx.latar.gain.value).toBe(1);
+    vi.restoreAllMocks();
+  });
+
+  it('cuplikannya masuk pelan-pelan sampai sekeras yang diminta', async () => {
+    const putar = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue();
+    musik.nyalakan();
+    musik.putarLagu(0, '/lagu.mp3', 0.4, true);
+    const [audio] = putar.mock.contexts;
+    expect(audio.volume).toBe(0);
+    await tunggu(1100);
+    expect(audio.volume).toBeGreaterThan(0.05);
+    expect(audio.volume).toBeLessThan(0.2);
+    await tunggu(1500);
+    expect(audio.volume).toBeCloseTo(0.4);
     vi.restoreAllMocks();
   });
 

@@ -67,6 +67,8 @@ const KERANGKA = `<canvas role="img"></canvas>
 <dialog class="daftar video" aria-labelledby="wrapped-judul-video"><header><h3 id="wrapped-judul-video"></h3><button type="button" class="selesai">Tutup</button></header><div class="layar-video"></div><div class="capaian"><p aria-live="polite"></p><button type="button" class="lanjut"></button></div></dialog>
 <dialog class="daftar hasil" aria-labelledby="wrapped-judul-hasil"><header><h3 id="wrapped-judul-hasil">Gambarnya sudah jadi</h3><button type="button" class="selesai">Tutup</button></header><p>Kalau belum tersimpan, tekan lama gambarnya atau ambil tangkapan layar.</p><img alt="Eli 2026 Wrapped, ukuran story"></dialog>`;
 const YT = 'https://www.youtube-nocookie.com';
+/** Volume awal videonya, dari 100: kira-kira sepelan musik latarnya. Pengunjung bisa mengubahnya di pemutarnya. */
+const KERAS_VIDEO = 65;
 
 /**
  * akar: elemen .wrapped; kelas dan data-* di sana dipakai CSS-nya.
@@ -162,7 +164,7 @@ export function bukaWrapped(akar, {
   let laguKini = 0; // lagu yang dipilih di bagian lagu
   let ubahLagu = () => {}; // menggambar ulang layar HP-nya sesudah lagunya diganti
   let tungguLagu = 0;
-  const cuplikan = { siap: false, jalan: false, kirim: () => {} }; // pemutar di kotak video
+  const cuplikan = { siap: false, jalan: false, pelan: false, kirim: () => {} }; // pemutar di kotak video
 
   // ---------- show yang didatangi pengunjung, disimpan di browser ini saja
   const KAMU = new Set();
@@ -490,12 +492,19 @@ export function bukaWrapped(akar, {
       return;
     }
     let keadaan;
+    let volume;
     try {
-      keadaan = JSON.parse(e.data).info?.playerState;
+      ({ playerState: keadaan, volume } = JSON.parse(e.data).info ?? {});
     } catch {
       return;
     }
     cuplikan.siap = true;
+    if (!cuplikan.pelan && volume !== undefined) {
+      cuplikan.pelan = true;
+      if (volume > KERAS_VIDEO) {
+        cuplikan.kirim({ event: 'command', func: 'setVolume', args: [KERAS_VIDEO] });
+      }
+    }
     if (keadaan === 1) {
       cuplikan.jalan = true;
     } else if (keadaan === 0 && cuplikan.jalan) {
@@ -554,6 +563,7 @@ export function bukaWrapped(akar, {
     dengar(video, 'close', () => {
       video.querySelector('.layar-video').textContent = '';
       cuplikan.siap = false;
+      cuplikan.pelan = false;
       suara.tahan('video', false);
     });
     dengar(window, 'message', dariVideo);

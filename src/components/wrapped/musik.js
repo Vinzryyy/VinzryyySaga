@@ -10,9 +10,13 @@ const alamat = (nama) => BERKAS[`../../assets/wrapped/musik/${nama}.mp3`];
 /** Musik yang disimpan sesudah diurai; masing-masing sekitar 10 MB di memori. */
 const SIMPAN = 3;
 /** Detik. Waktu bagiannya berganti, musik lama mengecil selagi yang baru membesar. */
-const SILANG = 1;
+const SILANG = 1.8;
+/** Detik. Musik pertama masuk pelan-pelan, supaya tidak mengagetkan. */
+const MASUK = 1.2;
 /** Milidetik. Bagian yang cuma dilewati tidak sempat memutar musiknya. */
 const SINGGAH = 450;
+/** Milidetik. Lagu asli juga masuk pelan-pelan; yang mulai sendiri lebih pelan daripada yang ditekan. */
+const MASUK_LAGU = [500, 2200];
 /** Nada yang boleh terdengar bersamaan; satu petikan memakai empat. */
 const SUARA = 40;
 
@@ -66,7 +70,7 @@ export function buatMusik() {
     const batas = ctx.createDynamicsCompressor();
     Object.entries({ threshold: -22, knee: 6, ratio: 14, attack: 0.002, release: 0.12 }).forEach(([k, x]) => { batas[k].value = x; });
     const akhir = ctx.createGain();
-    akhir.gain.value = 0.65;
+    akhir.gain.value = 0.45;
     efek.connect(batas);
     batas.connect(akhir);
     akhir.connect(ctx.destination);
@@ -121,7 +125,7 @@ export function buatMusik() {
       sumber.loopStart = info.awal;
       sumber.loopEnd = info.awal + info.lama;
       keras.gain.setValueAtTime(0, mulai);
-      keras.gain.linearRampToValueAtTime(1, mulai + (main ? SILANG * 0.8 : 0.25));
+      keras.gain.linearRampToValueAtTime(1, mulai + (main ? SILANG * 0.8 : MASUK));
       sumber.connect(keras);
       keras.connect(latar);
       lepas(SILANG);
@@ -143,7 +147,7 @@ export function buatMusik() {
       o.frequency.setValueAtTime(f * k, t);
       if (ke !== f) o.frequency.exponentialRampToValueAtTime(ke * k, t + geser);
       v.gain.setValueAtTime(0, t);
-      v.gain.linearRampToValueAtTime(keras * g, t + 0.004);
+      v.gain.linearRampToValueAtTime(keras * g, t + 0.009);
       if (rata) v.gain.setValueAtTime(keras * g, t + rata);
       v.gain.exponentialRampToValueAtTime(1e-4, t + lama);
       o.connect(v);
@@ -160,6 +164,17 @@ export function buatMusik() {
   let pemutar = null;
   let lagu = { id: -1, keadaan: 'diam', maju: 0 };
   let sendiri = false; // lagunya mulai tanpa ditekan
+  let geseran = 0;
+  /** Volumenya naik dari diam. iPhone mengabaikan volume, jadi di sana langsung sekeras aslinya. */
+  const naikkan = (keras, lama) => {
+    const mulai = performance.now();
+    clearInterval(geseran);
+    geseran = setInterval(() => {
+      const x = Math.min(1, (performance.now() - mulai) / lama);
+      pemutar.volume = keras * x * x;
+      if (x === 1) clearInterval(geseran);
+    }, 40);
+  };
   const siarkan = (x) => {
     lagu = { ...lagu, ...x };
     // yang mulai sendiri baru menggantikan musik latarnya waktu benar-benar berbunyi
@@ -167,7 +182,7 @@ export function buatMusik() {
     if (terdengar !== tahan.has('lagu')) {
       if (terdengar) tahan.add('lagu');
       else tahan.delete('lagu');
-      aturLatar(terdengar ? 0.3 : 0.9);
+      aturLatar(terdengar ? (sendiri ? 1.2 : 0.4) : 1.4);
     }
     kabari();
   };
@@ -248,7 +263,7 @@ export function buatMusik() {
     tahan(alasan, ya) {
       if (ya) tahan.add(alasan);
       else tahan.delete(alasan);
-      aturLatar(ya ? 0.3 : 0.9);
+      aturLatar(ya ? 0.4 : 1.4);
     },
 
     /** Petikan harpa di tangga nada musiknya. i: 0 paling rendah. */
@@ -287,17 +302,22 @@ export function buatMusik() {
       }
       if (lagu.id !== id || lagu.keadaan === 'gagal') {
         pemutar.src = berkas;
-        pemutar.volume = keras;
         lagu = { id, keadaan: 'diam', maju: 0 };
       }
       sendiri = otomatis;
+      clearInterval(geseran);
+      pemutar.volume = 0;
       siarkan({ keadaan: 'muat' });
-      pemutar.play().catch((e) => e.name !== 'AbortError' && lagu.id === id && gagal());
+      pemutar.play().then(
+        () => naikkan(keras, MASUK_LAGU[+otomatis]),
+        (e) => e.name !== 'AbortError' && lagu.id === id && gagal(),
+      );
     },
     hentikanLagu() {
       if (pemutar && !pemutar.paused) pemutar.pause();
     },
     tutup() {
+      clearInterval(geseran);
       musik.hentikanLagu();
       musik.matikan();
       tahan.clear();

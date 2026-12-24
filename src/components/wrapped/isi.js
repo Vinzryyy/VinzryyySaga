@@ -54,7 +54,7 @@ export const LAGU = [
   {
     depan: 'ke-', angka: '28', satuan: 'single JKT48', capai: 'Ikut di single ke-28 JKT48', cerita: 'Rilis 24 Oktober. Eli ada di MV-nya, lalu di mini tour-nya di Manado.',
     judul: 'Ayo Senyumlah', tgl: '2026-10-24', muda: '#ffc9ad', tua: '#ff7a45',
-    cuplikan: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/7d/d8/0b/7dd80b17-51c4-e9a5-546d-e03b24c0dc55/mzaf_10794125711375961754.plus.aac.p.m4a', tautan: 'https://music.apple.com/id/album/ayo-senyumlah/6824481936?i=6824481938', keras: 0.49, mv: 'U1BDaJkCRKQ',
+    cuplikan: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/7d/d8/0b/7dd80b17-51c4-e9a5-546d-e03b24c0dc55/mzaf_10794125711375961754.plus.aac.p.m4a', tautan: 'https://music.apple.com/id/album/ayo-senyumlah/6824481936?i=6824481938', keras: 0.39, mv: 'U1BDaJkCRKQ',
   },
   {
     depan: 'ke-', angka: '400', satuan: 'show teater', capai: 'Show teater ke-400', cerita: '24 Juli, di Cara Meminum Ramune. Bulan berikutnya, lagu REVOICE pertamanya rilis.',
