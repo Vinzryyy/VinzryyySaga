@@ -271,7 +271,10 @@ function LampuPadam() {
   return <div aria-hidden className={`pointer-events-none absolute inset-0 z-[15] bg-[#120c10] transition-opacity duration-700 ${padam ? 'opacity-100' : 'opacity-0'}`} />;
 }
 
-/** Kalimat di perhentian cerita sebuah pulau (linimasa/ceritaPulau.js). */
+/**
+ * Kalimat di perhentian cerita sebuah pulau (linimasa/ceritaPulau.js).
+ * `teksBawah` di sebuah langkah: teksnya turun, supaya tidak menutupi yang sedang dilihat.
+ */
 function TeksJejak({ isMobile, hidden, langganan, baca, jumlah }) {
   const { teks: T, at } = useSyncExternalStore(langganan, baca);
   if (!T || hidden) return null;
@@ -280,7 +283,9 @@ function TeksJejak({ isMobile, hidden, langganan, baca, jumlah }) {
       key={T.id}
       aria-live="polite"
       className={`pw-ruas pointer-events-none absolute left-1/2 -translate-x-1/2 z-20 w-[min(86vw,620px)] text-center text-[#fff6e8] ${
-        isMobile ? 'top-[14%] portrait:top-[29%]' : 'top-[10%]'
+        T.teksBawah
+          ? isMobile ? 'top-[52%] portrait:top-[44%]' : 'top-[36%]'
+          : isMobile ? 'top-[14%] portrait:top-[29%]' : 'top-[10%]'
       }`}
       style={{ animation: `pw-ruas ${LAMA_TEKS}s ease-in-out both` }}
     >

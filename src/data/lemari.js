@@ -269,6 +269,13 @@ export const LEMARI_ITEMS = [
   // share links use it.
   { ...daily, id: 'outer-kardigan-krem', slot: 'top', name: 'Kardigan Krem', file: 'top_kardigan-krem', tags: ['santai', 'manis'], noOuter: true },
   { ...daily, id: 'top-sweater-garis-navy', slot: 'top', name: 'Sweater Garis Navy', file: 'top_sweater-garis-navy', tags: ['santai'], noOuter: true },
+  // Motifnya digambar Armeniaca di atas Kaos Polos (scripts/lemari-motif.mjs).
+  { ...stage, id: 'top-kaos-stroberi', slot: 'top', name: 'Kaos Stroberi', file: 'top_kaos-stroberi', tags: ['manis', 'santai'], added: '2026-12-24', colorways: ['putih', 'pink', 'kuning'] },
+  { ...stage, id: 'top-kaos-garis', slot: 'top', name: 'Kaos Garis', file: 'top_kaos-garis', tags: ['santai', 'manis'], added: '2026-12-24', colorways: ['pink', 'biru-muda', 'lavender'] },
+  { ...stage, id: 'top-kaos-hati', slot: 'top', name: 'Kaos Hati', file: 'top_kaos-hati', tags: ['santai', 'manis'], added: '2026-12-24', colorways: ['putih', 'pink', 'lavender'] },
+  // Digambar Armeniaca (scripts/lemari-luaran/atasan.mjs).
+  { ...luaran, id: 'top-hoodie-es-krim', slot: 'top', name: 'Hoodie Es Krim', file: 'top_hoodie-es-krim', tags: ['santai', 'manis'], added: '2026-12-24', noOuter: true, colorways: ['mint', 'pink', 'lavender', 'putih'] },
+  { ...vroid, id: 'top-kardigan-pita', slot: 'top', name: 'Kardigan Pita', file: 'top_kardigan-pita', tags: ['manis', 'santai'], added: '2026-12-24', noOuter: true, colorways: ['pink', 'lavender', 'biru-muda', 'mint', 'kuning', 'putih'] },
   { ...komisi, id: 'top-hoodie-kucing', slot: 'top', name: 'Hoodie Kucing Putih', file: 'top_hoodie-kucing', tags: ['santai', 'manis'], noOuter: true, noHead: true },
   { ...komisi, id: 'top-sweater-rajut-krem', slot: 'top', name: 'Sweater Rajut Krem', file: 'top_sweater-rajut-krem', tanpaIkal: true, tags: ['santai', 'manis'], noOuter: true },
 
