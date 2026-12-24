@@ -4,6 +4,7 @@
  */
 import { BANDUNG, bandungToWorld } from '../linimasa/bandung';
 import { linimasaActive } from '../linimasa/layout';
+import { GEROBAK, HALTE_KOTA } from '../linimasa/tunasTata';
 import { pantai } from './jelajah';
 import { BALKON, PANDANG_LAUT, PINTU, bolehNaik } from '../linimasa/jejakLangit';
 import { KAMPUNG } from '../town/tataLetak';
@@ -29,6 +30,9 @@ export const BANGKU = [
   hadap(KAMPUNG.x - 0.3, KAMPUNG.z + 0.3, -PI / 4, { id: 'duduk-kampung', min: 6000 }),
   diBandung(2.2, -3.9, 0, 'duduk-bandung-a'),
   diBandung(4.3, -3.9, 0, 'duduk-bandung-b'),
+  // Kursi plastik gerobak bakso (menghadap mejanya) dan bangku halte di Pulau Tunas.
+  { ...hadap(GEROBAK.kursi[0][0], GEROBAK.kursi[0][1], Math.atan2(GEROBAK.meja[0] - GEROBAK.kursi[0][0], GEROBAK.meja[1] - GEROBAK.kursi[0][1])), id: 'duduk-bakso', y: 0.5, dari: 0, lini: true },
+  { ...hadap(HALTE_KOTA.x, HALTE_KOTA.z, HALTE_KOTA.r), id: 'duduk-halte', label: 'Duduk di halte', y: 0.56, lini: true },
   // Balkon mercusuar (cerita Langit Biru): didekati dari pintunya, naik di balik layar gelap.
   { ...BALKON, ...PANDANG_LAUT, id: 'duduk-mercusuar', label: 'Naik ke mercusuar', di: PINTU, tangga: true, syarat: bolehNaik, lini: true },
   ...KAYU,

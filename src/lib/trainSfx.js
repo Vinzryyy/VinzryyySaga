@@ -8,7 +8,7 @@
  * ikut mati bila suara kota dimatikan.
  *
  *   playTrainSfx(name, level, pan, note)
- *   name ∈ chuff | clack | whistle | hiss | bell | door | boom | angklung | klakson | kendang | gong | piringan
+ *   name ∈ chuff | clack | whistle | hiss | bell | door | boom | angklung | klakson | kendang | gong | piringan | tin | tit | tuang
  *   note: frekuensi (Hz) angklung dan piringan, atau pukulan kendang (dang | dut | pak)
  *   level 0..1 (sudah termasuk jarak), pan -1..1
  */
@@ -168,6 +168,20 @@ const RECIPES = {
     tone(ctx, d, t, 65, 0.05 * l, 0.02, 2.6);
     tone(ctx, d, t, 131.5, 0.02 * l, 0.02, 1.8);
     strike(ctx, d, t, 196, 0.012 * l);
+  },
+  // Klakson motor bebek: satu nada tipis, dua kali.
+  tin: (ctx, d, l) => {
+    const t = ctx.currentTime;
+    for (const at of [0, 0.19]) tone(ctx, d, t + at, 620, 0.02 * l, 0.008, 0.13 + at * 0.6, 'square');
+  },
+  // Bunyi mundur bus.
+  tit: (ctx, d, l) => tone(ctx, d, ctx.currentTime, 1050, 0.014 * l, 0.01, 0.34, 'sine'),
+  // Kuah dituang ke mangkuk.
+  tuang: (ctx, d, l) => {
+    const t = ctx.currentTime;
+    burst(ctx, d, t, 1.1, 0.03 * l, 'bandpass', 900, 1.4, 0.12);
+    for (let i = 0; i < 6; i++) tone(ctx, d, t + 0.15 + i * 0.13, 420 + 70 * i, 0.006 * l, 0.01, 0.12);
+    strike(ctx, d, t + 1.15, 1900, 0.01 * l);
   },
   // Klakson angkot: dua kali pendek.
   klakson: (ctx, d, l) => {

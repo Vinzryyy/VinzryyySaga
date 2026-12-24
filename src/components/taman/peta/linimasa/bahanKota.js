@@ -250,3 +250,37 @@ export function rangkaMenara(kabut) {
       diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.62, 0.73, 0.81), ${kabut.toFixed(2)}); }`,
   );
 }
+
+/** Genangan di trotoar dan aspal: bercak tak beraturan yang memantulkan langit dan kota, beriak oleh hujan. */
+export function genanganKota() {
+  return new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    polygonOffset: true,
+    polygonOffsetFactor: -2,
+    uniforms: { uMalam, uBasah: { value: 0 }, uHujan: { value: 0 }, uT: { value: 0 } },
+    vertexShader: 'varying vec3 vP; varying vec2 vQ; void main() { vQ = uv - 0.5; vec4 w = modelMatrix * vec4(position, 1.0); vP = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
+    fragmentShader: `varying vec3 vP; varying vec2 vQ; uniform float uBasah, uHujan, uT;${DASAR}${PANTUL}
+      vec2 riak(vec2 p, float t) {
+        vec2 i = floor(p), f = fract(p) - 0.5;
+        float h = kH(i + 3.0), u = fract(t * (0.8 + 0.5 * h) + h);
+        vec2 q = f - (vec2(kH(i), kH(i + 9.0)) - 0.5) * 0.5;
+        float d = length(q), w = sin((d - u * 0.45) * 70.0) * exp(-pow((d - u * 0.45) * 16.0, 2.0)) * (1.0 - u);
+        return q / (d + 1e-3) * w;
+      }
+      void main() {
+        float tepi = length(vQ) * 2.0 + 0.75 * (kF(vP.xz * 5.0) - 0.5);
+        float a = smoothstep(0.86, 0.72, tepi / max(0.05, 0.45 + 0.55 * uBasah)) * smoothstep(0.02, 0.3, uBasah);
+        if (a < 0.01) discard;
+        vec2 r = (riak(vP.xz * 9.0, uT) + riak(vP.xz * 13.0 + 4.0, uT * 1.2)) * 0.22 * uHujan;
+        vec3 V = normalize(vP - cameraPosition), N = normalize(vec3(r.x, 1.0, r.y));
+        vec3 R = reflect(V, N); R.y = abs(R.y);
+        float fr = 0.3 + 0.7 * pow(1.0 - clamp(dot(-V, N), 0.0, 1.0), 3.0);
+        vec3 c = langitK(R);
+        c = mix(c, mix(vec3(0.56, 0.61, 0.65), vec3(0.05, 0.055, 0.09), uMalam), 0.45 * uHujan * step(0.12, R.y));
+        gl_FragColor = vec4(mix(vec3(0.05, 0.052, 0.055), c, fr), a * (0.62 + 0.35 * fr));
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
+  });
+}

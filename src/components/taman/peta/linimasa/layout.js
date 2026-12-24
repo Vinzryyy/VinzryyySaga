@@ -247,6 +247,28 @@ export function linimasaSdf(x, z) {
 
 export const DECK_Y = 0.06;
 
+/** Jalan Pulau Tunas; jembatannya ke kota seberang memanjang ke selatan (+lz). */
+export const JALAN_KOTA = { x: -0.42, z: 31.5, yaw: -0.14 };
+/** Pejalan kaki sampai garis merah saja; selebihnya untuk bus. */
+export const UJUNG_JEMBATAN = 8.6;
+/** Tinggi aspal di lz: 0.045 di jalan, naik sedikit ke jembatan. */
+export const aspalY = (lz) => {
+  const u = Math.min(1, Math.max(0, (lz - 1.0) / 0.9));
+  return 0.045 + 0.04 * u * u * (3 - 2 * u);
+};
+/** Tinggi aspal jembatan dan dek putarnya di (x, z), atau null. */
+export function jembatanKotaY(x, z, pad = 0) {
+  const dx = x - JALAN_KOTA.x;
+  const dz = z - JALAN_KOTA.z;
+  const [c, s] = [Math.cos(JALAN_KOTA.yaw), Math.sin(JALAN_KOTA.yaw)];
+  const lx = c * dx - s * dz;
+  const lz = s * dx + c * dz;
+  if (lz < 0.9 || lz > UJUNG_JEMBATAN) return null;
+  // Sedikit lebih lebar dari aspalnya supaya pagarnya ikut (walkGrid mengukur dari tanah di bawahnya).
+  const dek = lz > 3.2 - pad && lz < 6.5 + pad && lx > -2.08 - pad && lx < 1.02 + pad;
+  return dek || Math.abs(lx) < 0.68 + pad ? aspalY(lz) : null;
+}
+
 /** Tinggi tanah alami bulan sabit (tanpa rel), atau null bila laut lepas. */
 export function landY(x, z) {
   return sabitY(x, z, linimasaSdf(x, z), hillY(x, z));
@@ -263,6 +285,8 @@ export function linimasaGroundY(x, z) {
   if (b !== null) g = Math.max(g ?? -Infinity, b);
   const dek = dekY(x, z);
   if (dek !== null) g = Math.max(g ?? -Infinity, dek);
+  const kota = jembatanKotaY(x, z);
+  if (kota !== null) g = Math.max(g ?? -Infinity, kota);
   if (railDist(x, z) <= RAIL_HALF + 0.06) return Math.max(g ?? -Infinity, DECK_Y);
   return g;
 }
@@ -270,7 +294,7 @@ export function linimasaGroundY(x, z) {
 /** Boleh berdiri di sini (daratan sampai bibir air, dek rel, jembatan, dermaga)? */
 export function linimasaStand(x, z) {
   if (!active) return false;
-  return railDist(x, z) <= RAIL_HALF - 0.08 || bandungStand(x, z) || dekY(x, z, -0.14) !== null || (landY(x, z) ?? -9) > WATER_Y - 0.08;
+  return railDist(x, z) <= RAIL_HALF - 0.08 || bandungStand(x, z) || dekY(x, z, -0.14) !== null || jembatanKotaY(x, z, -0.08) !== null || (landY(x, z) ?? -9) > WATER_Y - 0.08;
 }
 
 /** Titik rel ini di atas air (bagian jembatan)? */

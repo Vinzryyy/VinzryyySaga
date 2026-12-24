@@ -7,6 +7,7 @@
  */
 import { KERETA_LANDMARKS } from '../linimasa/jadwalKereta';
 import { LEPAS, bolehLepas } from '../linimasa/jejakSenja';
+import { TUNAS_LANDMARKS } from '../linimasa/tunasSibuk';
 import { KONSER_LANDMARKS } from '../linimasa/konser';
 import { LINIMASA_LANDMARKS } from '../linimasa/layout';
 import { NAMA_LANDMARKS } from '../linimasa/namaStasiun';
@@ -70,6 +71,8 @@ export const WALK_LANDMARKS = [
   // Papan konser, ikon kota, dan Panggung Terakhir.
   ...KONSER_LANDMARKS,
   PAPAN_KOTA_LANDMARK,
+  // Bakso, kipas, latihan cermin, dan barang yang tertinggal di Pulau Tunas.
+  ...TUNAS_LANDMARKS,
   // Naik dan turun Kereta Kenangan.
   ...KERETA_LANDMARKS,
   // Titik pandang: pilih tujuan angin.

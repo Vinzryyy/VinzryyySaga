@@ -42,13 +42,14 @@ import { townHour, useTownHour } from '../dayClock';
 import { PetaWalkContext } from '../walk/context';
 import { diam } from '../walk/suaraWarga';
 import { adaPada } from './daftarWarga';
-import { PENJAGA_STASIUN, ANTRE_DEBUT, PEJALAN_PULAU, PENARI_MIMPI, PENONTON_SOROT, WARGA_PULAU, kataKini } from './daftarWargaPulau';
+import { PENJAGA_STASIUN, ANTRE_DEBUT, MURID_CERMIN, PETEDUH, PEJALAN_PULAU, PENARI_MIMPI, PENONTON_SOROT, WARGA_PULAU, kataKini } from './daftarWargaPulau';
 import { aba, getTunas, malamDebut, poseAba, subscribeTunas } from './jejakTunas';
 import { adaPenonton, getSorot, malamSorot, subscribeSorot } from './jejakSorot';
 import { getLangit, lewatLangit, subscribeLangit } from './jejakLangit';
 import { getMimpi, lewatMimpi, senjaMimpi, subscribeMimpi } from './jejakMimpi';
 import { getSenja, lewatSenja, subscribeSenja } from './jejakSenja';
 import { MURID_MIMPI, tujuanMurid } from './muridMimpi';
+import { abaCermin } from './tunasSibuk';
 import { linimasaGroundY } from './layout';
 
 const SOFT = { walkIgnore: true, noCast: true, noShadow: true };
@@ -92,11 +93,11 @@ function lentur(f, l) {
 // ------------------------------------------------------------ gaya
 
 /** Latihan bersama pengunjung (jejakTunas.js): pose per ubin, lalu melompat saat babak selesai. */
-function tiruUbin(f, k, T, i) {
+function tiruUbin(f, k, T, i, A = aba) {
   const b = f.bones;
-  const lewat = performance.now() - aba.girang - i * 70;
+  const lewat = performance.now() - A.girang - i * 70;
   const girang = lewat > 0 && lewat < 2400 ? Math.min(1, lewat / 150, (2400 - lewat) / 300) : 0;
-  const p = girang ? null : poseAba(i);
+  const p = girang ? null : poseAba(i, undefined, A);
   const m = p ? p.k : 0;
   const L = p?.kiri ? m : 0;
   const R = p && !p.kiri ? m : 0;
@@ -126,6 +127,8 @@ function tiruUbin(f, k, T, i) {
 const GAYA = {
   /** Murid Mimpi menirukan contoh pengunjung (jejakMimpi.js). */
   tiru: (f, t, k, T, i) => tiruUbin(f, k, T, i),
+  /** Latihan di depan cermin Aula Belajar (tunasSibuk.js). */
+  cermin: (f, t, k, T, i) => tiruUbin(f, k, T, i, abaCermin),
   gugup(f, t, k) {
     // Tangan saling menggenggam di depan, menunduk, berganti tumpuan.
     const b = f.bones;
@@ -410,7 +413,7 @@ function Orang({ def, material, seed, urut, debut, kini }) {
   const m = fig.m;
   const gear = def.spec.gear ?? [];
   const sibuk = SIBUK.has(def.gaya) || !!def.lesehan;
-  const teduhBisa = !def.lesehan && BERPAYUNG.has(def.gaya);
+  const teduhBisa = !def.lesehan && !def.basah && def.regu !== 'cermin' && BERPAYUNG.has(def.gaya);
   const tempo = useRef(iramaBaru(Math.floor(seed * 6)));
   useFrame(({ clock, camera }, delta) => {
     if (!g.current) return;
@@ -506,7 +509,7 @@ function Orang({ def, material, seed, urut, debut, kini }) {
     s.kerja = dekati(s.kerja, (bicara >= 0 || s.lambai > 0) && !sibuk ? 0 : 1, 4, dt);
 
     // Lantai dibaca ulang: dataran pulau dan bukit panggung.
-    const y = linimasaGroundY(s.x, s.z) ?? 0;
+    const y = (linimasaGroundY(s.x, s.z) ?? 0) + (def.alas ?? 0);
     s.y = s.y === null || (!rute && def.murid === undefined) ? y : dekati(s.y, y, 14, dt);
 
     poseReset(fig);
@@ -609,7 +612,7 @@ function Orang({ def, material, seed, urut, debut, kini }) {
   );
 }
 
-const SEMUA = [...WARGA_PULAU, ...PEJALAN_PULAU, ...ANTRE_DEBUT, ...PENONTON_SOROT, ...PENARI_MIMPI, ...MURID_MIMPI, ...PENJAGA_STASIUN].map((def, i, all) => ({
+const SEMUA = [...WARGA_PULAU, ...PEJALAN_PULAU, ...ANTRE_DEBUT, ...MURID_CERMIN, ...PETEDUH, ...PENONTON_SOROT, ...PENARI_MIMPI, ...MURID_MIMPI, ...PENJAGA_STASIUN].map((def, i, all) => ({
   def,
   seed: (i * 0.618034 + 0.21) % 1,
   urut: def.regu ? all.filter((o) => o.regu === def.regu).indexOf(def) : 0,
@@ -628,6 +631,18 @@ function useKonser() {
   return (def) => (def.konser ? ada && malam : def.pulau !== 'sorot' || def.regu !== 'sorak' || ada);
 }
 
+/** Yang berteduh di halte baru datang saat hujan. */
+function useBasah() {
+  const [basah, setBasah] = useState(() => hujan() > 0.15);
+  useEffect(() => {
+    const id = setInterval(() => setBasah(hujan() > 0.15), 1500);
+    return () => clearInterval(id);
+  }, []);
+  return basah;
+}
+/** Di malam debut sebagian warga pindah dan menghadap teater. */
+const diDebut = new Map(SEMUA.filter(({ def }) => def.saatDebut).map(({ def }) => [def.id, { ...def, ...def.saatDebut }]));
+
 const LEWAT = { langit: lewatLangit, mimpi: lewatMimpi, senja: lewatSenja };
 const lewatBab = (cerita, id) => LEWAT[cerita](id);
 
@@ -637,12 +652,13 @@ export default function WargaPulau({ id, lite = false }) {
   const jam = townHour();
   const debut = malamDebut(useSyncExternalStore(subscribeTunas, getTunas));
   const konser = useKonser();
+  const basah = useBasah();
   useSyncExternalStore(subscribeLangit, () => getLangit().at);
   useSyncExternalStore(subscribeSenja, () => getSenja().at);
   const menari = senjaMimpi(useSyncExternalStore(subscribeMimpi, getMimpi));
   const material = useMemo(() => figureMaterial(), []);
   useEffect(() => () => material.dispose(), [material]);
-  return SEMUA.filter(({ def }) => def.pulau === id && (!def.debut || debut) && (!def.tari || menari) && konser(def) && (!lite || def.hp) && adaPada(def.jam, jam)).map(({ def, seed, urut }) => (
-    <Orang key={def.id} def={def} seed={seed} urut={urut} material={material} debut={debut} kini={kataKini(def, lewatBab)} />
+  return SEMUA.filter(({ def }) => def.pulau === id && (!def.debut || debut) && (!def.basah || basah) && (!def.tari || menari) && konser(def) && (!lite || def.hp) && adaPada(def.jam, jam)).map(({ def, seed, urut }) => (
+    <Orang key={debut && def.saatDebut ? `${def.id}-debut` : def.id} def={(debut && diDebut.get(def.id)) || def} seed={seed} urut={urut} material={material} debut={debut} kini={kataKini(def, lewatBab)} />
   ));
 }

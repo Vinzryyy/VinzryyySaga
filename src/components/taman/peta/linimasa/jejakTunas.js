@@ -87,10 +87,10 @@ export function beriAba(pad, contoh) {
  * ubin dekat pelatih = tangan ke atas, baris jauh = tangan ke samping; kiri dan
  * kanan ubin = lengan yang sama. Murid ikut setengah ketukan di belakang.
  */
-export function poseAba(i, now = performance.now()) {
-  const u = (now - aba.at - (i ? 90 + i * 60 : 0)) / 560;
-  if (aba.pad < 0 || u <= 0 || u >= 1 || (aba.contoh && i > 0)) return null;
-  return { k: Math.min(1, u / 0.18, (1 - u) / 0.3), atas: aba.pad < 2, kiri: aba.pad % 2 === 1 };
+export function poseAba(i, now = performance.now(), A = aba) {
+  const u = (now - A.at - (i ? 90 + i * 60 : 0)) / (A.lama ?? 560);
+  if (A.pad < 0 || u <= 0 || u >= 1 || (A.contoh && i > 0)) return null;
+  return { k: Math.min(1, u / 0.18, (1 - u) / 0.3), atas: A.pad < 2, kiri: A.pad % 2 === 1 };
 }
 
 /** Pengunjung menginjak ubin p saat gilirannya: 'benar' | 'salah' | 'babak' | 'debut' | null. */

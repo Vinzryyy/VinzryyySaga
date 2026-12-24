@@ -31,6 +31,12 @@ export function basahi(material) {
   return () => BASAH.delete(material);
 }
 
+let lokal = 0;
+/** Hujan setempat di pulau yang sedang dikunjungi (Pulau Tunas, tiap sore). */
+export const setHujanLokal = (v) => {
+  lokal = v;
+};
+
 let paksa = null;
 if (import.meta.env.DEV && typeof window !== 'undefined') {
   const q = parseFloat(new URLSearchParams(window.location.search).get('hujan'));
@@ -45,5 +51,5 @@ let cache = { at: -1e9, v: 0 };
 export function hujan() {
   const now = Date.now();
   if (now - cache.at > 1000) cache = { at: now, v: paksa ?? hujanPada(now) };
-  return cache.v;
+  return paksa === null ? Math.max(cache.v, lokal) : cache.v;
 }

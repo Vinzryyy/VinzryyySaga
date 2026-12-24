@@ -10,6 +10,7 @@ import { WATER_Y, islandGroundY, islandWalkLimit } from './PetaIsland';
 import { BASAH, hujan } from './cuaca';
 import { PAVILION, bandungToWorld } from './linimasa/bandung';
 import { linimasaActive, linimasaStand } from './linimasa/layout';
+import { AULA, HALTE_KOTA } from './linimasa/tunasTata';
 
 const TETAP = { walkIgnore: true, noBatch: true, noCast: true, noShadow: true };
 const noRay = () => null;
@@ -17,6 +18,8 @@ const KELABU = [new THREE.Color('#2b3244'), new THREE.Color('#a9b2ba')];
 const _c = new THREE.Color();
 const _o = new THREE.Object3D();
 const P = bandungToWorld(PAVILION.x, PAVILION.z);
+/** Tempat beratap: [x, z, jari-jari]. */
+const TEDUH = [[P.x, P.z, 1.75], [HALTE_KOTA.x, HALTE_KOTA.z, 0.5], [AULA.x, AULA.z, 0.8]];
 
 function garis(n) {
   const g = new THREE.InstancedBufferGeometry();
@@ -100,7 +103,7 @@ export default function Hujan({ isMobile, golden = 1, bus }) {
     const W = bus?.jalan;
     // Di dalam gerbong jendelanya tertutup; di bawah atap hujan hanya di luar.
     const dalam = Boolean(W?.ride);
-    const teduh = Boolean(W) && linimasaActive() && Math.hypot(camera.position.x - P.x, camera.position.z - P.z) < 1.75;
+    const teduh = Boolean(W) && linimasaActive() && TEDUH.some(([x, z, q]) => Math.hypot(camera.position.x - x, camera.position.z - z) < q);
     mesh.current.visible = v > 0.01 && !tenang;
     riak.current.visible = v > 0.05 && !tenang && Boolean(W);
     kubah.current.visible = v > 0.01;

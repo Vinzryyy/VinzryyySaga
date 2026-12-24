@@ -17,6 +17,9 @@ import { makeRng } from '../../kit/rng';
 import { nightOf, pinjamJam, townHour, useTownHour } from '../dayClock';
 import { kabari } from '../walk/jelajah';
 import { Pemandu, Telapak, Titik } from './JejakKecil';
+import { SetTunas } from './SetTunas';
+import { TunasHidup } from './TunasHidup';
+import { basahi } from '../cuaca';
 import { aba, beriAba, BABAK, LAMPU_PENUH, LANGKAH_TUNAS, NADA_UBIN, getTunas, injak, malamDebut, sampaiTunas, setTunas, subscribeTunas, telapakTunas } from './jejakTunas';
 import { LAMA_TEKS } from './jejak';
 import { ISLAND_BY_ID, STATIONS, linimasaGroundY, linimasaSdf, railDist, stationUnder } from './layout';
@@ -29,7 +32,7 @@ import { geometriKaca } from './airBandung';
 import { aspalKota, betonTrotoar, catKendaraan, dindingKota, kacaBening, kacaKota, rangkaMenara, uMalam } from './bahanKota';
 import { gambarLayar, gambarPoster } from './gambarTeater';
 import { JENIS, buatMenara } from './menaraKota';
-import { AULA, BAJAJ, BUS, HALTE_KOTA, JALAN, LAMPU_KOTA, LANGIT_KOTA, LANTAI, MONAS, PALEM, TEATER, TIANG, diJalanKota, diMuka, diKota, pusatUbin, ubinDi } from './tunasTata';
+import { AULA, BAJAJ, GEROBAK, HALTE_KOTA, JALAN, LAMPU_KOTA, LANGIT_KOTA, LANTAI, MONAS, PALEM, TEATER, TIANG, diJalanKota, diMuka, diKota, pusatUbin, ubinDi } from './tunasTata';
 
 const SOFT = { walkIgnore: true, noCast: true, noShadow: true };
 const ayem = () => null;
@@ -83,6 +86,7 @@ function Trotoar() {
   const ref = useRef(null);
   const pandu = useRef(null);
   const mat = useMemo(() => betonTrotoar(), []);
+  useEffect(() => basahi(mat), [mat]);
   useEffect(() => () => mat.dispose(), [mat]);
   const [list, garis] = useMemo(() => {
     const out = [];
@@ -336,6 +340,7 @@ function useBahan(baked) {
     return { dinding: dindingKota(asal), cat: catKendaraan(asal), aspal: aspalKota(asal, JALAN), jendela: kacaKota({ isi: 0.55 }), bus: kacaKota({ isi: 1, tint: '#33454c' }), bening: kacaBening(), cermin: kacaBening(0.5) };
   }, [asal]);
   useEffect(() => () => B && Object.values(B).forEach((m) => m.dispose()), [B]);
+  useEffect(() => (B ? basahi(B.aspal) : undefined), [B]);
   return B;
 }
 
@@ -365,14 +370,13 @@ export function KotaTunas({ lite }) {
   });
   if (!baked || !B) return null;
   const p = { baked, nyala, dinding: B.dinding };
-  const genangan = [...LAMPU_KOTA.map(([x, z, r]) => [x + Math.sin(r) * 0.4, z + Math.cos(r) * 0.4, 2.1]), [TEATER.x + Math.sin(TEATER.rotY) * 1.05, TEATER.z + Math.cos(TEATER.rotY) * 1.05, 2.9], [AULA.x + Math.sin(AULA.rotY) * 0.8, AULA.z + Math.cos(AULA.rotY) * 0.8, 1.9]];
+  const genangan = [...LAMPU_KOTA.map(([x, z, r]) => [x + Math.sin(r) * 0.4, z + Math.cos(r) * 0.4, 2.1]), [TEATER.x + Math.sin(TEATER.rotY) * 1.05, TEATER.z + Math.cos(TEATER.rotY) * 1.05, 2.9], [AULA.x + Math.sin(AULA.rotY) * 0.8, AULA.z + Math.cos(AULA.rotY) * 0.8, 1.9], [GEROBAK.x, GEROBAK.z + 0.4, 1.5]];
   return (
     <>
       <Benda {...p} name="GedungTeater" kaca="KacaTeater" jendela={{ n: 'JendelaTeater', m: B.jendela }} bening={{ n: 'BeningTeater', m: B.bening }} x={TEATER.x} z={TEATER.z} r={TEATER.rotY} />
       <Benda {...p} name="GedungAula" kaca="KacaAula" jendela={{ n: 'JendelaAula', m: B.jendela }} bening={{ n: 'BeningAula', m: B.cermin }} x={STUDIO[0]} z={STUDIO[1]} r={AULA.rotY} s={0.92} />
       <Benda {...p} name="PeronTunas" kaca="KacaPeron" x={ST.x} z={ST.z} r={ST.rotY} />
       <mesh geometry={baked.geo.JalanKota} material={B.aspal} position={[JALAN.x, 0, JALAN.z]} rotation={[0, JALAN.yaw, 0]} receiveShadow userData={{ walkIgnore: true, noCast: true }} />
-      <Benda {...p} name="Bus" dinding={B.cat} jendela={{ n: 'JendelaBus', m: B.bus }} x={BUS.x} y={0.045} z={BUS.z} r={BUS.r} />
       <Benda {...p} dinding={B.cat} name="Bajaj" x={BAJAJ.x} y={0.045} z={BAJAJ.z} r={BAJAJ.r} />
       <Benda {...p} name="HalteBus" kaca="KacaHalte" bening={{ n: 'BeningHalte', m: B.bening }} x={HALTE_KOTA.x} z={HALTE_KOTA.z} r={HALTE_KOTA.r} />
       {LAMPU_KOTA.map(([x, z, r]) => (
@@ -385,6 +389,9 @@ export function KotaTunas({ lite }) {
           </mesh>
         ))}
       <Trotoar />
+      <SetTunas night={night} studio={STUDIO} rotStudio={AULA.rotY} skalaStudio={0.92} pendar={SOROT_TANAH}>
+        {(S) => <TunasHidup Benda={Benda} p={p} B={B} S={S} studio={STUDIO} rotStudio={AULA.rotY} pendar={SOROT_TANAH} />}
+      </SetTunas>
       <Tumbuhan lite={lite} />
       <TiangListrik />
       <GambarTeater />
@@ -509,10 +516,36 @@ function LampuTeater() {
 
 const PAD_GEO = roundedBox(LANTAI.s - 0.03, 0.05, LANTAI.s - 0.03, 0.03, 3, 1, 1);
 const WARNA_PAD = ['#ff7f9c', '#ffc252', '#74c7ff', '#b78cff'].map((w) => new THREE.Color(w));
-const GELAP = new THREE.Color('#4a4650');
+const GELAP = new THREE.Color('#34323a');
+/** Kaca lampu lantai: petak kecil dengan pendar di tengah dan sekat gelap. */
+function kacaLantai() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 256;
+  const g = c.getContext('2d');
+  if (!g) return null;
+  g.fillStyle = '#26262b';
+  g.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) {
+    const s = g.createRadialGradient(i * 64 + 32, j * 64 + 32, 4, i * 64 + 32, j * 64 + 32, 42);
+    s.addColorStop(0, '#ffffff');
+    s.addColorStop(1, '#9a9aa2');
+    g.fillStyle = s;
+    g.fillRect(i * 64 + 3, j * 64 + 3, 58, 58);
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4;
+  return t;
+}
 function LantaiLatihan({ play }) {
-  const mats = useMemo(() => WARNA_PAD.map(() => new THREE.MeshStandardMaterial({ color: GELAP, roughness: 0.4 })), []);
-  useEffect(() => () => mats.forEach((m) => m.dispose()), [mats]);
+  const mats = useMemo(() => {
+    const map = kacaLantai();
+    return WARNA_PAD.map(() => new THREE.MeshStandardMaterial({ color: GELAP, map, emissiveMap: map, roughness: 0.16 }));
+  }, []);
+  useEffect(() => () => {
+    mats[0].map?.dispose();
+    mats.forEach((m) => m.dispose());
+  }, [mats]);
   const kilat = useRef([0, 0, 0, 0]);
   const st = useRef({ pad: null, tunggu: 0, timer: [], sejak: 0, ketuk: 0, hitung: 0 });
   useEffect(() => {
