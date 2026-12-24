@@ -3,6 +3,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { cwd } from 'node:process';
 import { describe, expect, it } from 'vitest';
+import { SKRIP_AWAL } from '../lemariAwal';
 
 // The site's Content-Security-Policy (vercel.json) runs scripts from the
 // site only, plus each inline script allowed by its hash, and lets no page
@@ -71,8 +72,12 @@ describe('Content-Security-Policy in vercel.json', () => {
     }
   });
 
+  it("allows the script the build adds to Lemari Eli's page (lib/lemariAwal.js)", () => {
+    expect(policyFor('/mini-games/lemari')['script-src'], `put ${hashOf(SKRIP_AWAL)} in the script-src`).toContain(hashOf(SKRIP_AWAL));
+  });
+
   it('lists no hash that no inline script has', () => {
-    const used = new Set(pages.flatMap(([file]) => inlineScripts(read(file)).map(hashOf)));
+    const used = new Set([...pages.flatMap(([file]) => inlineScripts(read(file)).map(hashOf)), hashOf(SKRIP_AWAL)]);
     const listed = JSON.parse(read('vercel.json'))
       .headers.flatMap((rule) => rule.headers)
       .filter((h) => h.key === 'Content-Security-Policy')

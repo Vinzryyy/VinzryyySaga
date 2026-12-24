@@ -426,6 +426,12 @@ describe('real wardrobe data', () => {
     for (const set of LEMARI_SETS) expect(matchSet(applySet(defaultOutfit(), set)), set.id).toEqual({ set, modified: false });
   });
 
+  it('setiap lagu punya tempatnya sendiri', () => {
+    const bg = LEMARI_SETS.map((s) => s.bg);
+    expect(new Set(bg).size).toBe(LEMARI_SETS.length);
+    expect(bg).not.toContain('bg-teater');
+  });
+
   it('every set points at existing items', () => {
     const ids = new Set(LEMARI_ITEMS.map((i) => i.id));
     for (const set of LEMARI_SETS) {

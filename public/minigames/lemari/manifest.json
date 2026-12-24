@@ -388,7 +388,39 @@
       "width": 1240,
       "height": 1754
     },
+    "bg_aula-kaca-patri": {
+      "width": 1240,
+      "height": 1754
+    },
+    "bg_bawah-laut": {
+      "width": 1240,
+      "height": 1754
+    },
+    "bg_bukit-perjalanan": {
+      "width": 1240,
+      "height": 1754
+    },
+    "bg_bunga-matahari": {
+      "width": 1240,
+      "height": 1754
+    },
+    "bg_danau-sunyi": {
+      "width": 1240,
+      "height": 1754
+    },
     "bg_festival-prambanan": {
+      "width": 1240,
+      "height": 1754
+    },
+    "bg_gang-rahasia": {
+      "width": 1240,
+      "height": 1754
+    },
+    "bg_halte-hujan": {
+      "width": 1240,
+      "height": 1754
+    },
+    "bg_kafe-manis": {
       "width": 1240,
       "height": 1754
     },
@@ -396,7 +428,23 @@
       "width": 1240,
       "height": 1754
     },
+    "bg_kelas-sore": {
+      "width": 1240,
+      "height": 1754
+    },
+    "bg_kembang-api": {
+      "width": 1240,
+      "height": 1754
+    },
     "bg_konser": {
+      "width": 1240,
+      "height": 1754
+    },
+    "bg_kota-bersalju": {
+      "width": 1240,
+      "height": 1754
+    },
+    "bg_lapangan-tenis": {
       "width": 1240,
       "height": 1754
     },
@@ -404,11 +452,47 @@
       "width": 1240,
       "height": 1754
     },
+    "bg_negeri-awan": {
+      "width": 1240,
+      "height": 1754
+    },
+    "bg_pantai-senja": {
+      "width": 1240,
+      "height": 1754
+    },
+    "bg_piano-hujan": {
+      "width": 1240,
+      "height": 1754
+    },
+    "bg_rumah-mawar-biru": {
+      "width": 1240,
+      "height": 1754
+    },
+    "bg_sabana-unta": {
+      "width": 1240,
+      "height": 1754
+    },
     "bg_seitansai": {
       "width": 1240,
       "height": 1754
     },
+    "bg_stasiun-gugur": {
+      "width": 1240,
+      "height": 1754
+    },
+    "bg_studio-lukis": {
+      "width": 1240,
+      "height": 1754
+    },
     "bg_studio": {
+      "width": 1240,
+      "height": 1754
+    },
+    "bg_taman-dua-jalan": {
+      "width": 1240,
+      "height": 1754
+    },
+    "bg_taman-mawar": {
       "width": 1240,
       "height": 1754
     },
@@ -417,6 +501,14 @@
       "height": 1754
     },
     "bg_teater": {
+      "width": 1240,
+      "height": 1754
+    },
+    "bg_tenda-peramal": {
+      "width": 1240,
+      "height": 1754
+    },
+    "bg_teras-mawar-natal": {
       "width": 1240,
       "height": 1754
     },
@@ -1302,7 +1394,39 @@
     }
   },
   "wide": {
+    "bg_aula-kaca-patri": {
+      "width": 4480,
+      "height": 1400
+    },
+    "bg_bawah-laut": {
+      "width": 4480,
+      "height": 1400
+    },
+    "bg_bukit-perjalanan": {
+      "width": 4480,
+      "height": 1400
+    },
+    "bg_bunga-matahari": {
+      "width": 4480,
+      "height": 1400
+    },
+    "bg_danau-sunyi": {
+      "width": 4480,
+      "height": 1400
+    },
     "bg_festival-prambanan": {
+      "width": 4480,
+      "height": 1400
+    },
+    "bg_gang-rahasia": {
+      "width": 4480,
+      "height": 1400
+    },
+    "bg_halte-hujan": {
+      "width": 4480,
+      "height": 1400
+    },
+    "bg_kafe-manis": {
       "width": 4480,
       "height": 1400
     },
@@ -1310,7 +1434,23 @@
       "width": 4480,
       "height": 1400
     },
+    "bg_kelas-sore": {
+      "width": 4480,
+      "height": 1400
+    },
+    "bg_kembang-api": {
+      "width": 4480,
+      "height": 1400
+    },
     "bg_konser": {
+      "width": 4480,
+      "height": 1400
+    },
+    "bg_kota-bersalju": {
+      "width": 4480,
+      "height": 1400
+    },
+    "bg_lapangan-tenis": {
       "width": 4480,
       "height": 1400
     },
@@ -1318,11 +1458,47 @@
       "width": 4480,
       "height": 1400
     },
+    "bg_negeri-awan": {
+      "width": 4480,
+      "height": 1400
+    },
+    "bg_pantai-senja": {
+      "width": 4480,
+      "height": 1400
+    },
+    "bg_piano-hujan": {
+      "width": 4480,
+      "height": 1400
+    },
+    "bg_rumah-mawar-biru": {
+      "width": 4480,
+      "height": 1400
+    },
+    "bg_sabana-unta": {
+      "width": 4480,
+      "height": 1400
+    },
     "bg_seitansai": {
       "width": 4480,
       "height": 1400
     },
+    "bg_stasiun-gugur": {
+      "width": 4480,
+      "height": 1400
+    },
+    "bg_studio-lukis": {
+      "width": 4480,
+      "height": 1400
+    },
     "bg_studio": {
+      "width": 4480,
+      "height": 1400
+    },
+    "bg_taman-dua-jalan": {
+      "width": 4480,
+      "height": 1400
+    },
+    "bg_taman-mawar": {
       "width": 4480,
       "height": 1400
     },
@@ -1331,6 +1507,14 @@
       "height": 1400
     },
     "bg_teater": {
+      "width": 4480,
+      "height": 1400
+    },
+    "bg_tenda-peramal": {
+      "width": 4480,
+      "height": 1400
+    },
+    "bg_teras-mawar-natal": {
       "width": 4480,
       "height": 1400
     }

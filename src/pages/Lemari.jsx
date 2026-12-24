@@ -24,6 +24,7 @@ import { STIKER_MAX, tambahStiker } from '../lib/lemariStiker';
 import Stage from '../components/lemari/Stage';
 import Suasana from '../components/lemari/Suasana';
 import Wajah from '../components/lemari/Wajah';
+import { useKunciFokus } from '../hooks/useKunciFokus';
 import { countPlay } from '../lib/playCounter';
 import { claimGameBuah } from '../lib/gameRewards';
 import { KELOMPOK, LACI, kelompokDari } from '../lib/lemariKelompok';
@@ -108,7 +109,7 @@ const initialOutfit = (params) => {
 
 /** Round glass buttons in the dressing room's header. */
 const ICON_LOOK =
-  'h-9 w-9 sm:h-10 sm:w-10 flex-shrink-0 items-center justify-center rounded-full border border-white/15 bg-black/30 text-[#f6ece2] backdrop-blur transition-colors hover:border-[#e3bd6a]/60 hover:text-[#f0cf83] disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:border-white/15 disabled:hover:text-[#f6ece2]';
+  'relative before:absolute before:-inset-x-[3px] before:-inset-y-[5px] before:content-[\'\'] h-9 w-9 sm:h-10 sm:w-10 flex-shrink-0 items-center justify-center rounded-full border border-white/15 bg-black/30 text-[#f6ece2] backdrop-blur transition-colors hover:border-[#e3bd6a]/60 hover:text-[#f0cf83] disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:border-white/15 disabled:hover:text-[#f6ece2]';
 const ICON_BTN = `inline-flex ${ICON_LOOK}`;
 /** Only from 640px up (phones get these in the card sheet). */
 const ICON_BTN_SM = `hidden sm:inline-flex ${ICON_LOOK}`;
@@ -779,6 +780,7 @@ const Lemari = () => {
     return () => ro.disconnect();
   }, []);
 
+  useKunciFokus(lembarRef, sheet);
   // Esc closes the open sheet.
   useEffect(() => {
     if (!sheet) return undefined;
@@ -1294,7 +1296,8 @@ const Lemari = () => {
     if (intip) lembarRef.current?.querySelector('[data-pemutar]')?.scrollIntoView({ block: 'center' });
   }, [intip]);
   const activeTab = tab === 'acak' ? ACAK : LACI.find((t) => t.key === tab);
-  const suasana = (match?.set.bg === outfit.bg && match.set.suasana) || itemById.get(outfit.bg)?.suasana || null;
+  // Suasana lagunya berlaku di tempat lagu itu dan di panggung teater.
+  const suasana = ([match?.set.bg, 'bg-teater'].includes(outfit.bg) && match?.set.suasana) || itemById.get(outfit.bg)?.suasana || null;
   // Bunyi suasana; berhenti bersama "Jeda animasi", seperti gambarnya.
   const tampil = colek ? wajahColek(colek.bagian, colek.ke) : lagu === 'salam' ? 'tenang' : lagu === 'senyum' ? 'ceria' : ikutNyanyi && bernyanyi ? wajahNyanyi(match.set.id) : !motionOff && kilas && !(kilas === 'ceria' && ekspresi !== 'senyum') ? kilas : ekspresi;
   const gerak = colek ? tampil : lagu === 'salam' ? 'salam' : lagu === 'main' && match ? goyangLagu(match.set.id) : tampil;
@@ -1380,7 +1383,7 @@ const Lemari = () => {
           <button
             type="button"
             onClick={() => setSheet('card')}
-            className="ml-0.5 inline-flex h-9 flex-shrink-0 items-center gap-1.5 rounded-full sm:h-10 bg-gradient-to-b from-[#f0cf83] to-[#c8952a] px-3 text-xs font-black text-[#2a1416] shadow-[0_4px_18px_rgba(227,189,106,0.35)] transition-transform hover:-translate-y-px active:scale-95 sm:px-4"
+            className="relative before:absolute before:-inset-x-0.5 before:-inset-y-1 before:content-[''] ml-0.5 inline-flex h-9 flex-shrink-0 items-center gap-1.5 rounded-full sm:h-10 bg-gradient-to-b from-[#f0cf83] to-[#c8952a] px-3 text-xs font-black text-[#2a1416] shadow-[0_4px_18px_rgba(227,189,106,0.35)] transition-transform hover:-translate-y-px active:scale-95 sm:px-4"
             aria-label="Simpan kartu"
           >
             <i className="ri-image-add-line text-base" aria-hidden="true" />
@@ -1396,6 +1399,7 @@ const Lemari = () => {
           <>
             <img
               src={wideSrc(bgFile)}
+              fetchPriority="high"
               alt=""
               aria-hidden="true"
               draggable="false"
@@ -1572,7 +1576,7 @@ const Lemari = () => {
                     tabIndex={on ? 0 : -1}
                     onClick={() => setTab(t.key)}
                     onKeyDown={(e) => onTabKey(e, idx)}
-                    className={`relative h-8 flex-shrink-0 whitespace-nowrap rounded-full px-2 text-[11px] font-bold transition-colors sm:px-3.5 sm:text-xs ${
+                    className={`relative before:absolute before:inset-x-0 before:-top-2 before:bottom-0 before:content-[''] h-8 flex-shrink-0 whitespace-nowrap rounded-full px-2 text-[11px] font-bold transition-colors sm:px-3.5 sm:text-xs ${
                       on ? 'bg-[#e3bd6a]/20 text-[#f6d98f] ring-1 ring-inset ring-[#e3bd6a]/60' : 'text-white/70 hover:bg-white/10 hover:text-white'
                     }`}
                   >
@@ -1615,7 +1619,7 @@ const Lemari = () => {
             {tab === 'gayaku' && <p className="flex-shrink-0 text-[11px] text-white/65">{rak.length} dari {GAYA_MAX} · tersimpan di browser ini</p>}
             {tab === 'harian' && <p className="flex-shrink-0 text-[11px] text-white/65">{selesaiHari === today ? 'Sudah jadi kartu hari ini. Boleh bikin versi lain.' : 'Satu ajakan baru setiap hari, tanpa nilai.'}</p>}
             {tab === 'sets' && (
-              <label className="inline-flex flex-shrink-0 cursor-pointer items-center gap-2 text-[11px] text-white/70">
+              <label className="-mt-1 inline-flex h-9 flex-shrink-0 cursor-pointer items-center gap-2 pt-1 text-[11px] text-white/70">
                 <input
                   type="checkbox"
                   role="switch"
@@ -1633,7 +1637,7 @@ const Lemari = () => {
               </label>
             )}
             {tab === 'sets' && cutscenePref && (
-              <label className="inline-flex flex-shrink-0 cursor-pointer items-center gap-2 text-[11px] text-white/70" title="Cuplikan resmi lagu set diputar saat tirai menutup (set yang lagunya hanya ada di YouTube tetap tanpa lagu)">
+              <label className="-mt-1 inline-flex h-9 flex-shrink-0 cursor-pointer items-center gap-2 pt-1 text-[11px] text-white/70" title="Cuplikan resmi lagu set diputar saat tirai menutup (set yang lagunya hanya ada di YouTube tetap tanpa lagu)">
                 <input
                   type="checkbox"
                   role="switch"
@@ -1904,7 +1908,7 @@ const Lemari = () => {
               <p className={`text-[10px] font-black uppercase tracking-[0.28em] ${sheet === 'card' ? 'text-[color:var(--retro-burgundy)]' : 'text-[#e3bd6a]'}`}>
                 {JUDUL_LEMBAR[sheet]}
               </p>
-              <button type="button" autoFocus onClick={() => setSheet(null)} aria-label="Tutup" className="flex h-8 w-8 items-center justify-center rounded-full hover:bg-black/10">
+              <button type="button" onClick={() => setSheet(null)} aria-label="Tutup" className="-my-1.5 -mr-1.5 flex h-11 w-11 items-center justify-center rounded-full hover:bg-black/10">
                 <i className="ri-close-line text-lg" aria-hidden="true" />
               </button>
             </div>

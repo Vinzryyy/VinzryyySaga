@@ -30,7 +30,7 @@ Halaman ini layar penuh seperti fashion game, bukan halaman web biasa:
 
 - **Header sendiri**: kembali, judul dengan nama set yang sedang dipakai, Acak, Urungkan, Reset, Salin link, Cerita kostum, Jeda animasi, dan Simpan kartu. Di ponsel, Reset dan Salin link pindah ke lembar kartu.
 - **Panggung**: lampu sorot dan debu cahaya, dengan tepi digelapkan. Figur Eli setinggi ruang yang tersisa, dengan tepi kanvas memudar.
-- **Latar lebar**: latar yang punya versi lebar (`wide: true` di data, saat ini baru Panggung Teater) digambar tajam memenuhi panggung, setinggi bingkai figur dan di tengah yang sama, jadi lantainya pas di bawah kaki. Sumbernya `assets/lemari/wide/bg_<id>.svg`, dibuat oleh `scripts/lemari-wide/<id>.mjs` dalam satuan kanvas latar aslinya (2480×3507, sumbu figur x 1166, kaki di y 3296), selebar 3,2× tingginya. `scripts/build-lemari-assets.mjs` merendernya ke `public/minigames/lemari/wide/` (tinggi 1400 px) dan mencatatnya di `manifest.wide`. Latar tanpa versi lebar tetap memakai cara lama: kanvas potret dengan tepi memudar dan latar kabur di sekelilingnya. Kartu dan thumbnail tetap memakai versi potret. Cutscene juga memakai versi lebar kalau ada.
+- **Latar lebar**: latar yang punya versi lebar (`wide: true` di data, sekarang semuanya) digambar tajam memenuhi panggung, setinggi bingkai figur dan di tengah yang sama, jadi lantainya pas di bawah kaki. Sumbernya `assets/lemari/wide/bg_<id>.svg`, dibuat oleh `scripts/lemari-wide/<id>.mjs` dalam satuan kanvas latar aslinya (2480×3507, sumbu figur x 1166, kaki di y 3296), selebar 3,2× tingginya. `scripts/build-lemari-assets.mjs` merendernya ke `public/minigames/lemari/wide/` (tinggi 1400 px) dan mencatatnya di `manifest.wide`. Latar tanpa versi lebar tetap memakai cara lama: kanvas potret dengan tepi memudar dan latar kabur di sekelilingnya. Kartu dan thumbnail tetap memakai versi potret. Cutscene juga memakai versi lebar kalau ada.
 - **Tirai depan** di tepi layar (komponen `Drape`) dengan tali emas dan rumbai, di atas latar dan di bawah laci serta header. Tirai tidak digambar di latar lebar, supaya selalu terlihat di layar sempit maupun lebar.
 - **Laci** di bawah: empat kelompok (`KELOMPOK` di `src/lib/lemariKelompok.js`: Set, Baju, Aksesori, Cerita; di layar lebar jadi rel di kiri panggung), deretan laci kelompok itu (titik emas = sedang dipakai; kembali ke kelompok membuka laci terakhirnya), baris konteks (warna, tangan, sakelar cutscene), dan barisan item berupa ikon besar dengan nama satu baris. Roda mouse menggulir laci ke samping.
 - **Cerita kostum**: kartu di kanan panggung di layar lebar, lembar dari bawah di ponsel.
@@ -38,18 +38,25 @@ Halaman ini layar penuh seperti fashion game, bukan halaman web biasa:
 - Setiap ganti item memunculkan kilau bintang emas dan figur yang sesaat lebih terang. Keduanya mati saat "Jeda animasi" atau reduced motion aktif.
 - Navbar situs disembunyikan selama di Lemari dan kembali seperti semula saat keluar. Footer dan tombol "Jeda animasi" global juga tidak tampil, karena header ruang ganti punya tombol jedanya sendiri.
 
+### Pembukaan yang cepat, gambar yang disimpan, dan keyboard
+
+- **Muat lebih awal**: `scripts/prerender-meta.js` menaruh gambar pembuka dan skrip halaman ini di `<head>`-nya (`src/lib/lemariAwal.js`). Badan Eli selalu; kostum dan latar pembuka hanya untuk pengunjung tanpa `?o=` dan tanpa gaya tersimpan. Skrip kecilnya diizinkan CSP lewat hash di `vercel.json` (`csp.test.js` mencetak hash baru kalau skripnya berubah).
+- **Disimpan di perangkat**: `/minigames/lemari/` boleh disimpan browser 7 hari. Alamat gambarnya memakai `?v=` dari `src/data/lemariVersi.js`, yang ditulis di akhir `npm run build-lemari`, jadi gambar yang diganti langsung sampai. Setelah menggabungkan cabang, jalankan `node scripts/lemari-versi.mjs`; tes gagal kalau versinya tidak cocok.
+- **Keyboard**: `src/hooks/useKunciFokus.js` menahan Tab di dalam lembar yang terbuka dan mengembalikan fokus ke tombol asalnya.
+- **Area sentuh**: tombol ikon di ponsel tetap tampak 36 px, tetapi area sentuhnya 40×44 (pseudo-elemen `before:`).
+
 ## Hari Ini, Gayaku, Acak, suasana, reaksi
 
 - **Hari Ini** (`src/data/lemariTantangan.js`): satu ajakan berdandan per hari kalender Jakarta, bergiliran, sama untuk semua orang. Tidak ada nilai atau peringkat; hasilnya kartu dengan judul dan kalimat tantangan. Laci menawarkan ide item: yang disebut di `ide`, lalu yang tag-nya cocok.
 - **Gayaku**: rak sampai 12 gaya di browser (`armeniaca_lemari_gaya`, isinya kode yang sama dengan link). Simpan lewat tombol hati atau kartu pertama di laci; hapus bisa dibatalkan.
 - **Acak**: tombolnya langsung mengacak lalu membuka laci tema (Bebas, Manis, Panggung, Harian, Gelap) dan kunci "Tetap" (Baju, Sepatu, Aksesori, Latar). `acakGaya` di `src/lib/lemariGaya.js` memilih menurut `tags` dan mencocokkan warna dari `src/data/lemariWarna.json`, yang ditulis `npm run build-lemari`.
-- **Suasana** (`components/lemari/Suasana.jsx`): `suasana` pada Set Panggung (berlaku di latar set itu) atau pada latar: hujan, salju, kelopak, hati, bintang, cahaya. Mati saat "Jeda animasi" atau gerak dikurangi.
+- **Suasana** (`components/lemari/Suasana.jsx`): `suasana` pada Set Panggung (berlaku di latar set itu dan di Panggung Teater) atau pada latar: hujan, salju, kelopak, hati, bintang, cahaya, daun, gelembung, kunang, kembangapi (hanya di belakang Eli), serbuk, ombak. Mati saat "Jeda animasi" atau gerak dikurangi.
 - **Wajah** (`src/data/lemariWajah.js`, digambar `components/lemari/Wajah.jsx` di atas base_body tanpa mengubah berkasnya): empat puluh tujuh ekspresi (dua puluh dua di antaranya muka idol, 24 Desember 2026) dari potongan mata, alis, mulut, pipi, dan tanda di samping kepala. Bawaannya mengikuti lagu (`EKSPRESI_SET`), bisa dipilih sendiri di tab Wajah, dan ikut tercetak di kartu. Gambar kode ini disetujui pemilik situs pada 23 Desember 2026, sebagai pengecualian dari `prinsip-armeniaca.md` nomor 1.
 - **Gerak** (`Figur` di `pages/Lemari.jsx`, `.lm-gerak` di `index.css`): tiap ekspresi punya gerak badan dan kepala. Gambarnya dipotong di garis leher (y 345 dari 1754) dan bagian atasnya hanya `skewX`/`scaleY` dengan poros di garis itu, jadi sambungannya tidak bergeser; jangan pakai `rotate` atau geseran di sana. Mati saat Jeda animasi atau reduced motion.
 - **Lagu**: selama cuplikan diputar Eli bergoyang (`goyangLagu`: riang, manis, lembut; mengikuti suasana lagu, bukan ketukannya), lalu membungkuk dan lampu meredup saat cuplikannya usai. Untuk YouTube, statusnya dibaca lewat postMessage `enablejsapi`. Di ponsel lembar cerita mengecil selama lagu diputar.
 - **Bingkai kartu**: seluruh badan atau setengah badan (`dekat` di `components/lemari/Kartu.jsx`). **Ukuran**: Post 4:5 (1080×1350) atau Story 9:16 (1080×1920, wajah dan tulisan dijauhkan dari tepi atas dan bawah). Latar kartu memakai versi lebar.
 - **Elus kepala**: hanya kepala yang bisa disentuh. Urutannya `ELUSAN` di `lemariWajah.js`; hitungan mulai lagi setelah 2,6 detik.
-- **Suara** (`src/lib/lemariSfx.js`): kain, sepatu, kotak musik, hujan, angin; semuanya disintesis Web Audio, tanpa berkas dan tanpa suara orang. Memakai tombol suara mini game yang sama, dan suasananya diam saat lagu atau cutscene berjalan.
+- **Suara** (`src/lib/lemariSfx.js`): kain, sepatu, kotak musik, hujan, angin, ombak, gelembung, jangkrik, kembang api; semuanya disintesis Web Audio, tanpa berkas dan tanpa suara orang. Memakai tombol suara mini game yang sama, dan suasananya diam saat lagu atau cutscene berjalan.
 - **Reaksi**: Eli bernapas, berkedip, dan tersenyum sambil berputar, melompat, bergoyang, atau mengangguk menurut apa yang diganti (`REAKSI` di `Lemari.jsx`).
 
 ## Kenangan
@@ -310,7 +317,16 @@ a layer on the wrong canvas can't slip in.
   Studio Krem, Panggung Teater, Teater Sementara, Panggung Konser, Festival
   Prambanan, Seitansai, Meet & Greet and Kamar Live. Each is after a place in
   Eli's archive, and its `note` (shown when picked in Latar) says which. No
-  logos or text are drawn in them.
+  logos or text are drawn in them. Ten more (24 Dec 2026) are imaginary places
+  made to suit the clothes, and their `note` says so: Ladang Bunga Matahari,
+  Pantai Senja, Stasiun Musim Gugur, Kafe Manis, Festival Kembang Api, Kota
+  Bersalju, Negeri Awan, Bawah Laut, Taman Mawar Malam and Kelas Sore. Each
+  is one script in `scripts/lemari-wide/` that writes both the portrait and
+  the wide SVG from one drawing (`alat/kanvas.mjs`, small props in
+  `alat/benda.mjs`). Thirteen more are one place per song, drawn from what the
+  song or its title says, and every Set Panggung now names its own place in
+  `bg` (Himawari and Kareha no Station use two of the ten). Kenangan still
+  shows the real theatre.
 - **VRoid Studio preset items** (`credit: 'Model 3D: VRoid Studio (pixiv),
   dipaskan Armeniaca'`): eleven dresses, each with its shoes, and eight neck
   accessories, from VRoid's Whole Sets and Neck Accessories. They were

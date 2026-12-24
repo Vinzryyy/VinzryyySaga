@@ -1,6 +1,7 @@
 /**
- * Suasana ruang ganti: hujan, salju, kelopak, hati, bintang, atau cahaya
- * lightstick, menurut Set Panggung yang dipakai atau latarnya (`suasana` di
+ * Suasana ruang ganti: hujan, salju, kelopak, hati, bintang, cahaya
+ * lightstick, daun gugur, gelembung, kunang-kunang, kembang api, serbuk
+ * cahaya, atau kilau ombak, menurut Set Panggung yang dipakai atau latarnya (`suasana` di
  * data/lemari.js). Satu kanvas di belakang Eli dan satu yang jarang di
  * depannya. Halaman tidak memasangnya saat "Jeda animasi", dan ia diam
  * kalau perangkat meminta gerak dikurangi.
@@ -14,6 +15,32 @@ const BENTUK = {
   hati: { n: 18, jatuh: [-44, -20], samping: 0, ukuran: [5, 10], ayun: 12, warna: ['#f7a8bd', '#fbcad7', '#e98aa4'] },
   bintang: { n: 26, jatuh: [-6, -2], samping: 0, ukuran: [2.5, 5.5], ayun: 3, warna: ['#ffe7a8', '#fff6dc', '#f7c9e0'] },
   cahaya: { n: 34, jatuh: [-30, -10], samping: 0, ukuran: [2, 5], ayun: 14, warna: ['#8fd0ff', '#ffc6e4', '#ffe39a', '#c9b3ff'] },
+  daun: { n: 26, jatuh: [38, 78], samping: 24, ukuran: [7, 13], ayun: 34, warna: ['#d9583a', '#efb040', '#a8342e', '#e98f38'] },
+  gelembung: { n: 30, jatuh: [-62, -24], samping: 0, ukuran: [3, 11], ayun: 16 },
+  kunang: { n: 28, jatuh: [-12, -3], samping: 4, ukuran: [1.8, 3.4], ayun: 22, warna: ['#ffe39a', '#fff3b8', '#d8f29a'] },
+  kembangapi: { n: 7, jatuh: [0, 0], samping: 0, ukuran: [70, 130], warna: ['#ffd06a', '#ff8fb0', '#8fd6ff', '#d6a0ff', '#a9f0c4'], belakang: true },
+  serbuk: { n: 34, jatuh: [-9, 7], samping: 7, ukuran: [1.2, 3], ayun: 10, warna: ['#fff3c4', '#ffe39a', '#ffffff'] },
+  ombak: { n: 30, jatuh: [-5, -1], samping: 9, ukuran: [1.4, 3.2], ayun: 8, warna: ['#fff3c4', '#ffd9b4', '#ffffff'] },
+};
+
+/** Titik bercahaya yang redup dan terang; `irama` = secepat apa. */
+const pendar = (irama, terang, halo) => (c, p, t) => {
+  const a = terang * Math.sin(p.f + t * irama) ** 2;
+  c.fillStyle = p.w;
+  c.globalAlpha = a * 0.25;
+  c.beginPath();
+  c.arc(p.x, p.y, p.s * halo, 0, 7);
+  c.fill();
+  c.globalAlpha = a;
+  c.beginPath();
+  c.arc(p.x, p.y, p.s, 0, 7);
+  c.fill();
+  c.globalAlpha = 1;
+};
+/** Angka 0-1 yang tetap untuk satu benih. */
+const undi = (n) => {
+  const x = Math.sin(n * 127.1) * 43758.5453;
+  return x - Math.floor(x);
 };
 
 const gambar = {
@@ -81,6 +108,63 @@ const gambar = {
     c.fill();
     c.globalAlpha = 1;
   },
+  daun(c, p, t) {
+    c.save();
+    c.translate(p.x, p.y);
+    c.rotate(p.f + t * p.g);
+    c.scale(1, 0.35 + 0.6 * Math.abs(Math.sin(p.f + t * 1.1)));
+    c.fillStyle = p.w;
+    c.beginPath();
+    for (let k = 0; k < 10; k++) {
+      const r = k % 2 ? p.s * 0.45 : p.s;
+      const a = (k * Math.PI) / 5 - Math.PI / 2;
+      c.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+    }
+    c.fill();
+    c.fillRect(-p.s * 0.07, p.s * 0.3, p.s * 0.14, p.s * 1.05);
+    c.restore();
+  },
+  gelembung(c, p) {
+    c.strokeStyle = 'rgba(240,255,255,0.75)';
+    c.fillStyle = 'rgba(220,248,255,0.14)';
+    c.lineWidth = 1.2;
+    c.beginPath();
+    c.arc(p.x, p.y, p.s, 0, 7);
+    c.fill();
+    c.stroke();
+    c.fillStyle = 'rgba(255,255,255,0.85)';
+    c.beginPath();
+    c.arc(p.x - p.s * 0.35, p.y - p.s * 0.38, p.s * 0.17, 0, 7);
+    c.fill();
+  },
+  kunang: pendar(0.9, 0.95, 2.8),
+  serbuk: pendar(0.6, 0.7, 2.4),
+  ombak: pendar(1.4, 0.8, 2.4),
+  /** Satu letusan tiap 5 detik per titik, lalu pindah ke tempat lain di langit. */
+  kembangapi(c, p, t, { w, h }) {
+    const jalan = t / 5 + p.f;
+    const ke = Math.floor(jalan);
+    const u = (jalan - ke) * 2.4;
+    if (u > 1) return;
+    const x = undi(ke + p.s) * w;
+    const y = h * (0.05 + 0.32 * undi(ke * 1.7 + p.s));
+    const r = p.s * (1 - (1 - u) ** 3);
+    c.strokeStyle = p.w;
+    c.lineCap = 'round';
+    c.lineWidth = 2;
+    c.globalAlpha = 0.85 * (1 - u) ** 1.2;
+    c.beginPath();
+    for (let k = 0; k < 22; k++) {
+      const a = (k / 22) * Math.PI * 2;
+      const [dx, dy] = [Math.cos(a), Math.sin(a)];
+      const turun = p.s * 0.22 * u * u;
+      const dalam = r * (0.35 + 0.5 * u);
+      c.moveTo(x + dx * dalam, y + dy * dalam + turun);
+      c.lineTo(x + dx * r, y + dy * r + turun);
+    }
+    c.stroke();
+    c.globalAlpha = 1;
+  },
 };
 
 const Suasana = ({ jenis, depan = false }) => {
@@ -89,7 +173,7 @@ const Suasana = ({ jenis, depan = false }) => {
     const el = ref.current;
     const c = el?.getContext?.('2d');
     const B = BENTUK[jenis];
-    if (!c || !B || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return undefined;
+    if (!c || !B || (depan && B.belakang) || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return undefined;
     let [w, h] = [0, 0];
     const dpr = Math.min(2, window.devicePixelRatio || 1);
     const ukur = () => {
@@ -124,7 +208,7 @@ const Suasana = ({ jenis, depan = false }) => {
         if (p.y < -30) { p.y = h + 20; p.x = Math.random() * w; }
         if (p.x < -20) p.x = w + 10;
         if (p.x > w + 20) p.x = -10;
-        gambar[jenis](c, p, t);
+        gambar[jenis](c, p, t, { w, h });
       }
     };
     raf = requestAnimationFrame(langkah);
