@@ -394,11 +394,10 @@ embroidery over the fabric shading of a free texture by BLUE & GREY
 commercial use and need no credit, but forbid sharing the files again: the
 downloads and textures stay out of this repo. VRoid's own 3D models are not used.
 
-**Tops from a set** (`tops.cjs`): a Whole Set without its skirt, so its top goes
-with every bottom. Kardigan Pita (24 December 2026) is WS-45's cardigan, shirt
-and bow. Each part that changes colour is rendered on its own as a mask, and
-`install` recolours only that part: six colours from one render. Then run
-`lemari-neck.mjs` and `npm run build-lemari`.
+**Kardigan Pita** (24 December 2026) is our own drawing, a vector from
+`scripts/lemari-luaran/atasan.mjs` like Hoodie Es Krim: cable knit, striped rib,
+heart buttons, apricot blossom, over a round-collared blouse with a bow. It
+replaced a first version, live for a few hours, that was made from a set.
 
 The first five dresses (Gaun Mawar Mutiara, Yukata Biru Muda, Seragam
 Kardigan Peach, Jaket Bertudung Lavender, and the cheongsam lolita in mint)

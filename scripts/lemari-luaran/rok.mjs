@@ -93,7 +93,7 @@ const ROK = {
         return g;
       },
       keliman: (c, di) => (di === 'bawah' ? renda(c, '#fffaf6') : ''),
-      hias: (c) => pita(-72, 712, 0.62, tua, c.garis),
+      hias: (c) => pita(-72, 711, 0.56, tua, c.garis),
     }),
   },
   // Pasangan Atasan Pelaut: dua garis di keliman, jangkar kecil di sudutnya.
