@@ -327,11 +327,13 @@ export function lagu(c, L, i, { m = 1, putar = 0, keadaan = 'diam', maju = 0 } =
   }
 }
 
-/** Kartu story 1080 x 1920. gambar: hasil gambar 3D; L: angka-angkanya. */
-export function kartu(c, { gambar, sisik, angka, aku, kredit }) {
+/** Kertas berisi angka di gambar story mulai dari sini. Yang penting berhenti sekitar 120 piksel di atas tepi bawah: di sana aplikasi menaruh tombolnya. */
+export const KARTU_Y = 1382;
+/** Kartu story 1080 x 1920. gambar: hasil gambar 3D; aku: berapa show yang ditonton pembuatnya, boleh kosong. */
+export function kartu(c, { gambar, sisik, angka, aku, alamat, kredit }) {
   const w = 1080;
   const h = 1920;
-  const y = 1462;
+  const y = KARTU_Y;
   c.drawImage(gambar, 0, 0, w, h);
   c.save();
   c.shadowColor = 'rgba(6,43,54,.35)';
@@ -359,12 +361,14 @@ export function kartu(c, { gambar, sisik, angka, aku, kredit }) {
     const l = c.measureText(aku).width + 72;
     c.fillStyle = '#ff4f9e';
     c.beginPath();
-    c.roundRect((w - l) / 2, y + 328, l, 70, 35);
+    c.roundRect((w - l) / 2, y + 326, l, 70, 35);
     c.fill();
     c.fillStyle = '#fff';
-    c.fillText(aku, w / 2, y + 376);
+    c.fillText(aku, w / 2, y + 374);
   }
   c.fillStyle = TINTA;
+  c.font = F.judul(aku ? 42 : 48);
+  c.fillText(alamat, w / 2, y + (aku ? 452 : 404));
   c.font = "640 27px 'Mona Sans', sans-serif";
-  c.fillText(kredit, w / 2, h - 26);
+  c.fillText(kredit, w / 2, y + 500);
 }

@@ -2,6 +2,7 @@
    iPhone tidak bisa menaruh gambar langsung di Foto: jalannya lewat menu Bagikan, atau gambarnya ditekan lama. */
 
 const NAMA = 'eli-wrapped-2026.jpg';
+export const ALAMAT = 'https://www.armeniaca.online/wrapped-2026';
 
 /** iPhone dan iPad. iPad mengaku Mac, jadi layar sentuhnya ikut ditanya. */
 export const perangkatApel = ({ userAgent = '', platform = '', maxTouchPoints = 0 } = navigator) =>
@@ -9,6 +10,27 @@ export const perangkatApel = ({ userAgent = '', platform = '', maxTouchPoints = 
 
 /** Browser di dalam aplikasi, seperti X atau Instagram. Di iPhone, yang begini tidak menyebut Safari. */
 const diDalamAplikasi = () => perangkatApel() && !/Safari\//.test(navigator.userAgent);
+
+/**
+ * Tautan halamannya: lewat menu Bagikan di HP, disalin di komputer. Menjanjikan
+ * kabar untuk ditulis di tombolnya, atau kosong kalau menunya sudah bicara sendiri.
+ */
+export async function bagikanTautan(title, text) {
+  if (navigator.share && window.matchMedia('(pointer: coarse)').matches) {
+    try {
+      await navigator.share({ title, text, url: ALAMAT });
+      return '';
+    } catch (e) {
+      if (e.name === 'AbortError') return '';
+    }
+  }
+  try {
+    await navigator.clipboard.writeText(ALAMAT);
+    return 'Tautan disalin';
+  } catch {
+    return ALAMAT.replace('https://www.', ''); // tidak boleh menyalin: alamatnya diperlihatkan
+  }
+}
 
 const alamatIsi = (berkas) =>
   new Promise((beres, gagal) => {

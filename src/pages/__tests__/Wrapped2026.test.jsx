@@ -5,6 +5,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { HelmetProvider } from 'react-helmet-async';
 import { bukaWrapped } from '../../components/wrapped/mesin';
 import { buatMusik } from '../../components/wrapped/musik';
+import { ID_PEMBUKA } from '../../components/wrapped/pembuka';
 import { installMotionPref, isMotionOff, setMotionOff } from '../../lib/motionPref';
 import { loadSchedule } from '../../lib/scheduleSource';
 import Wrapped2026 from '../Wrapped2026';
@@ -145,6 +146,46 @@ describe('Wrapped2026', () => {
     await waitFor(() => expect(bukaWrapped).toHaveBeenCalledTimes(1));
     act(() => pilihan().saatGagal());
     expect(pilihan().rata).toBe(true);
+  });
+
+  describe('layar pembuka', () => {
+    const layar = () => document.getElementById(ID_PEMBUKA);
+
+    it('dipasang di bawah halaman ini, diserahkan ke mesinnya, dan dilepas waktu pergi', async () => {
+      const { unmount } = pasang();
+      expect(document.body.firstElementChild).toBe(layar());
+      expect(layar().querySelectorAll('img')).toHaveLength(3);
+      await waitFor(() => expect(bukaWrapped).toHaveBeenCalled());
+      expect(pilihan().pembuka).toBe(layar());
+      expect(pilihan().mulaiPada).toBeGreaterThan(performance.now()); // sesudah tirainya
+      unmount();
+      expect(layar()).toBeNull();
+    });
+
+    it('yang sudah ada di HTML-nya dipakai, tanpa menunggu tirai', async () => {
+      const dariHTML = document.createElement('div');
+      dariHTML.id = ID_PEMBUKA;
+      document.body.prepend(dariHTML);
+      pasang();
+      await waitFor(() => expect(bukaWrapped).toHaveBeenCalled());
+      expect(document.querySelectorAll(`#${ID_PEMBUKA}`)).toHaveLength(1);
+      expect(pilihan().pembuka).toBe(dariHTML);
+      expect(pilihan().mulaiPada).toBeLessThanOrEqual(performance.now());
+    });
+
+    it('tidak dipasang untuk yang menyelam dari beranda', async () => {
+      pasang([{ pathname: '/wrapped-2026', state: { dive: true } }]);
+      await waitFor(() => expect(bukaWrapped).toHaveBeenCalled());
+      expect(layar()).toBeNull();
+      expect(pilihan().pembuka).toBeNull();
+    });
+
+    it('tidak menutupi pesan gagalnya', async () => {
+      fetch.mockResolvedValue({ ok: false, status: 503 });
+      pasang();
+      await screen.findByRole('alert');
+      expect(layar()).toBeNull();
+    });
   });
 
   it('tombol tutup ke Rekap 2026 kalau halamannya dibuka langsung', async () => {

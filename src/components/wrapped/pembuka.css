@@ -1,0 +1,202 @@
+/* Layar pembuka /wrapped-2026 (pembuka.js). Ditanam juga di HTML halamannya sebelum CSS lain ada, jadi semua yang dipakainya ditulis di sini.
+   Letak duyung dan judulnya meniru bagian pertama di mesin.js. Begitu tulisannya jadi, mesin.js menggeser keduanya sampai pas. */
+
+#pembuka-wrapped {
+  /* judulnya: dari kiri, lebarnya, dan dari bawah (di bawahnya masih ada kalimat dan tombol) */
+  --jk: clamp(20px, 4.6vw, 76px);
+  --jl: min(33vw, 480px);
+  --jb: calc(clamp(44px, 9vh, 96px) + 202px);
+
+  /* kotak untuk duyungnya: kiri, kanan, atas, bawah. u: satu sentimeter di dunia 3D-nya. bx, by: tengah gelembungnya */
+  --t: 100vh;
+  --x0: calc(var(--jk) + var(--jl) + 16px);
+  --x1: calc(100vw - 30px);
+  --y0: 24px;
+  --y1: calc(var(--t) - 24px);
+  --u: min((var(--x1) - var(--x0)) / 13.6, (var(--y1) - var(--y0)) / 14.6);
+  --bx: calc((var(--x0) + var(--x1)) / 2 - 1.7 * var(--u));
+  --by: calc((var(--y0) + var(--y1)) / 2 - 2.4 * var(--u));
+
+  position: fixed;
+  inset: 0;
+  z-index: 8999;
+  overflow: hidden;
+  background: linear-gradient(#a9e6df, #2fa9b4 30%, #0a6a86 58%, #042a50);
+  color: #fff;
+}
+
+@supports (height: 1dvh) {
+  #pembuka-wrapped {
+    --t: 100dvh;
+  }
+}
+
+#pembuka-wrapped img {
+  position: absolute;
+  max-width: none;
+  height: auto;
+  transform-origin: 0 0;
+  transition: transform 0.55s cubic-bezier(0.25, 0.8, 0.25, 1);
+}
+
+#pembuka-wrapped .laut {
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 0;
+}
+
+/* lebar gambarnya dan letak gelembungnya di dalamnya, dalam sentimeter dunia 3D */
+#pembuka-wrapped .duyung {
+  top: calc(var(--by) - 4.595 * var(--u));
+  left: calc(var(--bx) - 4.651 * var(--u));
+  width: calc(13.807 * var(--u));
+}
+
+#pembuka-wrapped .judul {
+  bottom: var(--jb);
+  left: var(--jk);
+  width: var(--jl);
+}
+
+#pembuka-wrapped p {
+  position: absolute;
+  bottom: calc(var(--jb) - 52px);
+  left: var(--jk);
+  margin: 0;
+  font: 650 17px/1.4 system-ui, sans-serif;
+  transition: opacity 0.2s;
+}
+
+/* tulisan aslinya sudah ada */
+#pembuka-wrapped.berisi p {
+  opacity: 0;
+}
+
+/* gelembung yang naik selama menunggu */
+#pembuka-wrapped i {
+  --d: 14px;
+
+  position: absolute;
+  top: 100%;
+  left: 88%;
+  width: var(--d);
+  height: var(--d);
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 32% 28%, #fff 0 7%, rgb(255 255 255 / 0) 17%),
+    radial-gradient(circle, rgb(255 255 255 / 0.03) 55%, rgb(224 255 250 / 0.5) 92%, rgb(224 255 250 / 0) 100%);
+  visibility: hidden;
+}
+
+#pembuka-wrapped i:nth-of-type(2) { --d: 24px; left: 72%; animation-delay: 1.7s; }
+#pembuka-wrapped i:nth-of-type(3) { --d: 10px; left: 79%; animation-delay: 2.6s; }
+#pembuka-wrapped i:nth-of-type(4) { --d: 18px; left: 93%; animation-delay: 3.8s; }
+#pembuka-wrapped i:nth-of-type(5) { --d: 11px; left: 8%; animation-delay: 3.1s; }
+
+@media (prefers-reduced-motion: no-preference) {
+  #pembuka-wrapped p {
+    animation: pembuka-ada 0.4s 1.2s backwards;
+  }
+
+  html:not([data-motion='off']) #pembuka-wrapped i {
+    animation-name: pembuka-naik;
+    animation-duration: 6s;
+    animation-timing-function: linear;
+    animation-iteration-count: infinite;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #pembuka-wrapped img,
+  #pembuka-wrapped p {
+    transition: none;
+  }
+}
+
+@keyframes pembuka-ada {
+  from { opacity: 0; }
+}
+
+@keyframes pembuka-naik {
+  from { visibility: visible; transform: translate(0, 0); }
+  50% { transform: translate(14px, -55vh); }
+  to { visibility: visible; transform: translate(-6px, -112vh); }
+}
+
+/* ---------- ukuran layar: sama dengan wrapped.css */
+
+@media (max-width: 1100px) {
+  #pembuka-wrapped {
+    --jl: min(34vw, 420px);
+    --jb: calc(clamp(44px, 9vh, 96px) + 287px);
+  }
+}
+
+@media (max-width: 760px) and (max-aspect-ratio: 999/1000), (max-width: 760px) and (min-height: 521px), (max-aspect-ratio: 95/100) {
+  #pembuka-wrapped {
+    --jk: 20px;
+    --jl: min(62vw, 34vh);
+    --jb: calc(189px + env(safe-area-inset-bottom, 0px));
+    --x0: 6px;
+    --x1: calc(100vw - 6px);
+    --y0: 66px;
+    --y1: calc(var(--t) - var(--jb) - 0.634 * var(--jl));
+    --u: min((var(--x1) - var(--x0)) / 12.3, (var(--y1) - var(--y0)) / 14.3);
+    --bx: calc((var(--x0) + var(--x1)) / 2 - 1.25 * var(--u));
+  }
+
+  #pembuka-wrapped .duyung {
+    top: calc(var(--by) - 4.589 * var(--u));
+    left: calc(var(--bx) - 4.646 * var(--u));
+    width: calc(13.325 * var(--u));
+  }
+
+  #pembuka-wrapped p {
+    font-size: 16px;
+  }
+}
+
+@media (min-width: 761px) and (max-aspect-ratio: 95/100) {
+  #pembuka-wrapped {
+    --jb: calc(166px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+@media (max-width: 760px) and (max-height: 740px) and (max-aspect-ratio: 999/1000), (max-width: 760px) and (min-height: 521px) and (max-height: 740px) {
+  #pembuka-wrapped {
+    --jl: min(54vw, 28vh);
+    --jb: calc(159px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+@media (max-width: 330px) {
+  #pembuka-wrapped {
+    --jk: 13px;
+    --jb: calc(180px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+@media (max-height: 520px) and (min-aspect-ratio: 1/1) {
+  #pembuka-wrapped {
+    --jk: max(20px, env(safe-area-inset-left, 0px));
+    --jl: min(27vw, 50vh);
+    --jb: 146px;
+    --x0: calc(var(--jk) + min(40vw, 380px) + 8px);
+    --x1: calc(100vw - 14px);
+  }
+
+  #pembuka-wrapped p {
+    bottom: calc(var(--jb) - 34px);
+    font-size: 14px;
+  }
+}
+
+@media (max-height: 520px) and (min-aspect-ratio: 1/1) and (max-width: 800px) {
+  #pembuka-wrapped {
+    --jb: 194px;
+    --x0: calc(var(--jk) + 46vw + 8px);
+  }
+}

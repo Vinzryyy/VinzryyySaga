@@ -53,7 +53,7 @@ export const HARI_PENGUMUMAN = '2026-12-03';
  */
 export const LAGU = [
   {
-    depan: 'ke-', angka: '28', satuan: 'single JKT48', capai: 'Ikut di single ke-28 JKT48', cerita: 'Rilis 24 Oktober. Eli ada di MV-nya, lalu di mini tour-nya di Manado.',
+    depan: 'ke-', angka: '28', satuan: 'single JKT48', capai: 'Ikut di single ke-28 JKT48', cerita: 'Rilis 24 Oktober, dan Eli ada di MV-nya.',
     judul: 'Ayo Senyumlah', tgl: '2026-10-24', muda: '#ffc9ad', tua: '#ff7a45',
     cuplikan: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/7d/d8/0b/7dd80b17-51c4-e9a5-546d-e03b24c0dc55/mzaf_10794125711375961754.plus.aac.p.m4a', tautan: 'https://music.apple.com/id/album/ayo-senyumlah/6824481936?i=6824481938', keras: 0.39, mv: 'U1BDaJkCRKQ',
   },
@@ -198,13 +198,13 @@ export const buatIsi = (data) => {
     .map((nama) => [nama, show.filter((s) => s.setlist === nama).length, WARNA[nama]])
     .sort((a, b) => b[1] - a[1]);
   const ramadan = show.filter((s) => s.no < 0).length;
+  const plusRamadan = ramadan ? `, termasuk ${ramadan} show Ramadan` : '';
   const perBulan = BULAN.map((_, i) => show.filter((s) => s.b === i));
   const cerita = ceritaBulan(lagi, show[n - 1]);
 
   const terlama = data.live.reduce((a, x) => ((x.lama ?? 0) > (a.lama ?? 0) ? x : a));
   const live = data.live.map((x) => ({ ...x, hitam: jamSahur(x), emas: x === terlama }));
   const jamLive = hitungJam(live);
-  const sahur = live.filter((x) => x.hitam).length;
   const sumberLive = `Live dari catatan [JKT48 Live](${data.liveSumber})${data.liveTambahan ? ' dan [Rekap Live](/rekap-live)' : ''} sampai ${tanggal(data.liveSampai, false)}`;
 
   /*
@@ -220,22 +220,22 @@ export const buatIsi = (data) => {
       musik: 'laut', duyung: 'laut', judul: ['eli 2026', 'wrapPed'], tombol: 'Mulai dengan musik', tanpa: 'Tanpa musik', kredit: 'Foto Armeniaca, Juni 2026',
       laut: { warna: ['#5fdbda', '#0a7596', '#042a50', '#fffbe8'], pirus: 0, surya: [0.42, 0.74], dalam: 0.42 },
       lihat: 'Eli tersenyum lebar di dalam gelembung yang memakai ekor duyung turquoise. Rambutnya oranye panjang, bajunya biru dengan kerah pelaut.',
-      t: `“Yaallah kapan aku jadi mermaid???” tulis [Eli di X tahun 2023](https://x.com/H_EliJKT48/status/1712098381336867172). Sekarang ekornya ada, dari ${semua.length} sisik. Satu sisik satu show, yang pink show tahun ini.`,
+      t: `“Yaallah kapan aku jadi mermaid???” tulis [Eli di X tahun 2023](https://x.com/H_EliJKT48/status/1712098381336867172). Sekarang ekornya sudah ada: ${semua.length} sisik, satu untuk tiap show teater.`,
       air: ['#a4f5ee', '#2cc6cc'], pasir: '#ffc6dc', gelap: '#c58fbe', buka: 0, kecil: [String(n), 'show'],
       pc: { kotak: [13.6, 14.6], t: [1.7, DUYUNG_Y - 2.4, 0], az: 0, el: 2, putar: 5 },
       hp: { kotak: [12.3, 14.3], t: [1.25, DUYUNG_Y - 2.4, 0], az: 0, el: 2, putar: 3 },
     },
     {
       musik: 'panggung', sisik: 1, hitungMaju: 1, h: `${n} kali naik panggung teater`, tombol: 'Lanjut',
-      t: `Paling banyak sejak 2021. Warna sisiknya menurut setlist${ramadan ? `, dan ${ramadan} yang kuning show Ramadan` : ''}. Sentuh satu untuk lihat tanggalnya.${lagi ? ` Yang masih bening itu ${tanggal(lagi.tgl, false)}.` : ''}`,
-      rata: `Paling banyak sejak 2021. Warna sisiknya menurut setlist${ramadan ? `, dan ${ramadan} yang kuning show Ramadan` : ''}.`,
+      t: `Paling banyak sejak 2021${plusRamadan}. Satu kerang satu show, sentuh untuk lihat tanggalnya.`,
+      rata: `Paling banyak sejak 2021${plusRamadan}.`,
       air: ['#ffd9ea', '#ff9ccb'], pasir: '#ffc0da', gelap: '#c58fbe', buka: 0, kecil: [String(n), 'show'],
       pc: { kotak: [9.6, 14.6], t: [0.55, 1.2, 5.45], az: 0, el: 64, putar: 7 },
       hp: { kotak: [7.6, 13.4], t: [0, 1.2, 5.75], az: 0, el: 67, putar: 0 },
     },
     {
       musik: 'setlist', setlist: 1, h: `${peringkat[0][0]} paling sering`, tombol: 'Lanjut',
-      t: `${peringkat[0][1]} dari ${n} show, padahal setlist ini baru mulai 18 April. Enam di antaranya di Surabaya dan Yogyakarta.`,
+      t: `${peringkat[0][1]} dari ${n} show, padahal baru mulai 18 April.`,
       air: ['#e6d9ff', '#b294ff'], pasir: '#c9f3ee', gelap: '#8fa6cf', buka: 107, rendah: 1, kecil: [String(n), 'show'],
       pc: { kotak: [8.2, 13.0], t: [0.1, 6.5, -0.6], az: 2, el: 12, putar: -7 },
       hp: { kotak: [6.0, 10.1], t: [0, 6.1, -1.4], az: 0, el: 14, putar: 0 },
@@ -249,23 +249,22 @@ export const buatIsi = (data) => {
     {
       musik: 'kota', f: 'ungu', kota: 1, h: 'Enam show di luar Jakarta dalam 10 hari', tombol: 'Lanjut', kredit: 'Foto Armeniaca, Surabaya, 30 Juni 2026',
       lihat: 'Eli memegang mikrofon, bajunya ungu dengan atasan krem, di panggung Surabaya.',
-      t: 'Surabaya 29 Juni sampai 1 Juli, lalu Yogyakarta 6 sampai 8 Juli. Satu bintang satu show. Selain show teater, Eli juga tampil di Belitung, Manado, dan Bali.',
-      rata: 'Surabaya 29 Juni sampai 1 Juli, lalu Yogyakarta 6 sampai 8 Juli. Selain show teater, Eli juga tampil di Belitung, Manado, dan Bali.',
+      t: 'Tiga di Surabaya, tiga di Yogyakarta. Tahun ini Eli juga tampil di Belitung, Manado, dan Bali.',
       air: ['#ffeccb', '#ffad6b'], lewat: ['#ffdff0', '#e2a4ee'], pasir: '#ffcfe0', gelap: '#cf8f9f', lcd: ['#fff1d6', '#ffb877'], buka: 107, kecil: ['6', 'show'],
       pc: { kotak: [12.2, 13.9], t: [0, 6.35, 0.4], az: 2, el: 8, putar: -4 },
       hp: { kotak: [9.5, 15.4], t: [0, 5.75, 0.4], az: 0, el: 6, putar: 0 },
     },
     {
       musik: 'koper', koper: 1, h: 'Koper Eli penuh tahun ini', tombol: 'Lanjut', kredit: 'Foto Armeniaca, April sampai November 2026',
-      t: 'Ada stiker kota, panggung TV, sampai show ke-400. Sentuh untuk baca, <span class="tetikus">geser</span><span class="jari">tahan lalu geser</span> untuk memindahkan. Satu tempat sengaja dikosongkan.',
-      rata: 'Ada stiker kota, panggung TV, sampai show ke-400. Satu tempat sengaja dikosongkan.',
+      t: 'Satu tempat sengaja dikosongkan. Sentuh stikernya untuk baca, <span class="tetikus">geser</span><span class="jari">tahan lalu geser</span> untuk memindahkan.',
+      rata: 'Satu tempat sengaja dikosongkan.',
       air: ['#d3ecff', '#74b8ff'], pasir: '#ffd0e2', gelap: '#b99ac6', buka: 107, kecil: ['6', 'show'],
       pc: { kotak: [12.8, 16.2], t: [KOPER_X, 7.25, 0.6], az: 5, el: 6, putar: 0 },
       hp: { kotak: [10.7, 14.4], t: [KOPER_X, 6.75, 0.6], az: 1, el: 5, putar: 0 },
     },
     {
       musik: 'santai', lagu: 1, h: 'Soundtrack Eli 2026', tombol: 'Lanjut',
-      t: 'Lima pencapaian tahun ini, masing-masing dengan lagunya. Tekan nomornya untuk ganti.',
+      t: 'Lima pencapaian, lima lagu. Tekan nomornya untuk ganti.',
       air: ['#f6d8ff', '#cf8bff'], pasir: '#ffe9a6', gelap: '#c9a07f', buka: 107, rendah: 1, kecil: [String(LAGU.length), 'lagu'],
       pc: { kotak: [8.4, 14.7], t: [0.2, 4.65, 1.9], az: 3, el: 33, putar: -7 },
       hp: { kotak: [6.0, 10.1], t: [0, 6.1, -1.4], az: 0, el: 15, putar: 0 },
@@ -273,54 +272,57 @@ export const buatIsi = (data) => {
     {
       musik: 'mutiara', f: 'live', mutiara: 1, h: `Eli live ${live.length} kali`, tombol: 'Lanjut', kredit: `${sumberLive}. Foto Armeniaca, 23 Agustus 2026`,
       lihat: 'Eli tersenyum dengan gaun putih, satu tangannya memegang mikrofon.',
-      t: `Digabung ada ${jamLive} jam lebih. Satu mutiara satu live. Yang emas paling lama, ${lamanya(terlama.lama)}, dan ${sahur} yang hitam live jam sahur.`,
+      t: `Digabung ada ${jamLive} jam lebih. Satu mutiara satu live, dan yang emas paling lama: ${lamanya(terlama.lama)}.`,
       air: ['#b9fff6', '#12b9c6'], pasir: '#ffdcc4', gelap: '#c79a9c', buka: 107, kecil: [String(live.length), 'live'],
       pc: { kotak: [14.6, 15.4], t: [KERANG_X, 6.35, 0], az: -3, el: 13, putar: 0 },
       hp: { kotak: [12.4, 14.8], t: [KERANG_X, 6.55, 0], az: 0, el: 13, putar: 0 },
     },
     {
-      musik: 'budhe', f: 'jafair', sebut: 1, h: `“Budhe” ada di ${angka(budhe.komentar)} komentar`, tombol: 'Lanjut', kredit: 'Foto Armeniaca, Jakarta Fair, 25 Juni 2026',
+      musik: 'budhe', f: 'jafair', sebut: 1, h: `“Budhe” ada di ${angka(budhe.komentar)} komentar`, tombol: 'Lanjut', kredit: `Dihitung dari ${jumlahRekaman} live yang terekam, 24 November sampai 23 Desember. Foto Armeniaca, Jakarta Fair, 25 Juni 2026`,
       lihat: 'Eli mengangkat dua jari sambil membuka mulut, gaunnya kotak-kotak biru.',
-      t: `Itu dari ${jumlahRekaman} live Eli yang terekam 24 November sampai 23 Desember, dengan ${budhe.ejaan} cara menulis. Yang terpanjang pakai ${budhe.e} huruf e, melingkar di sini. Sentuh gelembungnya.`,
-      rata: `Itu dari ${jumlahRekaman} live Eli yang terekam 24 November sampai 23 Desember, dengan ${budhe.ejaan} cara menulis. Yang terpanjang pakai ${budhe.e} huruf e.`,
+      t: `Itu baru dari ${jumlahRekaman} live, dengan ${budhe.ejaan} cara menulis. Yang terpanjang pakai ${budhe.e} huruf e, melingkar di sini.`,
+      rata: `Itu baru dari ${jumlahRekaman} live, dengan ${budhe.ejaan} cara menulis. Yang terpanjang pakai ${budhe.e} huruf e.`,
       air: ['#ffe3ef', '#ff93c2'], pasir: '#b9f2ec', gelap: '#8f9fc4', lcd: ['#ffe9f2', '#ff9ccb'], buka: 107, kecil: [String(budhe.e), 'huruf e'],
       pc: { kotak: [13.6, 13.7], t: [0, 6.3, 0.4], az: 3, el: 8, putar: 3 },
       hp: { kotak: [9.6, 15.4], t: [0, 5.7, 0.4], az: 0, el: 6, putar: 0 },
     },
     {
       musik: 'malam', sisik: 1, malam: 1, h: 'Malam 3 Desember', tombol: 'Lanjut',
-      t: `Hari itu Eli mengumumkan kelulusannya. Malamnya Eli live sampai lewat jam satu. Di bagian yang terekam, ${malam.orang} orang menulis ${angka(malam.komentar)} komentar. Satu titik cahaya di sini satu orang.`,
-      rata: `Hari itu Eli mengumumkan kelulusannya. Malamnya Eli live sampai lewat jam satu. Di bagian yang terekam, ${malam.orang} orang menulis ${angka(malam.komentar)} komentar.`,
+      t: `Hari itu Eli mengumumkan kelulusannya. Malamnya, sedikitnya ${malam.orang} orang menulis di live-nya. Satu titik cahaya satu orang.`,
+      rata: `Hari itu Eli mengumumkan kelulusannya. Malamnya, sedikitnya ${malam.orang} orang menulis di live-nya.`,
       air: ['#0b3a5e', '#041029'], pasir: '#1b4a72', gelap: '#5a6fae', buka: 0, kecil: ['3', 'Desember'],
       pc: { kotak: [10.4, 13.6], t: [0.5, 1.1, 5.3], az: -4, el: 57, putar: -9 },
       hp: { kotak: [7.8, 13.0], t: [0, 1.1, 5.5], az: 0, el: 56, putar: -4 },
     },
     {
-      musik: 'ekor', duyung: 'gaya', ekor: 1, h: `${semua.length} sisik sejak 2018`, tombol: 'Lanjut', kredit: 'Foto Armeniaca, HUT GTV Amazing 24, 9 Oktober 2026',
+      musik: 'ekor', duyung: 'gaya', ekor: 1, h: `${semua.length} sisik sejak 2018`, tombol: 'Lanjut', kredit: 'Jumlah show menurut hitungan resmi JKT48. Foto Armeniaca, HUT GTV Amazing 24, 9 Oktober 2026',
       laut: { warna: ['#ffd2a0', '#e0607e', '#3d1650', '#fff3d6'], pirus: 0.85, surya: [0.52, 0.7], dalam: 0.22 },
       lihat: 'Eli tersenyum dan menaruh dua jari di samping matanya, di dalam gelembung yang memakai ekor duyung turquoise. Bajunya bergaris merah, putih, dan biru.',
-      t: `Ini semua show teater Eli, mulai ${tanggal(semua[0].tgl)}. Yang pink tahun 2026, yang mutiara show ke-1, 100, 200, 300, dan 400. Sentuh atau usap sisiknya.${lagi ? ` Yang bening di pinggangnya itu ${tanggal(lagi.tgl, false)}.` : ''}`,
-      rata: `Ini semua show teater Eli, mulai ${tanggal(semua[0].tgl)}. Yang pink tahun 2026.`,
+      t: `Satu sisik satu show teater. Yang pink tahun ini${lagi ? `, yang pucat menunggu ${tanggal(lagi.tgl, false)}` : ''}. Usap ekornya untuk lihat tanggalnya.`,
+      rata: 'Satu sisik satu show teater. Yang pink tahun ini.',
       air: ['#ffe3ef', '#ff93c2'], pasir: '#ffd0e2', gelap: '#b99ac6', buka: 0, kecil: ['3', 'Desember'],
       pc: { kotak: [13.6, 14.6], t: [1.7, DUYUNG_Y - 2.4, 0], az: 0, el: 2, putar: -9 },
       hp: { kotak: [12.3, 14.3], t: [1.25, DUYUNG_Y - 2.4, 0], az: 0, el: 2, putar: -4 },
     },
     {
       musik: 'kamu', sisik: 1, kamu: 1, h: 'Kamu nonton yang mana?', tombol: 'Lanjut',
-      t: 'Sentuh sisik show yang kamu tonton, atau <button type="button" class="buka-daftar">pilih dari daftar</button>. Jumlahnya ikut masuk ke gambar Wrapped.',
-      rata: 'Tandai show yang kamu tonton, <button type="button" class="buka-daftar">pilih dari daftar</button>.',
+      t: 'Jumlahnya ikut masuk ke gambarmu. Bisa juga langsung sentuh kerangnya.',
+      rata: 'Jumlahnya ikut masuk ke gambarmu.',
       air: ['#c9fff8', '#45d6d2'], pasir: '#a8efe7', gelap: '#7fa9bd', buka: 0, kecil: ['0', 'kamu nonton'],
       pc: { kotak: [9.2, 14.6], t: [0.45, 1.2, 5.45], az: 0, el: 68, putar: 5 },
       hp: { kotak: [7.5, 13.2], t: [0, 1.2, 5.75], az: 0, el: 70, putar: 0 },
     },
     {
       musik: 'penutup', kartu: 1, h: 'Simpan Wrapped Eli', tombol: 'Simpan gambar', kredit: 'Foto Armeniaca, Juni 2026. Musik latarnya dibuat dengan kode, khusus untuk halaman ini',
-      t: `Ukurannya pas untuk story. Angkanya sampai ${tanggal(data.hariIni)}${lagi ? `, jadi show ${tanggal(lagi.tgl, false)} belum terhitung` : ''}.`,
+      t: lagi ? `Show berikutnya ${tanggal(lagi.tgl, false)}. Sampai ketemu di teater.` : 'Terima kasih sudah melihat sampai akhir.',
       air: ['#ffe6cf', '#ff96bd'], pasir: '#ffd9c0', gelap: '#c98f9a', buka: 107, rendah: 1, kecil: [String(n), 'show'],
       pc: { kotak: [7.6, 11.6], t: [0.1, 6.3, -1], az: -3, el: 12, putar: 7 },
       hp: { kotak: [6.0, 10.1], t: [0, 6.1, -1.4], az: 0, el: 14, putar: 0 },
     },
   ];
+
+  /** Kalimat yang ikut waktu tautannya dibagikan. */
+  const ajakan = `${n} show teater, ${live.length} live, dan ekor duyung dari ${semua.length} sisik. Show Eli mana yang kamu datangi?`;
 
   /** Empat angka di gambar yang bisa disimpan: [angka, [baris satu, baris dua]]. */
   const angkaKartu = [
@@ -330,5 +332,5 @@ export const buatIsi = (data) => {
     ['6', ['show di luar', 'Jakarta']],
   ];
 
-  return { show, semua, lagi, total: n + (lagi ? 1 : 0), peringkat, perBulan, cerita, live, babak, angkaKartu, obrolan: data.obrolan };
+  return { show, semua, lagi, total: n + (lagi ? 1 : 0), peringkat, perBulan, cerita, live, babak, angkaKartu, ajakan, obrolan: data.obrolan };
 };

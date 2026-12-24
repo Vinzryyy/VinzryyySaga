@@ -20,6 +20,10 @@
  * (pages missing from PAGES, admin pages, 404s), so those get the preload
  * too until they are added to PAGES.
  *
+ * /wrapped-2026 also gets its own opening screen in place of the site's splash
+ * (src/lib/wrappedOpening.js explains why). If that can't be made, the page
+ * keeps the splash and the build goes on.
+ *
  * Usage: node scripts/prerender-meta.js [buildDir], buildDir defaulting to
  * dist/ (pass another one to try it on a scratch build).
  */
@@ -32,6 +36,8 @@ import { publicRecaps } from '../src/lib/liveRecaps.js';
 import { mergeEnrichments } from '../src/lib/galleryEnrichments.js';
 import { injectMeta, prerenderRoutes, routeFile } from '../src/lib/prerender.js';
 import { homeHeroSlides, injectHeroPreload, stripHeroPreload } from '../src/lib/homeHero.js';
+import { injectWrappedOpening } from '../src/lib/wrappedOpening.js';
+import { PAGES } from '../src/lib/pageMeta.js';
 import { SITE_CONFIG } from '../src/config/siteConfig.js';
 import { GALLERY_IMAGES } from '../src/data/galleryData.js';
 import NEWS_ARTICLES from '../src/data/newsArticles.js';
@@ -49,6 +55,16 @@ const readData = async (file) => {
   }
 };
 const exists = (p) => fs.access(p).then(() => true, () => false);
+
+const withOpening = async (html) => {
+  try {
+    const [css, files] = await Promise.all([fs.readFile(path.join(root, 'src/components/wrapped/pembuka.css'), 'utf8'), fs.readdir(path.join(dist, 'assets'))]);
+    return injectWrappedOpening(html, { css, files });
+  } catch (e) {
+    console.warn(`prerender-meta: ${PAGES.wrapped2026.path} keeps the site's splash: ${e.message}`);
+    return html;
+  }
+};
 
 try {
   // Stripped so a second run on the same build doesn't copy the home page's
@@ -72,7 +88,8 @@ try {
     }
     const out = path.join(dist, file);
     await fs.mkdir(path.dirname(out), { recursive: true });
-    await fs.writeFile(out, injectMeta(template, route.meta));
+    const html = injectMeta(template, route.meta);
+    await fs.writeFile(out, route.path === PAGES.wrapped2026.path ? await withOpening(html) : html);
     written += 1;
   }
   for (const s of skipped) console.warn(`prerender-meta: skipped ${s.path}: ${s.reason}`);

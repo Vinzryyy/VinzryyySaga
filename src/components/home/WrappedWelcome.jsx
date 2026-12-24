@@ -131,7 +131,7 @@ const WrappedWelcome = ({ onLeave }) => {
             srcSet={`${duyungKecil} 760w, ${duyungBesar} 1100w`}
             sizes="(min-aspect-ratio: 1/1) min(49vw, 82vh, 760px), min(94vw, 58vh, 600px)"
             width="1100"
-            height="1086"
+            height="1103"
             alt=""
           />
         </Link>

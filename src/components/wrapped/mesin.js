@@ -18,7 +18,8 @@ import { buatKoper, KL as KOPER_L, KT as KOPER_T, TEMPAT } from './koper.js';
 import { buatMutiara } from './mutiara.js';
 import { buatDuyung, POSE, SKALA } from './duyung.js';
 import { jagaLaju } from './laju.js';
-import { buatSimpan, perangkatApel } from './simpan.js';
+import { ALAMAT, bagikanTautan, buatSimpan, perangkatApel } from './simpan.js';
+import { GELEMBUNG_DIAM } from './pembuka.js';
 import { angka, asalLagu, buatIsi, BULAN, catatan, FOTO_GELEMBUNG, gagalLagu, HARI_PENGUMUMAN, KOPER, KUNCI, LAGU, lamanya, pendek, pukul, tanggal } from './isi.js';
 import { sebutanShow } from '../../lib/wrapped2026.js';
 
@@ -78,6 +79,7 @@ const KERAS_VIDEO = 65;
  * akar: elemen .wrapped; kelas dan data-* di sana dipakai CSS-nya.
  * data: hasil dataWrapped() (lib/wrapped2026.js). gambar: GAMBAR (gambar.js).
  * suara: hasil buatMusik() (musik.js). mulaiDari: bagian yang dibuka pertama. rata: tanpa 3D. mulaiPada: pembukaannya menunggu sampai performance.now() ini.
+ * pembuka: layar pembuka yang masih tampil di belakang halaman ini (pembuka.js), atau null. Mesinnya yang menyingkirkannya.
  * saatHilang: dipanggil kalau kartu grafisnya melepas halaman ini. saatGagal: kalau 3D-nya tidak bisa disiapkan.
  */
 export function bukaWrapped(akar, {
@@ -87,6 +89,7 @@ export function bukaWrapped(akar, {
   mulaiDari = 0,
   mulaiPada = 0,
   rata = false,
+  pembuka = null,
   saatHilang,
   saatGagal
 }) {
@@ -101,6 +104,7 @@ export function bukaWrapped(akar, {
     perBulan: PER_BULAN,
     live: LIVE,
     angkaKartu,
+    ajakan: AJAKAN,
     obrolan: D
   } = buatIsi(data);
   const N = SHOW.length;
@@ -116,7 +120,7 @@ export function bukaWrapped(akar, {
   const Q = $('.gulir');
   const tenang = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const warnaTema = document.querySelector('meta[name=theme-color]');
-  const temaAsal = warnaTema?.content;
+  const temaAsal = warnaTema?.dataset.asal ?? warnaTema?.content;
 
   // ---------- membereskan: semua pendengar, jam, dan bingkai yang dipasang di sini dilepas lagi
   let mati = false;
@@ -158,11 +162,13 @@ export function bukaWrapped(akar, {
     akar.classList.remove('gelap', 'tanpa-gl');
     delete akar.dataset.b;
     delete akar.dataset.siap;
+    delete akar.dataset.tulisan;
   }
   const iBulan = B.findIndex(b => b.bulan);
   const iMalam = B.findIndex(b => b.malam);
   const iKoper = B.findIndex(b => b.koper);
   const iLagu = B.findIndex(b => b.lagu);
+  const iKamu = B.findIndex(b => b.kamu);
   const iMutiara = B.findIndex(b => b.mutiara);
   const iEkor = B.findIndex(b => b.ekor);
   let laguKini = 0; // lagu yang dipilih di bagian lagu
@@ -210,7 +216,18 @@ export function bukaWrapped(akar, {
   // ---------- isi halaman
   const daftarLagu = `<div class="nomor" role="group" aria-label="Pilih lagu">${LAGU.map((l, i) => `<button type="button" data-lagu="${i}" aria-label="${i + 1}, ${l.capai}, lagunya ${l.judul}">${i + 1}</button>`).join('')}</div><div class="sedang"><button type="button" class="putar"><i aria-hidden="true"></i></button><div aria-live="polite"><p class="nama-lagu"></p><p class="cerita-lagu"></p><p class="asal-lagu"></p></div></div>`;
   const batang = `<div class="batang" role="group" aria-label="Pilih bulan">${BULAN.map((b, i) => `<button type="button" aria-label="${b}, ${PER_BULAN[i].length} show" data-bulan="${i}" style="--n:${PER_BULAN[i].length}"><b>${PER_BULAN[i].length}</b><i></i><span>${b[0]}</span></button>`).join('')}</div>`;
-  Q.innerHTML = B.map((b, i) => `<section${b.malam ? ' class="malam"' : b.duyung ? ' class="dalam"' : b.rendah ? ` class="hampar" style="--pasir:${b.pasir}"` : ''}><div class="teks${b.bulan ? ' per-bulan' : b.lagu ? ' per-lagu' : ''}">${b.judul ? `<h1><span class="sr">Eli 2026 Wrapped</span></h1>` : `<h2>${b.h}</h2>`}${b.bulan ? '<ol class="isi momen" aria-live="polite"></ol>' : `<p class="isi">${tautan(b.t)}</p>`}${b.lihat ? `<p class="sr lihat"${b.tanpa ? ' aria-live="polite"' : ''}>Fotonya: ${b.lihat}</p>` : ''}${b.koper ? `<ul class="sr" aria-label="Stiker di koper">${URUT.map(n => `<li>${KOPER[n].join('. ')}</li>`).join('')}</ul>` : ''}${b.bulan ? `<p class="sr uraian"></p>${batang}` : ''}${b.lagu ? daftarLagu : ''}${b.kamu ? '<div class="hitung"><p aria-live="polite"></p><button type="button" class="kosongkan">Kosongkan</button></div>' : ''}<div class="baris"><button type="button" class="tombol" data-b="${i}">${b.tanpa && !suara.bisa ? 'Mulai' : b.tombol}</button>${b.tanpa && suara.bisa ? `<button type="button" class="tanpa">${b.tanpa}</button>` : ''}</div>${b.kredit ? `<p class="kredit"${b.tanpa ? ' aria-live="polite"' : ''}>${tautan(b.kredit)}</p>` : ''}</div>${b.tanpa ? '<button type="button" class="ganti-foto"><span>Ganti foto</span></button>' : ''}</section>`).join('');
+  /** Tombol pertama yang paling mungkin ditekan. data-b: tombol yang meneruskan cerita, atau menyimpan gambar di bagian terakhir. */
+  const barisTombol = (b, i) => {
+    const utama = `<button type="button" class="tombol${b.kamu ? ' garis' : ''}" data-b="${i}">${b.tanpa && !suara.bisa ? 'Mulai' : b.tombol}</button>`;
+    if (b.kamu) {
+      return `<button type="button" class="tombol buka-daftar">Pilih dari daftar</button>${utama}`;
+    }
+    if (b.kartu) {
+      return `${utama}<button type="button" class="tombol garis bagikan"><span aria-live="polite">Bagikan tautan</span></button>`;
+    }
+    return b.tanpa && suara.bisa ? `${utama}<button type="button" class="tombol garis tanpa" data-b="${i}">${b.tanpa}</button>` : utama;
+  };
+  Q.innerHTML = B.map((b, i) => `<section${b.malam ? ' class="malam"' : b.duyung ? ' class="dalam"' : b.rendah ? ` class="hampar" style="--pasir:${b.pasir}"` : ''}><div class="teks${b.bulan ? ' per-bulan' : b.lagu ? ' per-lagu' : ''}">${b.judul ? `<h1><span class="sr">Eli 2026 Wrapped</span></h1>` : `<h2>${b.h}</h2>`}${b.bulan ? '<ol class="isi momen" aria-live="polite"></ol>' : `<p class="isi">${tautan(b.t)}</p>`}${b.lihat ? `<p class="sr lihat"${b.tanpa ? ' aria-live="polite"' : ''}>Fotonya: ${b.lihat}</p>` : ''}${b.koper ? `<ul class="sr" aria-label="Stiker di koper">${URUT.map(n => `<li>${KOPER[n].join('. ')}</li>`).join('')}</ul>` : ''}${b.bulan ? `<p class="sr uraian"></p>${batang}` : ''}${b.lagu ? daftarLagu : ''}${b.kamu ? '<div class="hitung"><p aria-live="polite"></p><button type="button" class="kosongkan">Kosongkan</button></div>' : ''}<div class="baris">${barisTombol(b, i)}</div>${b.kredit ? `<p class="kredit"${b.tanpa ? ' aria-live="polite"' : ''}>${tautan(b.kredit)}</p>` : ''}</div>${b.tanpa ? '<button type="button" class="ganti-foto"><span>Ganti foto</span></button>' : ''}</section>`).join('');
   Q.setAttribute('aria-label', `Eli 2026 Wrapped, ${B.length} bagian, geser ke atas untuk lanjut`);
   C.setAttribute('aria-label', `Eli di dalam gelembung yang memakai ekor duyung dari ${NE} sisik, satu untuk tiap show teaternya. Di dasar laut ada HP lipat mermaid gyaru, sisiknya ${N}, sebanyak show Eli di 2026`);
   $('.cerita').innerHTML = B.map((b, i) => `<li><button type="button" aria-label="Bagian ${i + 1} dari ${B.length}: ${b.judul ? 'Eli 2026 Wrapped' : b.h.replace(/[“”]/g, '')}"><i></i></button></li>`).join('');
@@ -228,14 +245,33 @@ export function bukaWrapped(akar, {
   const pemutar = $('.sedang');
   const gantiFoto = $('.ganti-foto');
   if (perangkatApel()) {
-    babak[AKHIR].querySelector('.isi').append(' Di menu yang muncul, pilih Simpan Gambar (Save Image).');
+    babak[AKHIR].querySelector('.baris').insertAdjacentHTML('afterend', '<p class="cara">Di menu yang muncul, pilih Simpan Gambar (Save Image).</p>');
+  }
+  {
+    const t = $('.bagikan span');
+    const asli = t.textContent;
+    let id = 0;
+    t.parentNode.onclick = () => bagikanTautan('Eli 2026 Wrapped', AJAKAN).then(kabar => {
+      if (kabar && !mati) {
+        t.textContent = kabar;
+        batalkan(id);
+        id = nanti(() => {
+          t.textContent = asli;
+        }, 3200);
+      }
+    });
   }
   tulisFoto();
   daftar.querySelector('.isi-daftar').innerHTML = PER_BULAN.map((L, i) => `<fieldset><legend>${BULAN[i]}</legend>${L.map(s => `<label><input type="checkbox" value="${s.no}"${KAMU.has(s.no) ? ' checked' : ''}>${svg(s.warna)}<span><b>${tanggal(s.tgl, false)}</b> ${s.setlist}</span></label>`).join('')}</fieldset>`).join('');
   Q.scrollTop = mulaiDari * Q.clientHeight;
+  const [pilihShow, terusShow] = babak[iKamu].querySelectorAll('.tombol');
   const tulisHitung = () => {
-    hitung.innerHTML = KAMU.size ? `<b>${KAMU.size}</b> dari ${N} show` : 'Belum ada yang dipilih';
-    kosongkan.hidden = !KAMU.size;
+    const ada = KAMU.size > 0;
+    hitung.innerHTML = ada ? `<b>${KAMU.size}</b> dari ${N} show` : 'Belum ada yang dipilih';
+    kosongkan.hidden = !ada;
+    // sesudah ada yang dipilih, langkah berikutnya Lanjut
+    pilihShow.classList.toggle('garis', ada);
+    terusShow.classList.toggle('garis', !ada);
   };
   tulisHitung();
 
@@ -276,7 +312,7 @@ export function bukaWrapped(akar, {
   }
   /** Gambar duyung yang sudah jadi, dengan tempat foto lain di atas gelembungnya. Kembang di tepinya tidak ikut tertutup. */
   function duyungRata(i) {
-    return `<svg class="foto duyung-rata" viewBox="0 0 1100 1086" preserveAspectRatio="xMaxYMid" aria-hidden="true"><defs><radialGradient id="wrapped-tepi-${i}"><stop offset=".88" stop-color="#fff"/><stop offset="1" stop-color="#000"/></radialGradient><mask id="wrapped-bulat-${i}"><circle cx="362" cy="364" r="352" fill="url(#wrapped-tepi-${i})"/><circle cx="115" cy="130" r="80"/></mask></defs><image href="${RATA.laut.g}" width="1100" height="1086"/><g mask="url(#wrapped-bulat-${i})"><image class="isi-gelembung" x="2" y="4" width="720" height="720"/></g></svg>`;
+    return `<svg class="foto duyung-rata" viewBox="0 0 1100 1103" preserveAspectRatio="xMaxYMid" aria-hidden="true"><defs><radialGradient id="wrapped-tepi-${i}"><stop offset=".88" stop-color="#fff"/><stop offset="1" stop-color="#000"/></radialGradient><mask id="wrapped-bulat-${i}"><circle cx="366" cy="368" r="356" fill="url(#wrapped-tepi-${i})"/><circle cx="116" cy="131" r="81"/></mask></defs><image href="${RATA.laut.g}" width="1100" height="1103"/><g mask="url(#wrapped-bulat-${i})"><image class="isi-gelembung" x="2" y="4" width="728" height="728"/></g></svg>`;
   }
   /** Browser lama: foto, kalimat, dan angkanya saja. */
   function tanpaGL() {
@@ -367,7 +403,7 @@ export function bukaWrapped(akar, {
     dengar(Q, 'scroll', () => Q.clientHeight && tandai(Math.round(Q.scrollTop / Q.clientHeight)), { passive: true });
     tandai(mulaiDari);
     dengar(Q, 'click', e => {
-      const t = e.target.closest('.tombol, .tanpa');
+      const t = e.target.closest('.tombol[data-b]');
       const i = +(t?.dataset.b ?? 0);
       if (t && i === AKHIR) {
         simpanan.simpan(t);
@@ -377,7 +413,18 @@ export function bukaWrapped(akar, {
       }
     });
     pasangDaftar(() => {});
-    akar.dataset.siap = 1;
+    const tampilkan = () => {
+      if (!mati) {
+        akar.dataset.siap = 1;
+        pembuka?.remove();
+      }
+    };
+    if (pembuka) {
+      // gambar duyungnya diunduh dulu, supaya Eli tidak hilang sebentar
+      Promise.race([muatGambar(RATA.laut.g).catch(() => {}), new Promise(beres => nanti(beres, 4000))]).then(tampilkan);
+    } else {
+      tampilkan();
+    }
   }
   /** Tulisan di gambar story-nya. */
   function isiKartu() {
@@ -385,7 +432,8 @@ export function bukaWrapped(akar, {
       sisik: SHOW.map(x => x.warna),
       angka: angkaKartu,
       aku: KAMU.size ? `Aku nonton ${KAMU.size} show Eli tahun ini` : '',
-      kredit: `${kreditFoto()}. armeniaca.online`
+      alamat: ALAMAT.replace(/^https:\/\/www\./, ''),
+      kredit: kreditFoto()
     };
   }
   /** Gambar story tanpa 3D: latarnya sudah jadi, tinggal foto pilihannya ditaruh di gelembungnya. */
@@ -752,7 +800,8 @@ export function bukaWrapped(akar, {
       bar: -1,
       butir: -1,
       ekor: -1,
-      ayun: 0
+      ayun: 0,
+      sapu: 9
     };
     const redup = { value: 0 };
 
@@ -803,7 +852,8 @@ export function bukaWrapped(akar, {
       }).janji;
     }
     const fotoDuyung = {};
-    const muatDuyung = n => fotoDuyung[n] ??= muatGambar((GELEMBUNG[n] ?? DUYUNG[n]).g).then(g => {
+    const unduhDuyung = n => muatGambar((GELEMBUNG[n] ?? DUYUNG[n]).g);
+    const muatDuyung = n => fotoDuyung[n] ??= unduhDuyung(n).then(g => {
       if (!mati) {
         R.initTexture(duyung.muat(n, g, { pas: !!GELEMBUNG[n], muka: FOTO_GELEMBUNG.find(x => x.n === n)?.muka }));
       }
@@ -842,7 +892,8 @@ export function bukaWrapped(akar, {
         const k = babak[i].querySelector('.teks');
         const kn = k.offsetLeft + k.offsetWidth;
         const a = k.offsetTop;
-        return hp ? { x0: 6, x1: Lw - 6, y0: b.rendah ? 40 : 66, y1: b.rendah ? a - 24 : a - 6 } : {
+        // koper: gantungan namanya di bawah tombol musik dan jeda; mutiara: hiasan di pasirnya tidak sampai ke judul
+        return hp ? { x0: 6, x1: Lw - 6, y0: b.rendah ? 40 : b.koper ? 78 : 66, y1: a - (b.rendah ? 24 : b.mutiara ? 34 : 6) } : {
           x0: kn + (pendek ? 8 : 16),
           x1: Lw - (pendek ? 14 : 30),
           y0: pendek && b.bulan ? 62 : b.f ? 14 : 24,
@@ -1671,7 +1722,8 @@ export function bukaWrapped(akar, {
       if (duyung.akar.visible || tenang) {
         const p = b.duyung ? G.ekor : -1;
         // selama musiknya jalan, satu kilau turun dari pinggang ke sirip tiap bar
-        const x = irama ? irama.ketuk / irama.bar % 1 * 1.5 - .2 : 9;
+        G.sapu += dt * .8;
+        const x = irama ? irama.ketuk / irama.bar % 1 * 1.5 - .2 : G.sapu;
         const kilau = i => Math.abs(duyung.sepanjang(i) - x) > .2 ? 0 : .42 * Math.exp(-Math.pow((duyung.sepanjang(i) - x) / .07, 2));
         duyung.langkah(dt, i => p < 0 ? kilau(i) : i === p ? 1 : SEMUA[i] && SEMUA[i].setlist === SEMUA[p]?.setlist ? .36 : 0, p >= 0 ? .62 : 0, s.masuk > .1, irama);
       }
@@ -1892,11 +1944,11 @@ export function bukaWrapped(akar, {
       gambarkan();
     });
     dengar(Q, 'click', e => {
-      const t = e.target.closest('.tombol, .tanpa');
+      const t = e.target.closest('.tombol[data-b]');
       if (!t) {
         return;
       }
-      const i = +(t.dataset.b ?? 0);
+      const i = +t.dataset.b;
       if (i < AKHIR) {
         mulaiMusik(t);
         pergi(i + 1);
@@ -2370,7 +2422,7 @@ export function bukaWrapped(akar, {
       Lw = w;
       Lh = h;
       hp = true;
-      letak = B.map(() => ({ x0: 48, x1: w - 32, y0: 30, y1: 1190 }));
+      letak = B.map(() => ({ x0: 48, x1: w - 32, y0: 30, y1: LCD.KARTU_Y - 272 }));
       R.setPixelRatio(1);
       R.setSize(w, h, false);
       rasio(w, h, 1);
@@ -2392,7 +2444,7 @@ export function bukaWrapped(akar, {
         const lh = lw * u.h / u.w;
         judul.visible = false;
         judulKartu.visible = true;
-        judulKartu.position.set(w / 2, 1430 - lh / 2, 0);
+        judulKartu.position.set(w / 2, LCD.KARTU_Y - 32 - lh / 2, 0);
         judulKartu.scale.set(lw, -lh, 1);
         R.render(LAPIS, KL);
         judulKartu.visible = false;
@@ -2419,11 +2471,41 @@ export function bukaWrapped(akar, {
       })
     });
 
+    // ---------- layar pembuka: gambar diamnya digeser sampai gelembung dan judulnya pas di tempat yang akan digambar di sini
+    function geserPembuka([x, y, r]) {
+      const D = GELEMBUNG_DIAM[hp ? 'hp' : 'pc'];
+      const w = r / D.r;
+      const [jx, jy, jw] = kotakJudul;
+      for (const [nama, kiri, atas, lebar] of [['.duyung', x - D.x * w, y - D.y * w, w], ['.judul', jx, jy, jw]]) {
+        const e = pembuka.querySelector(nama);
+        e.style.transform = `translate(${kiri - e.offsetLeft}px, ${atas - e.offsetTop}px) scale(${lebar / e.offsetWidth})`;
+      }
+    }
+    /** Tulisannya muncul begitu hurufnya ada, sebelum benda 3D-nya dibuat: itu pekerjaan berat, jadi layarnya digambar dulu. */
+    async function sambutTulisan() {
+      ukur();
+      const c = bidik(0);
+      const px = Lh / c.T;
+      geserPembuka([(c.sx + 1) / 2 * Lw - c.t[0] * px, (1 - c.sy) / 2 * Lh + (c.t[1] - DUYUNG_Y) * px, POSE.pc.g[2] * SKALA * px]);
+      pembuka.classList.add('berisi');
+      akar.dataset.tulisan = 1;
+      await new Promise(beres => {
+        requestAnimationFrame(() => requestAnimationFrame(beres));
+        nanti(beres, 120); // halaman di latar belakang tidak digambar
+      });
+    }
+
     // ---------- mulai
     async function siapkan() {
       const [logo] = await Promise.all([muatGambar(LOGO), siapkanHuruf()]);
       if (mati) {
         return;
+      }
+      if (pembuka) {
+        await sambutTulisan();
+        if (mati) {
+          return;
+        }
       }
       H = buatHP({ show: SHOW, warna: x => x.warna, gambarLogo: logo, redup, lagi: !!LAGI });
       badan.add(H.akar);
@@ -2469,12 +2551,23 @@ export function bukaWrapped(akar, {
       untaian.visible = false;
       ukur();
     }
-    const tempelStiker = () => koper.tempelkan(STIKER, R).then(() => {
+    /** Stiker kopernya 14 gambar. Kopernya baru terlihat di bagian ke-6, jadi pembukaannya tidak menunggu ini. */
+    const tempelStiker = () => koper.tempelkan(STIKER, R).then(async () => {
+      if (siap && !mati && R.compileAsync) {
+        menyusun = R.compileAsync(koper.akar, K, S).catch(() => {});
+        await menyusun;
+      }
       gambarkan();
     });
-    Promise.all(Object.entries(FOTO_BULAN).map(async ([n, g]) => {
+    const muatBulan = () => Promise.all(Object.entries(FOTO_BULAN).map(async ([n, g]) => {
       foto12[n] = await muatGambar(g);
     })).then(gambarkan, gambarkan); // foto bulan yang gagal dimuat tidak menghentikan halamannya
+    // Yang diunduh sekarang hanya yang dipakai layar pertama. Selebihnya sesudah 3D-nya tampil, supaya tidak berebut jaringan
+    const dekatBulan = mulaiDari >= iBulan - 1;
+    if (dekatBulan) {
+      muatBulan();
+    }
+    unduhDuyung(isiGelembung(B[0])).catch(() => {}); // diunduh selagi benda 3D-nya dibuat
     siapkan().then(async () => {
       if (mati) {
         return;
@@ -2488,7 +2581,7 @@ export function bukaWrapped(akar, {
         pilihFoto(0); // foto pilihannya gagal dimuat
         return muatDuyung(isiGelembung(B[0]));
       });
-      await Promise.all([fotoPertama, b.ekor && muatDuyung(b.duyung), b.f && muatFoto(b.f), tempelStiker()]);
+      await Promise.all([fotoPertama, b.ekor && muatDuyung(b.duyung), b.f && muatFoto(b.f), j >= iKoper - 1 && tempelStiker()]);
       if (mati) {
         return;
       }
@@ -2502,9 +2595,12 @@ export function bukaWrapped(akar, {
       siap = true;
       ganti(j);
       gambarLCD(j);
-      s.masuk = tenang || j ? 1 : 0;
-      judul.material.uniforms.uMaju.value = tenang || j ? 1.02 : 0;
-      if (tenang || j) {
+      // dari layar pembuka duyungnya sudah lengkap: tinggal hidup, dengan satu kilau dari pinggang ke siripnya. Kalau tirainya masih menutup, pembukaannya utuh
+      const sambung = !!pembuka && !j && performance.now() > mulaiPada;
+      const lengkap = tenang || j || sambung;
+      s.masuk = lengkap ? 1 : 0;
+      judul.material.uniforms.uMaju.value = lengkap ? 1.02 : 0;
+      if (lengkap) {
         duyung.lengkap();
       }
       if (j) {
@@ -2514,8 +2610,24 @@ export function bukaWrapped(akar, {
           G.hitung = N;
         }
       }
+      if (sambung) {
+        Object.assign(duyung.K, { jam: 3, fase: 3.75 }); // gerakan yang sama dengan gambar diamnya
+        G.jam = Math.PI * 2;
+        G.sapu = tenang ? 9 : -.5;
+        gambar(0);
+        geserPembuka(gelembungDiLayar());
+        nanti(() => pembuka.remove(), 700); // sesudah 3D-nya menutupi gambar diamnya
+      } else {
+        pembuka?.remove();
+      }
       akar.dataset.siap = 1;
       gambarkan();
+      if (!dekatBulan) {
+        await muatBulan();
+      }
+      if (j < iKoper - 1 && !mati) {
+        tempelStiker().catch(() => nanti(() => tempelStiker().catch(() => {}), 4000)); // sekali lagi kalau jaringannya putus sebentar
+      }
     }).catch(gagal);
     bereskan3D = () => {
       cancelAnimationFrame(minta);

@@ -31,7 +31,7 @@ const WrappedInvite = ({ visible = true, soon = false }) => (
       srcSet={`${duyungKecil} 420w, ${duyungBesar} 760w`}
       sizes="(min-width: 1024px) 24vw, 190px"
       width="760"
-      height="752"
+      height="762"
       alt=""
     />
     <span className="wrapped-invite-button">
