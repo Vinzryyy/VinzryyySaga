@@ -8,7 +8,9 @@
  *
  * Total duration ~850ms. Same petal SVG silhouette as FloatingPetals.
  * Uses GSAP timeline; kills in-flight animation on rapid navigation.
- * Skips first mount so the landing page is not hidden on load.
+ * Skips first mount so the landing page is not hidden on load, and a move
+ * made with state.dive: the home page's sea already covers that one
+ * (components/home/WrappedWelcome.jsx).
  */
 
 import { useRef, useEffect } from 'react';
@@ -27,7 +29,8 @@ const PETAL_FILLS = [
 const seeded = (i, mod) => Math.abs(Math.sin(i * 12.9898) * 43758.5453) % mod;
 
 const PageBlossomTransition = () => {
-  const { pathname } = useLocation();
+  const { pathname, state } = useLocation();
+  const dive = Boolean(state?.dive);
   const containerRef = useRef(null);
   const bgRef = useRef(null);
   const tlRef = useRef(null);
@@ -38,6 +41,7 @@ const PageBlossomTransition = () => {
       isFirst.current = false;
       return;
     }
+    if (dive) return;
 
     const container = containerRef.current;
     const bg = bgRef.current;
@@ -79,7 +83,7 @@ const PageBlossomTransition = () => {
       .to(bg, { opacity: 0, duration: 0.3, ease: 'power2.out' }, '-=0.25');
 
     return () => tlRef.current?.kill();
-  }, [pathname]);
+  }, [pathname, dive]);
 
   return (
     <div

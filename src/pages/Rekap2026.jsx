@@ -2,9 +2,11 @@
  * Rekap 2026 — year-in-review scroll story for Eli JKT48.
  *
  * Every number on this page is counted from the archive's own data:
- * the manual theater show log (/data/eli-show-log.json) and the gallery
- * (useGallery). Sections without data are omitted, never filled in.
- * Logic lives in lib/rekap.js; this file is layout only.
+ * the manual theater show log (/data/eli-show-log.json) plus the shows on
+ * the schedule since, and the gallery (useGallery). Shows, setlists and
+ * lives are counted by lib/wrapped2026.js, so they match /wrapped-2026.
+ * Sections without data are omitted, never filled in. Logic lives in
+ * lib/rekap.js; this file is layout only.
  */
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -12,10 +14,14 @@ import { useEliNotes } from '../hooks/useEliNotes';
 import { MOODS, notesRecap } from '../lib/eliNotes';
 import { NoteCard } from '../components/EliNoteCard';
 import { useLiveRecaps } from '../hooks/useLiveRecaps';
-import { fmtDuration, yearTotals } from '../lib/liveRecaps';
+import { yearTotals } from '../lib/liveRecaps';
 import { Link } from 'react-router-dom';
 import Seo from '../components/Seo';
 import { PAGES } from '../lib/pageMeta';
+import { loadSchedule } from '../lib/scheduleSource';
+import { jamLive, liveWrapped, logTerkini } from '../lib/wrapped2026';
+import { LIVE_2026, SHOW_CADANGAN } from '../data/wrapped2026';
+import { orNull } from '../utils/patience';
 import { useGallery } from '../context';
 import {
   MONTHS_ID,
@@ -29,6 +35,8 @@ import {
 const YEAR = 2026;
 const PAGE_URL = 'https://www.armeniaca.online/rekap-2026';
 const HERO_FALLBACK = '/archive/img-036.webp';
+/** The schedule only adds the newest shows, so it may not hold the page back. */
+const SCHEDULE_PATIENCE = 4000;
 
 const fmt = (n) => n.toLocaleString('id-ID');
 
@@ -169,9 +177,10 @@ export default function Rekap2026() {
 
   useEffect(() => {
     let cancelled = false;
-    fetch('/data/eli-show-log.json')
-      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
-      .then((doc) => { if (!cancelled) setShowLog(doc); })
+    const log = fetch('/data/eli-show-log.json')
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))));
+    Promise.all([log, orNull(loadSchedule(), SCHEDULE_PATIENCE)])
+      .then(([doc, schedule]) => { if (!cancelled) setShowLog(logTerkini(doc, schedule?.events ?? SHOW_CADANGAN)); })
       .catch(() => { if (!cancelled) setLogError(true); });
     return () => { cancelled = true; };
   }, []);
@@ -181,7 +190,9 @@ export default function Rekap2026() {
   const { notes } = useEliNotes();
   const liveRecap = useMemo(() => notesRecap(notes, YEAR), [notes]);
   const { recaps } = useLiveRecaps();
-  const liveYear = useMemo(() => yearTotals(recaps, YEAR), [recaps]);
+  const lives = useMemo(() => liveWrapped(LIVE_2026, recaps).live, [recaps]);
+  const recorded = useMemo(() => yearTotals(recaps, YEAR), [recaps]);
+  const recordedSince = recaps.filter((r) => r.date.startsWith(String(YEAR))).at(-1)?.date; // newest first
   const shareText = useMemo(() => rekapShareText(shows, photos, PAGE_URL), [shows, photos]);
 
   const asOfLabel = shows?.asOfDate ? formatDateId(shows.asOfDate) : null;
@@ -244,6 +255,13 @@ export default function Rekap2026() {
           </p>
           <div className="mt-5 flex flex-wrap items-center gap-3">
             <ShareButton text={shareText} />
+            <Link
+              to="/wrapped-2026"
+              className="inline-flex items-center gap-2 rounded-full border border-[color:var(--retro-cream)]/70 px-4 py-2 text-sm font-bold text-[color:var(--retro-cream)] hover:bg-[color:var(--retro-cream)]/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--retro-gold)]"
+            >
+              <i className="ri-sparkling-2-line" aria-hidden="true" />
+              Buka Wrapped 2026
+            </Link>
             {asOfLabel && (
               <span className="inline-flex items-center gap-1.5 rounded-full border border-[color:var(--retro-cream)]/40 px-3 py-1.5 text-xs text-[color:var(--retro-cream)]">
                 <i className="ri-time-line" aria-hidden="true" />
@@ -270,7 +288,7 @@ export default function Rekap2026() {
                   <BigNumber
                     value={shows.count}
                     label="Panggung teater 2026"
-                    sub={shows.first && shows.last ? `Show ke-${shows.first.no} sampai ke-${shows.last.no}` : null}
+                    sub={shows.first && shows.last ? `Show ke-${shows.first.no} sampai ke-${shows.last.no}${shows.specials.length ? `, ditambah ${shows.specials.length} show Ramadan` : ''}` : null}
                   />
                 )}
                 <BigNumber
@@ -475,36 +493,35 @@ export default function Rekap2026() {
             )}
 
             {/* From the lives (Eli Notes) */}
-            {(liveRecap.count > 0 || liveYear.lives > 0) && (
-              <Section
-                id="rekap-live"
-                icon="ri-broadcast-line"
-                kicker="Dari live"
-                title={liveYear.lives > 0 ? `${fmt(liveYear.lives)} live, ${fmtDuration(liveYear.minutes * 60)} bareng Eli` : `${fmt(liveRecap.count)} catatan dari ${fmt(liveRecap.lives)} live`}
-                lead={liveYear.lives > 0
-                  ? `${fmt(liveYear.comments)} komentar di IDN Live dan SHOWROOM sepanjang ${YEAR}${liveRecap.count ? `, dan ${fmt(liveRecap.count)} momen yang kami tulis di Eli Notes` : ''}.`
-                  : 'Momen-momen kecil dari IDN Live dan SHOWROOM yang kami tulis di Eli Notes.'}
-              >
-                <div className="flex flex-wrap gap-2">
-                  {liveRecap.moods.map(([m, n]) => (
-                    <span key={m} className="inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-black text-white" style={{ background: MOODS[m]?.tone }}>
-                      <i className={MOODS[m]?.icon} /> {MOODS[m]?.label} · {n}
-                    </span>
+            <Section
+              id="rekap-live"
+              icon="ri-broadcast-line"
+              kicker="Dari live"
+              title={`${fmt(lives.length)} live, ${fmt(jamLive(lives))} jam lebih bareng Eli`}
+              lead={[
+                recorded.lives > 0 && `Sejak ${formatDateId(recordedSince, { long: true })} komentarnya ikut kami hitung: ${fmt(recorded.comments)}.`,
+                liveRecap.count > 0 && `${fmt(liveRecap.count)} momen dari live kami tulis di Eli Notes.`,
+              ].filter(Boolean).join(' ')}
+            >
+              <div className="flex flex-wrap gap-2">
+                {liveRecap.moods.map(([m, n]) => (
+                  <span key={m} className="inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-black text-white" style={{ background: MOODS[m]?.tone }}>
+                    <i className={MOODS[m]?.icon} /> {MOODS[m]?.label} · {n}
+                  </span>
+                ))}
+              </div>
+              {liveRecap.picks.length > 0 && (
+                <ul className="en-board mt-10">
+                  {liveRecap.picks.map((n) => (
+                    <li key={n.id}><NoteCard note={n} /></li>
                   ))}
-                </div>
-                {liveRecap.picks.length > 0 && (
-                  <ul className="en-board mt-10">
-                    {liveRecap.picks.map((n) => (
-                      <li key={n.id}><NoteCard note={n} /></li>
-                    ))}
-                  </ul>
-                )}
-                <div className="mt-8 flex flex-wrap gap-x-6 gap-y-2">
-                  {liveYear.lives > 0 && <Link to="/rekap-live" className="text-sm font-bold underline text-[color:var(--retro-burgundy)]">Lihat Rekap Live</Link>}
-                  {liveRecap.count > 0 && <Link to="/eli-notes" className="text-sm font-bold underline text-[color:var(--retro-burgundy)]">Baca semua Eli Notes</Link>}
-                </div>
-              </Section>
-            )}
+                </ul>
+              )}
+              <div className="mt-8 flex flex-wrap gap-x-6 gap-y-2">
+                {recorded.lives > 0 && <Link to="/rekap-live" className="text-sm font-bold underline text-[color:var(--retro-burgundy)]">Lihat Rekap Live</Link>}
+                {liveRecap.count > 0 && <Link to="/eli-notes" className="text-sm font-bold underline text-[color:var(--retro-burgundy)]">Baca semua Eli Notes</Link>}
+              </div>
+            </Section>
 
             {/* Milestones & notes */}
             {timeline.length > 0 && (

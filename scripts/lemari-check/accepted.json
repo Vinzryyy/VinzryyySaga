@@ -1,4 +1,16 @@
 {
+  "centre:dress-ai-no-iro": {
+    "status": "ok",
+    "why": "Rok dan lengan sengaja tidak simetris."
+  },
+  "centre:dress-junjou-shugi": {
+    "status": "ok",
+    "why": "Satu bahu dan sarung tangan di satu sisi: memang tidak simetris."
+  },
+  "cracks:dress-blue-rose": {
+    "status": "ok",
+    "why": "Lekukan renda bawah rok di depan paha: memang desainnya."
+  },
   "cracks:dress-jaket-lavender": {
     "status": "ok",
     "why": "Celah di antara tali dan lengan jaket: memang desainnya."
@@ -10,6 +22,11 @@
   "cracks:top-blus-sifon-putih": {
     "status": "ok",
     "why": "Celah di antara dua tali serut: memang desainnya."
+  },
+  "neck:dress-ai-no-iro": {
+    "status": "ok",
+    "why": "Kain tipis tembus pandang di bagian depan, kulitnya terlihat: memang desainnya.",
+    "hash": "4ba78952cfad"
   },
   "neck:dress-ame-no-pianist": {
     "status": "ok",
@@ -36,10 +53,20 @@
     "why": "Kerah kemeja dalam dan tudung di bahu. Bagian dalam kerahnya sudah dipotong (scripts/lemari-neck.mjs, 8 Des 2026).",
     "hash": "6455bbdfb8d8"
   },
+  "neck:dress-junjou-shugi": {
+    "status": "ok",
+    "why": "Bahu berkerut di satu sisi, bagian depannya: memang desainnya.",
+    "hash": "4f822357e482"
+  },
   "neck:dress-kardigan-peach": {
     "status": "ok",
     "why": "Kerah kemeja dan dasi pita. Bagian dalam kerahnya sudah dipotong (scripts/lemari-neck.mjs, 8 Des 2026).",
     "hash": "64bc81743e23"
+  },
+  "neck:dress-kareha": {
+    "status": "ok",
+    "why": "Kerah tinggi berenda dan jabot di depan leher: bagian depan kerah.",
+    "hash": "d921c04b78c2"
   },
   "neck:dress-kerah-biru": {
     "status": "ok",
@@ -68,8 +95,8 @@
   },
   "neck:dress-manazashi-sayonara": {
     "status": "ok",
-    "why": "Choker biru bagian kostum, di depan leher.",
-    "hash": "42f88cf96435"
+    "why": "Kulit yang digambar di belahan renda, menutup tube top gelap: bukan kerah.",
+    "hash": "e6d2f6d78d7d"
   },
   "neck:dress-mawar-mutiara-pink": {
     "status": "ok",
@@ -145,6 +172,11 @@
     "status": "ok",
     "why": "Sisi depan kerah jaket yang terbuka, di kiri dan kanan leher. Bagian dalam kerah belakang tidak digambar."
   },
+  "neck:top-atasan-pelaut": {
+    "status": "ok",
+    "why": "Kerah pelaut depan dan ban leher kaos dalamnya; lehernya sendiri bebas.",
+    "hash": "099f092eb132"
+  },
   "neck:top-blus-biru-muda": {
     "status": "ok",
     "why": "Kerah kotak dengan renda.",
@@ -155,15 +187,45 @@
     "why": "Kerah bulat kaos hitam di balik sifon.",
     "hash": "d981813722bb"
   },
+  "neck:top-cheongsam-aprikot": {
+    "status": "ok",
+    "why": "Kerah tegak cheongsam, memang menutupi leher dari depan.",
+    "hash": "8a81b4483c4a"
+  },
+  "neck:top-hoodie-es-krim": {
+    "status": "ok",
+    "why": "Tudung turun yang bertemu di depan leher; lehernya sendiri bebas.",
+    "hash": "d66b03402056"
+  },
   "neck:top-hoodie-kucing": {
     "status": "ok",
     "why": "dilihat 1:1: leher dan rambut tampak wajar di dalam tudung",
     "hash": "810b1ebaa905"
   },
+  "neck:top-kaos-garis": {
+    "status": "ok",
+    "why": "Ban leher depan kaos polos yang sudah dicek; hanya warnanya yang beda.",
+    "hash": "bd1a7a23b52e"
+  },
+  "neck:top-kaos-hati": {
+    "status": "ok",
+    "why": "Ban leher depan kaos polos yang sudah dicek; hanya warnanya yang beda.",
+    "hash": "04fd02ffbeee"
+  },
   "neck:top-kaos-hitam": {
     "status": "ok",
     "why": "Kerah bulat kaos.",
     "hash": "cc099749bc35"
+  },
+  "neck:top-kaos-stroberi": {
+    "status": "ok",
+    "why": "Ban leher depan kaos polos yang sudah dicek; hanya warnanya yang beda.",
+    "hash": "1e157935e576"
+  },
+  "neck:top-kardigan-pita": {
+    "status": "ok",
+    "why": "Yang menutupi leher hanya daun kerah depan kemeja dan pitanya; bagian dalam kerah belakang sudah dipotong.",
+    "hash": "99b07bb15842"
   },
   "neck:top-rib-krem": {
     "status": "ok",
@@ -185,6 +247,30 @@
     "why": "dilihat 1:1: kerah rajut pas di leher",
     "hash": "1d06c4f2c8b0"
   },
+  "skirt:dress-blue-rose+shoes-boots-paha-hitam": {
+    "status": "ok",
+    "why": "Yang di belakang bot adalah sisi dalam jubah yang terbuka, jadi botnya memang di depannya."
+  },
+  "skirt:dress-blue-rose+shoes-boots-selutut-hitam": {
+    "status": "ok",
+    "why": "Yang di belakang bot adalah sisi dalam jubah yang terbuka, jadi botnya memang di depannya."
+  },
+  "skirt:dress-blue-rose+shoes-boots-tali-hitam": {
+    "status": "ok",
+    "why": "Yang di belakang bot adalah sisi dalam jubah yang terbuka, jadi botnya memang di depannya."
+  },
+  "skirt:dress-blue-rose+shoes-boots-tali-hitam-lancip": {
+    "status": "ok",
+    "why": "Yang di belakang bot adalah sisi dalam jubah yang terbuka, jadi botnya memang di depannya."
+  },
+  "skirt:dress-blue-rose+shoes-boots-tali-hitam-tinggi": {
+    "status": "ok",
+    "why": "Yang di belakang bot adalah sisi dalam jubah yang terbuka, jadi botnya memang di depannya."
+  },
+  "skirt:dress-blue-rose+shoes-boots-tali-putih": {
+    "status": "ok",
+    "why": "Yang di belakang bot adalah sisi dalam jubah yang terbuka, jadi botnya memang di depannya."
+  },
   "socks:legs-kaus-kaki-kerut": {
     "status": "ok",
     "why": "Kaus kaki kerut memang lebih lebar dari kaki."
@@ -192,9 +278,5 @@
   "socks:legs-kaus-kaki-lipat": {
     "status": "ok",
     "why": "Lipatan dan kerutannya memang lebih lebar dari kaki"
-  },
-  "tube:dress-manazashi-sayonara": {
-    "status": "ok",
-    "why": "Di tengah kerah terlihat tube top gelap. Terbaca seperti dalaman dan menyatu dengan renda hitam; ganti ke todo kalau ingin ditutup."
   }
 }

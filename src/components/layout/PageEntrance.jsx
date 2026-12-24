@@ -8,6 +8,9 @@
  *
  * Uses `key={pathname}` from the parent to remount on navigation,
  * retriggering the animation.
+ *
+ * The home page goes without: its first screen has an entrance of its own
+ * (components/home/apricotHero), already under way in the splash.
  */
 
 import { useLocation } from 'react-router-dom';
@@ -18,7 +21,7 @@ const PageEntrance = ({ children }) => {
   return (
     <div
       key={pathname}
-      className="animate-page-entrance"
+      className={pathname === '/' ? undefined : 'animate-page-entrance'}
     >
       {children}
     </div>

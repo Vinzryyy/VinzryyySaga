@@ -113,6 +113,13 @@ export function buildShowRecap(showLog, year) {
     }
   }
 
+  // Special theater shows outside the official count (the Ramadan shows).
+  const specials = (Array.isArray(showLog?.specials) ? showLog.specials : []).filter((s) => s && inYear(s.date, year));
+  for (const s of specials) {
+    const mi = monthIndex(s.date);
+    if (mi >= 0) perMonth[mi] += 1;
+  }
+
   const unitSongs = [...unitMap.entries()]
     .map(([name, { count, setlists }]) => ({ name, count, setlists: [...setlists] }))
     .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
@@ -122,7 +129,8 @@ export function buildShowRecap(showLog, year) {
 
   return {
     year: Number(year),
-    count: shows.length,
+    count: shows.length + specials.length,
+    specials: specials.map((s) => ({ date: s.date, title: s.title })),
     first: showSummary(shows[0]),
     last: showSummary(shows[shows.length - 1]),
     perMonth,

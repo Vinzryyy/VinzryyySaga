@@ -261,6 +261,8 @@ function Navbar() {
 
   const solidRequested = useSolidNavRequested();
   const solid = scrolled || solidRequested || LIGHT_TOP_PAGES.some((page) => page.test(location.pathname));
+  // The home page opens on cream, with room for a transparent navbar in maroon.
+  const onCream = !solid && location.pathname === '/';
   const palette = solid
     ? {
         text: "text-[color:var(--retro-text-primary)]",
@@ -269,6 +271,21 @@ function Navbar() {
         pill: "bg-white/85 backdrop-blur-2xl shadow-[0_8px_32px_rgba(61,52,43,0.12)] border-white/40",
         hoverBg: "hover:bg-[color:var(--retro-burgundy)]/10",
         accentText: "text-[color:var(--retro-burgundy)]",
+        activeText: "text-white",
+        indicator: "var(--retro-burgundy)",
+        logo: "var(--retro-text-primary)",
+      }
+    : onCream
+    ? {
+        text: "text-[#6d1f2c]",
+        textMuted: "text-[#6d1f2c]",
+        border: "border-[#6d1f2c]/15",
+        pill: "bg-transparent border-transparent",
+        hoverBg: "hover:bg-[#6d1f2c]/10",
+        accentText: "text-[#6d1f2c]",
+        activeText: "text-[#6d1f2c]",
+        indicator: "rgba(109, 31, 44, 0.09)",
+        logo: "#6d1f2c",
       }
     : {
         text: "text-white",
@@ -277,9 +294,13 @@ function Navbar() {
         pill: "bg-transparent border-transparent",
         hoverBg: "hover:bg-white/10",
         accentText: "text-white",
+        activeText: "text-white",
+        indicator: "rgba(255,255,255,0.15)",
+        logo: "white",
       };
 
-  if (townLock) return null;
+  // Wrapped menutup satu layar penuh dan punya tombol tutup sendiri.
+  if (townLock || location.pathname === '/wrapped-2026') return null;
   return (
     <>
       {/* Re-show tab — render saat navbar hidden. Small clickable strip
@@ -304,7 +325,7 @@ function Navbar() {
           transitionDuration: '300ms, 500ms',
         }}
       >
-        <div className="container-custom">
+        <div className={`container-custom transition-[max-width,padding] duration-500 ${onCream ? 'is-screen-wide' : ''}`}>
           <div
             ref={dropdownRef}
             className={`relative flex items-center justify-between gap-4 px-5 py-2.5 rounded-full border transition-all duration-500 ${palette.pill}`}
@@ -312,7 +333,8 @@ function Navbar() {
             {/* Logo — CSS mask renders the white wordmark in any color so it
                 adapts to the solid (cream bg) vs transparent (dark hero)
                 navbar states. The PNG provides the shape; backgroundColor
-                provides the tint. */}
+                provides the tint. data-keep-clear, here and on the menu:
+                the home page's blossoms stay off these (apricotHero). */}
             <a
               href="/"
               onClick={(event) => {
@@ -321,6 +343,7 @@ function Navbar() {
               }}
               aria-label="Armeniaca — Home"
               className="group flex items-center gap-3 flex-shrink-0"
+              data-keep-clear
             >
               <div
                 role="img"
@@ -336,29 +359,28 @@ function Navbar() {
                   WebkitMaskRepeat: "no-repeat",
                   maskPosition: "center",
                   WebkitMaskPosition: "center",
-                  backgroundColor: solid
-                    ? "var(--retro-text-primary)"
-                    : "white",
+                  backgroundColor: palette.logo,
                 }}
               />
               {/* Tagline only on mid-size screens; on lg+ the six menu
-                  items need the room (it's already in the logo + footer). */}
+                  items need the room (it's already in the logo + footer).
+                  On a phone held sideways it would lie over Eli on the home page. */}
               <span
-                className={`hidden md:inline-block lg:hidden text-[10px] font-black uppercase tracking-[0.3em] opacity-60 ${palette.text}`}
+                className={`hidden md:inline-block lg:hidden ${onCream ? 'landscape:hidden' : ''} text-[10px] font-black uppercase tracking-[0.3em] opacity-60 ${palette.text}`}
               >
                 {SITE_CONFIG.branding.tagline}
               </span>
             </a>
 
             {/* Desktop menu */}
-            <div ref={navWrapperRef} className="hidden lg:flex items-center gap-1 relative">
+            <div ref={navWrapperRef} className="hidden lg:flex items-center gap-1 relative" data-keep-clear>
               {/* Sliding active indicator — GSAP positions this behind the active button */}
               <div
                 ref={indicatorRef}
                 aria-hidden="true"
-                className="absolute rounded-full pointer-events-none z-0 shadow-md"
+                className={`absolute rounded-full pointer-events-none z-0 ${onCream ? '' : 'shadow-md'}`}
                 style={{
-                  backgroundColor: solid ? 'var(--retro-burgundy)' : 'rgba(255,255,255,0.15)',
+                  backgroundColor: palette.indicator,
                   opacity: 0, top: 0, left: 0, width: 0, height: 0,
                 }}
               />
@@ -377,7 +399,7 @@ function Navbar() {
                         className={`
                           relative z-10 inline-flex items-center gap-2 px-4 py-2 rounded-full text-[11px] font-black uppercase tracking-[0.18em] transition-all
                           ${active
-                            ? "text-white"
+                            ? palette.activeText
                             : `${palette.textMuted} ${palette.hoverBg} hover:${palette.text}`}
                         `}
                       >
@@ -409,7 +431,7 @@ function Navbar() {
                       className={`
                         relative z-10 inline-flex items-center gap-2 px-4 py-2 rounded-full text-[11px] font-black uppercase tracking-[0.18em] transition-all
                         ${active
-                          ? "text-white"
+                          ? palette.activeText
                           : dropOpen
                             ? "bg-[color:var(--retro-burgundy)] text-white shadow-md"
                             : `${palette.textMuted} ${palette.hoverBg} hover:${palette.text}`}
@@ -493,6 +515,7 @@ function Navbar() {
               type="button"
               onClick={toggleHidden}
               className={`hidden lg:flex flex-shrink-0 w-8 h-8 rounded-full items-center justify-center opacity-60 hover:opacity-100 ${palette.text} ${palette.hoverBg} transition`}
+              data-keep-clear
               aria-label="Sembunyikan menu"
               title="Sembunyikan menu"
             >
@@ -502,6 +525,7 @@ function Navbar() {
             <button
               type="button"
               className={`lg:hidden text-2xl ${palette.text} transition-colors`}
+              data-keep-clear
               onClick={() => setOpen((current) => !current)}
               aria-label={open ? "Tutup menu" : "Buka menu"}
               aria-expanded={open}

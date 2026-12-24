@@ -19,6 +19,7 @@ Needs Blender 5 with the VRM add-on (`BLENDER`, default the macOS app) and
 | `pass.sh` | One set: the whole garment and the sleeves on their own (split off by arm weights) from the front, shoes from 30° above with the VRoid body as a holdout. `HIDE` and `BEHIND` as in the file. |
 | `compose.cjs` | Turns one set's renders into the dress and shoes layers (see the doc). |
 | `dresses.cjs` | Every colour of every set: `render`, `compose`, `install`. The per-set choices (parts left out, legwear colours) are in its `SETS`. |
+| `tops.cjs` | Tops: a set without its skirt, in several colours: `render`, `install`. |
 | `lebar-sepatu.cjs` | After `install`: widens the shoes until Eli's feet, wider than the VRoid body's, no longer show beside them. |
 | `neck.cjs` | The neck accessories: `render`, `install`. |
 | `inspect.py` | Lists a `.blend`'s parts with their sizes, to see which part is what. |

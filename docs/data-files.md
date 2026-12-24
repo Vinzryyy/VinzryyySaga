@@ -27,7 +27,7 @@ by editing `src/data/adminData.js`; this file is the readable copy.
 | `chekicha-eli.json` | Bot (`refresh-eli-schedule.yml`) | Chekicha sessions from ckc.utaten.com |
 | `eli-notes.json` | EliRecorder | Eli Notes; written by Claude after each live and published |
 | `live-recaps.json` | EliRecorder | Rekap Live after each live of Eli |
-| `eli-show-log.json` | Script (`parse-show-log.py`) | Theater show log; base of the show counter |
+| `eli-show-log.json` | Script (`parse-show-log.py`) | Theater show log; base of the show counter. NO `R1`, `R2`… = Ramadan shows, kept in `specials` outside the official count |
 | `eli-setlists.json` | Script (`count-eli-shows.py`) | Shows per setlist |
 | `memory-pool.json` | Script (`build-memory-pool.js`) | Cards for Pasangkan Momen |
 | `gallery-enrichments.json` | Script (`build-gallery-enrichments.js`) | Dates, events and captions for gallery photos |

@@ -268,6 +268,103 @@ const GAMBAR = {
       <path d="M14 91h12M42 91h14M70 91h12" stroke="#e4f6fb" strokeWidth="2" strokeLinecap="round" />
     </>
   ),
+  kipas: (
+    <>
+      <path d="M50 90L10 54Q26 26 50 26T90 54Z" fill="#d8343c" {...garis} />
+      <path d="M50 90L22 40M50 90L36 30M50 90V26M50 90L64 30M50 90L78 40" {...tipis} opacity=".6" />
+      <path d="M12 52Q27 28 50 28T88 52" fill="none" stroke="#e8c268" strokeWidth="5" />
+      <circle cx="50" cy="89" r="4" fill="#e8c268" {...garis} strokeWidth="1.8" />
+    </>
+  ),
+  bantal: (
+    <>
+      <path d="M12 46Q50 36 88 46Q82 68 88 90Q50 98 12 90Q18 68 12 46Z" fill="#cfe0f7" {...garis} />
+      <path d="M30 54l2 5 5 1-4 3 1 5-4-3-5 3 1-5-3-3 5-1ZM68 72l2 5 5 1-4 3 1 5-4-3-5 3 1-5-3-3 5-1Z" fill="#ffe08a" />
+      <path d="M60 50a9 9 0 1 0 8 13a8 8 0 0 1-8-13Z" fill="#fffdf0" />
+    </>
+  ),
+  'kotak-cat': (
+    <>
+      <path d="M8 58H92V90Q92 94 88 94H12Q8 94 8 90Z" fill="#fffaf0" {...garis} />
+      {['#ef8d7d', '#f4c95d', '#8fc98a', '#7fb4e0', '#b79ae0'].map((w, i) => <circle key={w} cx={19 + i * 15.5} cy="76" r="6.2" fill={w} {...garis} strokeWidth="1.6" />)}
+      <path d="M22 50L74 24" stroke="#b9793f" strokeWidth="6" strokeLinecap="round" />
+      <path d="M72 20q12-9 18-6q0 8-12 14Z" fill="#ef8d9d" {...garis} strokeWidth="1.8" />
+    </>
+  ),
+  'bunga-matahari': (
+    <>
+      <path d="M50 58Q53 78 50 94" fill="none" stroke="#5f9a4a" strokeWidth="6" strokeLinecap="round" />
+      <path d="M51 82Q70 66 80 76Q70 90 51 84Z" fill="#7fbf63" {...garis} strokeWidth="1.8" />
+      {[...Array(12)].map((_, i) => <ellipse key={i} cx="50" cy="16" rx="6.5" ry="12" fill="#ffd23f" {...garis} strokeWidth="1.6" transform={`rotate(${i * 30} 50 38)`} />)}
+      <circle cx="50" cy="38" r="13" fill="#8a5a33" {...garis} />
+      <path d="M44 33h.1M50 31h.1M56 33h.1M43 39h.1M50 38h.1M57 39h.1M46 45h.1M54 45h.1" stroke="#e0b070" strokeWidth="3" strokeLinecap="round" />
+    </>
+  ),
+  'balon-seratus': (
+    <>
+      <path d="M30 56Q36 76 50 94M50 60V94M70 56Q64 76 50 94" {...tipis} />
+      <ellipse cx="28" cy="38" rx="16" ry="20" fill="#f7a8b8" {...garis} />
+      <ellipse cx="72" cy="38" rx="16" ry="20" fill="#a9d3f5" {...garis} />
+      <ellipse cx="50" cy="34" rx="18" ry="23" fill="#ffe08a" {...garis} />
+      <path d="M37 27l3-2v17M44 34a3.5 8 0 1 0 7 0a3.5 8 0 1 0-7 0M55 34a3.5 8 0 1 0 7 0a3.5 8 0 1 0-7 0" fill="none" stroke={G} strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+    </>
+  ),
+  'mawar-biru': (
+    <>
+      <path d="M50 54Q47 76 51 94" fill="none" stroke="#3f7a55" strokeWidth="5" strokeLinecap="round" />
+      <path d="M49 78Q30 64 20 74Q30 88 49 81Z" fill="#5fa377" {...garis} strokeWidth="1.8" />
+      <path d="M26 30Q24 58 50 60Q76 58 74 30Q62 34 50 22Q38 34 26 30Z" fill="#3f78b8" {...garis} />
+      <path d="M34 26Q50 8 66 26Q64 42 50 44Q36 42 34 26Z" fill="#6aa5dc" {...garis} />
+      <path d="M50 34q-8-1-7-8q6-7 13-1q2 5-4 5" {...tipis} strokeWidth="2" />
+    </>
+  ),
+  sabuk: (
+    <>
+      <path d="M6 58H94V84H6Z" fill="#3a3840" {...garis} />
+      <path d="M6 63H94M6 79H94" stroke="#7a7684" strokeWidth="1.5" strokeDasharray="4 3" />
+      <rect x="34" y="51" width="32" height="40" rx="5" fill="none" stroke={G} strokeWidth="9" />
+      <rect x="34" y="51" width="32" height="40" rx="5" fill="none" stroke="#c9ccd6" strokeWidth="5" />
+      <path d="M36 71H68" stroke="#e6e8ee" strokeWidth="5" strokeLinecap="round" />
+      <circle cx="78" cy="71" r="2.6" fill="#c9ccd6" /><circle cx="87" cy="71" r="2.6" fill="#c9ccd6" />
+    </>
+  ),
+  'kaca-pembesar': (
+    <>
+      <path d="M62 66L84 90" stroke={G} strokeWidth="14" strokeLinecap="round" />
+      <path d="M62 66L84 90" stroke="#e3b64e" strokeWidth="9" strokeLinecap="round" />
+      <circle cx="42" cy="44" r="27" fill="#dff1fb" stroke={G} strokeWidth="10" />
+      <circle cx="42" cy="44" r="27" fill="none" stroke="#e3b64e" strokeWidth="5.5" />
+      <path d="M42 57Q26 47 32 38Q38 33 42 40Q46 33 52 38Q58 47 42 57Z" fill="#ef8d9d" {...garis} strokeWidth="1.6" />
+    </>
+  ),
+  'lampu-sorot': (
+    <>
+      <path d="M40 40L2 14V72Z" fill="#fff3b0" opacity=".85" />
+      <path d="M56 60L40 94M60 60L78 94M58 60V80" stroke={G} strokeWidth="4" strokeLinecap="round" />
+      <path d="M40 26L72 30Q82 44 72 58L40 62Z" fill="#54505e" {...garis} />
+      <ellipse cx="40" cy="44" rx="7" ry="18" fill="#ffe680" {...garis} />
+      <path d="M76 36h8M78 44h8M76 52h8" {...tipis} strokeWidth="2.4" />
+    </>
+  ),
+  'daun-gugur': (
+    <>
+      <ellipse cx="50" cy="91" rx="32" ry="4" fill={G} opacity=".14" />
+      <g transform="rotate(24 50 56)">
+        <path d="M50 14Q82 38 74 66Q66 82 50 82T26 66Q18 38 50 14Z" fill="#d9813f" {...garis} />
+        <path d="M50 20V96M50 40L35 32M50 40L65 32M50 54L31 46M50 54L69 46M50 68L34 62M50 68L66 62" {...tipis} strokeWidth="2" />
+      </g>
+    </>
+  ),
+  'jam-stasiun': (
+    <>
+      <path d="M47 60H53V88H47Z" fill="#54505e" {...garis} strokeWidth="1.8" />
+      <path d="M32 94Q34 86 50 86T68 94Z" fill="#54505e" {...garis} />
+      <circle cx="50" cy="36" r="27" fill="#54505e" {...garis} />
+      <circle cx="50" cy="36" r="21" fill="#fffaf0" {...garis} strokeWidth="1.6" />
+      <path d="M50 18v4M50 50v4M32 36h4M64 36h4" {...tipis} strokeWidth="2.4" />
+      <path d="M50 36V24M50 36L59 41" stroke={G} strokeWidth="3.2" strokeLinecap="round" />
+    </>
+  ),
 };
 
 const BendaKenangan = ({ id, className = '' }) => (

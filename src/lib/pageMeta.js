@@ -51,6 +51,12 @@ export const PAGES = {
     title: 'Rekap 2026',
     description: 'Rekap 2026 Eli JKT48 dari arsip Armeniaca: panggung teater, setlist, unit song, momen favorit penggemar, dan foto sepanjang tahun.',
   },
+  wrapped2026: {
+    path: '/wrapped-2026',
+    title: 'Eli 2026 Wrapped',
+    description: 'Setahun Eli JKT48 dari dasar laut: satu sisik duyung untuk tiap show teater, satu mutiara untuk tiap live, dan musik di tiap bagian. Tandai show yang kamu tonton, lalu simpan gambarnya.',
+    image: `${SITE_URL}/og/eli-2026-wrapped.jpg`,
+  },
   happyHelismaDay26: {
     path: '/happy-helisma-day-26',
     title: 'Rekap Seitansai ke-26 Ceu Eli',
@@ -144,7 +150,7 @@ export const PAGES = {
   miniGames: {
     path: '/mini-games',
     title: 'Mini Games',
-    description: 'Arcade Armeniaca: ArmePack, Kapan Ini?, Pasangkan Momen, Tebak Momen, Top 10 Lagu Eli, dan ArmeniacaTown. Main sebentar tiap hari sambil mengingat momen-momen Eli JKT48.',
+    description: 'Arcade Armeniaca: ArmePack, Lemari Eli, Kapan Ini?, Pasangkan Momen, Tebak Momen, Top 10 Lagu Eli, dan ArmeniacaTown. Main sebentar tiap hari sambil mengingat momen-momen Eli JKT48.',
     image: `${SITE_URL}/og/mini-games.jpg`,
   },
   memory: {
@@ -199,17 +205,14 @@ export const PAGES = {
   lemari: {
     path: '/mini-games/lemari',
     title: 'Lemari Eli · Mini Games',
-    description: 'Lemari Eli: dandani Eli dengan kostum panggungnya, kenali cerita di balik tiap kostum, lalu simpan gayamu sebagai kartu.',
+    description: 'Lemari Eli: dandani Eli dengan kostum panggungnya, pilih muka imutnya, tempel stiker, lalu simpan sebagai photobooth. Game buatan penggemar.',
     image: `${SITE_URL}/og/lemari.jpg`,
-    // Link-only for now (LEMARI_IN_HUB): kept out of search engines, but shared
-    // links still get this preview.
-    noindex: true,
   },
   irama: {
     path: '/mini-games/irama',
     title: 'Irama Eli · Mini Games',
     description: 'Irama Eli: ketuk irama unit song yang pernah Eli bawakan di teater, dengan Eli berdiri di panggung memakai kostum lagunya.',
-    // Link-only for now (IRAMA_IN_HUB), like Lemari Eli.
+    // Link-only for now (IRAMA_IN_HUB): kept out of search engines.
     noindex: true,
   },
   armepack: {

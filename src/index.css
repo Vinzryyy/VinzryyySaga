@@ -300,28 +300,6 @@ body {
   will-change: transform;
 }
 
-/* Hero Slide-In — crossfade + slow zoom in one animation, used per slide
-   in the rotating hero so the new image blends in while gently zooming. */
-@keyframes heroSlideIn {
-  0% {
-    opacity: 0;
-    transform: scale(1.08);
-  }
-  20% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 1;
-    transform: scale(1);
-  }
-}
-
-.animate-hero-slide-in {
-  animation: heroSlideIn 12s ease-out forwards;
-  transform-origin: center;
-  will-change: transform, opacity;
-}
-
 /* Infinite Marquee — horizontal scroll loop. Track contains the content
    list duplicated twice (50% width per copy); animating to translateX(-50%)
    exposes the second copy at the moment the first copy fully exits, so the
@@ -346,8 +324,7 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .animate-ken-burns,
-  .animate-hero-slide-in {
+  .animate-ken-burns {
     animation: none;
     transform: scale(1);
     opacity: 1;
@@ -831,6 +808,13 @@ img[loading="lazy"] {
     padding-left: 2rem;
     padding-right: 2rem;
   }
+
+  /* The navbar over the home page's first screen: as wide as that screen, with
+     the logo on its margin (the pill itself has 21px of its own). */
+  .container-custom.is-screen-wide {
+    max-width: 100vw;
+    padding-inline: calc(clamp(20px, 3.6vw, 72px) - 21px);
+  }
 }
 
 /* ==========================================================================
@@ -968,8 +952,7 @@ html[data-motion="off"] *::after {
   scroll-behavior: auto !important;
 }
 html[data-motion="off"] .marquee-track,
-html[data-motion="off"] .animate-ken-burns,
-html[data-motion="off"] .animate-hero-slide-in {
+html[data-motion="off"] .animate-ken-burns {
   animation: none !important;
   transform: none !important;
   opacity: 1 !important;
@@ -1002,6 +985,50 @@ html[data-motion="off"] .animate-hero-slide-in {
 @media (prefers-reduced-motion: no-preference) {
   .lm-gerak[data-gerak='senyum'] { animation: lm-b-senyum 9000ms ease-in-out infinite; }
   .lm-gerak[data-gerak='senyum'] .lm-kepala { animation: lm-k-senyum 9000ms ease-in-out infinite; }
+  .lm-gerak[data-gerak='panggung'] { animation: lm-b-panggung 3400ms ease-in-out infinite; }
+  .lm-gerak[data-gerak='panggung'] .lm-kepala { animation: lm-k-panggung 3400ms ease-in-out infinite; }
+  .lm-gerak[data-gerak='kedip'] { animation: lm-b-kedip 4200ms ease-in-out infinite; }
+  .lm-gerak[data-gerak='kedip'] .lm-kepala { animation: lm-k-kedip 4200ms ease-in-out infinite; }
+  .lm-gerak[data-gerak='cium'] { animation: lm-b-cium 4400ms ease-in-out infinite; }
+  .lm-gerak[data-gerak='cium'] .lm-kepala { animation: lm-k-cium 4400ms ease-in-out infinite; }
+  .lm-gerak[data-gerak='aegyo'] { animation: lm-b-aegyo 3000ms ease-in-out infinite; }
+  .lm-gerak[data-gerak='aegyo'] .lm-kepala { animation: lm-k-aegyo 3000ms ease-in-out infinite; }
+  .lm-gerak[data-gerak='center'] { animation: lm-b-center 7600ms ease-in-out infinite; }
+  .lm-gerak[data-gerak='center'] .lm-kepala { animation: lm-k-center 7600ms ease-in-out infinite; }
+  .lm-gerak[data-gerak='gingsul'] { animation: lm-b-gingsul 3200ms ease-in-out infinite; }
+  .lm-gerak[data-gerak='gingsul'] .lm-kepala { animation: lm-k-gingsul 3200ms ease-in-out infinite; }
+  .lm-gerak[data-gerak='nyanyi'] { animation: lm-b-nyanyi 5200ms ease-in-out infinite; }
+  .lm-gerak[data-gerak='nyanyi'] .lm-kepala { animation: lm-k-nyanyi 5200ms ease-in-out infinite; }
+  .lm-gerak[data-gerak='haru'] { animation: lm-b-haru 4600ms ease-in-out infinite; }
+  .lm-gerak[data-gerak='haru'] .lm-kepala { animation: lm-k-haru 4600ms ease-in-out infinite; }
+  .lm-gerak[data-gerak='pipi-hati'] { animation: lm-b-pipi-hati 3600ms ease-in-out infinite; }
+  .lm-gerak[data-gerak='pipi-hati'] .lm-kepala { animation: lm-k-pipi-hati 3600ms ease-in-out infinite; }
+  .lm-gerak[data-gerak='naksir'] { animation: lm-b-naksir 3600ms ease-in-out infinite; }
+  .lm-gerak[data-gerak='naksir'] .lm-kepala { animation: lm-k-naksir 3600ms ease-in-out infinite; }
+  .lm-gerak[data-gerak='nyanyi-ceria'] { animation: lm-b-nyanyi-ceria 2600ms ease-in-out infinite; }
+  .lm-gerak[data-gerak='nyanyi-ceria'] .lm-kepala { animation: lm-k-nyanyi-ceria 2600ms ease-in-out infinite; }
+  .lm-gerak[data-gerak='nada-tinggi'] { animation: lm-b-nada-tinggi 4800ms ease-in-out infinite; }
+  .lm-gerak[data-gerak='nada-tinggi'] .lm-kepala { animation: lm-k-nada-tinggi 4800ms ease-in-out infinite; }
+  .lm-gerak[data-gerak='sapa'] { animation: lm-b-sapa 2400ms ease-in-out infinite; }
+  .lm-gerak[data-gerak='sapa'] .lm-kepala { animation: lm-k-sapa 2400ms ease-in-out infinite; }
+  .lm-gerak[data-gerak='fokus'] { animation: lm-b-fokus 1900ms ease-in-out infinite; }
+  .lm-gerak[data-gerak='fokus'] .lm-kepala { animation: lm-k-fokus 1900ms ease-in-out infinite; }
+  .lm-gerak[data-gerak='encore'] { animation: lm-b-encore 2200ms ease-in-out infinite; }
+  .lm-gerak[data-gerak='encore'] .lm-kepala { animation: lm-k-encore 2200ms ease-in-out infinite; }
+  .lm-gerak[data-gerak='centil'] { animation: lm-b-centil 4200ms ease-in-out infinite; }
+  .lm-gerak[data-gerak='centil'] .lm-kepala { animation: lm-k-centil 4200ms ease-in-out infinite; }
+  .lm-gerak[data-gerak='gemas'] { animation: lm-b-gemas 3000ms ease-in-out infinite; }
+  .lm-gerak[data-gerak='gemas'] .lm-kepala { animation: lm-k-gemas 3000ms ease-in-out infinite; }
+  .lm-gerak[data-gerak='muah'] { animation: lm-b-muah 4000ms ease-in-out infinite; }
+  .lm-gerak[data-gerak='muah'] .lm-kepala { animation: lm-k-muah 4000ms ease-in-out infinite; }
+  .lm-gerak[data-gerak='manja'] { animation: lm-b-manja 3400ms ease-in-out infinite; }
+  .lm-gerak[data-gerak='manja'] .lm-kepala { animation: lm-k-manja 3400ms ease-in-out infinite; }
+  .lm-gerak[data-gerak='sok-imut'] { animation: lm-b-sok-imut 2800ms ease-in-out infinite; }
+  .lm-gerak[data-gerak='sok-imut'] .lm-kepala { animation: lm-k-sok-imut 2800ms ease-in-out infinite; }
+  .lm-gerak[data-gerak='tsundere'] { animation: lm-b-tsundere 4600ms ease-in-out infinite; }
+  .lm-gerak[data-gerak='tsundere'] .lm-kepala { animation: lm-k-tsundere 4600ms ease-in-out infinite; }
+  .lm-gerak[data-gerak='luluh'] { animation: lm-b-luluh 5200ms ease-in-out infinite; }
+  .lm-gerak[data-gerak='luluh'] .lm-kepala { animation: lm-k-luluh 5200ms ease-in-out infinite; }
   .lm-gerak[data-gerak='ceria'] { animation: lm-b-ceria 3200ms ease-in-out infinite; }
   .lm-gerak[data-gerak='ceria'] .lm-kepala { animation: lm-k-ceria 3200ms ease-in-out infinite; }
   .lm-gerak[data-gerak='sendu'] { animation: lm-b-sendu 8000ms ease-in-out infinite; }
@@ -1053,6 +1080,50 @@ html[data-motion="off"] .animate-hero-slide-in {
 }
 @keyframes lm-b-senyum { 0%, 100% { transform: translateY(0) skewX(0deg) scaleY(1); } 40% { transform: translateY(0) skewX(0deg) scaleY(1); } 52% { transform: translateY(0) skewX(-.5deg) scaleY(1); } 78% { transform: translateY(0) skewX(-.5deg) scaleY(1); } 92% { transform: translateY(0) skewX(0deg) scaleY(1); } }
 @keyframes lm-k-senyum { 0%, 100% { transform: translateY(0) skewX(0deg) scaleY(1); } 40% { transform: translateY(0) skewX(0deg) scaleY(1); } 52% { transform: translateY(0) skewX(-2.6deg) scaleY(1); } 78% { transform: translateY(0) skewX(-2.6deg) scaleY(1); } 92% { transform: translateY(0) skewX(0deg) scaleY(1); } }
+@keyframes lm-b-panggung { 0%, 100% { transform: translateY(0) skewX(-0.7deg) scaleY(1); } 50% { transform: translateY(0) skewX(0.7deg) scaleY(1); } }
+@keyframes lm-k-panggung { 0%, 100% { transform: translateY(0) skewX(-2.2deg) scaleY(1); } 25% { transform: translateY(0) skewX(0deg) scaleY(0.988); } 50% { transform: translateY(0) skewX(2.2deg) scaleY(1); } 75% { transform: translateY(0) skewX(0deg) scaleY(0.988); } }
+@keyframes lm-b-kedip { 0%, 100% { transform: translateY(0) skewX(0deg) scaleY(1); } 18% { transform: translateY(0) skewX(-0.8deg) scaleY(1); } 62% { transform: translateY(0) skewX(-0.8deg) scaleY(1); } 80% { transform: translateY(0) skewX(0deg) scaleY(1); } }
+@keyframes lm-k-kedip { 0%, 100% { transform: translateY(0) skewX(0deg) scaleY(1); } 18% { transform: translateY(0) skewX(-3.4deg) scaleY(0.985); } 30% { transform: translateY(0) skewX(-3.8deg) scaleY(1); } 62% { transform: translateY(0) skewX(-3.4deg) scaleY(1); } 80% { transform: translateY(0) skewX(0deg) scaleY(1); } }
+@keyframes lm-b-cium { 0%, 100% { transform: translateY(0) skewX(0deg) scaleY(1); } 20% { transform: translateY(0) skewX(0.5deg) scaleY(0.996); } 38% { transform: translateY(0) skewX(-0.6deg) scaleY(1.004); } 70% { transform: translateY(0) skewX(-0.6deg) scaleY(1); } 86% { transform: translateY(0) skewX(0deg) scaleY(1); } }
+@keyframes lm-k-cium { 0%, 100% { transform: translateY(0) skewX(0deg) scaleY(1); } 20% { transform: translateY(0) skewX(2deg) scaleY(0.978); } 38% { transform: translateY(0) skewX(-2.6deg) scaleY(1.014); } 70% { transform: translateY(0) skewX(-2.6deg) scaleY(1); } 86% { transform: translateY(0) skewX(0deg) scaleY(1); } }
+@keyframes lm-b-aegyo { 0%, 100% { transform: translateY(0) skewX(-0.6deg) scaleY(1); } 50% { transform: translateY(0) skewX(0.6deg) scaleY(1); } }
+@keyframes lm-k-aegyo { 0%, 100% { transform: translateY(0) skewX(-3.2deg) scaleY(0.984); } 25% { transform: translateY(0) skewX(0deg) scaleY(0.974); } 50% { transform: translateY(0) skewX(3.2deg) scaleY(0.984); } 75% { transform: translateY(0) skewX(0deg) scaleY(0.974); } }
+@keyframes lm-b-center { 0%, 100% { transform: translateY(0) skewX(0deg) scaleY(1); } 45% { transform: translateY(0) skewX(0.5deg) scaleY(1); } 70% { transform: translateY(0) skewX(0.5deg) scaleY(1); } }
+@keyframes lm-k-center { 0%, 100% { transform: translateY(0) skewX(-1deg) scaleY(0.99); } 45% { transform: translateY(0) skewX(1.6deg) scaleY(0.978); } 70% { transform: translateY(0) skewX(1.6deg) scaleY(0.978); } }
+@keyframes lm-b-gingsul { 0%, 100% { transform: translateY(0) skewX(-0.6deg) scaleY(1); } 50% { transform: translateY(0) skewX(0.7deg) scaleY(1); } }
+@keyframes lm-k-gingsul { 0%, 100% { transform: translateY(0) skewX(-1.8deg) scaleY(1); } 25% { transform: translateY(0) skewX(0deg) scaleY(0.982); } 50% { transform: translateY(0) skewX(2.4deg) scaleY(1); } 75% { transform: translateY(0) skewX(0deg) scaleY(0.982); } }
+@keyframes lm-b-nyanyi { 0%, 100% { transform: translateY(0) skewX(-0.7deg) scaleY(1); } 50% { transform: translateY(0) skewX(0.8deg) scaleY(1.003); } }
+@keyframes lm-k-nyanyi { 0%, 100% { transform: translateY(0) skewX(-2.6deg) scaleY(1); } 30% { transform: translateY(0) skewX(-0.6deg) scaleY(1.014); } 50% { transform: translateY(0) skewX(2.8deg) scaleY(1); } 80% { transform: translateY(0) skewX(0.6deg) scaleY(1.014); } }
+@keyframes lm-b-haru { 0%, 100% { transform: translateY(0) skewX(0deg) scaleY(1); } 50% { transform: translateY(0) skewX(0.4deg) scaleY(0.997); } }
+@keyframes lm-k-haru { 0%, 100% { transform: translateY(0) skewX(1deg) scaleY(0.98); } 12% { transform: translateY(0) skewX(1.2deg) scaleY(0.972); } 20% { transform: translateY(0) skewX(1deg) scaleY(0.98); } 50% { transform: translateY(0) skewX(2.6deg) scaleY(0.966); } 62% { transform: translateY(0) skewX(2.6deg) scaleY(0.976); } 76% { transform: translateY(0) skewX(2deg) scaleY(0.968); } }
+@keyframes lm-b-pipi-hati { 0%, 100% { transform: translateY(0) skewX(-0.6deg) scaleY(1); } 50% { transform: translateY(0) skewX(0.6deg) scaleY(1); } }
+@keyframes lm-k-pipi-hati { 0%, 100% { transform: translateY(0) skewX(2.8deg) scaleY(0.986); } 50% { transform: translateY(0) skewX(-2.8deg) scaleY(0.986); } }
+@keyframes lm-b-naksir { 0%, 100% { transform: translateY(0) skewX(-0.4deg) scaleY(1); } 50% { transform: translateY(0) skewX(0.5deg) scaleY(1); } }
+@keyframes lm-k-naksir { 0%, 100% { transform: translateY(0) skewX(1.2deg) scaleY(0.99); } 25% { transform: translateY(0) skewX(2.4deg) scaleY(1.008); } 50% { transform: translateY(0) skewX(3.2deg) scaleY(0.99); } 75% { transform: translateY(0) skewX(2.2deg) scaleY(1.008); } }
+@keyframes lm-b-nyanyi-ceria { 0%, 100% { transform: translateY(0) skewX(-0.9deg) scaleY(1); } 50% { transform: translateY(0) skewX(0.9deg) scaleY(1); } }
+@keyframes lm-k-nyanyi-ceria { 0%, 100% { transform: translateY(0) skewX(-2.6deg) scaleY(1); } 25% { transform: translateY(0) skewX(0deg) scaleY(1.012); } 50% { transform: translateY(0) skewX(2.6deg) scaleY(1); } 75% { transform: translateY(0) skewX(0deg) scaleY(1.012); } }
+@keyframes lm-b-nada-tinggi { 0%, 100% { transform: translateY(0) skewX(0deg) scaleY(1); } 35% { transform: translateY(0) skewX(-0.7deg) scaleY(1.006); } 70% { transform: translateY(0) skewX(-0.7deg) scaleY(1.006); } }
+@keyframes lm-k-nada-tinggi { 0%, 100% { transform: translateY(0) skewX(0deg) scaleY(0.99); } 35% { transform: translateY(0) skewX(-3deg) scaleY(1.02); } 52% { transform: translateY(0) skewX(-3.4deg) scaleY(1.024); } 70% { transform: translateY(0) skewX(-3deg) scaleY(1.02); } }
+@keyframes lm-b-sapa { 0%, 100% { transform: translateY(0) skewX(-0.8deg) scaleY(1); } 25% { transform: translateY(0) skewX(0deg) scaleY(1.006); } 50% { transform: translateY(0) skewX(0.8deg) scaleY(1); } 75% { transform: translateY(0) skewX(0deg) scaleY(1.006); } }
+@keyframes lm-k-sapa { 0%, 100% { transform: translateY(0) skewX(-2.8deg) scaleY(1); } 25% { transform: translateY(0) skewX(0deg) scaleY(0.986); } 50% { transform: translateY(0) skewX(2.8deg) scaleY(1); } 75% { transform: translateY(0) skewX(0deg) scaleY(0.986); } }
+@keyframes lm-b-fokus { 0%, 100% { transform: translateY(0) skewX(-1deg) scaleY(0.997); } 25% { transform: translateY(0) skewX(0deg) scaleY(1.003); } 50% { transform: translateY(0) skewX(1deg) scaleY(0.997); } 75% { transform: translateY(0) skewX(0deg) scaleY(1.003); } }
+@keyframes lm-k-fokus { 0%, 100% { transform: translateY(0) skewX(1.4deg) scaleY(0.984); } 25% { transform: translateY(0) skewX(0deg) scaleY(1); } 50% { transform: translateY(0) skewX(-1.4deg) scaleY(0.984); } 75% { transform: translateY(0) skewX(0deg) scaleY(1); } }
+@keyframes lm-b-encore { 0%, 100% { transform: translateY(0) skewX(0deg) scaleY(1); } 50% { transform: translateY(0) skewX(0deg) scaleY(1.007); } }
+@keyframes lm-k-encore { 0%, 100% { transform: translateY(0) skewX(0.6deg) scaleY(0.984); } 50% { transform: translateY(0) skewX(-0.6deg) scaleY(1.006); } }
+@keyframes lm-b-centil { 0%, 100% { transform: translateY(0) skewX(0deg) scaleY(1); } 25% { transform: translateY(0) skewX(-0.9deg) scaleY(1); } 65% { transform: translateY(0) skewX(-0.9deg) scaleY(1); } 82% { transform: translateY(0) skewX(0.3deg) scaleY(1); } }
+@keyframes lm-k-centil { 0%, 100% { transform: translateY(0) skewX(0deg) scaleY(1); } 25% { transform: translateY(0) skewX(3.6deg) scaleY(0.982); } 45% { transform: translateY(0) skewX(4.2deg) scaleY(0.976); } 65% { transform: translateY(0) skewX(3.6deg) scaleY(0.982); } 82% { transform: translateY(0) skewX(-0.6deg) scaleY(1); } }
+@keyframes lm-b-gemas { 0%, 100% { transform: translateY(0) skewX(-0.6deg) scaleY(1); } 50% { transform: translateY(0) skewX(0.6deg) scaleY(1); } }
+@keyframes lm-k-gemas { 0%, 100% { transform: translateY(0) skewX(-3.4deg) scaleY(0.984); } 25% { transform: translateY(0) skewX(-1deg) scaleY(1); } 50% { transform: translateY(0) skewX(3deg) scaleY(0.984); } 75% { transform: translateY(0) skewX(1deg) scaleY(1); } }
+@keyframes lm-b-muah { 0%, 100% { transform: translateY(0) skewX(0deg) scaleY(1); } 28% { transform: translateY(0) skewX(0.4deg) scaleY(0.996); } 44% { transform: translateY(0) skewX(-0.4deg) scaleY(1.005); } 74% { transform: translateY(0) skewX(0deg) scaleY(1); } }
+@keyframes lm-k-muah { 0%, 100% { transform: translateY(0) skewX(0deg) scaleY(1); } 28% { transform: translateY(0) skewX(1.4deg) scaleY(0.976); } 44% { transform: translateY(0) skewX(-1.6deg) scaleY(1.016); } 58% { transform: translateY(0) skewX(-1.6deg) scaleY(1.01); } 74% { transform: translateY(0) skewX(0deg) scaleY(1); } }
+@keyframes lm-b-manja { 0%, 100% { transform: translateY(0) skewX(-0.9deg) scaleY(1); } 50% { transform: translateY(0) skewX(0.9deg) scaleY(1); } }
+@keyframes lm-k-manja { 0%, 100% { transform: translateY(0) skewX(3.4deg) scaleY(0.98); } 50% { transform: translateY(0) skewX(-3deg) scaleY(0.98); } }
+@keyframes lm-b-sok-imut { 0%, 100% { transform: translateY(0) skewX(-0.7deg) scaleY(1); } 50% { transform: translateY(0) skewX(0.7deg) scaleY(1); } }
+@keyframes lm-k-sok-imut { 0%, 100% { transform: translateY(0) skewX(-3.8deg) scaleY(0.99); } 25% { transform: translateY(0) skewX(0deg) scaleY(0.978); } 50% { transform: translateY(0) skewX(3.8deg) scaleY(0.99); } 75% { transform: translateY(0) skewX(0deg) scaleY(0.978); } }
+@keyframes lm-b-tsundere { 0%, 100% { transform: translateY(0) skewX(0deg) scaleY(1); } 16% { transform: translateY(0) skewX(0.9deg) scaleY(1); } 70% { transform: translateY(0) skewX(0.9deg) scaleY(1); } 86% { transform: translateY(0) skewX(0deg) scaleY(1); } }
+@keyframes lm-k-tsundere { 0%, 100% { transform: translateY(0) skewX(1.6deg) scaleY(0.99); } 16% { transform: translateY(0) skewX(4.4deg) scaleY(1.008); } 24% { transform: translateY(0) skewX(3.8deg) scaleY(0.994); } 70% { transform: translateY(0) skewX(4deg) scaleY(1); } 86% { transform: translateY(0) skewX(1.6deg) scaleY(0.99); } }
+@keyframes lm-b-luluh { 0%, 100% { transform: translateY(0) skewX(0.5deg) scaleY(1); } 50% { transform: translateY(0) skewX(-0.3deg) scaleY(1); } }
+@keyframes lm-k-luluh { 0%, 100% { transform: translateY(0) skewX(3.6deg) scaleY(0.982); } 30% { transform: translateY(0) skewX(3.2deg) scaleY(0.974); } 46% { transform: translateY(0) skewX(-0.8deg) scaleY(0.986); } 56% { transform: translateY(0) skewX(-0.8deg) scaleY(0.986); } 68% { transform: translateY(0) skewX(3.6deg) scaleY(0.974); } }
 @keyframes lm-b-ceria { 0%, 100% { transform: translateY(0) skewX(-.8deg) scaleY(1); } 50% { transform: translateY(0) skewX(.8deg) scaleY(1); } }
 @keyframes lm-k-ceria { 0%, 100% { transform: translateY(0) skewX(-2deg) scaleY(1); } 25% { transform: translateY(0) skewX(0deg) scaleY(.985); } 50% { transform: translateY(0) skewX(2deg) scaleY(1); } 75% { transform: translateY(0) skewX(0deg) scaleY(.985); } }
 @keyframes lm-b-sendu { 0%, 100% { transform: translateY(0) skewX(0deg) scaleY(1); } 50% { transform: translateY(0) skewX(.3deg) scaleY(1); } }

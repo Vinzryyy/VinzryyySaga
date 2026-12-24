@@ -172,6 +172,14 @@
       "width": 1240,
       "height": 1754
     },
+    "acc-head_topi-himawari": {
+      "width": 1240,
+      "height": 1754
+    },
+    "acc-head_topi-mini-emas": {
+      "width": 1240,
+      "height": 1754
+    },
     "acc-head_topi-pesta": {
       "width": 1240,
       "height": 1754
@@ -293,6 +301,10 @@
       "height": 1754
     },
     "acc-neck_kalung-mutiara-mawar": {
+      "width": 1240,
+      "height": 1754
+    },
+    "acc-neck_kalung-mutiara-panggung": {
       "width": 1240,
       "height": 1754
     },
@@ -432,6 +444,30 @@
       "width": 1240,
       "height": 1754
     },
+    "bottom_rok-aprikot-merah": {
+      "width": 1240,
+      "height": 1754
+    },
+    "bottom_rok-aprikot-mint": {
+      "width": 1240,
+      "height": 1754
+    },
+    "bottom_rok-aprikot": {
+      "width": 1240,
+      "height": 1754
+    },
+    "bottom_rok-kotak-biru-muda": {
+      "width": 1240,
+      "height": 1754
+    },
+    "bottom_rok-kotak-lavender": {
+      "width": 1240,
+      "height": 1754
+    },
+    "bottom_rok-kotak": {
+      "width": 1240,
+      "height": 1754
+    },
     "bottom_rok-lipit-hitam": {
       "width": 1240,
       "height": 1754
@@ -440,11 +476,31 @@
       "width": 1240,
       "height": 1754
     },
+    "bottom_rok-pelaut-lavender": {
+      "width": 1240,
+      "height": 1754
+    },
+    "bottom_rok-pelaut-pink": {
+      "width": 1240,
+      "height": 1754
+    },
+    "bottom_rok-pelaut": {
+      "width": 1240,
+      "height": 1754
+    },
     "bottom_rok-tali-lilac": {
       "width": 1240,
       "height": 1754
     },
+    "dress_ai-no-iro": {
+      "width": 1240,
+      "height": 1754
+    },
     "dress_ame-no-pianist": {
+      "width": 1240,
+      "height": 1754
+    },
+    "dress_blue-rose": {
       "width": 1240,
       "height": 1754
     },
@@ -500,11 +556,23 @@
       "width": 1240,
       "height": 1754
     },
+    "dress_himawari": {
+      "width": 1240,
+      "height": 1754
+    },
     "dress_jaket-lavender": {
       "width": 1240,
       "height": 1754
     },
+    "dress_junjou-shugi": {
+      "width": 1240,
+      "height": 1754
+    },
     "dress_kardigan-peach": {
+      "width": 1240,
+      "height": 1754
+    },
+    "dress_kareha": {
       "width": 1240,
       "height": 1754
     },
@@ -625,6 +693,10 @@
       "height": 1754
     },
     "dress_off-shoulder": {
+      "width": 1240,
+      "height": 1754
+    },
+    "dress_onna-no-ko": {
       "width": 1240,
       "height": 1754
     },
@@ -844,11 +916,23 @@
       "width": 1240,
       "height": 1754
     },
+    "shoes_boots-paha-hitam-bawah": {
+      "width": 1240,
+      "height": 1754
+    },
+    "shoes_boots-paha-hitam": {
+      "width": 1240,
+      "height": 1754
+    },
     "shoes_boots-selutut-hitam": {
       "width": 1240,
       "height": 1754
     },
     "shoes_boots-tali-hitam-lancip": {
+      "width": 1240,
+      "height": 1754
+    },
+    "shoes_boots-tali-hitam-tinggi": {
       "width": 1240,
       "height": 1754
     },
@@ -1040,11 +1124,51 @@
       "width": 1240,
       "height": 1754
     },
+    "top_atasan-pelaut-lavender": {
+      "width": 1240,
+      "height": 1754
+    },
+    "top_atasan-pelaut-pink": {
+      "width": 1240,
+      "height": 1754
+    },
+    "top_atasan-pelaut": {
+      "width": 1240,
+      "height": 1754
+    },
     "top_blus-biru-muda": {
       "width": 1240,
       "height": 1754
     },
     "top_blus-sifon-putih": {
+      "width": 1240,
+      "height": 1754
+    },
+    "top_cheongsam-aprikot-merah": {
+      "width": 1240,
+      "height": 1754
+    },
+    "top_cheongsam-aprikot-mint": {
+      "width": 1240,
+      "height": 1754
+    },
+    "top_cheongsam-aprikot": {
+      "width": 1240,
+      "height": 1754
+    },
+    "top_hoodie-es-krim-lavender": {
+      "width": 1240,
+      "height": 1754
+    },
+    "top_hoodie-es-krim-pink": {
+      "width": 1240,
+      "height": 1754
+    },
+    "top_hoodie-es-krim-putih": {
+      "width": 1240,
+      "height": 1754
+    },
+    "top_hoodie-es-krim": {
       "width": 1240,
       "height": 1754
     },
@@ -1057,6 +1181,30 @@
       "height": 1754
     },
     "top_kamisol-putih": {
+      "width": 1240,
+      "height": 1754
+    },
+    "top_kaos-garis-biru-muda": {
+      "width": 1240,
+      "height": 1754
+    },
+    "top_kaos-garis-lavender": {
+      "width": 1240,
+      "height": 1754
+    },
+    "top_kaos-garis": {
+      "width": 1240,
+      "height": 1754
+    },
+    "top_kaos-hati-lavender": {
+      "width": 1240,
+      "height": 1754
+    },
+    "top_kaos-hati-pink": {
+      "width": 1240,
+      "height": 1754
+    },
+    "top_kaos-hati": {
       "width": 1240,
       "height": 1754
     },
@@ -1096,7 +1244,43 @@
       "width": 1240,
       "height": 1754
     },
+    "top_kaos-stroberi-kuning": {
+      "width": 1240,
+      "height": 1754
+    },
+    "top_kaos-stroberi-pink": {
+      "width": 1240,
+      "height": 1754
+    },
+    "top_kaos-stroberi": {
+      "width": 1240,
+      "height": 1754
+    },
     "top_kardigan-krem": {
+      "width": 1240,
+      "height": 1754
+    },
+    "top_kardigan-pita-biru-muda": {
+      "width": 1240,
+      "height": 1754
+    },
+    "top_kardigan-pita-kuning": {
+      "width": 1240,
+      "height": 1754
+    },
+    "top_kardigan-pita-lavender": {
+      "width": 1240,
+      "height": 1754
+    },
+    "top_kardigan-pita-mint": {
+      "width": 1240,
+      "height": 1754
+    },
+    "top_kardigan-pita-putih": {
+      "width": 1240,
+      "height": 1754
+    },
+    "top_kardigan-pita": {
       "width": 1240,
       "height": 1754
     },

@@ -17,15 +17,12 @@ where Eli wore it, so the game leads back to real moments.
 | VRoid renders | `scripts/lemari-vroid/` (Blender fit, compose, colours; see **VRoid renders**) |
 | Neck fix | `scripts/lemari-neck.mjs` (see **Leher**) |
 | Art check | `npm run check-lemari` (`scripts/check-lemari.mjs`, `scripts/lemari-check/`; see **Pemeriksaan**) |
-| Hub card | `LEMARI_IN_HUB` in `src/data/lemari.js`: off, the game is link-only for now (see below) |
+| Hub card | `LEMARI_IN_HUB` in `src/data/lemari.js`: on since 24 December 2026 (see below) |
 
-**Link-only for now.** At the site owner's request the game is hidden from the
-public: no card on `/mini-games`, `noindex` on the page (`PAGES.lemari` in
-`src/lib/pageMeta.js`, written into the built HTML too) and no entry in
-`public/sitemap.xml`. Anyone with the link can still play, and shared links
-keep their preview. To list it, turn `LEMARI_IN_HUB` on, drop `noindex` and
-add the URL to the sitemap. A test checks that the hub card and `noindex`
-agree, and that a hidden game stays out of the sitemap.
+**Listed since 24 December 2026**, at the site owner's request: first card on
+`/mini-games`, first in the Games menu (`src/config/siteConfig.js`), in
+`public/sitemap.xml`, and open to search engines. To hide it again, turn
+`LEMARI_IN_HUB` off and undo the other three; a test checks that all four agree.
 
 ## Ruang ganti (tata letak)
 
@@ -47,7 +44,7 @@ Halaman ini layar penuh seperti fashion game, bukan halaman web biasa:
 - **Gayaku**: rak sampai 12 gaya di browser (`armeniaca_lemari_gaya`, isinya kode yang sama dengan link). Simpan lewat tombol hati atau kartu pertama di laci; hapus bisa dibatalkan.
 - **Acak**: tombolnya langsung mengacak lalu membuka laci tema (Bebas, Manis, Panggung, Harian, Gelap) dan kunci "Tetap" (Baju, Sepatu, Aksesori, Latar). `acakGaya` di `src/lib/lemariGaya.js` memilih menurut `tags` dan mencocokkan warna dari `src/data/lemariWarna.json`, yang ditulis `npm run build-lemari`.
 - **Suasana** (`components/lemari/Suasana.jsx`): `suasana` pada Set Panggung (berlaku di latar set itu) atau pada latar: hujan, salju, kelopak, hati, bintang, cahaya. Mati saat "Jeda animasi" atau gerak dikurangi.
-- **Wajah** (`src/data/lemariWajah.js`, digambar `components/lemari/Wajah.jsx` di atas base_body tanpa mengubah berkasnya): enam belas ekspresi dari potongan mata, alis, mulut, pipi, dan tanda di samping kepala. Bawaannya mengikuti lagu (`EKSPRESI_SET`), bisa dipilih sendiri di tab Wajah, dan ikut tercetak di kartu. Gambar kode ini disetujui pemilik situs pada 23 Desember 2026, sebagai pengecualian dari `prinsip-armeniaca.md` nomor 1.
+- **Wajah** (`src/data/lemariWajah.js`, digambar `components/lemari/Wajah.jsx` di atas base_body tanpa mengubah berkasnya): empat puluh tujuh ekspresi (dua puluh dua di antaranya muka idol, 24 Desember 2026) dari potongan mata, alis, mulut, pipi, dan tanda di samping kepala. Bawaannya mengikuti lagu (`EKSPRESI_SET`), bisa dipilih sendiri di tab Wajah, dan ikut tercetak di kartu. Gambar kode ini disetujui pemilik situs pada 23 Desember 2026, sebagai pengecualian dari `prinsip-armeniaca.md` nomor 1.
 - **Gerak** (`Figur` di `pages/Lemari.jsx`, `.lm-gerak` di `index.css`): tiap ekspresi punya gerak badan dan kepala. Gambarnya dipotong di garis leher (y 345 dari 1754) dan bagian atasnya hanya `skewX`/`scaleY` dengan poros di garis itu, jadi sambungannya tidak bergeser; jangan pakai `rotate` atau geseran di sana. Mati saat Jeda animasi atau reduced motion.
 - **Lagu**: selama cuplikan diputar Eli bergoyang (`goyangLagu`: riang, manis, lembut; mengikuti suasana lagu, bukan ketukannya), lalu membungkuk dan lampu meredup saat cuplikannya usai. Untuk YouTube, statusnya dibaca lewat postMessage `enablejsapi`. Di ponsel lembar cerita mengecil selama lagu diputar.
 - **Bingkai kartu**: seluruh badan atau setengah badan (`dekat` di `components/lemari/Kartu.jsx`). **Ukuran**: Post 4:5 (1080×1350) atau Story 9:16 (1080×1920, wajah dan tulisan dijauhkan dari tepi atas dan bawah). Latar kartu memakai versi lebar.
@@ -120,7 +117,8 @@ a YouTube player can't be hidden or played as audio only.
 - **Warna baju polos:** Kaos Polos, Kaus Kaki Pastel, dan Kaus Kaki Gelap
   diwarnai dari gambar aslinya oleh `scripts/lemari-warna.mjs` (satu berkas
   per warna). Jalankan lagi kalau gambar aslinya berubah.
-- **Warna:** items with `tintable: true` can be recoloured with `TINTS`
+- **Warna:** stage costumes (the dresses of Set Panggung) keep their own colours only, at the
+  site owner's request. Other items with `tintable: true` can be recoloured with `TINTS`
   (CSS filters on that layer). The VRoid items come in colours of their own
   instead, recoloured in Blender, each in its own file: `colorways` lists the
   `COLORWAYS` ids an item comes in, its own `file` first and `<file>-<id>`
@@ -259,6 +257,16 @@ a layer on the wrong canvas can't slip in.
   share one pair of boots (the files are identical). The originals came as
   `comms @Vinzryyy (armeniaca)`; the SVGs below are drawn in their
   2480 × 3507 units.
+- **Second batch of stage looks** (added 24 December 2026, `kostum2` in the
+  data; originals 2480 × 3507): Himawari, Junjou Shugi, Blue Rose, Onna no Ko
+  no Dairokkan, Kareha no Station and Ai no Iro. Hats and the pearl necklace
+  are items of their own; gloves stay on the dress. Himawari and Ai no Iro
+  share Flat Putih, Junjou Shugi shares Boots Tali Hitam and Dairokkan shares
+  the white ankle boots (same drawings). Blue Rose came as one piece in two
+  versions, with and without her thighs drawn: the boots were lifted off the
+  coat, the coat's lining and hem continued behind them, and Eli's own legs
+  show through, so other shoes go with it. These sets have no `about` yet: what
+  the songs tell still needs a good source.
 - **Everyday clothes from the same commission** (added 7 December 2026, same
   credit, `daily` in the data): two dresses (brown knit, black pinafore with
   blouse), eight tops (a cream cardigan among them), six bottoms, three pairs of socks,
@@ -353,6 +361,20 @@ add-on, `VROID_DIR` pointing at the VRoid files).
    shoulder.
 5. `node scripts/lemari-neck.mjs` (see **Leher**), `npm run build-lemari`,
    then add the items with their `colorways`.
+
+**Atasan buatan Armeniaca** (24 December 2026): Hoodie Es Krim is a vector
+drawing (`scripts/lemari-luaran/atasan.mjs`, with the sleeves and shading of
+`luaran.mjs`), and Kaos Stroberi, Kaos Garis and Kaos Hati are patterns laid over the
+commissioned white Kaos Polos (`scripts/lemari-motif.mjs`), so its lines and
+folds stay. The same script draws Atasan Pelaut and Cheongsam Aprikot, whose
+collars, bow and buttons are a layer on top of the tee. The pleated skirts (Rok
+Kotak, Rok Pelaut, Rok Aprikot) are vectors from `scripts/lemari-luaran/rok.mjs`.
+
+**Tops from a set** (`tops.cjs`): a Whole Set without its skirt, so its top goes
+with every bottom. Kardigan Pita (24 December 2026) is WS-45's cardigan, shirt
+and bow. Each part that changes colour is rendered on its own as a mask, and
+`install` recolours only that part: six colours from one render. Then run
+`lemari-neck.mjs` and `npm run build-lemari`.
 
 The first five dresses (Gaun Mawar Mutiara, Yukata Biru Muda, Seragam
 Kardigan Peach, Jaket Bertudung Lavender, and the cheongsam lolita in mint)
@@ -480,3 +502,5 @@ geta (`onlyShoes`): the geta stays clear of its hem.
 `tags` on items (for *Tema Hari Ini*: a daily theme scored by matching tags)
 and `unlock` (for *Koleksi*: items opened by playing) are already in the data,
 so phase 2 doesn't change the format.
+
+Tombol **Lagu** di panggung memutar cuplikan kostum yang dipakai (`TombolLagu` di `src/pages/Lemari.jsx`); lagu yang hanya ada di YouTube membuka cerita kostum. Bot yang lebih lebar dari kaki celana memakai `diDalam` dan berkas `<file>-bawah`.
