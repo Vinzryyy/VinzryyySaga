@@ -1,6 +1,13 @@
 /* Layar pembuka /wrapped-2026 (pembuka.js). Ditanam juga di HTML halamannya sebelum CSS lain ada, jadi semua yang dipakainya ditulis di sini.
    Letak duyung dan judulnya meniru bagian pertama di mesin.js. Begitu tulisannya jadi, mesin.js menggeser keduanya sampai pas. */
 
+/* tanpa bilah gulir: halaman di bawahnya masih kosong */
+html:has(#pembuka-wrapped) {
+  overflow: hidden;
+  scrollbar-gutter: auto;
+  background: #0a6a86;
+}
+
 #pembuka-wrapped {
   /* judulnya: dari kiri, lebarnya, dan dari bawah (di bawahnya masih ada kalimat dan tombol) */
   --jk: clamp(20px, 4.6vw, 76px);
