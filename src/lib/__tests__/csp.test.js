@@ -95,6 +95,15 @@ describe('Content-Security-Policy in vercel.json', () => {
     expect(headersFor('/').find((h) => h.key === 'X-Frame-Options')?.value).toBe('DENY');
   });
 
+  it('has no 3D text that needs a blob worker and a font CDN', () => {
+    // drei's <Text> (troika) needs both and this policy blocks both, without an
+    // error to catch: the Aula in ArmeniacaTown then stayed on "Memuat aula...".
+    const users = [...filesUnder('src', '.jsx'), ...filesUnder('src', '.js')].filter((file) =>
+      /import\s*\{[^}]*\bText\b[^}]*\}\s*from\s*['"]@react-three\/drei['"]|from\s*['"]troika-three-text['"]/.test(read(file)),
+    );
+    expect(users, 'use components/taman/kit/TulisanDatar').toEqual([]);
+  });
+
   it('lets the realtime database connect over WebSocket', () => {
     // firebase.js forces WebSocket: the long-polling fallback needs scripts from the database host.
     expect(policyFor('/')['connect-src']).toContain('wss://*.firebasedatabase.app');
