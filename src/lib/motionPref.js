@@ -31,6 +31,10 @@ let off = typeof window !== 'undefined' ? read() : false;
 
 export const isMotionOff = () => off;
 
+/** Tombol "Jeda animasi" atau setelan "kurangi gerakan" di perangkat. */
+export const mauTenang = () =>
+  off || Boolean(typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+
 const apply = () => {
   if (typeof document === 'undefined') return;
   if (off) document.documentElement.dataset.motion = 'off';

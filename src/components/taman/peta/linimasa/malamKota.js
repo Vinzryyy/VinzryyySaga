@@ -62,7 +62,7 @@ export const kalimatDi = (lama, t) => KALIMAT.find(([d]) => d > lama && d <= t) 
 // ------------------------------------------------------------ keadaan
 
 const KEY = 'armeniaca.malamKota';
-let state = { jalan: false, padam: false, bunga: false };
+let state = { jalan: false, siap: false, padam: false, bunga: false };
 const listeners = new Set();
 export const getMalam = () => state;
 export function subscribeMalam(fn) {
@@ -73,7 +73,7 @@ export function setMalam(next) {
   state = { ...state, ...next };
   for (const fn of listeners) fn();
 }
-export const berhentiMalam = () => setMalam({ jalan: false, padam: false, bunga: false });
+export const berhentiMalam = () => setMalam({ jalan: false, siap: false, padam: false, bunga: false });
 export function sudahMalam() {
   try {
     return localStorage.getItem(KEY) === '1';
@@ -94,6 +94,7 @@ export const MALAM_LANDMARK = {
   id: 'main-malam', x: LENTERA_KISAH[0].x, z: LENTERA_KISAH[0].z, radius: 0.85, lini: true, dulu: 1,
   get label() {
     if (state.jalan) return 'Akhiri malam lentera';
+    if (state.siap) return 'Ya, mulai sekarang';
     return lengkap() ? 'Mulai malam semua lentera' : `Lihat lentera kisah (${kisahTamat().length} dari ${LENTERA_KISAH.length})`;
   },
 };
@@ -109,6 +110,11 @@ export function lakukanMalam() {
       ? ['Enam lentera, enam kisah', 'Selesaikan kisah di satu pulau, dan lenteranya menyala di sini.']
       : [`${ada.length} dari ${LENTERA_KISAH.length} lentera menyala`, belum.length > 3 ? `Masih ada ${belum.length} kisah lagi. Berikutnya ${belum[0]}.` : `Masih menunggu ${dan(belum)}.`];
   }
-  setMalam({ jalan: true, bunga: false });
+  // Kilatannya diberitahukan dulu; baru mulai setelah ditekan sekali lagi.
+  if (!state.siap) {
+    setMalam({ siap: true });
+    return ['Ada kilatan cahaya dan dentuman', 'Kalau kamu sensitif cahaya, pakai Jeda animasi dulu. Tekan sekali lagi untuk mulai.'];
+  }
+  setMalam({ jalan: true, siap: false, bunga: false });
   return null;
 }

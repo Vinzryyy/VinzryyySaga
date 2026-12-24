@@ -7,7 +7,7 @@
 import React, { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
-import { isMotionOff } from '../../../../lib/motionPref';
+import { mauTenang } from '../../../../lib/motionPref';
 import { playTrainSfx, trainSfxSpace } from '../../../../lib/trainSfx';
 import { createFigure, disposeFigure, figureMaterial } from '../../kit/figureKit';
 import { poseBreath, poseCheer, poseClap, poseFan, poseFloorSit, poseLook, poseReset } from '../../kit/figureMotion';
@@ -128,7 +128,7 @@ const VS_ASAP = (n) => `
     vec3 pusat = uPos[i].xyz + uRight * 0.35 * tau - vec3(0.0, 0.1 * tau, 0.0);
     vK = vec4(mix(uA[i], uB[i], 0.5), uInfo[i].z);
     float u = tau / uHidup[i].x;
-    vA = tau < 0.0 ? 0.0 : (0.5 * exp(-3.2 * tau) + 0.16 * (1.0 - smoothstep(0.3, 1.0, u)));
+    vA = tau < 0.0 ? 0.0 : ((uInfo[i].y > 3.5 ? 0.18 : 0.5) * exp(-3.2 * tau) + 0.16 * (1.0 - smoothstep(0.3, 1.0, u)));
     vec4 mv = viewMatrix * vec4(pusat, 1.0);
     mv.xy += position.xy * uPos[i].w * (0.9 + 0.9 * buka);
     gl_Position = vA < 0.003 ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * mv;
@@ -279,7 +279,7 @@ function Penonton({ lite, waktu, kilat }) {
     const T = waktu();
     const puncak = T > 50 && T < LAMA_HANABI;
     const usai = T > LAMA_HANABI - 2.2;
-    const diam = isMotionOff();
+    const diam = mauTenang();
     S.material.emissive.copy(kilat).multiplyScalar(0.075);
     S.kain.emissive.copy(kilat).multiplyScalar(0.05);
     S.list.forEach((q) => {

@@ -34,6 +34,10 @@ describe('malam semua lentera', () => {
     expect(getMalam().jalan).toBe(false);
     tamat(...LENTERA_KISAH.map((L) => L.id));
     expect(lengkap()).toBe(true);
+    // Peringatan cahaya dulu, baru mulai.
+    expect(lakukanMalam()[0]).toContain('kilatan cahaya');
+    expect(getMalam().jalan).toBe(false);
+    expect(MALAM_LANDMARK.label).toBe('Ya, mulai sekarang');
     expect(lakukanMalam()).toBeNull();
     expect(getMalam().jalan).toBe(true);
     lakukanMalam();

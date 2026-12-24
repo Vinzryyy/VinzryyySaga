@@ -7,7 +7,7 @@ import React, { useEffect, useMemo, useRef, useState, useSyncExternalStore } fro
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { isMotionOff } from '../../../../lib/motionPref';
+import { mauTenang } from '../../../../lib/motionPref';
 import { playTrainSfx, trainSfxSpace } from '../../../../lib/trainSfx';
 import { createFigure, disposeFigure, figureMaterial } from '../../kit/figureKit';
 import { poseBreath, poseClap, poseLook, poseReset } from '../../kit/figureMotion';
@@ -154,7 +154,7 @@ function WargaKumpul({ lite }) {
       const beda = Math.atan2(Math.sin(arah - q.yaw), Math.cos(arah - q.yaw));
       q.toleh = ke(q.toleh ?? 0, Math.max(-1, Math.min(1, beda)), 2, dt);
       poseLook(f, q.toleh, A.bunga ? -0.3 : -0.12, 1);
-      if (!isMotionOff() && tepuk.current > 0.01) poseClap(f, t + q.seed, 2.1, tepuk.current);
+      if (!mauTenang() && tepuk.current > 0.01) poseClap(f, t + q.seed, 2.1, tepuk.current);
     });
   });
   return orang.list.map((q) => (
@@ -211,7 +211,7 @@ function Malam({ lite }) {
       return;
     }
     if (lama.current < WAKTU.pindah && t >= WAKTU.pindah) {
-      if (isMotionOff()) {
+      if (mauTenang()) {
         // Tanpa gerak: hanabinya dilewati, langsung ke penutup.
         malamT.t = WAKTU.tutup - 0.05;
         lama.current = malamT.t;
