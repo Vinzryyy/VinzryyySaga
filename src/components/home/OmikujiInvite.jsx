@@ -42,17 +42,17 @@ const OmikujiInvite = () => {
         to="/mini-games/omikuji"
         className="group max-w-7xl mx-auto flex items-center gap-4 sm:gap-7 rounded-3xl bg-gradient-to-br from-[#24152f] via-[#5e2a4c] to-[#a8503f] px-5 py-5 sm:px-8 sm:py-6 min-h-[13.5rem] sm:min-h-[11rem] text-[#fdf6e3] transition-shadow hover:shadow-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[color:var(--retro-burgundy)]"
       >
-        <OmikujiBox className="h-24 sm:h-32 w-auto shrink-0 drop-shadow-lg motion-safe:transition-transform motion-safe:group-hover:-rotate-6" label="" />
+        <OmikujiBox className="h-32 sm:h-40 -my-2 sm:-my-4 -ml-1 w-auto shrink-0 drop-shadow-lg motion-safe:transition-transform motion-safe:group-hover:-rotate-6" />
         <div className="min-w-0 flex-1 flex flex-col items-start sm:flex-row sm:items-center sm:justify-between gap-4 sm:gap-8">
           <div>
             <p className="text-[11px] font-bold text-[#f0c869]">
-              Omikuji Lembayung{edition && ` · ${edition.name}`}
+              Omikuji Lembayung{edition && `, ${edition.name}`}
             </p>
             <h2 id="omikuji-invite-title" className="mt-1 font-header text-xl sm:text-3xl font-black tracking-tight leading-tight">
               {tier ? <>Kertasmu hari ini: <span lang="ja" className="whitespace-nowrap">{tier.kanji}</span></> : 'Ambil Omikuji hari ini'}
             </h2>
             <p className="mt-1.5 text-sm leading-relaxed text-[#fdf6e3]/85">
-              {tier ? <>Kata Arme: “{arme}”</> : edition ? edition.greeting : 'Satu kertas semangat sehari dari Arme.'}
+              {tier ? <>Kata Arme: “{arme}”</> : edition ? edition.greeting : 'Buka lacimu: ada kertas dari Arme dan foto Eli.'}
             </p>
           </div>
           <span className="inline-flex shrink-0 items-center gap-2 rounded-full bg-[#fdf6e3] px-5 py-2.5 text-xs font-bold text-[#7c2d34]">

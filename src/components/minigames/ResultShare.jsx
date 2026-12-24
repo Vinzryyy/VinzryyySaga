@@ -22,7 +22,7 @@ const btnLight = 'inline-flex min-h-[44px] items-center px-5 py-2 rounded-full t
 
 /**
  * `story` is a spec for lib/storyCard's standard card. A game with its own
- * card layout passes `drawCard` (→ Promise<canvas>) plus a `cardKey` that
+ * card layout passes `drawCard` (→ Promise<canvas or Blob>) plus a `cardKey` that
  * changes whenever the card would. `onShare('text' | 'card')` runs on
  * every tap, for a game that counts its shares.
  */
@@ -44,7 +44,7 @@ export const ResultShare = ({ text, story, drawCard, cardKey, filename, title, d
     setReady(false);
     const draw = storyKey.startsWith('custom:') ? drawRef.current() : drawStoryCard(JSON.parse(storyKey));
     draw
-      .then((canvas) => canvasToBlob(canvas))
+      .then((card) => (card instanceof Blob ? card : canvasToBlob(card)))
       .then((blob) => {
         if (!alive) return;
         blobRef.current = blob;

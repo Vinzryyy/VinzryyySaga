@@ -3,14 +3,18 @@
  * also has its own address, e.g. /mini-games/omikuji/daikichi, so a shared
  * slip's link preview shows the rank).
  *
- * A once-a-day paper slip from Arme, the way a shrine omikuji works: hold
- * the button to shake the box, a numbered stick comes out, tap the folded
- * slip to open it. The slip has a rank (末吉 up to 大大吉), one line from
- * Arme, three fan-life lines, a pantun kilat, and three chips: a unit song
- * Eli performed, one thing Eli told about herself in a live (the fact is
- * printed with the live's date) and an hour she often starts her lives.
- * Then tie it on the rope or keep it in the Buku Omikuji, where every
- * number found can be opened again. Nothing to win: no buah, no prizes.
+ * A once-a-day paper slip from Arme, the way a shrine omikuji works: shake
+ * the box (hold the button, or move the box itself), a numbered stick comes
+ * out, the drawer with that number holds your slip. The slip has a rank
+ * (末吉 up to 大大吉), one line from Arme, three fan-life lines, a pantun
+ * kilat, a unit song Eli performed, one thing Eli told about herself in a
+ * live (the fact is printed with the live's date), an hour she often starts
+ * her lives, and that drawer's photo of Eli. Then tie it on the cord or keep
+ * it in the Buku Omikuji, where every number found can be opened again.
+ * Nothing to win: no buah, no prizes.
+ *
+ * The scene is components/omikuji/OmikujiStage.jsx (a still picture, then
+ * 3D). The page never depends on it: every step also works without.
  *
  * A shared link carries only the date and the slip number (?dari=), so a
  * friend sees that slip next to their own ("Tarik bareng").
@@ -23,18 +27,23 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import Seo from '../components/Seo';
-import OmikujiBox from '../components/omikuji/OmikujiBox';
+import OmikujiStage, { isCalm } from '../components/omikuji/OmikujiStage';
+import OmikujiBook from '../components/omikuji/OmikujiBook';
+import DrawerPhoto from '../components/omikuji/DrawerPhoto';
+import { MiniSlip, Slip } from '../components/omikuji/Slip';
+import { TIER_COLOURS } from '../components/omikuji/tierColours';
+import { play, startSea } from '../components/omikuji/sounds';
+import { askMotion, canShakePhone, watchShake } from '../components/omikuji/phoneShake';
 import { ResultShare, StreakNote } from '../components/minigames/ResultShare';
 import { PAGES, pageUrl } from '../lib/pageMeta';
 import { markDayDone } from '../lib/arcadeStreak';
 import { countPlay } from '../lib/playCounter';
-import { readSoundOn, sfx, subscribeSound, writeSoundOn } from '../lib/gameSfx';
+import { readSoundOn, subscribeSound, writeSoundOn } from '../lib/gameSfx';
 import { getJakartaDate } from '../lib/petikanStorage';
-import { ITEMS, ITEM_SPECIAL, LADDER, LINE_LABELS, LIVE_HOURS_TOTAL, OMIKUJI_LAUNCH, OMIKUJI_PATH, SLIPS, TIERS } from '../data/omikuji';
+import { OMIKUJI_LAUNCH, OMIKUJI_PATH } from '../data/omikuji';
 import {
-  badgeStatus, bookEntries, bookStats, composeSlip, dayIndex, dayNumber, drawFor, editionFor, hasRibbon, isFirstOfYear,
-  isLive, kanjiNumber, msToNextSlip, parseFriend, recordAction, recordOpened, shareLine, shareUrl, tierBySlug, todayState,
-  visitorId, yesterdaySlip,
+  bookEntries, bookStats, composeSlip, dayIndex, dayNumber, drawFor, editionFor, hasRibbon, isFirstOfYear, isLive, msToNextSlip,
+  parseFriend, recordAction, recordOpened, shareLine, shareUrl, tierBySlug, todayState, visitorId, yesterdaySlip,
 } from '../lib/omikuji';
 import { drawOmikujiCard } from '../lib/omikujiCard';
 import './omikuji.css';
@@ -45,41 +54,27 @@ const GAME_META = PAGES.omikuji || {
   description: 'Omikuji Lembayung: satu kertas semangat sehari dari Arme.',
 };
 
-const HOLD_MS = 1200;
-const RING = 540.35; // 2π × 86, the ring's circumference
+const HOLD_MS = 1200; // one long press fills the button in this time
+const TAPS = 5; // so do this many clicks or taps
+/** What to call one press, on this device. */
+const pressWord = () => (window.matchMedia?.('(hover: hover) and (pointer: fine)').matches ? 'Klik' : 'Ketuk');
 const GAME_URL = pageUrl(OMIKUJI_PATH);
 const CARD_URL = pageUrl('/omikuji');
-const LINE_KEYS = ['tiket', 'nonton', 'oshi'];
-const ACTIONS = [
-  ['tied', 'Ikat di tali', 'ri-links-line'],
-  ['kept', 'Simpan ke Buku', 'ri-book-2-line'],
-];
-const FACTS = Object.fromEntries([...ITEMS, ...Object.values(ITEM_SPECIAL)].map((f) => [f.id, f]));
-const NUMBERS = Array.from({ length: 100 }, (_, i) => i + 1);
-const ARME_BY_NO = Object.fromEntries(SLIPS.map((s) => [s.no, s.arme]));
 
 const longDate = new Intl.DateTimeFormat('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Jakarta' });
 const shortDate = new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', timeZone: 'Asia/Jakarta' });
 const wibDay = (d) => new Date(`${d}T12:00:00+07:00`);
 const launchLabel = longDate.format(wibDay(OMIKUJI_LAUNCH));
-
-const prefersReducedMotion = () => typeof window !== 'undefined' && Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
-const vibrate = (pattern) => {
-  if (!readSoundOn()) return;
-  try {
-    navigator.vibrate?.(pattern);
-  } catch {
-    /* not supported */
-  }
-};
-const hourText = (h) => (h.late ? 'lewat tengah malam' : `${h.h}.00-an`);
+const sleep = (ms) => new Promise((done) => { setTimeout(done, ms); });
 const leftText = (ms) => {
   const m = Math.max(1, Math.ceil(ms / 60000));
   const h = Math.floor(m / 60);
   return h ? `${h} jam ${m % 60} menit` : `${m} menit`;
 };
-/** A slip from any day, with that day's number and edition (for the book and the sample). */
-const slipOn = (no, id, date) => ({ ...composeSlip(no, id, date), day: dayNumber(date), edition: editionFor(date) });
+const toTop = () => {
+  if (window.__armeLenis) window.__armeLenis.scrollTo(0, { immediate: true, force: true });
+  else window.scrollTo(0, 0);
+};
 
 /**
  * Today's WIB date, rechecked every minute so a tab left open past midnight
@@ -113,285 +108,68 @@ const SoundSwitch = () => {
   const [on, setOn] = useState(readSoundOn);
   useEffect(() => subscribeSound(setOn), []);
   return (
-    <button
-      type="button"
-      className="omk-icon-btn"
-      onClick={() => writeSoundOn(!on)}
-      aria-pressed={on}
-      aria-label={on ? 'Matikan suara dan getar' : 'Nyalakan suara dan getar'}
-    >
+    <button type="button" className="omk-sound" onClick={() => writeSoundOn(!on)} aria-pressed={on} aria-label={on ? 'Matikan suara dan getar' : 'Nyalakan suara dan getar'}>
       <i className={on ? 'ri-volume-up-line' : 'ri-volume-mute-line'} aria-hidden="true" />
     </button>
   );
 };
 
-// ── The rope, the ladder, the slip ───────────────────────────────────
-
-const Rope = ({ tied, justTied }) => {
-  const total = 4 + Math.min(tied, 7);
-  return (
-    <div className="omk-rope-wrap" aria-hidden={tied ? undefined : 'true'}>
-      <div className="omk-rope" />
-      <div className="omk-knots">
-        {Array.from({ length: total }, (_, i) => (
-          <span
-            key={i}
-            className={`omk-knot${i >= 4 ? ' is-mine' : ''}${justTied && i === total - 1 ? ' is-new' : ''}`}
-            style={{ animationDelay: `${(i * 0.37) % 2}s` }}
-          />
-        ))}
-      </div>
-      {tied > 0 && <span className="omk-rope-label">{tied} kertasmu terikat di sini</span>}
-    </div>
-  );
-};
-
-const Ladder = ({ tier }) => (
-  <div className="omk-ladder" aria-hidden="true">
-    <div className="omk-steps">
-      {LADDER.map((id) => (
-        <span key={id} className={`omk-step${id === tier.id ? ' is-on' : ''}`} lang="ja">
-          {TIERS[id].kanji}
-        </span>
-      ))}
-    </div>
-    {tier.offLadder && <small>di luar tangga</small>}
-  </div>
+const Title = ({ children, sub, number = false }) => (
+  <header className={`omk-title${number ? ' is-number' : ''}`}>
+    <h1>{children}</h1>
+    {sub && <p>{sub}</p>}
+  </header>
 );
 
-const Slip = ({ r, ribbon = false, unfold = false, leaving = null, firstOfYear = false, ref }) => {
-  const [cakep, setCakep] = useState(false);
-  const mermaid = r.slip.special === 'mermaid';
-  const { edition } = r;
-  const cls = ['omk-slip', mermaid && 'is-mermaid', unfold && 'is-unfold', leaving && `is-leaving-${leaving}`].filter(Boolean).join(' ');
-  return (
-    <article ref={ref} tabIndex={-1} className={cls} aria-label={`Kertas omikuji nomor ${r.no}: ${r.tier.kanji}, ${r.tier.name}`}>
-      {ribbon && <span className="omk-ribbon" aria-hidden="true" />}
-      <div className="omk-band omk-band-head">
-        <div className="omk-slip-head">
-          <div>
-            <div className="omk-no">
-              Kertas <b lang="ja">第{kanjiNumber(r.no)}番</b> · No. {r.no} dari 100
-            </div>
-            <div className="omk-tier-kanji" lang="ja">{r.tier.kanji}</div>
-            <div className="omk-tier-name">
-              {r.tier.name}
-              {r.tier.rare && <span className="omk-tag">langka</span>}
-              {mermaid && <span className="omk-tag is-mermaid">Edisi Putri Duyung</span>}
-            </div>
-            <div className="omk-tier-read">{r.tier.read}</div>
-            {ribbon && <div className="omk-note-line is-ribbon">Pita lembayung titipan Arme dari kemarin</div>}
-            {firstOfYear && <div className="omk-note-line">Kertas pertamamu di 2027 ✨</div>}
-          </div>
-          <Ladder tier={r.tier} />
-        </div>
-        {edition && (
-          <div className="omk-edition">
-            <span className={`omk-stamp${edition.stamp.length > 2 ? ' is-long' : ''}`} aria-hidden="true">
-              <b>{edition.stamp}</b>
-              <small>{edition.stampSub}</small>
-            </span>
-            <span>{edition.note}</span>
-          </div>
-        )}
-      </div>
-      <div className="omk-band">
-        <img className="omk-sticker" src={`/omikuji/arme/${r.tier.sticker}.webp`} alt="" width="76" height="76" />
-        <p className="omk-main">
-          <em>Kata Arme</em>
-          {r.slip.arme}
-        </p>
-        <dl className="omk-lines">
-          {LINE_KEYS.map((k, i) => (
-            <div key={k} className="omk-line">
-              <dt>{LINE_LABELS[k]}</dt>
-              <dd>{r.lines[i]}</dd>
-            </div>
-          ))}
-        </dl>
-        <div className="omk-pantun">
-          <span className="omk-pantun-label">Pantun kilat</span>
-          <p>{r.pantun[0]}</p>
-          {cakep ? (
-            <p>{r.pantun[1]}</p>
-          ) : (
-            <button
-              type="button"
-              className="omk-cakep"
-              onClick={() => {
-                setCakep(true);
-                sfx('flip');
-              }}
-            >
-              Cakep!
-            </button>
-          )}
-        </div>
-      </div>
-      <div className="omk-band">
-        <div className="omk-lucky">
-          <ul className="omk-chips">
-            <li>
-              <span>Lagu</span>
-              <div>
-                {r.song.title}
-                {r.song.rare && <b className="omk-tag">langka</b>}
-              </div>
-            </li>
-            <li>
-              <span>Benda</span>
-              <div>
-                {r.item.name}
-                <small className="omk-fact">{r.item.src}</small>
-              </div>
-            </li>
-            <li>
-              <span>Jam live Eli</span>
-              <div>
-                <span className="omk-nowrap">{hourText(r.hour)}</span>{' '}
-                <small className="omk-fact is-inline">
-                  · {r.hour.n} dari {LIVE_HOURS_TOTAL} live
-                </small>
-              </div>
-            </li>
-          </ul>
-        </div>
-        <details className="omk-srcs">
-          <summary>Dari mana datanya?</summary>
-          <p>
-            {r.song.title} {r.song.rare ? 'baru' : 'sudah'} {r.song.count} kali dibawakan Eli menurut log show Armeniaca
-            {r.song.rare ? ', makanya langka.' : '.'}
-          </p>
-          <p>
-            Eli {r.hour.n} kali memulai live IDN {r.hour.late ? 'lewat tengah malam' : `sekitar pukul ${r.hour.h}.00`}, dari {LIVE_HOURS_TOTAL} live IDN
-            yang tercatat jamnya. Ini catatan, bukan jadwal.
-          </p>
-          <p>Benda di tiap kertas diambil dari hal yang Eli ceritakan sendiri di live, dicek ke rekamannya.</p>
-        </details>
-        <p className="omk-note">Kata Arme, bukan kata Eli · bukan ramalan · karya penggemar</p>
-      </div>
-    </article>
-  );
-};
-
-// ── Tarik bareng ─────────────────────────────────────────────────────
-
-const MiniSlip = ({ label, no, tier, arme }) => (
-  <div className="omk-mini">
-    <span className="omk-mini-label">{label}</span>
-    <span className="omk-mini-kanji" lang="ja">{tier.kanji}</span>
-    <span className="omk-mini-name">
-      {tier.name} · <span className="omk-nowrap">No. {no}</span>
-    </span>
-    <span className="omk-mini-arme">{arme}</span>
-  </div>
-);
-
-const FriendBanner = ({ friend, today }) => (
-  <div className="omk-friend">
-    <p className="omk-today-eyebrow">Tarik bareng</p>
-    <p>
-      Temanmu dapat <b className="omk-nowrap">No. {friend.no}</b> · <b lang="ja">{friend.tier.kanji}</b> {friend.tier.name}
-      {friend.date === today ? ' hari ini' : ` (${shortDate.format(wibDay(friend.date))})`}. Tarik kertasmu, lalu bandingkan.
-    </p>
-  </div>
-);
+const friendLine = (friend, today) =>
+  `Temanmu dapat nomor ${friend.no}${friend.date === today ? '' : ` tanggal ${shortDate.format(wibDay(friend.date))}`}. Tarik kertasmu, lalu bandingkan.`;
 
 const Compare = ({ friend, mine }) => {
   const verdict =
     friend.no === mine.no ? 'Nomor kembar! Langka banget.' : friend.tier.id === mine.tier.id ? `Sama-sama ${mine.tier.kanji}. Kompak.` : 'Kertasnya beda, semangatnya sama.';
   return (
     <section className="omk-compare" aria-label="Kertasmu dan kertas temanmu">
-      <div className="omk-compare-cards">
-        <MiniSlip label="Temanmu" no={friend.no} tier={friend.tier} arme={friend.slip.arme} />
-        <MiniSlip label="Kamu" no={mine.no} tier={mine.tier} arme={mine.slip.arme} />
-      </div>
-      <p className="omk-compare-verdict">Kata Arme: {verdict}</p>
+      <MiniSlip label="Temanmu" no={friend.no} tier={friend.tier} arme={friend.slip.arme} />
+      <MiniSlip label="Kamu" no={mine.no} tier={mine.tier} arme={mine.slip.arme} />
+      <p>Kata Arme: {verdict}</p>
     </section>
   );
 };
 
-// ── Buku Omikuji ─────────────────────────────────────────────────────
-
-const Book = ({ stats, id }) => {
-  // Re-read whenever the stats change (a slip opened, tied or kept).
-  const entries = useMemo(() => (stats ? bookEntries() : []), [stats]);
-  const badges = useMemo(() => badgeStatus(entries.map((e) => e.no)), [entries]);
-  const byNo = useMemo(() => Object.fromEntries(entries.map((e) => [e.no, e])), [entries]);
-  const [openNo, setOpenNo] = useState(null);
-  const open = openNo ? byNo[openNo] : null;
+/** The box itself: dragging moves it, and how far it travels fills the button. A click counts like one on the button. */
+const BoxHandle = ({ stage, onStart, onEnd }) => {
+  const down = useRef(null);
+  const at = (e) => {
+    const r = e.currentTarget.closest('.omk-track').querySelector('.omk-stage').getBoundingClientRect();
+    return [e.clientX - r.left, e.clientY - r.top];
+  };
+  const end = (e) => {
+    const d = down.current;
+    if (!d) return;
+    down.current = null;
+    onEnd(e.type === 'pointerup' && !d.moved);
+  };
   return (
-    <section className="omk-book" aria-label="Buku Omikuji">
-      <div className="omk-book-row">
-        <span>Buku Omikuji</span>
-        <div className="omk-meter" aria-hidden="true">
-          <span style={{ width: `${stats.book}%` }} />
-        </div>
-        <span>
-          <b>{stats.book}</b>/100 nomor
-        </span>
-      </div>
-      {stats.book === 0 ? (
-        <p className="omk-facts-empty">Tiap kertas membawa satu fakta Eli dari live-nya. Nomor yang kamu dapat terkumpul di sini.</p>
-      ) : (
-        <details className="omk-book-open">
-          <summary>Buka buku · {stats.facts} fakta Eli terkumpul</summary>
-          <div className="omk-grid" role="list" aria-label="Nomor kertas 1 sampai 100">
-            {NUMBERS.map((no) => {
-              const e = byNo[no];
-              return e ? (
-                <button
-                  key={no}
-                  type="button"
-                  role="listitem"
-                  className={`omk-cell is-${e.tier.id}${openNo === no ? ' is-open' : ''}`}
-                  aria-label={`Nomor ${no}, ${e.tier.kanji} ${e.tier.name}`}
-                  aria-pressed={openNo === no}
-                  onClick={() => setOpenNo(openNo === no ? null : no)}
-                >
-                  {no}
-                </button>
-              ) : (
-                <span key={no} role="listitem" className="omk-cell" aria-label={`Nomor ${no}, belum ditemukan`}>
-                  {no}
-                </span>
-              );
-            })}
-          </div>
-          {open && (
-            <div className="omk-entry">
-              {open.date ? (
-                <>
-                  <p className="omk-entry-date">Kertasmu tanggal {shortDate.format(wibDay(open.date))}</p>
-                  <Slip r={slipOn(open.no, id, open.date)} />
-                </>
-              ) : (
-                <MiniSlip label="Dari bukumu" no={open.no} tier={open.tier} arme={ARME_BY_NO[open.no]} />
-              )}
-            </div>
-          )}
-          <div className="omk-badges">
-            {badges.map((b) => (
-              <div key={b.id} className={`omk-badge${b.got ? ' is-got' : ''}`}>
-                <b>
-                  {b.got ? '✦ ' : '? '}
-                  {b.name}
-                </b>
-                <small>{b.got ? b.desc : 'Belum ditemukan'}</small>
-              </div>
-            ))}
-          </div>
-          <ul className="omk-facts">
-            {stats.factIds.map((fid) => FACTS[fid]).filter(Boolean).map((f) => (
-              <li key={f.id}>
-                <b>{f.name}</b>
-                <span>{f.src}</span>
-              </li>
-            ))}
-          </ul>
-        </details>
-      )}
-    </section>
+    <div
+      className="omk-grab"
+      aria-hidden="true"
+      onPointerDown={(e) => {
+        if (!stage.current?.live || !onStart()) return;
+        down.current = { x: e.clientX, y: e.clientY, moved: false };
+        try {
+          e.currentTarget.setPointerCapture(e.pointerId);
+        } catch { /* the pointer is already gone */ }
+        stage.current.grab(...at(e));
+      }}
+      onPointerMove={(e) => {
+        const d = down.current;
+        if (!d) return;
+        d.moved ||= Math.hypot(e.clientX - d.x, e.clientY - d.y) > 6;
+        stage.current?.drag(...at(e));
+      }}
+      onPointerUp={end}
+      onPointerCancel={end}
+    />
   );
 };
 
@@ -400,99 +178,157 @@ const Book = ({ stats, id }) => {
 const Day = ({ today, clock, friend }) => {
   const id = useMemo(() => visitorId(), []);
   const result = useMemo(() => drawFor(id, today), [id, today]);
-  const { tier } = result;
-  const [reduce] = useState(prefersReducedMotion);
+  const { tier, edition } = result;
   const ribbon = useMemo(() => hasRibbon(today), [today]);
   const firstOfYear = useMemo(() => isFirstOfYear(today), [today]);
 
   const [init] = useState(() => todayState(clock()));
   const [saved, setSaved] = useState(init);
+  // ready → stick → drawer → open → away → left; a visitor who comes back starts at open or left
   const [phase, setPhase] = useState(!init.opened ? 'ready' : init.action ? 'left' : 'open');
+  const [named, setNamed] = useState(false); // the number is out
   const [holding, setHolding] = useState(false);
-  const [nudge, setNudge] = useState(false);
-  const [stickOut, setStickOut] = useState(init.opened);
+  const [hint, setHint] = useState('');
   const [unfold, setUnfold] = useState(false);
-  const [leaving, setLeaving] = useState(null);
-  const [status, setStatus] = useState('Satu kertas untuk hari ini.');
+  const [folding, setFolding] = useState(false);
   const [stats, setStats] = useState(bookStats);
+  const [found] = useState(() => bookEntries().map((e) => ({ no: e.no, colour: TIER_COLOURS[e.tier.id] })));
   const [streak, setStreak] = useState(null);
-  const [justTied, setJustTied] = useState(false);
+  const [keys, setKeys] = useState(false); // moving through the page with the keyboard
+  const [phone, setPhone] = useState('off'); // shaking the phone itself: off | asking | on | none
   const now = useNow(30000);
 
-  const ringRef = useRef(null);
-  const boxRef = useRef(null);
-  const foldedRef = useRef(null);
-  const slipRef = useRef(null);
-  const topRef = useRef(null);
-  const hold = useRef({ on: false, t0: 0, prev: 0, last: 0, raf: 0 });
-  const timers = useRef([]);
+  const stage = useRef(null);
+  const root = useRef(null);
+  const fill = useRef(null);
+  const next = useRef(null);
+  const slip = useRef(null);
+  const hold = useRef({ on: false, from: 0, t0: 0, prev: 0, raf: 0 });
+  const power = useRef(0); // how full the shake is, 0 to 1
+  const base = useRef(0); // … and how full it was when the box was picked up
+  const poured = useRef(0); // when the stick started to come out
+  const busy = useRef(false);
+  const alive = useRef(true);
+  const sea = useRef(null);
 
-  const later = useCallback((fn, ms) => {
-    timers.current.push(setTimeout(fn, ms));
-  }, []);
   useEffect(() => {
+    alive.current = true;
     const h = hold.current;
-    const list = timers.current;
     return () => {
-      list.forEach(clearTimeout);
+      alive.current = false;
       cancelAnimationFrame(h.raf);
+      sea.current?.();
+      sea.current = null;
     };
   }, []);
 
-  const scrollTo = useCallback((el, block) => el?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block }), [reduce]);
-
   useEffect(() => {
-    if (phase !== 'folded') return;
-    foldedRef.current?.focus({ preventScroll: true });
-    scrollTo(foldedRef.current, 'center');
-  }, [phase, scrollTo]);
+    const typed = (e) => setKeys(e.type === 'keydown');
+    window.addEventListener('keydown', typed);
+    window.addEventListener('pointerdown', typed);
+    return () => {
+      window.removeEventListener('keydown', typed);
+      window.removeEventListener('pointerdown', typed);
+    };
+  }, []);
 
-  // ── Hold to shake ──
-  const setRing = (p) => {
-    if (ringRef.current) ringRef.current.style.strokeDashoffset = String(RING * (1 - p));
+  /** The sea starts with the first touch, never by itself. */
+  const wake = () => {
+    sea.current ??= startSea();
   };
+  // Clicks, a long press, moving the box and the phone's sensor all add to it; letting go never empties it.
+  const progress = (p) => {
+    power.current = p;
+    fill.current?.style.setProperty('--p', p.toFixed(3));
+  };
+  const more = () => `${pressWord()} ${Math.max(1, Math.ceil((1 - power.current) * TAPS - 0.02))} kali lagi`;
 
-  const finish = () => {
+  // ── Shaking ──
+  const finish = async () => {
+    if (busy.current) return;
+    busy.current = true;
+    poured.current = performance.now();
     hold.current.on = false;
+    cancelAnimationFrame(hold.current.raf);
+    progress(1);
     setHolding(false);
+    setPhone((v) => (v === 'on' ? 'off' : v));
+    setHint('');
     setPhase('stick');
-    later(() => setStickOut(true), reduce ? 0 : 250);
-    sfx('clack');
-    later(() => sfx('clack'), 90);
-    vibrate([30, 40, 30]);
-    setStatus(`Keluar tongkat nomor ${result.no}.`);
-    later(() => setPhase('folded'), reduce ? 300 : 1100);
+    const seen = await stage.current?.pour();
+    if (!alive.current) return;
+    if (!seen) {
+      play('stick');
+      stage.current?.settle('rest');
+    }
+    setNamed(true);
+    await sleep(isCalm() ? 700 : 620);
+    const there = await stage.current?.toDrawer();
+    if (!alive.current) return;
+    if (!there) {
+      stage.current?.settle('drawer');
+      await sleep(500);
+    }
+    if (!alive.current) return;
+    setPhase('drawer');
+    busy.current = false;
   };
 
-  const cancelHold = (message = 'Tahan sedikit lebih lama, sampai lingkarannya penuh.') => {
+  /** A press is worth a fifth at least, and more the longer it lasts. */
+  const settlePress = (from) => {
+    progress(Math.min(1, Math.max(power.current, from + 1 / TAPS)));
+    if (power.current > 0.99) finish();
+    else setHint(more());
+  };
+
+  const letGo = (message) => {
     const h = hold.current;
     if (!h.on) return;
     h.on = false;
     cancelAnimationFrame(h.raf);
     setHolding(false);
-    setRing(0);
-    setStatus(message);
-    // Released too early: Arme says so too, and the button wiggles, so a
-    // tap-and-go visitor sees why nothing came out.
-    setNudge(true);
-    later(() => setNudge(false), 2600);
+    stage.current?.release();
+    if (message) setHint(message);
+    else settlePress(h.from);
+  };
+
+  /** One click on the box, or a press without a pointer (a screen reader, voice control). */
+  const tap = () => {
+    if (phase !== 'ready' || busy.current || hold.current.on) return;
+    wake();
+    kick();
+    settlePress(power.current);
+  };
+
+  /** The box hops at once, so a click is felt. */
+  const kick = () => {
+    if (stage.current?.live) stage.current.tap(power.current);
+    else play('knock', 0.5 + power.current * 0.4);
   };
 
   const tick = (t) => {
     const h = hold.current;
     if (!h.on) return;
-    // A long gap means the tab was hidden mid-hold: start over.
-    if (t - h.prev > 250) {
-      cancelHold('Tertunda sebentar. Tahan lagi, ya.');
+    // The tab was hidden mid-hold: start over. A short hitch only stops the clock.
+    const gap = t - h.prev;
+    if (gap > 2000 || document.hidden) {
+      letGo('Tertunda sebentar. Lanjutkan, ya.');
       return;
     }
+    if (gap > 120) h.t0 += gap - 16;
     h.prev = t;
-    const p = Math.min(1, (t - h.t0) / HOLD_MS);
-    setRing(p);
-    boxRef.current?.style.setProperty('--amp', String(2 + p * 6));
-    if (t - h.last > 120 - p * 50) {
-      sfx('clack');
-      h.last = t;
+    // the first fifth comes fast, then the button fills with time
+    const held = t - h.t0;
+    const p = Math.min(1, h.from + Math.max(held / HOLD_MS, Math.min(1, held / 120) / TAPS));
+    progress(p);
+    if (held > 240) {
+      stage.current?.hold(p);
+      if (!h.told) setHint('Terus tahan…');
+      h.told = true;
+    }
+    if (!stage.current?.live && t - h.knock > 150) {
+      play('knock', 0.5 + p * 0.4);
+      h.knock = t;
     }
     if (p >= 1) {
       finish();
@@ -503,20 +339,78 @@ const Day = ({ today, clock, friend }) => {
 
   const startHold = (e) => {
     const h = hold.current;
-    if (phase !== 'ready' || h.on) return;
+    if (phase !== 'ready' || h.on || busy.current) return;
     if (e?.cancelable) e.preventDefault();
+    wake();
     h.on = true;
+    h.from = power.current;
     h.t0 = performance.now();
     h.prev = h.t0;
-    h.last = 0;
-    setNudge(false);
+    h.knock = h.t0;
+    h.told = false;
     setHolding(true);
-    setStatus('Terus tahan…');
+    kick();
     h.raf = requestAnimationFrame(tick);
   };
 
+  const effort = (p) => {
+    if (busy.current) return;
+    progress(Math.min(1, base.current + p));
+    if (power.current >= 1) finish();
+  };
+
+  // The phone's own motion sensor, only after the visitor asks for it.
+  useEffect(() => {
+    if (phone !== 'on') return undefined;
+    let sum = power.current;
+    return watchShake({
+      onMove: (ax, ay, dt) => {
+        if (busy.current) return;
+        const force = Math.hypot(ax, ay);
+        stage.current?.jolt(ax, ay);
+        sum = Math.max(0, sum + (force > 5 ? force * dt * 0.115 : -dt * 0.25));
+        if (!stage.current?.live && force > 9 && Math.random() < 0.2) play('knock', Math.min(1, force / 24));
+        progress(Math.min(1, sum));
+        if (sum >= 1) finish();
+      },
+      onSilent: () => {
+        setPhone('none');
+        setHint('Sensor HP-nya tidak menjawab. Ketuk tombolnya saja, ya.');
+      },
+    });
+    // finish only uses refs and setters
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phone]);
+  const askPhone = async () => {
+    wake();
+    if (phone === 'on') {
+      setPhone('off');
+      setHint(power.current > 0 ? more() : '');
+      return;
+    }
+    setPhone('asking');
+    const ok = await askMotion();
+    if (!alive.current) return;
+    setPhone(ok ? 'on' : 'none');
+    setHint(ok ? '' : 'Tidak apa-apa, ketuk tombolnya saja.');
+  };
+
+  // Nobody touched anything yet: the box hops once in a while.
+  useEffect(() => {
+    if (phase !== 'ready' || holding) return undefined;
+    const t = setInterval(() => stage.current?.nudge(), 6500);
+    return () => clearInterval(t);
+  }, [phase, holding]);
+
+  useEffect(() => {
+    if (phase === 'drawer') next.current?.focus({ preventScroll: true });
+  }, [phase]);
+
   // ── Open, tie, keep ──
-  const openSlip = () => {
+  const takeSlip = async () => {
+    if (busy.current || phase !== 'drawer') return;
+    busy.current = true;
+    wake();
     const yesterday = yesterdaySlip(today);
     recordOpened(result);
     countPlay('omikuji');
@@ -527,189 +421,233 @@ const Day = ({ today, clock, friend }) => {
     setStreak(markDayDone(clock()));
     setStats(bookStats());
     setSaved(todayState(clock()));
-    sfx('bell');
+    stage.current?.markFound([{ no: result.no, colour: TIER_COLOURS[tier.id] }]);
+    const seen = await stage.current?.takePaper();
+    if (!alive.current) return;
+    if (!seen) play('paper');
+    play('phrase', tier.id);
     setUnfold(true);
     setPhase('open');
-    setStatus('');
-    later(() => {
-      slipRef.current?.focus({ preventScroll: true });
-      scrollTo(slipRef.current, 'start');
-    }, 150);
+    stage.current?.mood(tier.sticker);
+    await sleep(650);
+    if (!alive.current) return;
+    slip.current?.focus({ preventScroll: true });
+    stage.current?.sleep(true);
+    busy.current = false;
   };
 
-  const act = (action) => {
-    if (!recordAction(result.date, action)) return;
+  const act = async (action) => {
+    if (busy.current || !recordAction(result.date, action)) return;
+    busy.current = true;
     countPlay(action === 'tied' ? 'omikuji_ikat' : 'omikuji_simpan');
-    setLeaving(action);
-    sfx(action === 'tied' ? 'clack' : 'flip');
-    later(() => {
-      setLeaving(null);
-      setUnfold(false);
-      setPhase('left');
-      setSaved(todayState(clock()));
-      setStats(bookStats());
-      if (action === 'tied') {
-        setJustTied(true);
-        scrollTo(topRef.current, 'start');
-      }
-    }, reduce ? 300 : 700);
+    setFolding(true);
+    play('paper');
+    await sleep(isCalm() ? 60 : 360);
+    if (!alive.current) return;
+    setFolding(false);
+    setUnfold(false);
+    setPhase('away');
+    toTop();
+    stage.current?.sleep(false);
+    const seen = await stage.current?.[action === 'tied' ? 'tie' : 'keep']();
+    if (!alive.current) return;
+    if (!seen) {
+      play(action === 'tied' ? 'tie' : 'close');
+      stage.current?.settle('rest');
+    }
+    setSaved(todayState(clock()));
+    setStats(bookStats());
+    setPhase('left');
+    busy.current = false;
   };
 
-  const reopen = () => {
+  const readAgain = async () => {
+    if (busy.current) return;
+    busy.current = true;
+    setPhase('away');
+    toTop();
+    stage.current?.revisit();
+    await sleep(isCalm() || !stage.current?.live ? 0 : 760);
+    if (!alive.current) return;
+    play('paper');
+    setUnfold(true);
     setPhase('open');
-    later(() => scrollTo(slipRef.current, 'start'), 50);
+    await sleep(650);
+    if (alive.current) stage.current?.sleep(true);
+    busy.current = false;
+  };
+  const foldAgain = async () => {
+    if (busy.current) return;
+    busy.current = true;
+    setFolding(true);
+    play('paper');
+    await sleep(isCalm() ? 60 : 360);
+    if (!alive.current) return;
+    setFolding(false);
+    setUnfold(false);
+    setPhase('left');
+    toTop();
+    stage.current?.sleep(false);
+    await stage.current?.home();
+    busy.current = false;
   };
 
-  const opened = phase === 'open' || phase === 'left';
-  const side = opened ? tier.sticker : 'lightstick';
-  const { edition } = result;
+  let line = 'Satu kertas setiap hari, dari Arme.';
+  if (phase === 'left') line = `Kertas berikutnya ${leftText(msToNextSlip(new Date(now)))} lagi.`;
+  else if (friend) line = friendLine(friend, today);
+  else if (phase === 'ready' && firstOfYear) line = 'Kertas pertamamu di 2027!';
+  else if (phase === 'ready' && ribbon) line = 'Pita lembayung titipan kemarin sudah Arme pasang.';
+  else if (phase === 'ready' && edition) line = edition.greeting;
 
-  let bubble = 'Tahan tombolnya, Arme kocokkan kotaknya.';
-  if (phase === 'ready' && nudge) bubble = 'Tahan sampai lingkarannya penuh, ya!';
-  else if (phase === 'ready' && firstOfYear) bubble = 'Kertas pertamamu di 2027! Tahan tombolnya.';
-  else if (phase === 'ready' && ribbon) bubble = 'Pita lembayung titipan kemarin sudah Arme pasang. Tahan tombolnya!';
-  else if (phase === 'ready' && edition) bubble = edition.greeting;
-  else if (phase === 'stick' || phase === 'folded') bubble = `Nomor ${result.no}! Ini kertasmu.`;
-  else if (phase === 'open' && saved.action) bubble = 'Ini kertasmu hari ini.';
-  else if (phase === 'open') bubble = tier.low ? 'Ikat saja di tali, biar Arme yang jaga.' : tier.rare ? 'Wah, kertas langka!' : 'Simpan yang ini, ya.';
-  else if (phase === 'left' && saved.action === 'tied') {
+  let after = 'Tersimpan di Buku Omikuji.';
+  if (saved.action === 'tied') {
     // Only a tied 末吉 earns the ribbon, and only after a 末吉 is the next slip never 末吉 (lib/omikuji).
-    if (tier.id === 'sue') bubble = 'Sudah diikat. Besok Arme titip pita lembayung, dan kertasmu bukan 末吉 lagi.';
-    else if (tier.low) bubble = 'Sudah diikat. Arme jagain di tali, ya.';
-    else bubble = 'Diikat juga boleh, biar semangatnya awet di sini.';
-  } else if (phase === 'left') bubble = 'Tersimpan di Buku Omikuji.';
+    if (tier.id === 'sue') after = 'Sudah diikat. Besok Arme titip pita lembayung, dan kertasmu bukan 末吉 lagi.';
+    else if (tier.low) after = 'Sudah diikat. Arme jagain di tali, ya.';
+    else after = 'Terikat di tali, biar semangatnya awet di sini.';
+  }
 
   const share = (
     <ResultShare
       text={shareLine(result, shareUrl(result, GAME_URL))}
-      drawCard={() => drawOmikujiCard(result, CARD_URL)}
+      drawCard={() => drawOmikujiCard(result, CARD_URL, { first: firstOfYear })}
       cardKey={`${result.date}-${result.no}`}
-      filename={`omikuji-lembayung-${result.no}.png`}
+      filename={`omikuji-lembayung-${result.no}.jpg`}
       title="Omikuji Lembayung"
       onShare={() => countPlay('omikuji_share')}
       dark
     />
   );
+  const choices = [['tied', 'Ikat di tali'], ['kept', 'Simpan ke Buku']];
+  const atDrawer = phase === 'drawer' || (phase === 'stick' && named);
 
   return (
     <>
-      <div ref={topRef} className="omk-rope-anchor">
-        <Rope tied={stats.tied} justTied={justTied} />
+      <div ref={root} className={`omk-track is-${phase}${keys ? ' by-keys' : ''}`} onPointerDown={() => {
+        // a click while something plays hurries it, except the last of the shaking clicks
+        if (phase === 'away' || (phase === 'stick' && performance.now() - poured.current > 900)) stage.current?.hurry();
+      }}>
+        <OmikujiStage ref={stage} no={result.no} ribbon={ribbon} tied={stats.tied} found={found} hour={edition?.hour} at={init.opened && !init.action ? 'open' : 'rest'} onEffort={effort} />
+        <div className="omk-front">
+          {phase !== 'open' && phase !== 'away' && (
+            <>
+              {atDrawer ? (
+                <Title key="number" number>Kertas nomor {result.no}</Title>
+              ) : (
+                <Title key="game" sub={line}>Omikuji Lembayung</Title>
+              )}
+              <SoundSwitch />
+            </>
+          )}
+
+          {phase === 'ready' && (
+            <>
+              <BoxHandle
+                stage={stage}
+                onStart={() => {
+                  if (busy.current || hold.current.on) return false;
+                  wake();
+                  base.current = power.current;
+                  return true;
+                }}
+                onEnd={(clicked) => {
+                  stage.current?.release();
+                  if (busy.current) return;
+                  if (clicked) tap();
+                  else setHint(more());
+                }}
+              />
+              <div className="omk-dock">
+                <button
+                  type="button"
+                  ref={fill}
+                  className={`omk-pill omk-hold${holding ? ' is-pressing' : ''}`}
+                  aria-describedby="omk-status"
+                  onPointerDown={(e) => {
+                    try {
+                      e.currentTarget.setPointerCapture?.(e.pointerId);
+                    } catch {
+                      /* the pointer is already gone; pointerup still ends the hold */
+                    }
+                    startHold(e);
+                  }}
+                  onPointerUp={() => letGo()}
+                  onPointerCancel={() => letGo()}
+                  onContextMenu={(e) => e.preventDefault()}
+                  onKeyDown={(e) => {
+                    if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) startHold(e);
+                  }}
+                  onKeyUp={(e) => {
+                    if (e.key !== ' ' && e.key !== 'Enter') return;
+                    e.preventDefault();
+                    letGo();
+                  }}
+                  onClick={(e) => e.detail === 0 && tap()}
+                >
+                  <span>Kocok kotaknya</span>
+                </button>
+                <p className="omk-hint" id="omk-status" aria-live="polite">{phone === 'on' ? 'Sensornya menyala. Kocok HP-mu!' : hint || `${pressWord()} ${TAPS} kali, atau tahan tombolnya`}</p>
+                {canShakePhone() && phone !== 'none' && (
+                  <button type="button" className="omk-link" onClick={askPhone} aria-pressed={phone === 'on'}>
+                    {phone === 'on' ? 'Matikan sensor' : 'Kocok pakai HP'}
+                  </button>
+                )}
+              </div>
+            </>
+          )}
+
+          <p className="sr-only" aria-live="polite">{named && phase === 'stick' ? `Keluar tongkat nomor ${result.no}.` : ''}</p>
+
+          {phase === 'drawer' && (
+            <>
+              <button type="button" className="omk-drawer" tabIndex={-1} aria-hidden="true" onClick={takeSlip} />
+              <div className="omk-dock">
+                <button ref={next} type="button" className="omk-pill" onClick={takeSlip}>Ambil kertasnya</button>
+              </div>
+            </>
+          )}
+
+          {phase === 'open' && (
+            <div className="omk-reading">
+              <Slip ref={slip} r={result} ribbon={ribbon} firstOfYear={firstOfYear} unfold={unfold && !isCalm()} leaving={folding && !isCalm()} />
+              <div className="omk-side">
+                {!saved.action && (
+                  <p className="omk-advice">{tier.low ? 'Ikat saja di tali, biar Arme yang jaga.' : tier.rare ? 'Wah, kertas langka!' : 'Simpan yang ini, ya.'}</p>
+                )}
+                <div className="omk-choices">
+                  {!saved.action ? (
+                    <>
+                      {/* A low rank suggests tying it on the cord first, like at a shrine. */}
+                      {(tier.low ? choices : [choices[1], choices[0]]).map(([key, label], i) => (
+                        <button key={key} type="button" className={`omk-pill${i ? ' is-second' : ''}`} onClick={() => act(key)} disabled={folding}>{label}</button>
+                      ))}
+                    </>
+                  ) : (
+                    <button type="button" className="omk-pill is-second" onClick={foldAgain}>Lipat lagi</button>
+                  )}
+                </div>
+                {friend && <Compare friend={friend} mine={result} />}
+                <DrawerPhoto no={result.no} />
+                <div className="omk-share">{share}</div>
+                {streak && <StreakNote streak={streak} dark />}
+              </div>
+            </div>
+          )}
+
+          {phase === 'left' && (
+            <div className="omk-dock">
+              <button type="button" className="omk-pill" onClick={readAgain}>Lihat kertasnya lagi</button>
+              <p className="omk-hint">{after}</p>
+              <div className="omk-share">{share}</div>
+            </div>
+          )}
+        </div>
       </div>
 
-      {friend && !opened && <FriendBanner friend={friend} today={today} />}
-
-      <section className="omk-stage" aria-label="Kotak omikuji">
-        <div className="omk-bubble" aria-live="polite">{bubble}</div>
-        <div className="omk-box-holder">
-          <div className={`omk-stick${stickOut ? ' is-out' : ''}`} aria-hidden="true">
-            <span lang="ja">{kanjiNumber(result.no)}番</span>
-          </div>
-          <div ref={boxRef} className={`omk-box${holding && !reduce ? ' is-shaking' : ''}${phase !== 'ready' && !reduce ? ' is-tilt' : ''}`}>
-            <OmikujiBox />
-          </div>
-        </div>
-        <img className="omk-side" src={`/omikuji/arme/${side}.webp`} alt="" width="92" height="92" />
-      </section>
-
-      {phase === 'ready' && (
-        <div className="omk-hold-row">
-          <button
-            type="button"
-            className={`omk-hold${holding ? ' is-pressing' : ''}${nudge && !reduce ? ' is-nudge' : ''}`}
-            aria-describedby="omk-status"
-            onPointerDown={(e) => {
-              try {
-                e.currentTarget.setPointerCapture?.(e.pointerId);
-              } catch {
-                /* the pointer is already gone; pointerup still ends the hold */
-              }
-              startHold(e);
-            }}
-            onPointerUp={() => cancelHold()}
-            onPointerCancel={() => cancelHold()}
-            onContextMenu={(e) => e.preventDefault()}
-            onKeyDown={(e) => {
-              if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) startHold(e);
-            }}
-            onKeyUp={(e) => {
-              if (e.key === ' ' || e.key === 'Enter') cancelHold();
-            }}
-          >
-            <svg className="omk-ring" viewBox="0 0 186 186" aria-hidden="true">
-              <circle className="omk-ring-track" cx="93" cy="93" r="86" />
-              <circle ref={ringRef} className="omk-ring-bar" cx="93" cy="93" r="86" strokeDasharray={RING} strokeDashoffset={RING} />
-            </svg>
-            <span className="omk-hold-label">
-              <span>Tahan untuk mengocok</span>
-              <small>sekitar satu detik</small>
-            </span>
-          </button>
-        </div>
-      )}
-      {(phase === 'ready' || phase === 'stick') && (
-        <p className={`omk-status${nudge ? ' is-nudge' : ''}`} id="omk-status" aria-live="polite">
-          {status}
-        </p>
-      )}
-
-      {phase === 'folded' && (
-        <>
-          <button ref={foldedRef} type="button" className="omk-folded" onClick={openSlip} aria-label={`Buka kertas omikuji nomor ${result.no}`} />
-          <p className="omk-folded-hint">Ketuk kertasnya untuk membuka.</p>
-        </>
-      )}
-
-      {phase === 'open' && (
-        <>
-          <Slip ref={slipRef} r={result} ribbon={ribbon} firstOfYear={firstOfYear} unfold={unfold && !reduce} leaving={reduce ? null : leaving} />
-          {friend && <Compare friend={friend} mine={result} />}
-          <div className="omk-actions">
-            {!saved.action ? (
-              // A low rank suggests tying it on the rope first, like at a shrine.
-              (tier.low ? ACTIONS : [ACTIONS[1], ACTIONS[0]]).map(([key, label, icon], i) => (
-                <button key={key} type="button" className={`omk-btn${i === 0 ? ' is-primary' : ''}`} onClick={() => act(key)} disabled={Boolean(leaving)}>
-                  <i className={icon} aria-hidden="true" /> {label}
-                </button>
-              ))
-            ) : (
-              <button type="button" className="omk-btn" onClick={() => setPhase('left')}>
-                <i className="ri-arrow-up-line" aria-hidden="true" /> Lipat lagi
-              </button>
-            )}
-            {share}
-          </div>
-          {streak && <StreakNote streak={streak} dark />}
-        </>
-      )}
-
-      {phase === 'left' && (
-        <section className="omk-today" aria-label="Kertasmu hari ini">
-          <p className="omk-today-eyebrow">Kertasmu hari ini · #{result.day}</p>
-          <p className="omk-today-title">
-            <span lang="ja">{tier.kanji}</span> {tier.name}
-            <small className="omk-nowrap"> · No. {result.no}</small>
-          </p>
-          <p className="omk-today-line">Kata Arme: {result.slip.arme}</p>
-          <p className="omk-today-next">
-            {saved.action === 'tied' ? 'Terikat di tali omikuji.' : 'Tersimpan di Buku Omikuji.'} Kertas berikutnya dalam{' '}
-            <b>{leftText(msToNextSlip(new Date(now)))}</b>, setelah tengah malam WIB.
-          </p>
-          {friend && <Compare friend={friend} mine={result} />}
-          <div className="omk-actions">
-            <button type="button" className="omk-btn is-primary" onClick={reopen}>
-              <i className="ri-file-paper-2-line" aria-hidden="true" /> Lihat kertasnya lagi
-            </button>
-            {share}
-          </div>
-          <p className="omk-next">
-            Lanjut main: <Link to="/mini-games/kapan-ini">Kapan Ini?</Link> · <Link to="/mini-games/tebak-momen">Tebak Momen</Link> ·{' '}
-            <Link to="/mini-games">semua game</Link>
-          </p>
-        </section>
-      )}
-
-      <Book stats={stats} id={id} />
+      <div className="omk-below">
+        {friend && phase === 'left' && <Compare friend={friend} mine={result} />}
+        <OmikujiBook stats={stats} id={id} />
+      </div>
     </>
   );
 };
@@ -718,32 +656,26 @@ const Day = ({ today, clock, friend }) => {
 
 const Locked = ({ today }) => {
   const days = Math.max(1, -dayIndex(today));
-  const sample = useMemo(() => ({ ...slipOn(4, 'contoh', OMIKUJI_LAUNCH), edition: null }), []);
+  const sample = useMemo(() => ({ ...composeSlip(4, 'contoh', OMIKUJI_LAUNCH), day: dayNumber(OMIKUJI_LAUNCH), edition: editionFor('2026-01-01') }), []);
   return (
     <>
-      <section className="omk-stage is-locked" aria-label="Kotak omikuji">
-        <div className="omk-bubble">Kotaknya dibuka sebentar lagi. Arme masih menulis kertasnya.</div>
-        <div className="omk-box-holder">
-          <div className="omk-box">
-            <OmikujiBox />
-          </div>
+      <div className="omk-track is-locked">
+        <OmikujiStage />
+        <div className="omk-front">
+          <Title sub={`${days === 1 ? 'Besok' : `${days} hari lagi`} kotaknya dibuka. Arme masih menulis kertasnya.`}>Omikuji Lembayung</Title>
+          <SoundSwitch />
         </div>
-        <img className="omk-side" src="/omikuji/arme/question.webp" alt="" width="92" height="92" />
-      </section>
-      <div className="omk-today">
-        <p className="omk-today-eyebrow">{days === 1 ? 'Besok dibuka' : `${days} hari lagi`}</p>
-        <p className="omk-today-title">Dibuka {launchLabel}, 00.00 WIB</p>
-        <p className="omk-today-line">
-          Setiap hari satu kertas dari Arme. Tahan tombol untuk mengocok kotaknya, buka kertasmu, lalu temukan lagu unit dan satu fakta Eli dari
-          live-nya. Ikat di tali atau simpan di Buku Omikuji.
-        </p>
-        <p className="omk-today-next">
-          Sementara itu: <Link to="/mini-games/kapan-ini">Kapan Ini?</Link> · <Link to="/malam-lentera">Malam Lentera</Link>
-        </p>
       </div>
-      <div className="omk-sample">
-        <span className="omk-sample-tag">Contoh kertas</span>
-        <Slip r={sample} />
+      <div className="omk-below">
+        <section className="omk-locked">
+          <h2>Dibuka {launchLabel}, 00.00 WIB</h2>
+          <p>
+            Setiap hari satu kertas dari Arme. Kocok kotaknya, buka laci dengan nomormu, lalu temukan lagu unit dan satu fakta Eli dari live-nya.
+            Ikat di tali atau simpan di Buku Omikuji.
+          </p>
+          <p>Ini contoh kertasnya.</p>
+          <Slip r={sample} />
+        </section>
       </div>
     </>
   );
@@ -761,33 +693,20 @@ const Omikuji = () => {
   return (
     <div className="omk">
       <Seo {...meta} />
-      <div className="omk-wrap">
-        <div className="omk-top">
-          <Link to="/mini-games" className="omk-back">
-            <i className="ri-arrow-left-line" aria-hidden="true" /> Mini games
-          </Link>
-          <SoundSwitch />
-        </div>
-
-        <header className="omk-head">
-          <h1>
-            Omikuji <span>Lembayung</span>
-          </h1>
-          <p>Kertas semangat harian dari Arme. Satu kertas sehari, berganti tengah malam WIB.</p>
-        </header>
-
-        {isLive(today) ? <Day key={today} today={today} clock={clock} friend={friend} /> : <Locked today={today} />}
-
-        <footer className="omk-foot">
-          <p className="omk-disclaimer">
-            Ini cuma buat seru-seruan, bukan ramalan. Arme nggak bisa lihat masa depan; yang bikin harimu baik tetap usaha dan doamu.
-          </p>
-          <p>
-            Karya penggemar, bukan resmi JKT48. Benda di tiap kertas diambil dari hal yang Eli ceritakan sendiri di live, lengkap dengan tanggal
-            live-nya; kalimat lainnya kata Arme.
-          </p>
-        </footer>
-      </div>
+      {isLive(today) ? <Day key={today} today={today} clock={clock} friend={friend} /> : <Locked today={today} />}
+      <footer className="omk-foot">
+        <p className="omk-next">
+          Lanjut main <Link to="/mini-games/kapan-ini">Kapan Ini?</Link>, <Link to="/mini-games/tebak-momen">Tebak Momen</Link>, atau{' '}
+          <Link to="/mini-games">game lainnya</Link>.
+        </p>
+        <p>
+          Ini cuma buat seru-seruan, bukan ramalan. Arme nggak bisa lihat masa depan; yang bikin harimu baik tetap usaha dan doamu.
+        </p>
+        <p>
+          Karya penggemar, bukan resmi JKT48. Benda di tiap kertas diambil dari hal yang Eli ceritakan sendiri di live, lengkap dengan tanggal
+          live-nya; kalimat lainnya kata Arme. Gambar Eli di meja berasal dari Lemari Eli, dan fotonya dari arsip Armeniaca.
+        </p>
+      </footer>
     </div>
   );
 };

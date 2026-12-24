@@ -23,7 +23,7 @@ describe('OmikujiInvite', () => {
   it('announces the New Year edition from midnight WIB on 31 December', () => {
     at('2026-12-31T00:01:00+07:00');
     show();
-    expect(screen.getByText(/· Edisi Tahun Baru$/)).toBeTruthy();
+    expect(screen.getByText(/, Edisi Tahun Baru$/)).toBeTruthy();
     expect(screen.getByText(/cap 2027/)).toBeTruthy();
   });
 

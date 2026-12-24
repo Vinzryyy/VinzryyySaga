@@ -40,6 +40,7 @@ export const EDITIONS = [
   {
     id: 'tahunbaru', from: '2026-12-31', to: '2027-01-18', name: 'Edisi Tahun Baru', stamp: '2027', stampSub: 'BARU',
     greeting: 'Edisi Tahun Baru! Kertasnya pakai cap 2027.', note: 'Cap edisi Tahun Baru 2027',
+    hour: 'dawn', // the table stands before the year's first sunrise
   },
 ];
 /** From this day, a visitor's first slip of the year says so. */

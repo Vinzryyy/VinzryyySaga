@@ -33,7 +33,7 @@ import TopLaguArt from '../components/minigames/TopLaguArt';
 import { readTopLaguStatus } from '../lib/songSorter';
 import { kapanStatus } from '../lib/kapanIni';
 import { omikujiStatus } from '../lib/omikuji';
-import OmikujiBox from '../components/omikuji/OmikujiBox';
+import omikujiTable from '../assets/omikuji/table-card.webp';
 import { QUIZ_MIN_NOTES, quizPool } from '../lib/eliNotes';
 import { LEMARI_IN_HUB, LEMARI_ITEMS } from '../data/lemari';
 import { EKSPRESI } from '../data/lemariWajah';
@@ -309,22 +309,13 @@ const MiniGames = () => {
           />
           <GameCard
             to="/mini-games/omikuji"
-            label="Kertas harian · dari Arme"
+            label="Kertas harian dari Arme"
             title="Omikuji Lembayung"
             cta="Tarik"
-            text="Kocok kotaknya, buka kertasmu. Tiap kertas membawa lagu unit dan satu fakta Eli dari live-nya."
+            text="Kocok kotaknya, lalu buka laci nomormu. Tiap laci berisi satu kertas, satu fakta Eli dari live-nya, dan satu foto Eli."
             status={omikuji.done ? <>Hari ini <b>No. {omikuji.no} · <span lang="ja">{omikuji.kanji}</span></b></> : omikuji.live ? 'Kertas hari ini menunggu' : 'Mulai 17 Desember'}
             art={
-              <div className="absolute inset-0 flex items-end justify-center gap-4 pb-4" style={{ background: 'linear-gradient(180deg, #24152f, #5e2a4c 70%, #c96b45)' }}>
-                <OmikujiBox className="h-[6.75rem] w-auto drop-shadow-lg" label="" />
-                <span
-                  className="mb-2 grid h-[5.5rem] w-8 place-items-center rounded-sm text-[0.7rem] font-black text-[#b8392a] shadow-lg"
-                  style={{ background: 'repeating-linear-gradient(180deg, #fbf3df 0 9px, #f1e5c8 9px 10px)', writingMode: 'vertical-rl', transform: 'rotate(8deg)' }}
-                  lang="ja"
-                >
-                  おみくじ
-                </span>
-              </div>
+              <img src={omikujiTable} alt="" width="820" height="394" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover" />
             }
           />
           <GameCard

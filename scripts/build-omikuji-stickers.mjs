@@ -4,7 +4,7 @@
  * src/data/omikuji.js TIERS[].sticker) and for the arcade pages.
  *
  *   public/omikuji/arme/<name>.webp        240×240 animated, on the page
- *   public/omikuji/arme/still/<name>.webp  240×240 single frame, for the
+ *   public/omikuji/arme/still/<name>.webp  360×360 single frame, for the
  *                                          story card (a canvas draws only
  *                                          one frame, and which one varies
  *                                          by browser)
@@ -38,6 +38,7 @@ const SRC = (f) => path.join(ROOT, 'public', 'EmoteLabs', f);
 const OUT = path.join(ROOT, 'public', 'omikuji', 'arme');
 const ARCADE_OUT = path.join(ROOT, 'public', 'minigames', 'arme');
 const SIZE = 240;
+const STILL = 360;
 const TOP_CUT = 3;
 const TRANSPARENT = { r: 0, g: 0, b: 0, alpha: 0 };
 
@@ -90,7 +91,7 @@ const run = async () => {
     const anim = path.join(OUT, `${name}.webp`);
     const { cut, fit } = await animate(emote, SIZE, anim);
     const stillOut = path.join(OUT, 'still', `${name}.webp`);
-    await sharp(SRC(emote), { page: still }).extract(cut).resize(SIZE, SIZE, fit).webp({ quality: 82 }).toFile(stillOut);
+    await sharp(SRC(emote), { page: still }).extract(cut).resize(STILL, STILL, fit).webp({ quality: 82 }).toFile(stillOut);
     console.log(`${name.padEnd(11)} ${kb(anim)} KB animated · ${kb(stillOut)} KB still (frame ${still})`);
   }
   mkdirSync(ARCADE_OUT, { recursive: true });

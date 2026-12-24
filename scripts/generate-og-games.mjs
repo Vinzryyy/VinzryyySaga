@@ -7,8 +7,10 @@
  * JPEG under 300 KB: WhatsApp drops preview images that are too heavy
  * (see DEFAULT_IMAGE in src/lib/pageMeta.js).
  *
+ * Omikuji Lembayung draws its own, from its own table: generate-og-omikuji.mjs.
+ *
  * Run: node scripts/generate-og-games.mjs            (writes public/og/<slug>.jpg)
- *      node scripts/generate-og-games.mjs omikuji    (only the slugs named)
+ *      node scripts/generate-og-games.mjs memory     (only the slugs named)
  * Then point the page's PAGES entry at `${SITE_URL}/og/<slug>.jpg`.
  */
 
@@ -36,32 +38,11 @@ export const GAMES = [
   { slug: 'top-lagu', eyebrow: 'EDISI 2026', title: 'Top 10', accent: 'Lagu Eli', sub: 'Pilih satu dari dua sampai jadi Top 10-mu', emote: 'Arme_Lightstick 2_2026-05-27-07-49-14.webp' },
   { slug: 'malam-lentera', eyebrow: '15 TAHUN JKT48 · 8 TAHUN ELI', title: 'Malam', accent: 'Lentera', sub: 'Setiap siraman menyalakan satu lentera', emote: 'Arme_Sparkling_2026-05-27-07-52-00.webp' },
   { slug: 'photostrip', eyebrow: 'PHOTOSTRIP', title: 'Foto', accent: 'Bareng', sub: 'Photobox Armeniaca, sendiri atau berempat', emote: 'Arme_Laugh_2026-05-27-07-49-10.webp' },
-  { slug: 'omikuji', eyebrow: 'KERTAS HARIAN DARI ARME', title: 'Omikuji', accent: 'Lembayung', sub: 'Satu kertas sehari, satu fakta Eli di tiap kertas', emote: 'Arme_Question_2026-05-27-07-50-37.webp', frame: 20 },
-  // One per rank, for shared slips (PAGES omikuji-*): the rank in kanji, its name below.
-  ...[
-    ['daidaikichi', '大大吉', 'Keberuntungan luar biasa', 'Arme_Sparkling_2026-05-27-07-52-00.webp', 48],
-    ['daikichi', '大吉', 'Keberuntungan besar', 'Arme_Thumb Up_2026-05-27-07-52-53.webp', 8],
-    ['kichi', '吉', 'Beruntung', 'Arme_Lightstick 2_2026-05-27-07-49-14.webp', 6],
-    ['chukichi', '中吉', 'Cukup beruntung', 'Arme_Laugh_2026-05-27-07-49-10.webp', 6],
-    ['shokichi', '小吉', 'Beruntung kecil', 'Arme_Pat_2026-05-27-07-50-33.webp', 9],
-    ['suekichi', '末吉', 'Keberuntungan datang belakangan', 'Arme_Sleep (UU)_2026-05-27-07-51-35.webp', 60],
-    ['mibun', '吉凶未分', 'Belum ditentukan', 'Arme_Question_2026-05-27-07-50-37.webp', 20],
-  ].map(([slug, kanji, name, emote, frame]) => ({
-    slug: `omikuji-${slug}`,
-    eyebrow: 'OMIKUJI LEMBAYUNG',
-    title: kanji,
-    accent: name,
-    sub: 'Temanmu dapat kertas ini. Tarik kertasmu sendiri.',
-    emote,
-    frame,
-    kanji: true,
-    accentSize: Math.min(72, Math.floor(640 / (0.52 * name.length))),
-  })),
 ];
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
-const overlay = ({ eyebrow, title, accent, sub, kanji = false, accentSize = 112 }) => `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
+const overlay = ({ eyebrow, title, accent, sub }) => `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0%" stop-color="#7C2D34"/>
@@ -76,10 +57,8 @@ const overlay = ({ eyebrow, title, accent, sub, kanji = false, accentSize = 112 
   <rect width="${W}" height="${H}" fill="url(#glow)"/>
   <rect x="28" y="28" width="${W - 56}" height="${H - 56}" rx="28" fill="none" stroke="#DFAE42" stroke-opacity="0.55" stroke-width="3"/>
   <text x="80" y="150" font-family="'Helvetica Neue', Arial, sans-serif" font-size="22" font-weight="900" fill="#DFAE42" letter-spacing="5">${esc(eyebrow)}</text>
-  ${kanji
-    ? `<text x="72" y="310" font-family="'Hiragino Mincho ProN', 'Noto Serif CJK JP', 'Noto Serif JP', serif" font-size="150" font-weight="800" fill="#FDF6E3" letter-spacing="6">${esc(title)}</text>`
-    : `<text x="76" y="290" font-family="'Fraunces', 'Playfair Display', 'Times New Roman', serif" font-size="112" font-weight="900" fill="#FDF6E3" letter-spacing="-3">${esc(title)}</text>`}
-  <text x="76" y="${kanji ? 396 : 400}" font-family="'Fraunces', 'Playfair Display', 'Times New Roman', serif" font-size="${accentSize}" font-weight="900" font-style="italic" fill="#DFAE42" letter-spacing="${kanji ? -1 : -3}">${esc(accent)}</text>
+  <text x="76" y="290" font-family="'Fraunces', 'Playfair Display', 'Times New Roman', serif" font-size="112" font-weight="900" fill="#FDF6E3" letter-spacing="-3">${esc(title)}</text>
+  <text x="76" y="400" font-family="'Fraunces', 'Playfair Display', 'Times New Roman', serif" font-size="112" font-weight="900" font-style="italic" fill="#DFAE42" letter-spacing="-3">${esc(accent)}</text>
   <text x="80" y="470" font-family="'Helvetica Neue', Arial, sans-serif" font-size="27" font-weight="600" fill="#FDF6E3" fill-opacity="0.85">${esc(sub)}</text>
   <text x="80" y="560" font-family="'Helvetica Neue', Arial, sans-serif" font-size="22" font-weight="800" fill="#FDF6E3" fill-opacity="0.75" letter-spacing="1">armeniaca.online · karya penggemar</text>
 </svg>`;

@@ -117,6 +117,13 @@ const WRITTEN = [
   },
   {
     date: '2026-12-24',
+    title: 'Omikuji Lembayung, meja baru',
+    text: 'Kocok kotak kayunya sampai tongkatmu keluar, lalu buka laci nomormu. Di dalamnya ada kertas dari Arme dan satu foto Eli, dan kertasnya bisa kamu ikat di tali.',
+    to: '/mini-games/omikuji',
+    icon: 'ri-file-paper-2-line',
+  },
+  {
+    date: '2026-12-24',
     title: 'Ke mana saja Eli di 2026',
     text: 'Delapan kota, semua show dan acaranya, dan jarak antarkotanya di satu peta. Gulir daftarnya, duyungnya ikut berenang. Di Eli 2026 Wrapped, petanya jadi laut tiga dimensi.',
     to: '/rekap-2026',
