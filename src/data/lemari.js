@@ -270,6 +270,8 @@ export const LEMARI_ITEMS = [
   { ...daily, id: 'outer-kardigan-krem', slot: 'top', name: 'Kardigan Krem', file: 'top_kardigan-krem', tags: ['santai', 'manis'], noOuter: true },
   { ...daily, id: 'top-sweater-garis-navy', slot: 'top', name: 'Sweater Garis Navy', file: 'top_sweater-garis-navy', tags: ['santai'], noOuter: true },
   // Motifnya digambar Armeniaca di atas Kaos Polos (scripts/lemari-motif.mjs).
+  { ...stage, id: 'top-atasan-pelaut', slot: 'top', name: 'Atasan Pelaut', file: 'top_atasan-pelaut', tags: ['manis', 'santai'], added: '2026-12-24', noOuter: true, colorways: ['navy', 'pink', 'lavender'] },
+  { ...stage, id: 'top-cheongsam-aprikot', slot: 'top', name: 'Cheongsam Aprikot', file: 'top_cheongsam-aprikot', tags: ['manis', 'formal'], added: '2026-12-24', noOuter: true, colorways: ['pink', 'mint', 'merah'], note: 'Bordirnya bunga aprikot, bunga Armeniaca.' },
   { ...stage, id: 'top-kaos-stroberi', slot: 'top', name: 'Kaos Stroberi', file: 'top_kaos-stroberi', tags: ['manis', 'santai'], added: '2026-12-24', colorways: ['putih', 'pink', 'kuning'] },
   { ...stage, id: 'top-kaos-garis', slot: 'top', name: 'Kaos Garis', file: 'top_kaos-garis', tags: ['santai', 'manis'], added: '2026-12-24', colorways: ['pink', 'biru-muda', 'lavender'] },
   { ...stage, id: 'top-kaos-hati', slot: 'top', name: 'Kaos Hati', file: 'top_kaos-hati', tags: ['santai', 'manis'], added: '2026-12-24', colorways: ['putih', 'pink', 'lavender'] },
@@ -288,6 +290,10 @@ export const LEMARI_ITEMS = [
   { ...luaran, id: 'outer-hoodie', slot: 'outer', name: 'Hoodie Ritsleting', file: 'outer_hoodie', tags: ['santai'], colorways: ['lavender', 'pink', 'biru-muda', 'hitam'] },
   { ...luaran, id: 'outer-jas-hujan', slot: 'outer', name: 'Jas Hujan', file: 'outer_jas-hujan', tags: ['hujan', 'santai', 'manis'], colorways: ['kuning', 'biru-muda', 'pink'] },
 
+  // Rok lipit yang digambar Armeniaca (scripts/lemari-luaran/rok.mjs).
+  { ...luaran, id: 'bottom-rok-kotak', slot: 'bottom', name: 'Rok Kotak', file: 'bottom_rok-kotak', tags: ['manis', 'santai'], added: '2026-12-24', colorways: ['pink', 'lavender', 'biru-muda'] },
+  { ...luaran, id: 'bottom-rok-pelaut', slot: 'bottom', name: 'Rok Pelaut', file: 'bottom_rok-pelaut', tags: ['manis', 'santai'], added: '2026-12-24', colorways: ['navy', 'pink', 'lavender'] },
+  { ...luaran, id: 'bottom-rok-aprikot', slot: 'bottom', name: 'Rok Aprikot', file: 'bottom_rok-aprikot', tags: ['manis', 'formal'], added: '2026-12-24', colorways: ['pink', 'mint', 'merah'], note: 'Ranting bunga aprikot di kelimannya, bunga Armeniaca.' },
   { ...daily, id: 'bottom-rok-lipit-hitam', slot: 'bottom', name: 'Rok Lipit Hitam', file: 'bottom_rok-lipit-hitam', tags: ['manis'] },
   { ...daily, id: 'bottom-rok-tali-lilac', slot: 'bottom', name: 'Rok Mini Lilac', file: 'bottom_rok-tali-lilac', tags: ['santai', 'manis'] },
   { ...daily, id: 'bottom-jins-cutbray', slot: 'bottom', name: 'Jins Cutbray', file: 'bottom_jins-cutbray', tags: ['santai'] },

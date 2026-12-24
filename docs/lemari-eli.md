@@ -366,7 +366,9 @@ add-on, `VROID_DIR` pointing at the VRoid files).
 drawing (`scripts/lemari-luaran/atasan.mjs`, with the sleeves and shading of
 `luaran.mjs`), and Kaos Stroberi, Kaos Garis and Kaos Hati are patterns laid over the
 commissioned white Kaos Polos (`scripts/lemari-motif.mjs`), so its lines and
-folds stay.
+folds stay. The same script draws Atasan Pelaut and Cheongsam Aprikot, whose
+collars, bow and buttons are a layer on top of the tee. The pleated skirts (Rok
+Kotak, Rok Pelaut, Rok Aprikot) are vectors from `scripts/lemari-luaran/rok.mjs`.
 
 **Tops from a set** (`tops.cjs`): a Whole Set without its skirt, so its top goes
 with every bottom. Kardigan Pita (24 December 2026) is WS-45's cardigan, shirt

@@ -172,6 +172,11 @@
     "status": "ok",
     "why": "Sisi depan kerah jaket yang terbuka, di kiri dan kanan leher. Bagian dalam kerah belakang tidak digambar."
   },
+  "neck:top-atasan-pelaut": {
+    "status": "ok",
+    "why": "Kerah pelaut depan dan ban leher kaos dalamnya; lehernya sendiri bebas.",
+    "hash": "099f092eb132"
+  },
   "neck:top-blus-biru-muda": {
     "status": "ok",
     "why": "Kerah kotak dengan renda.",
@@ -181,6 +186,11 @@
     "status": "ok",
     "why": "Kerah bulat kaos hitam di balik sifon.",
     "hash": "d981813722bb"
+  },
+  "neck:top-cheongsam-aprikot": {
+    "status": "ok",
+    "why": "Kerah tegak cheongsam, memang menutupi leher dari depan.",
+    "hash": "8a81b4483c4a"
   },
   "neck:top-hoodie-es-krim": {
     "status": "ok",
