@@ -20,9 +20,12 @@ import { buatDuyung, POSE, SKALA } from './duyung.js';
 import { jagaLaju } from './laju.js';
 import { buatSimpan, perangkatApel } from './simpan.js';
 import { angka, asalLagu, buatIsi, BULAN, catatan, FOTO_GELEMBUNG, gagalLagu, HARI_PENGUMUMAN, KOPER, KUNCI, LAGU, lamanya, pendek, pukul, tanggal } from './isi.js';
+import { sebutanShow } from '../../lib/wrapped2026.js';
 
 const KUNCI_SIMPAN = 'eli-wrapped-2026';
 const KUNCI_FOTO = 'eli-wrapped-2026-foto';
+/** Tulisan di layar kecil HP: nomor show, atau 'Ramadan' untuk yang tidak bernomor. */
+const nomorKecil = ({ no }) => (no > 0 ? String(no) : 'Ramadan');
 const URUT = Object.keys(KOPER);
 const rad = d => d * Math.PI / 180;
 
@@ -1267,11 +1270,11 @@ export function bukaWrapped(akar, {
     }
     const keterangan = i => {
       if (i === N) {
-        return `<b>Show ke-${LAGI.no}</b>${tanggal(LAGI.tgl)}${LAGI.jam ? `, ${pukul(LAGI.jam)}` : ''}<br>${LAGI.setlist}`;
+        return `<b>${sebutanShow(LAGI)}</b>${tanggal(LAGI.tgl)}${LAGI.jam ? `, ${pukul(LAGI.jam)}` : ''}<br>${LAGI.setlist}`;
       }
       const x = SHOW[i];
       const c = catatan(x);
-      return `<b>Show ke-${x.no}</b>${tanggal(x.tgl)}<br>${x.setlist}${c ? `<br>${c}` : ''}${B[kini].kamu ? `<br><em>${KAMU.has(x.no) ? 'Kamu nonton ini' : 'Sentuh untuk menandai'}</em>` : ''}`;
+      return `<b>${sebutanShow(x)}</b>${tanggal(x.tgl)}<br>${x.setlist}${c ? `<br>${c}` : ''}${B[kini].kamu ? `<br><em>${KAMU.has(x.no) ? 'Kamu nonton ini' : 'Sentuh untuk menandai'}</em>` : ''}`;
     };
     const keteranganEkor = i => {
       const x = SEMUA[i] ?? LAGI;
@@ -1944,7 +1947,7 @@ export function bukaWrapped(akar, {
               if (p < 0) {
                 kecil(b);
               } else {
-                H.tulisKecil(String(p === N ? LAGI.no : SHOW[p].no), pendek(p === N ? LAGI.tgl : SHOW[p].tgl));
+                H.tulisKecil(nomorKecil(p === N ? LAGI : SHOW[p]), pendek(p === N ? LAGI.tgl : SHOW[p].tgl));
               }
             }
           }
@@ -2290,7 +2293,7 @@ export function bukaWrapped(akar, {
         G.pilih = G.pilih < 0 ? m > 0 ? 0 : TOTAL - 1 : (G.pilih + m + TOTAL) % TOTAL;
         suara.petik(G.pilih % 10, .15);
         if (!b.kamu) {
-          H.tulisKecil(String(G.pilih === N ? LAGI.no : SHOW[G.pilih].no), pendek(G.pilih === N ? LAGI.tgl : SHOW[G.pilih].tgl));
+          H.tulisKecil(nomorKecil(G.pilih === N ? LAGI : SHOW[G.pilih]), pendek(G.pilih === N ? LAGI.tgl : SHOW[G.pilih].tgl));
         }
         gambarkan();
         return;

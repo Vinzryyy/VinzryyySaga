@@ -129,12 +129,12 @@ const ceritaBulan = (lagi, terakhir) => [
   },
   {
     judul: 'Februari, Eli jadi center',
-    momen: [[8, 'Center di Usotsuki na Dachou'], [15, 'Show ulang tahun Freya'], [16, 'Show ulang tahun Trisha']],
+    momen: [[8, 'Center di Usotsuki na Dachou'], [15, 'Show ulang tahun Freya'], [16, 'Show ulang tahun Trisha'], [21, 'Mulai show Ramadan, juga 22 dan 28 Februari']],
     foto: ['11 Februari', 'Eli melambaikan tangan ke kamera dari dekat.'],
   },
   {
-    judul: 'Maret, sekali naik teater',
-    momen: [[7, 'Psychology Project bareng Team Dream'], [28, 'Show ulang tahun Olla, setelah jeda 40 hari']],
+    judul: 'Maret, dua kali naik teater',
+    momen: [[5, 'Show Ramadan: The Challengers'], [7, 'Psychology Project bareng Team Dream'], [28, 'Show ulang tahun Olla']],
     foto: ['5 Maret', 'Eli berambut merah di panggung, bajunya hitam putih dan turquoise.'],
   },
   {
@@ -145,7 +145,7 @@ const ceritaBulan = (lagi, terakhir) => [
   { judul: 'Mei isinya Dream Bakudan', momen: [[10, 'Dream Bakudan, juga 21 dan 30 Mei'], [23, 'Meet and greet Love Dream Passion']] },
   {
     judul: 'Juni berangkat ke Surabaya',
-    momen: [[13, 'Lagu peringkat 8 dan 12 di Request Hour'], [15, 'Ulang tahun Eli, layarnya di Blok M'], [25, 'Jakarta Fair'], [29, 'Mulai tiga show di Surabaya']],
+    momen: [[7, 'O’Live Milk CFD di Sudirman'], [13, 'Lagu peringkat 8 dan 12 di Request Hour'], [15, 'Ulang tahun Eli, layarnya di Blok M'], [25, 'Jakarta Fair, besoknya Pesta Cinta'], [29, 'Mulai tiga show di Surabaya']],
     foto: ['25 Juni', 'Eli mengedipkan mata dengan gaun kotak-kotak biru.'],
   },
   {
@@ -155,12 +155,12 @@ const ceritaBulan = (lagi, terakhir) => [
   },
   {
     judul: 'Agustus, Eli mulai REVOICE',
-    momen: [[8, 'Workshop dance bareng Bae Yoon Jung'], [10, 'REVOICE: Refrain Penuh Harapan'], [23, 'HUT RCTI 37'], [29, 'Dua hari berturut-turut di teater']],
+    momen: [[8, 'Workshop dance bareng Bae Yoon Jung'], [10, 'REVOICE: Refrain Penuh Harapan'], [15, 'BTV Semesta Berpesta'], [23, 'HUT RCTI 37'], [29, 'Dua hari berturut-turut di teater']],
     foto: ['23 Agustus', 'Eli bernyanyi dengan gaun putih di panggung berwarna pink dan biru.'],
   },
   {
     judul: 'September ramai lagi',
-    momen: [[14, 'REVOICE: Bersama Kamu, Pelangi, dan Mentari'], [20, 'Syuting MV Ayo Senyumlah'], [26, 'Vidio Sports Festival, dua hari']],
+    momen: [[14, 'REVOICE: Bersama Kamu, Pelangi, dan Mentari'], [20, 'Syuting MV Ayo Senyumlah'], [27, 'Vidio Sports Festival']],
     foto: ['27 September', 'Eli tersenyum sambil mengepalkan tangan, rompinya merah.'],
   },
   {
@@ -169,8 +169,8 @@ const ceritaBulan = (lagi, terakhir) => [
     foto: ['21 Oktober', 'Eli mengedipkan satu mata, kacamata hitamnya di atas kepala.'],
   },
   {
-    judul: 'November ke Manado',
-    momen: [[14, 'Mini tour Manado'], [20, 'SCTV Awards'], [30, 'REVOICE: Value Milikku Saja']],
+    judul: 'November ke Manado dan Bali',
+    momen: [[5, 'YouTube Music Night'], [14, 'Mini tour Manado'], [20, 'SCTV Awards'], [27, 'Moshi Moshi Fest, besoknya Healix di Bali'], [30, 'REVOICE: Value Milikku Saja']],
     foto: ['14 November', 'Eli bernyanyi sambil tertawa di panggung Manado.'],
   },
   {
@@ -196,6 +196,7 @@ export const buatIsi = (data) => {
   const peringkat = Object.keys(WARNA)
     .map((nama) => [nama, show.filter((s) => s.setlist === nama).length, WARNA[nama]])
     .sort((a, b) => b[1] - a[1]);
+  const ramadan = show.filter((s) => s.no < 0).length;
   const perBulan = BULAN.map((_, i) => show.filter((s) => s.b === i));
   const cerita = ceritaBulan(lagi, show[n - 1]);
 
@@ -225,8 +226,8 @@ export const buatIsi = (data) => {
     },
     {
       musik: 'panggung', sisik: 1, hitungMaju: 1, h: `${n} kali naik panggung teater`, tombol: 'Lanjut',
-      t: `Paling banyak sejak 2021. Warna sisiknya menurut setlist. Sentuh satu untuk lihat tanggalnya.${lagi ? ` Yang masih bening itu ${tanggal(lagi.tgl, false)}.` : ''}`,
-      rata: 'Paling banyak sejak 2021. Warna sisiknya menurut setlist.',
+      t: `Paling banyak sejak 2021. Warna sisiknya menurut setlist${ramadan ? `, dan ${ramadan} yang kuning show Ramadan` : ''}. Sentuh satu untuk lihat tanggalnya.${lagi ? ` Yang masih bening itu ${tanggal(lagi.tgl, false)}.` : ''}`,
+      rata: `Paling banyak sejak 2021. Warna sisiknya menurut setlist${ramadan ? `, dan ${ramadan} yang kuning show Ramadan` : ''}.`,
       air: ['#ffd9ea', '#ff9ccb'], pasir: '#ffc0da', gelap: '#c58fbe', buka: 0, kecil: [String(n), 'show'],
       pc: { kotak: [9.6, 14.6], t: [0.55, 1.2, 5.45], az: 0, el: 64, putar: 7 },
       hp: { kotak: [7.6, 13.4], t: [0, 1.2, 5.75], az: 0, el: 67, putar: 0 },
@@ -247,8 +248,8 @@ export const buatIsi = (data) => {
     {
       musik: 'kota', f: 'ungu', kota: 1, h: 'Enam show di luar Jakarta dalam 10 hari', tombol: 'Lanjut', kredit: 'Foto Armeniaca, Surabaya, 30 Juni 2026',
       lihat: 'Eli memegang mikrofon, bajunya ungu dengan atasan krem, di panggung Surabaya.',
-      t: 'Surabaya 29 Juni sampai 1 Juli, lalu Yogyakarta 6 sampai 8 Juli. Satu bintang satu show. Selain show teater, Eli juga tampil di Belitung dan Manado.',
-      rata: 'Surabaya 29 Juni sampai 1 Juli, lalu Yogyakarta 6 sampai 8 Juli. Selain show teater, Eli juga tampil di Belitung dan Manado.',
+      t: 'Surabaya 29 Juni sampai 1 Juli, lalu Yogyakarta 6 sampai 8 Juli. Satu bintang satu show. Selain show teater, Eli juga tampil di Belitung, Manado, dan Bali.',
+      rata: 'Surabaya 29 Juni sampai 1 Juli, lalu Yogyakarta 6 sampai 8 Juli. Selain show teater, Eli juga tampil di Belitung, Manado, dan Bali.',
       air: ['#ffeccb', '#ffad6b'], lewat: ['#ffdff0', '#e2a4ee'], pasir: '#ffcfe0', gelap: '#cf8f9f', lcd: ['#fff1d6', '#ffb877'], buka: 107, kecil: ['6', 'show'],
       pc: { kotak: [12.2, 13.9], t: [0, 6.35, 0.4], az: 2, el: 8, putar: -4 },
       hp: { kotak: [9.5, 15.4], t: [0, 5.75, 0.4], az: 0, el: 6, putar: 0 },

@@ -4,6 +4,11 @@ Parse the manual show log into structured JSON.
 Source: scripts/eli-show-log.tsv (9-column TSV: NO / HARI / TANGGAL /
 SETLIST / UNIT SONG / POSITION / PARTNER / LINEUP / NOTE).
 
+A NO that starts with "R" (R1, R2, ...) is a special theater show that the
+official #JumlahShowJKT48 count leaves out, such as the Ramadan shows. Those
+go to `specials` and never touch `shows`, `totalShows` or the setlist counts:
+show numbers are permanent (Lemari Eli and shared links point at them).
+
 Output: public/data/eli-show-log.json — consumed by the SetlistGrid
 and ShowLog components on /schedule. Re-run whenever the TSV is
 updated:
@@ -48,6 +53,7 @@ def main():
         sys.exit(1)
 
     rows = []
+    specials = []
     with TSV_PATH.open(encoding="utf-8") as f:
         reader = csv.reader(f, delimiter="\t")
         header = next(reader, None)
@@ -59,6 +65,9 @@ def main():
             iso = parse_date(cells[2])
             setlist = clean(cells[3])
             if not no or not iso or not setlist:
+                continue
+            if no.upper().startswith("R"):
+                specials.append({"id": no.upper(), "day": day, "date": iso, "title": setlist, "note": clean(cells[8])})
                 continue
             rows.append({
                 "no": int(no),
@@ -73,6 +82,7 @@ def main():
             })
 
     rows.sort(key=lambda r: (r["date"], r["no"]))
+    specials.sort(key=lambda r: (r["date"], r["id"]))
 
     # One spelling per unit song: titles typed with different capitals
     # ("Ame No Pianist" / "Ame no Pianist") would count as two songs on the
@@ -138,6 +148,7 @@ def main():
         },
         "setlists": setlists,
         "shows": rows,
+        "specials": specials,
     }
 
     OUTPUT_PATH.parent.mkdir(parents=True, exist_ok=True)
@@ -148,6 +159,7 @@ def main():
 
     print(f"Parsed {len(rows)} shows")
     print(f"  {len(setlists)} unique setlists")
+    print(f"  {len(specials)} special shows outside the official count")
     print(f"  {centers} center shows · {solos} solo · {duos} duo")
     print(f"  asOf: {payload['asOfDate']}")
     print(f"  wrote {OUTPUT_PATH}")

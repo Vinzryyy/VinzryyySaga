@@ -277,7 +277,7 @@ export default function Rekap2026() {
                   <BigNumber
                     value={shows.count}
                     label="Panggung teater 2026"
-                    sub={shows.first && shows.last ? `Show ke-${shows.first.no} sampai ke-${shows.last.no}` : null}
+                    sub={shows.first && shows.last ? `Show ke-${shows.first.no} sampai ke-${shows.last.no}${shows.specials.length ? `, ditambah ${shows.specials.length} show Ramadan` : ''}` : null}
                   />
                 )}
                 <BigNumber

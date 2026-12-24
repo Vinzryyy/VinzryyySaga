@@ -23,7 +23,10 @@ describe('buatIsi', () => {
     expect(isi.babak[0].kecil).toEqual([String(n), 'show']);
     expect(bagian(isi, 'hitungMaju').h).toBe(`${n} kali naik panggung teater`);
     expect(isi.angkaKartu[0][0]).toBe(String(n));
-    expect(isi.peringkat.reduce((a, p) => a + p[1], 0)).toBe(n); // semua setlist tahun ini punya warna
+    const ramadan = isi.show.filter((s) => s.no < 0);
+    expect(ramadan.map((s) => s.tgl)).toEqual(['2026-02-21', '2026-02-22', '2026-02-28', '2026-03-05']);
+    expect(isi.peringkat.reduce((a, p) => a + p[1], 0)).toBe(n - ramadan.length); // semua setlist tahun ini punya warna
+    expect([n, isi.total]).toEqual([54, 55]);
   });
 
   it('berubah sendiri setelah show 28 Desember lewat', () => {

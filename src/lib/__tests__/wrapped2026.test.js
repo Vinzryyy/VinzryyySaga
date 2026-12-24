@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { dataWrapped, liveWrapped, namaSetlist, showWrapped } from '../wrapped2026';
+import { dataWrapped, liveWrapped, namaSetlist, sebutanShow, showWrapped } from '../wrapped2026';
 import { LIVE_2026, LIVE_SAMPAI, SHOW_CADANGAN } from '../../data/wrapped2026';
 
 const jam = (iso) => Date.parse(`${iso}+07:00`);
@@ -53,6 +53,17 @@ describe('showWrapped', () => {
     const { show: s, lagi } = showWrapped(LOG, jadwal, jam('2027-02-01T12:00:00'));
     expect(s).toHaveLength(2);
     expect(lagi).toBeNull();
+  });
+});
+
+describe('show Ramadan', () => {
+  const specials = [{ id: 'R9', date: '2025-03-08', title: 'Lama' }, { id: 'R1', date: '2026-02-21', title: 'Z vs Alpha' }, { id: 'R2', date: '2026-03-05', title: 'The Challengers' }];
+
+  it('ikut dihitung menurut tanggal, tanpa menggeser nomor show lain', () => {
+    const { show: s, lagi } = showWrapped({ ...LOG, specials }, [show('2026-12-28')], jam('2026-12-23T12:00:00'));
+    expect(s.map((x) => [x.no, x.setlist])).toEqual([[371, 'Pertaruhan Cinta'], [-1, 'Z vs Alpha'], [-2, 'The Challengers'], [372, 'Dream Bakudan']]);
+    expect(lagi.no).toBe(373);
+    expect(s.map(sebutanShow)).toEqual(['Show ke-371', 'Show Ramadan', 'Show Ramadan', 'Show ke-372']);
   });
 });
 

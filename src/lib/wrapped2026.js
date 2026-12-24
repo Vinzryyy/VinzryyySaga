@@ -30,7 +30,12 @@ export const namaSetlist = (judul) => {
 /**
  * Show teater Eli di 2026: isi log show, ditambah show di jadwal sesudah log itu
  * berakhir. Sama seperti hitungan di beranda, sebuah show baru dihitung
- * sehari setelah tampil. `semua`: seluruh show Eli sejak 2018, untuk sisik duyungnya.
+ * sehari setelah tampil. `semua`: seluruh show Eli sejak 2018 menurut hitungan
+ * resmi JKT48, untuk sisik duyungnya.
+ *
+ * Show Ramadan (`specials` di log) ikut di `show` saja: JKT48 tidak memasukkannya
+ * ke hitungan resmi. Nomornya negatif (-1, -2, ...) supaya nomor show lain tidak
+ * bergeser; tulisannya lewat sebutanShow.
  * → { show: [{ no, tgl, setlist }], semua: [sama], lagi: { no, tgl, jam, setlist } | null }
  */
 export const showWrapped = (log, events, kini = Date.now()) => {
@@ -45,8 +50,16 @@ export const showWrapped = (log, events, kini = Date.now()) => {
   let no = semua.at(-1)?.no ?? 0;
   for (const e of sisa) if (e.tgl < hariIni) semua.push({ no: ++no, tgl: e.tgl, setlist: e.setlist });
   const depan = sisa.find((e) => e.tgl >= hariIni);
-  return { show: semua.filter((s) => s.tgl.startsWith(TAHUN)), semua, lagi: depan ? { no: no + 1, ...depan } : null };
+  const show = semua.filter((s) => s.tgl.startsWith(TAHUN));
+  (log?.specials ?? [])
+    .filter((s) => s?.date?.startsWith(TAHUN))
+    .forEach((s, i) => show.push({ no: -(i + 1), tgl: s.date, setlist: namaSetlist(s.title) }));
+  show.sort((a, b) => a.tgl.localeCompare(b.tgl)); // yang setanggal tetap menurut urutan log
+  return { show, semua, lagi: depan ? { no: no + 1, ...depan } : null };
 };
+
+/** 'Show ke-400', atau 'Show Ramadan' untuk yang di luar hitungan resmi. */
+export const sebutanShow = ({ no }) => (no > 0 ? `Show ke-${no}` : 'Show Ramadan');
 
 const MENIT = 60_000;
 const JEDA = 30 * MENIT; // live yang putus lalu disambung dalam 30 menit dihitung satu
