@@ -1,0 +1,219 @@
+/* WrappedInvite: the mermaid of Eli 2026 Wrapped behind her button, in the
+   home hero. Three places: after the title on phones and tablets, at the top
+   right on a phone held sideways, at the bottom right from 1024px up.
+   index.css stops the animations for "Jeda animasi". */
+
+.wrapped-invite {
+  --fig: min(46vw, 21svh, 190px);
+
+  position: relative;
+  z-index: 1; /* the rows after it are wider than their text and would lie over it */
+  display: block;
+  width: min(100%, 21rem);
+  margin-top: 12px;
+  color: #062b36;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.wrapped-invite img {
+  display: block;
+  width: var(--fig);
+  height: auto;
+  margin: 0 0 calc(var(--fig) * -0.1) 10px;
+  transform-origin: 34% 90%;
+}
+
+.wrapped-invite-button {
+  position: relative;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 8px 24px 8px 8px;
+  border-radius: 999px;
+  background: #86f0e2;
+  box-shadow: 0 14px 34px rgb(3 20 26 / 0.45);
+  transition: background-color 0.2s;
+}
+
+.wrapped-invite-button i {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: #062b36;
+  color: #86f0e2;
+  font-size: 23px;
+}
+
+.wrapped-invite-button strong,
+.wrapped-invite-button small {
+  display: block;
+  line-height: 1.2;
+}
+
+.wrapped-invite-button strong {
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: -0.015em;
+}
+
+.wrapped-invite-button small {
+  margin-top: 2px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.wrapped-invite:focus-visible {
+  outline: none;
+}
+
+.wrapped-invite:focus-visible .wrapped-invite-button {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
+}
+
+@media (hover: hover) {
+  .wrapped-invite:hover .wrapped-invite-button {
+    background: #b4fff5;
+  }
+}
+
+/* a phone held sideways: beside the title, inside the first screen */
+@media (min-width: 640px) and (max-width: 1023px) and (max-height: 500px) {
+  .beside-wrapped-invite {
+    max-width: calc(100% - 200px);
+  }
+
+  .beside-wrapped-invite > span:first-child {
+    display: none;
+  }
+
+  .wrapped-invite {
+    /* the last term keeps the button above the chat button on very low screens */
+    --fig: max(72px, min(22vw, 100svh - 220px));
+
+    position: absolute;
+    top: 92px;
+    right: 24px;
+    width: auto;
+    margin: 0;
+  }
+
+  .wrapped-invite-button {
+    gap: 9px;
+    padding: 5px 18px 5px 5px;
+  }
+
+  .wrapped-invite-button i {
+    width: 38px;
+    height: 38px;
+    font-size: 19px;
+  }
+
+  .wrapped-invite-button strong {
+    font-size: 15px;
+  }
+
+  .wrapped-invite-button small {
+    display: none;
+  }
+}
+
+@media (min-width: 1024px) {
+  .wrapped-invite {
+    --fig: min(26vw - 40px, 44svh, 400px);
+
+    position: absolute;
+    right: clamp(56px, 6vw, 112px);
+    bottom: 80px;
+    width: auto;
+    margin: 0;
+  }
+
+  .wrapped-invite img {
+    margin-inline: auto;
+  }
+
+  .wrapped-invite-button {
+    gap: 14px;
+    padding: 9px 30px 9px 9px;
+  }
+
+  .wrapped-invite-button i {
+    width: 52px;
+    height: 52px;
+    font-size: 26px;
+  }
+
+  .wrapped-invite-button strong {
+    font-size: 21px;
+  }
+
+  .wrapped-invite-button small {
+    font-size: 14px;
+  }
+}
+
+/* a low laptop screen: without the small label the title clears the navbar */
+@media (min-width: 1024px) and (max-height: 760px) {
+  .beside-wrapped-invite > span:first-child {
+    display: none;
+  }
+}
+
+/* One entrance, after the site's splash has cleared: the button arrives, the
+   mermaid comes up behind it, and two rings of light leave the button. After
+   that only a slow float is left. */
+@media (prefers-reduced-motion: no-preference) {
+  .wrapped-invite {
+    opacity: 0;
+  }
+
+  .wrapped-invite.is-visible {
+    opacity: 1;
+  }
+
+  .wrapped-invite.is-visible .wrapped-invite-button {
+    animation:
+      wrapped-invite-button 0.6s cubic-bezier(0.2, 0.9, 0.3, 1.15) 0.75s backwards,
+      wrapped-invite-ring 1.5s ease-out 2.1s 2;
+  }
+
+  .wrapped-invite.is-visible img {
+    animation:
+      wrapped-invite-rise 0.9s cubic-bezier(0.2, 0.9, 0.3, 1.2) 1.15s backwards,
+      wrapped-invite-float 5s ease-in-out 2.05s infinite;
+  }
+}
+
+@keyframes wrapped-invite-button {
+  from {
+    opacity: 0;
+    transform: translateY(26px) scale(0.92);
+  }
+}
+
+@keyframes wrapped-invite-ring {
+  from {
+    box-shadow: 0 14px 34px rgb(3 20 26 / 0.45), 0 0 0 0 rgb(134 240 226 / 0.75);
+  }
+
+  to {
+    box-shadow: 0 14px 34px rgb(3 20 26 / 0.45), 0 0 0 26px rgb(134 240 226 / 0);
+  }
+}
+
+@keyframes wrapped-invite-rise {
+  from {
+    opacity: 0;
+    transform: translateY(46%) rotate(-9deg);
+  }
+}
+
+@keyframes wrapped-invite-float {
+  50% {
+    transform: translateY(-5px) rotate(1.4deg);
+  }
+}

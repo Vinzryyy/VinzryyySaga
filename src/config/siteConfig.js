@@ -483,6 +483,14 @@ export const SITE_CONFIG = {
       backgroundIntervalMs: 18000,
       primaryCta: { label: 'Jelajahi Memoria', hash: 'gallery', icon: 'ri-arrow-right-up-line' },
       secondaryCta: { label: 'Mengenal Armeniaca', hash: 'about', icon: 'ri-information-line' },
+      // The invitation to Eli 2026 Wrapped on the first screen
+      // (components/home/WrappedInvite.jsx). After this date the hero is as
+      // it was before; the page itself stays in the navbar.
+      wrapped: {
+        label: 'Eli 2026 Wrapped',
+        line: 'Setahun Eli dari dasar laut',
+        availableUntilIso: '2027-02-01T00:00:00+07:00',
+      },
     },
     // Notice block — three sub-pages of the birthday/charity hub
     // surfaced together so visitors landing on Home immediately see
