@@ -1,7 +1,7 @@
 /**
  * Lemari Kenangan: benda kecil di garis waktu show Eli, tiga untuk tiap
- * kostum. Kinjirareta Futari baru satu, karena baru satu show yang lagu
- * unitnya tercatat. Setiap fakta berasal dari
+ * kostum batch pertama dan dua untuk batch kedua. Kinjirareta Futari dan
+ * Himawari baru satu, karena baru satu show yang lagu unitnya tercatat. Setiap fakta berasal dari
  * public/data/eli-show-log.json atau cerita kostum di data/lemari.js, dan
  * diuji di lib/__tests__/lemariKenangan.test.js. Bendanya simbol yang
  * digambar Armeniaca, bukan barang milik Eli.
@@ -35,4 +35,15 @@ export const KENANGAN = [
   { id: 'syal', set: 'sahabat-atau-cinta', show: 370, nama: 'Syal Berdua', letak: [15, 90], cerita: 'Pertama kali Eli membawakan duet ini bersama Christy, di show terakhirnya tahun 2025.' },
   { id: 'mahkota', set: 'sahabat-atau-cinta', show: 390, nama: 'Mahkota Ulang Tahun', letak: [84, 90], cerita: 'Show ulang tahun Eli sendiri, dan ia membawakan duet ini lagi bersama Christy.' },
   { id: 'perahu', set: 'kinjirareta', show: 384, nama: 'Perahu Danau', letak: [15, 90], cerita: 'Shonichi Dream Bakudan, berduet bersama Greesel. Di lagunya, dua orang pergi ke danau yang sunyi.' },
+  { id: 'kipas', set: 'junjou-shugi', show: 19, nama: 'Kipas Merah', letak: [15, 90], cerita: 'Pertama kali Eli membawakan Junjou Shugi, unit song pertamanya di setlist Pajama Drive.' },
+  { id: 'bantal', set: 'junjou-shugi', show: 49, nama: 'Bantal Piama', letak: [84, 90], cerita: 'Kali kesepuluh dan yang terakhir di catatan kami, di setlist yang judulnya berarti jalan-jalan naik mobil pakai piama.' },
+  { id: 'kotak-cat', set: 'ai-no-iro', show: 62, nama: 'Kotak Cat Air', letak: [15, 90], cerita: 'Pertama kali Eli membawakan Ai no Iro, dan awal dari 37 show berturut-turut dengan lagu ini. Iro artinya warna.' },
+  { id: 'bunga-matahari', set: 'himawari', show: 99, nama: 'Bunga Matahari', letak: [84, 90], cerita: 'Satu-satunya show Eli dengan Himawari di catatan kami, di hari yang sama dengan show ke-100-nya.' },
+  { id: 'balon-seratus', set: 'ai-no-iro', show: 100, nama: 'Balon Seratus', letak: [15, 90], cerita: 'Show ke-100 Eli. Lagu unitnya Ai no Iro, yang paling sering ia bawakan: 74 kali.' },
+  { id: 'mawar-biru', set: 'blue-rose', show: 164, nama: 'Mawar Biru', letak: [84, 90], cerita: 'Pertama kali Eli membawakan Blue Rose, di setlist Seishun Girls.' },
+  { id: 'sabuk', set: 'blue-rose', show: 235, nama: 'Sabuk Gesper', letak: [15, 90], cerita: 'Kali kedelapan dan yang terakhir di catatan kami, bersama Feni, Gracia, dan Lulu.' },
+  { id: 'kaca-pembesar', set: 'onna-no-ko', show: 175, nama: 'Kaca Pembesar', letak: [84, 90], cerita: 'Pertama kali Eli membawakan lagu tentang indra keenam ini. Kaca pembesarnya untuk yang firasatnya tajam.' },
+  { id: 'lampu-sorot', set: 'onna-no-ko', show: 219, nama: 'Lampu Sorot', letak: [15, 90], cerita: 'Kali kedua belas dan yang terakhir di catatan kami, bersama Muthe, Flora, Lulu, dan Freya.' },
+  { id: 'daun-gugur', set: 'kareha', show: 282, nama: 'Daun Gugur', letak: [84, 90], cerita: 'Pertama kali Eli berdiri sendirian di panggung untuk lagu ini. Kareha artinya daun yang gugur.' },
+  { id: 'jam-stasiun', set: 'kareha', show: 321, nama: 'Jam Stasiun', letak: [15, 90], cerita: 'Kali kesembilan dan yang terakhir di catatan kami. Kesembilannya solo, semuanya di tahun 2024.' },
 ];

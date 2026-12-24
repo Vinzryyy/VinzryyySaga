@@ -29,6 +29,7 @@ import StatsStrip from '../components/home/StatsStrip';
 import CareerTimeline from '../components/home/CareerTimeline';
 import ChalkIllustrations from '../components/home/ChalkIllustrations';
 import HomeLatest from '../components/home/HomeLatest';
+import WrappedInvite, { isWrappedInviteOpen } from '../components/home/WrappedInvite';
 import { homeHeroSlides } from '../lib/homeHero';
 
 const OmikujiInvite = lazy(() => import('../components/home/OmikujiInvite'));
@@ -48,6 +49,11 @@ const staggerClassH = (visible) =>
   `transition-all duration-500 ease-out ${
     visible ? 'opacity-100 translate-x-0' : 'opacity-0 -translate-x-3'
   }`;
+
+// The hero's own two links while the invitation to Wrapped is up: on phones
+// they become two small outlined buttons side by side.
+const QUIET_ON_PHONES =
+  ' max-sm:min-h-11 max-sm:px-3 max-sm:py-2 max-sm:text-[13px] max-sm:normal-case max-sm:tracking-normal max-sm:border max-sm:border-[color:var(--retro-cream)]/40 max-sm:bg-transparent max-sm:text-[color:var(--retro-cream)] max-sm:shadow-none';
 
 // Count-up animation — fires once when `trigger` turns true.
 // Pure RAF, no GSAP dependency needed for a simple counter.
@@ -312,6 +318,9 @@ const HomePage = () => {
   const { hero, about, gallery, community } = SITE_CONFIG.home;
   const eli = SITE_CONFIG.eli;
   const { open: openLightbox } = useLightbox();
+  // While the invitation to Wrapped is up, phones get it instead of the lead,
+  // and the two links under it step back so it stays the first thing to press.
+  const [wrappedOpen] = useState(() => isWrappedInviteOpen());
   const showroomLive = useShowroomLive('JKT48_Eli');
   const idnLive = useIdnLive('jkt48_eli');
 
@@ -639,7 +648,7 @@ const HomePage = () => {
           ref={heroRef}
           className="relative z-10 h-full flex items-end pt-36 md:pt-40 pb-16 md:pb-24 px-6 md:px-16 lg:px-24"
         >
-          <div className="max-w-3xl">
+          <div className={`max-w-3xl${wrappedOpen ? ' beside-wrapped-invite' : ''}`}>
             <span
               style={{ transitionDelay: '100ms' }}
               className={`inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[color:var(--retro-cream)]/10 backdrop-blur-md text-[color:var(--retro-cream)] text-[10px] md:text-[10px] font-black uppercase tracking-[0.35em] mb-4 md:mb-6 border border-[color:var(--retro-cream)]/20 transition-all duration-700 ease-out ${
@@ -661,33 +670,35 @@ const HomePage = () => {
               {hero.subtitle}.
             </p>
 
+            {wrappedOpen && <WrappedInvite visible={heroVisible} />}
+
             <p
               style={{ transitionDelay: '450ms' }}
               className={`mt-4 md:mt-6 text-xs sm:text-sm md:text-base text-[color:var(--retro-cream)]/75 leading-relaxed max-w-xl line-clamp-none transition-all duration-1000 ease-out ${
                 heroVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'
-              }`}
+              } ${wrappedOpen ? 'max-sm:hidden' : ''}`}
             >
               {hero.lead}
             </p>
 
             <div
               style={{ transitionDelay: '650ms' }}
-              className={`mt-6 md:mt-8 flex flex-col sm:flex-row items-start gap-3 transition-all duration-1000 ease-out ${
+              className={`mt-6 md:mt-8 flex sm:flex-row items-start gap-3 transition-all duration-1000 ease-out ${
                 heroVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'
-              }`}
+              } ${wrappedOpen ? 'max-sm:mt-4 max-sm:gap-2 max-sm:flex-wrap' : 'flex-col'}`}
             >
               <Link
                 to={hashToHref(hero.primaryCta.hash)}
-                className="group inline-flex items-center gap-3 px-6 md:px-8 py-3 md:py-4 rounded-full bg-[color:var(--retro-cream)] text-[color:var(--retro-brown-dark)] font-bold text-xs md:text-sm uppercase tracking-widest shadow-2xl hover:-translate-y-0.5 transition-all btn-press"
+                className={`group inline-flex items-center gap-3 px-6 md:px-8 py-3 md:py-4 rounded-full bg-[color:var(--retro-cream)] text-[color:var(--retro-brown-dark)] font-bold text-xs md:text-sm uppercase tracking-widest shadow-2xl hover:-translate-y-0.5 transition-all btn-press${wrappedOpen ? QUIET_ON_PHONES : ''}`}
               >
                 {hero.primaryCta.label}
-                <i className={`${hero.primaryCta.icon} group-hover:translate-x-1 transition-transform`} />
+                <i className={`${hero.primaryCta.icon} group-hover:translate-x-1 transition-transform ${wrappedOpen ? 'max-sm:hidden' : ''}`} />
               </Link>
               <Link
                 to={hashToHref(hero.secondaryCta.hash)}
-                className="group inline-flex items-center gap-3 px-6 md:px-8 py-3 md:py-4 rounded-full bg-transparent border-2 border-[color:var(--retro-cream)]/30 text-[color:var(--retro-cream)] font-bold text-xs md:text-sm uppercase tracking-widest hover:bg-[color:var(--retro-cream)]/10 hover:border-[color:var(--retro-cream)] transition-all"
+                className={`group inline-flex items-center gap-3 px-6 md:px-8 py-3 md:py-4 rounded-full bg-transparent border-2 border-[color:var(--retro-cream)]/30 text-[color:var(--retro-cream)] font-bold text-xs md:text-sm uppercase tracking-widest hover:bg-[color:var(--retro-cream)]/10 hover:border-[color:var(--retro-cream)] transition-all${wrappedOpen ? QUIET_ON_PHONES : ''}`}
               >
-                <i className={hero.secondaryCta.icon} />
+                <i className={`${hero.secondaryCta.icon} ${wrappedOpen ? 'max-sm:hidden' : ''}`} />
                 {hero.secondaryCta.label}
               </Link>
             </div>

@@ -17,6 +17,12 @@ const LAGU = {
   'sahabat atau cinta': 'sahabat-atau-cinta',
   'usotsuki na dachou': 'usotsuki-na-dachou',
   'wimbledon e tsureiteitte': 'wimbledon',
+  himawari: 'himawari',
+  'junjou shugi': 'junjou-shugi',
+  'blue rose': 'blue-rose',
+  'onna no ko no dairokkan': 'onna-no-ko',
+  'kareha no station': 'kareha',
+  'ai no iro': 'ai-no-iro',
 };
 /** Show yang lagu unitnya kosong di catatan, tapi disebut di cerita kostum (data/lemari.js). */
 const SUSULAN = { 390: 'sahabat-atau-cinta', 400: 'manazashi-sayonara' };

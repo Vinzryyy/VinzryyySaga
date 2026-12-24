@@ -329,6 +329,9 @@ export const layerOrder = (outfit, items = LEMARI_ITEMS) => {
   return order;
 };
 
+/** Under trousers narrower than the boots (`diDalam`), only the part that shows below them is drawn: `<file>-bawah`. */
+export const shoeFile = (item, bottomId) => (item.diDalam?.includes(bottomId) ? `${item.file}-bawah` : item.file);
+
 /**
  * Layers to stack, bottom → top (layerOrder): [{ file, filter }]. A
  * colourway uses its own file, and an item on its other side its mirrored
@@ -344,7 +347,7 @@ export const layersFor = (outfit, items = LEMARI_ITEMS) => {
     const item = map.get(outfit[slot]);
     if (!item) return null;
     const tint = tintOf(outfit, slot, items);
-    const file = colourFile(item, tint.id);
+    const file = slot === 'shoes' && item.diDalam ? shoeFile(item, outfit.bottom) : colourFile(item, tint.id);
     return { file: sideOf(outfit, slot) === DEFAULT_SIDE ? file : `${file}${SIDE_SUFFIX}`, filter: tint.filter || null };
   }).filter(Boolean);
 };

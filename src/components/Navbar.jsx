@@ -279,7 +279,8 @@ function Navbar() {
         accentText: "text-white",
       };
 
-  if (townLock) return null;
+  // Wrapped menutup satu layar penuh dan punya tombol tutup sendiri.
+  if (townLock || location.pathname === '/wrapped-2026') return null;
   return (
     <>
       {/* Re-show tab — render saat navbar hidden. Small clickable strip

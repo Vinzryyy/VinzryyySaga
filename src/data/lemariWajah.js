@@ -5,6 +5,32 @@
  */
 export const EKSPRESI = [
   { id: 'senyum', label: 'Senyum' },
+  // Muka idol.
+  { id: 'panggung', label: 'Senyum panggung', mata: 'gemerlap', mulut: 'gigi', pipi: 'glitter' },
+  { id: 'kedip', label: 'Kedip idol', mata: 'kedip', mulut: 'gigi', pipi: 'hangat', tanda: 'kerlip' },
+  { id: 'cium', label: 'Cium jauh', mata: 'kedip', mulut: 'cium', pipi: 'merona', tanda: 'cium' },
+  { id: 'aegyo', label: 'Aegyo', mata: 'besar', alis: 'sedih', mulut: 'manyun', pipi: 'merona' },
+  { id: 'center', label: 'Tatapan center', mata: 'tajam', alis: 'sebelah', mulut: 'tipis' },
+  { id: 'gingsul', label: 'Gingsul', mata: 'senyum', mulut: 'gingsul', pipi: 'hangat' },
+  { id: 'nyanyi', label: 'Nyanyi', mata: 'tutup', alis: 'sedih', mulut: 'nyanyi', pipi: 'hangat', tanda: 'nada' },
+  { id: 'haru', label: 'Haru bahagia', mata: 'haru', alis: 'sedih', mulut: 'gigi', pipi: 'merona' },
+  { id: 'pipi-hati', label: 'Pipi hati', mata: 'senyum', mulut: 'manis', pipi: 'hati' },
+  // Sedang tampil.
+  { id: 'nyanyi-ceria', label: 'Nyanyi ceria', mata: 'gemerlap', alis: 'naik', mulut: 'nyanyi', pipi: 'hangat', tanda: 'nada' },
+  { id: 'nada-tinggi', label: 'Nada tinggi', mata: 'rapat', alis: 'sedih', mulut: 'tinggi', pipi: 'merona', tanda: 'nada' },
+  { id: 'sapa', label: 'Sapa penonton', mata: 'senyum', alis: 'naik', mulut: 'ngakak', pipi: 'glitter' },
+  { id: 'fokus', label: 'Fokus dance', mata: 'tajam', alis: 'tegas', mulut: 'tipis', pipi: 'peluh' },
+  { id: 'encore', label: 'Habis encore', mata: 'gemerlap', alis: 'sedih', mulut: 'gigi', pipi: 'peluh' },
+  // Centil.
+  { id: 'centil', label: 'Centil', mata: 'genit', mulut: 'miring', pipi: 'merona' },
+  { id: 'gemas', label: 'Kedip gemas', mata: 'gemas', mulut: 'lidah', pipi: 'hati' },
+  { id: 'muah', label: 'Muah', mata: 'senyum', mulut: 'cium', pipi: 'merona', tanda: 'hati' },
+  { id: 'manja', label: 'Manja', mata: 'genit', alis: 'sedih', mulut: 'manyun', pipi: 'merona' },
+  { id: 'sok-imut', label: 'Sok imut', mata: 'besar', alis: 'naik', mulut: 'kucing', pipi: 'hati', tanda: 'kilau' },
+  // Tsundere: judes dulu, lalu diam-diam luluh.
+  { id: 'tsundere', label: 'Tsundere', mata: 'buang', alis: 'tegas', mulut: 'hmph', pipi: 'merona', tanda: 'kesal' },
+  { id: 'luluh', label: 'Tsundere luluh', mata: 'buang', alis: 'sedih', mulut: 'tahan', pipi: 'padam', tanda: 'hati-kecil' },
+  { id: 'naksir', label: 'Naksir', mata: 'naksir', alis: 'naik', mulut: 'gigi', pipi: 'merona' },
   { id: 'ceria', label: 'Ceria', mata: 'senyum', mulut: 'tawa', pipi: 'hangat' },
   { id: 'sendu', label: 'Sendu', mata: 'sayu', alis: 'sedih', mulut: 'murung' },
   { id: 'malu', label: 'Malu-malu', alis: 'sedih', mulut: 'kecil', pipi: 'merona' },
@@ -42,6 +68,13 @@ export const EKSPRESI_SET = {
   'sahabat-atau-cinta': 'malu',
   'usotsuki-na-dachou': 'jahil',
   wimbledon: 'malu',
+  // Batch kedua: menurut judul dan kostumnya.
+  himawari: 'panggung',
+  'junjou-shugi': 'kedip',
+  'blue-rose': 'center',
+  'onna-no-ko': 'curiga',
+  kareha: 'sendu',
+  'ai-no-iro': 'malu',
 };
 
 /** Wajah Eli saat kepalanya dielus, menurut berapa kali berturut-turut. */
@@ -55,7 +88,7 @@ const COLEKAN = {
   kepala: ELUSAN,
   pipi: ['kaget', 'malu', 'melet', 'gembung', 'gembung', 'ngakak', 'jatuh-hati'],
   hidung: ['juling', 'bengong', 'juling', 'curiga', 'ngambek', 'pusing'],
-  tangan: ['ceria', 'semangat', 'ngakak', 'terpukau'],
+  tangan: ['ceria', 'semangat', 'kedip', 'cium', 'terpukau'],
 };
 export const wajahColek = (bagian, ke) => {
   const urut = COLEKAN[bagian] || COLEKAN.pipi;
@@ -64,6 +97,9 @@ export const wajahColek = (bagian, ke) => {
 /** Bagian wajah di titik `x` (0 = tepi kiri tombol, 1 = kanan). */
 export const bagianWajah = (x) => (x > 0.36 && x < 0.64 ? 'hidung' : 'pipi');
 
+/** Wajah Eli saat menyanyikan cuplikan lagu; bergantian dengan ekspresi lagunya. */
+export const wajahNyanyi = (setId) => (goyangLagu(setId) === 'lagu-lembut' ? 'nyanyi' : 'nyanyi-ceria');
+
 /** Cara Eli bergoyang saat cuplikan lagu diputar, menurut ekspresi lagunya. */
-const GOYANG = { ceria: 'riang', jahil: 'riang', malu: 'manis' };
+const GOYANG = { ceria: 'riang', panggung: 'riang', kedip: 'riang', jahil: 'riang', malu: 'manis' };
 export const goyangLagu = (setId) => `lagu-${GOYANG[EKSPRESI_SET[setId]] || 'lembut'}`;
