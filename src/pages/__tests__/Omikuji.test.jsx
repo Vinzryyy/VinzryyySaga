@@ -7,8 +7,11 @@ import { MemoryRouter } from 'react-router-dom';
 vi.mock('../../lib/playCounter', () => ({ countPlay: vi.fn(() => Promise.resolve(false)) }));
 
 const { default: Omikuji } = await import('../Omikuji');
+const { LightboxProvider } = await import('../../context/LightboxContext');
 
-const show = () => render(<HelmetProvider><MemoryRouter initialEntries={['/mini-games/omikuji']}><Omikuji /></MemoryRouter></HelmetProvider>);
+const show = () => render(
+  <HelmetProvider><MemoryRouter initialEntries={['/mini-games/omikuji']}><LightboxProvider><Omikuji /></LightboxProvider></MemoryRouter></HelmetProvider>,
+);
 const button = () => screen.getByRole('button', { name: 'Kocok kotaknya' });
 const full = () => Number(button().style.getPropertyValue('--p') || 0);
 const pass = (ms) => act(async () => { await vi.advanceTimersByTimeAsync(ms); });
@@ -60,5 +63,47 @@ describe('Omikuji: shaking the box', () => {
     }
     await pass(3000);
     expect(screen.getByRole('button', { name: 'Ambil kertasnya' })).toBeTruthy();
+  });
+});
+
+describe('Omikuji: the photo in the drawer', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ now: new Date('2026-12-26T10:00:00+07:00') });
+    localStorage.clear();
+  });
+  afterEach(() => { cleanup(); vi.useRealTimers(); vi.unstubAllGlobals(); });
+
+  const open = async () => {
+    show();
+    for (let n = 0; n < 5; n++) {
+      fireEvent.click(button(), { detail: 0 });
+      await pass(40);
+    }
+    await pass(3000);
+    fireEvent.click(screen.getByRole('button', { name: 'Ambil kertasnya' }));
+    await pass(1500);
+    return screen.getByRole('button', { name: /^Perbesar foto Eli di laci \d+$/ });
+  };
+
+  it('lies on the slip on a small screen, with its credit, and opens full screen', async () => {
+    const photo = await open();
+    expect(photo.closest('.omk-slip')).toBeTruthy();
+    expect(photo.closest('figure').textContent).toMatch(/Dari arsip Armeniaca, \d+ \w+ 20\d\d\./);
+    fireEvent.click(photo);
+    expect(screen.getByRole('dialog').querySelector('img').getAttribute('src')).toBe(photo.querySelector('img').getAttribute('src'));
+  });
+
+  it('lies beside the slip when there is room', async () => {
+    vi.stubGlobal('matchMedia', (query) => ({ matches: query.includes('min-width: 900px'), addEventListener() {}, removeEventListener() {} }));
+    const photo = await open();
+    expect(photo.closest('.omk-slip')).toBe(null);
+    expect(document.querySelectorAll('.omk-photo')).toHaveLength(1);
+  });
+
+  it('shows the way to the wardrobe once the slip is put away', async () => {
+    await open();
+    fireEvent.click(screen.getByRole('button', { name: 'Simpan ke Buku' }));
+    await pass(2000);
+    expect(screen.getByRole('link', { name: 'Dandani Eli' }).getAttribute('href')).toBe('/mini-games/lemari');
   });
 });

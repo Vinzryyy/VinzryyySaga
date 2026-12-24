@@ -20,12 +20,12 @@ import {
 } from 'three';
 import { jagaLaju } from '../../wrapped/laju.js';
 import {
-  ARME, BOOK, BOX, CABINET, cordY, DRAWER, drawerAt, EYE, FRONT, LANTERN, TABLE, TASSEL, TIES, WINDOWS, windowFor,
+  ARME, BOOK, BOX, CABINET, cordY, DRAWER, drawerAt, ELI, EYE, FACES, FIGURE, FRONT, LANTERN, printBox, PRINTS, shapeOf, TABLE, TASSEL, TIES, WINDOWS, windowFor,
 } from './layout.js';
-import { meshes, picture } from './assets.js';
-import { pageTexture, stickTexture, stripTexture } from './draw.js';
+import { image, meshes, picture } from './assets.js';
+import { drawn, pageTexture, printTexture, stickTexture, stripTexture } from './draw.js';
 import {
-  bakedMaterial, branchMaterial, cordMaterial, frontMaterial, glowMaterial, makeShared, paperMaterial, petalMaterial, plateMaterial, skyMaterial,
+  bakedMaterial, branchMaterial, cordMaterial, eliMaterial, frontMaterial, glowMaterial, makeShared, paperMaterial, petalMaterial, plateMaterial, skyMaterial,
   stickerMaterial, tableMaterial, tasselMaterial, tieMaterial,
 } from './shaders.js';
 
@@ -41,6 +41,10 @@ const HOURS = {
 /** Other visitors' slips on the cord: x, violet, length. Part of the scene, not a count. The middle stays plain, so your own violet one stands out. */
 const OTHERS = [[-0.545, 0, 1], [-0.462, 0, 0.93], [-0.385, 1, 1.02], [-0.296, 0, 0.96], [-0.214, 0, 1.05], [-0.132, 1, 0.92], [-0.05, 0, 1], [0.052, 0, 1.04], [0.128, 0, 0.95], [0.205, 1, 1]];
 const MINE_MAX = 24;
+/** Which of Eli's faces (layout.js FACES) goes with what. */
+const SMILE = FACES.indexOf('ceria');
+const SPARKLE = FACES.indexOf('panggung');
+const CHEER = FACES.indexOf('semangat');
 
 const PI = Math.PI;
 const lerp = (a, b, k) => a + (b - a) * k;
@@ -54,6 +58,7 @@ const EASE = {
   out: (k) => 1 - (1 - k) ** 3,
   back: (k) => 1 + 2.2 * (k - 1) ** 3 + 1.2 * (k - 1) ** 2,
 };
+const hash1 = (v) => Math.abs(Math.sin(v * 127.1) * 43758.5453) % 1;
 const noise = (t, s) => Math.sin(t * 1.7 + s) * 0.5 + Math.sin(t * 3.1 + s * 2.3) * 0.3 + Math.sin(t * 5.3 + s * 4.1) * 0.2;
 
 /** A flat sheet at depth z that covers a picture's window exactly when seen from EYE. */
@@ -86,19 +91,21 @@ const quads = (list) => {
   return g;
 };
 
-export async function createStage({ canvas, width, height, no = null, ribbon = false, tied = 0, found = [], hour = 'dusk', at = 'rest', calm = false, on = {}, signal = null }) {
+export async function createStage({ canvas, width, height, no = null, ribbon = false, tied = 0, found = [], photos = [], hour = 'dusk', at = 'rest', calm = false, on = {}, signal = null }) {
   let W = width;
   let H = height;
   let still = calm;
   let gone = false;
-  const wide = () => W / H > 0.8;
+  let dirty = true;
+  let time = 0;
+  const wide = () => shapeOf(W, H) === 'wide';
   const small = Math.min(W, H) < 700;
 
   // ── First pictures: what this screen shows before anything happens ──
   const pic = (name, o) => picture(name, o);
   const A = { alpha: true };
-  const [sky, table, cloth, shade, lantern, eli, armeStand, branch, cord, boxMap, boxMesh, tasselMesh, tieMesh, armeSheet, pole] = await Promise.all([
-    pic(HOURS[hour].sky), pic(small ? 'table-s' : 'table', { alpha: true, aniso: 4 }), pic('cloth', { alpha: true, aniso: 4 }), pic('shade'), pic('lantern', A), pic('eli', A), pic('arme', A),
+  const [sky, table, cloth, shade, lantern, eli, eliFaces, armeStand, branch, cord, boxMap, boxMesh, tasselMesh, tieMesh, armeSheet, pole] = await Promise.all([
+    pic(HOURS[hour].sky), pic(small ? 'table-s' : 'table', { alpha: true, aniso: 4 }), pic('cloth', { alpha: true, aniso: 4 }), pic('shade'), pic('lantern', A), pic('eli-yukata', A), pic('eli-yukata-faces', A), pic('arme', A),
     pic('branch', A), pic('cord', { alpha: true, aniso: 4 }), pic('box', { aniso: 8 }), meshes('box'), meshes('tassel'), meshes('ties'), pic('arme-lightstick', A), wide() ? pic('pole', A) : null,
   ]);
   if (signal?.aborted) return null;
@@ -143,8 +150,25 @@ export async function createStage({ canvas, width, height, no = null, ribbon = f
   const halo = put(new PlaneGeometry(0.62, 0.62), glowMaterial(S, [0.62, 0.30, 0.13], { flicker: 1 }), 11);
   halo.position.set(LANTERN.x, 0.1, LANTERN.z + 0.05);
   halo.material.uniforms.uPower.value = 0.42;
-  const eliM = plateMaterial(S, eli, WINDOWS.eli);
-  put(sheet(WINDOWS.eli, -0.012), eliM, 13);
+
+  // ── Eli on her stand: one sheet, so her clothes and her face can change ──
+  const eliM = eliMaterial(S, eli, eliFaces, FIGURE, FACES.length);
+  const eliStand = put(new PlaneGeometry(FIGURE.w * FIGURE.m, FIGURE.h * FIGURE.m), eliM, 13);
+  eliStand.geometry.translate((FIGURE.w / 2 - FIGURE.foot[0]) * FIGURE.m, (FIGURE.foot[1] - FIGURE.h / 2) * FIGURE.m, 0);
+  const placeEli = () => {
+    const big = wide() ? ELI.big : 1;
+    eliStand.scale.setScalar(big);
+    eliStand.position.set(ELI.x + (wide() ? ELI.aside : 0), ELI.y * big, ELI.z);
+  };
+  placeEli();
+  /** now, next: which face (−1: the one she was drawn with); until: when she goes back to that one. */
+  const mood = { now: -1, next: -1, mix: 0, until: 0, blink: 2.6, blinks: true };
+  const express = (i, seconds = 0) => {
+    if (mood.next !== i) Object.assign(mood, { now: mood.mix > 0.5 ? mood.next : mood.now, next: i, mix: still ? 1 : 0 });
+    mood.until = seconds ? time + seconds : 0;
+    dirty = true;
+  };
+  let changed = null; // while she changes clothes: what finishes it at once
 
   // ── Arme on her stand ──
   const armeM = stickerMaterial(S);
@@ -199,16 +223,66 @@ export async function createStage({ canvas, width, height, no = null, ribbon = f
     ties.push(tie);
     return tie;
   };
-  const slotX = (i) => TIES[i % TIES.length] + [0, 0.026, -0.026][Math.floor(i / TIES.length) % 3];
+  const shape = shapeOf(W, H); // the cord keeps its order when a phone is turned
+  const spots = TIES[shape];
+  const slotX = (i) => spots[i % spots.length] + [0, 0.022, -0.022][Math.floor(i / spots.length) % 3];
   OTHERS.forEach(([x, v, l], i) => addTie(x, v, l, i));
+  /** Somebody else's slip makes room for what the visitor hangs here. */
+  const clearCord = (x, room, seconds = 0) => ties.filter((t) => !t.mine && t.grow === 1 && Math.abs(t.x - x) < room).forEach((t) => {
+    play(seconds, (k) => { t.grow = 1 - k; });
+  });
   let mine = 0;
   const addMine = () => {
     const t = addTie(slotX(mine), 1, 1.02, OTHERS.length + mine * 5, true);
     mine++;
     return t;
   };
-  for (let i = 0; i < Math.min(tied, MINE_MAX - 1); i++) addMine();
   const pluck = { x: 0, y: 0, v: 0 };
+
+  // ── Photos of Eli from the drawers opened last, pegged to the cord, the newest nearest the box ──
+  const prints = [];
+  const pegs = PRINTS[shape].x;
+  let free = []; // the slots where a photo hangs whole and clear of the title; the page tells (PrintSpots.jsx)
+  const printWidth = (photo) => PRINTS[shape][photo.flat ? 'flat' : 'up'];
+  /** Room on the cord for a photo in slot i: nobody's slip behind it. */
+  const clearFor = (photo, i, seconds) => clearCord(pegs[i], printWidth(photo) / 2 + 0.023, seconds);
+  const addPrint = async (photo, slot) => {
+    const img = await image(photo.thumb);
+    if (gone) return null;
+    const size = printBox(photo);
+    const m = printWidth(photo) / size.w;
+    // in front of every slip, however full the cord gets
+    const mesh = put(new PlaneGeometry(size.w * m, size.h * m).translate(0, (size.grip - size.h / 2) * m, 0), paperMaterial(S, printTexture(img, size)), 7.5);
+    mesh.material.depthTest = false;
+    const n = photo.no;
+    const p = { photo, slot, x: pegs[slot], grow: 0, room: 0, kick: 0, seed: n % 7, tilt: ((n % 5) - 2) * 0.014, mesh };
+    prints.push(p);
+    return p;
+  };
+  let hung = null; // the photos that were here from the start, once they have arrived
+  /** It swings a little when it has just been pegged. */
+  const peg = (p) => {
+    p.kick = still ? 0 : 0.2;
+    pluck.x = p.x;
+    pluck.v = still ? 0 : -0.2;
+    return play(0.42, (k) => { p.grow = k; }, EASE.back);
+  };
+  const unpeg = (p) => {
+    if (!prints.includes(p)) return;
+    prints.splice(prints.indexOf(p), 1);
+    scene.remove(p.mesh);
+    p.mesh.geometry.dispose();
+    p.mesh.material.uniforms.uMap.value.dispose();
+    p.mesh.material.dispose();
+  };
+  /** Everything on the cord where it belongs, when whatever was moving it is dropped. */
+  const steady = () => {
+    ties.forEach((t) => { t.grow = t.mine || t.grow === 1 ? 1 : 0; });
+    [...prints].forEach((p) => {
+      if (pegs[p.slot] === undefined) unpeg(p);
+      else Object.assign(p, { x: pegs[p.slot], grow: 1 });
+    });
+  };
 
   // ── Petals ──
   const petals = new InstancedMesh(new PlaneGeometry(0.0135, 0.0155, 3, 3), petalMaterial(S), 18);
@@ -297,7 +371,6 @@ export async function createStage({ canvas, width, height, no = null, ribbon = f
   // ── Time ──
   const jobs = new Set();
   let hurried = 1;
-  let dirty = true;
   const play = (seconds, step, ease = EASE.inOut) => new Promise((done) => {
     if (still || gone || seconds <= 0) {
       step(1);
@@ -308,6 +381,11 @@ export async function createStage({ canvas, width, height, no = null, ribbon = f
     jobs.add({ t: 0, seconds, step, ease, done });
   });
   const wait = (s) => play(s, () => {});
+  for (let i = 0; i < Math.min(tied, MINE_MAX - 1); i++) {
+    clearCord(slotX(i), 0.04);
+    addMine();
+  }
+  photos.forEach((photo, i) => clearFor(photo, i));
   const say = (name, v) => on.sound?.(name, v);
 
   // ── Camera ──
@@ -400,7 +478,10 @@ export async function createStage({ canvas, width, height, no = null, ribbon = f
       box.px += box.vx * h;
       box.py += box.vy * h;
       if (box.py < 0) {
-        if (box.vy < -0.16) say('thud', Math.min(1, -box.vy / 0.6));
+        if (box.vy < -0.16) {
+          say('thud', Math.min(1, -box.vy / 0.6));
+          rattle(Math.min(1, -box.vy / 0.6));
+        }
         box.py = 0;
         box.vy *= -0.18;
       }
@@ -417,6 +498,7 @@ export async function createStage({ canvas, width, height, no = null, ribbon = f
       grab.sum += Math.hypot(box.vx, box.vy * 0.8) * dt;
       on.effort?.(Math.min(1, grab.sum / 0.85));
     }
+    if (shaking || (grab.on && shake.peak > 0.12)) express(CHEER, 1);
     const lean = clamp(-box.vx * 0.34 - box.px * 1.1, -0.42, 0.42);
     pivot.position.set(box.x + box.px, box.y + box.py + BOX.foot + BOX.h / 2, box.z);
     pivot.rotation.set(box.pitch + clamp(box.vy * 0.06, -0.1, 0.1), box.yaw, box.roll + lean, 'ZXY');
@@ -477,10 +559,53 @@ export async function createStage({ canvas, width, height, no = null, ribbon = f
       tieMeshes[tie.kind].setMatrixAt(tie.slot, e4);
     }
     tieMeshes.forEach((m) => { m.instanceMatrix.needsUpdate = true; });
+    for (const p of prints) {
+      p.kick *= Math.exp(-dt * 1.9);
+      const wind = still ? 0 : noise(t * 0.7 + p.x * 4, p.seed) * 0.06;
+      const room = free[p.slot] ? 1 : 0;
+      p.room = still || Math.abs(room - p.room) < 0.01 ? room : p.room + (room - p.room) * (1 - Math.exp(-dt * 12));
+      const size = p.grow * p.room;
+      p.mesh.visible = size > 0.01;
+      p.mesh.scale.setScalar(size);
+      p.mesh.rotation.set(wind + Math.sin(t * 8 + p.seed) * p.kick, 0, p.tilt + wind * 0.4 + Math.sin(t * 6.4) * p.kick * 0.5);
+      p.mesh.position.set(p.x, cordY(p.x) + pluck.y / (1 + ((p.x - pluck.x) / 0.1) ** 2), -0.246);
+    }
+  };
+
+  // ── The two acrylic stands rattle when something lands on the table ──
+  const rock = { eli: 0, ve: 0, arme: 0, va: 0, side: 1 };
+  const rattle = (k) => {
+    if (still) return;
+    rock.side = -rock.side;
+    rock.ve += k * 1.3 * rock.side;
+    rock.va -= k * 1.7 * rock.side;
+  };
+  const moveStands = (dt) => {
+    const n = Math.max(1, Math.ceil(dt / 0.006));
+    const h = dt / n;
+    for (let i = 0; i < n; i++) {
+      rock.ve += (-rock.eli * 1500 - rock.ve * 11) * h;
+      rock.eli += rock.ve * h;
+      rock.va += (-rock.arme * 2300 - rock.va * 13) * h;
+      rock.arme += rock.va * h;
+    }
+    eliStand.rotation.set(0, ELI.turn, rock.eli);
+    armeFace.rotation.set(0, ARME.turn, rock.arme);
+  };
+  const moveMood = (dt) => {
+    if (mood.until && time > mood.until) express(-1);
+    if (mood.next !== mood.now) {
+      mood.mix = Math.min(1, mood.mix + dt / 0.13);
+      if (mood.mix >= 1) Object.assign(mood, { now: mood.next, mix: 0 });
+    }
+    mood.blink -= still ? 0 : dt;
+    const shut = mood.blink < 0 && mood.blinks && mood.now < 0 && mood.next < 0;
+    if (shut) eliM.uniforms.uMood.value.set(0, 0, 0);
+    else eliM.uniforms.uMood.value.set(mood.now, mood.next, mood.mix);
+    if (mood.blink < -0.12) mood.blink = 1.8 + hash1(time) * 3.6;
   };
 
   // ── One frame ──
-  let time = 0;
   let shine = -1;
   const step = (dt) => {
     time += still ? 0 : dt;
@@ -501,6 +626,8 @@ export async function createStage({ canvas, width, height, no = null, ribbon = f
     moveBox(dt);
     moveTassel(dt);
     moveTies(time, dt);
+    moveStands(dt);
+    moveMood(dt);
     placeCamera(time);
     cell(face.now, armeM.uniforms.uCellA.value, time);
     if (face.next) cell(face.next, armeM.uniforms.uCellB.value, time);
@@ -538,7 +665,8 @@ export async function createStage({ canvas, width, height, no = null, ribbon = f
     R.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2) * pace.skala * quality);
     R.setSize(W, H, false);
   };
-  const lively = () => jobs.size > 0 || shake.on || shake.burst > 0 || grab.on || shake.amp > 0.01 || Math.abs(box.vx) + Math.abs(box.vy) > 0.004 || Math.abs(pluck.v) > 0.002 || point.live > 0;
+  const lively = () => jobs.size > 0 || shake.on || shake.burst > 0 || grab.on || shake.amp > 0.01 || Math.abs(box.vx) + Math.abs(box.vy) > 0.004 || Math.abs(pluck.v) > 0.002 || point.live > 0
+    || Math.abs(rock.ve) + Math.abs(rock.va) > 0.03 || mood.next !== mood.now;
   const draw = () => {
     R.render(scene, cam);
     dirty = false;
@@ -603,6 +731,8 @@ export async function createStage({ canvas, width, height, no = null, ribbon = f
 
   const api = {
     get ready() { return shown; },
+    /** Which of layout.js's arrangements the cord has. */
+    shape,
     cabinetReady,
     /** Holding the button: p from 0 to 1. */
     hold(p) {
@@ -646,6 +776,7 @@ export async function createStage({ canvas, width, height, no = null, ribbon = f
     },
     /** A jolt from the phone's motion sensor. */
     jolt(ax, ay) {
+      if (Math.hypot(ax, ay) > 5) express(CHEER, 1);
       box.vx = clamp(box.vx + ax * 0.03, -0.7, 0.7);
       box.vy = clamp(box.vy + Math.abs(ay) * 0.018, -0.5, 0.5);
     },
@@ -663,13 +794,13 @@ export async function createStage({ canvas, width, height, no = null, ribbon = f
         box.pitch = lerp(f.pitch, 0.34, k);
         box.yaw = lerp(f.yaw, 0.2, k);
       });
-      const rattle = play(0.36, (k) => { box.slide = Math.sin(k * PI * 5) * 0.0055 * (1 - k * 0.5); }, EASE.line);
+      const inside = play(0.36, (k) => { box.slide = Math.sin(k * PI * 5) * 0.0055 * (1 - k * 0.5); }, EASE.line);
       say('knock', 1);
       say2('knock', 0.8, 0.13);
       await wait(0.2);
       say('stick');
       await play(0.36, (k) => { box.stick = k * 0.084; }, EASE.back);
-      await rattle;
+      await inside;
       box.slide = 0;
       await wait(0.28);
     },
@@ -715,6 +846,7 @@ export async function createStage({ canvas, width, height, no = null, ribbon = f
     /** The slip becomes a knot on the cord. */
     async tie() {
       look.x = slotX(mine);
+      clearCord(look.x, 0.04);
       say('glide');
       const fold = play(0.78, (k) => {
         if (!strip) return;
@@ -779,6 +911,32 @@ export async function createStage({ canvas, width, height, no = null, ribbon = f
       await wait(0.36);
       await go('rest', 0.95);
     },
+    /** The photo from today's drawer joins the others on the cord; the oldest one makes room. */
+    async hang(photo) {
+      await hung; // on a slow line the older ones may still be on their way
+      if (gone || prints.some((p) => p.photo.no === photo.no)) return;
+      const p = await addPrint(photo, 0).catch(() => null);
+      if (!p) return;
+      prints.filter((o) => o !== p).forEach((o) => {
+        o.slot++;
+        const from = o.x;
+        const to = pegs[o.slot];
+        if (to === undefined) play(0.3, (k) => { o.grow = 1 - k; }).then(() => unpeg(o));
+        else {
+          clearFor(o.photo, o.slot, 0.3);
+          play(0.5, (k) => { o.x = lerp(from, to, k); });
+        }
+      });
+      clearFor(photo, 0, 0.3);
+      await wait(0.25);
+      say('tie');
+      await peg(p);
+    },
+    /** Which slots of the cord have room for a photo on this screen. */
+    room(list) {
+      free = list;
+      dirty = true;
+    },
     /** Back to the table from wherever the camera is. */
     async home() {
       if (look.to === 'rest' && look.k >= 1) return;
@@ -790,9 +948,47 @@ export async function createStage({ canvas, width, height, no = null, ribbon = f
       if (!(await cabinetReady)) return;
       await Promise.all([go('drawer', 0.85), play(0.85, pool, EASE.line), play(0.85, (k) => { drawer.pull = smooth(ramp(k, 0.55, 1)); }, EASE.line)]);
     },
+    /** Eli in other clothes (eliLook.js): the light runs down her once and she is changed. */
+    async dress({ figure, faces, blinks }) {
+      const u = eliM.uniforms;
+      changed?.();
+      u.uB.value = drawn(figure);
+      u.uFacesB.value = drawn(faces);
+      changed = () => {
+        changed = null;
+        [u.uA.value, u.uFacesA.value].forEach((t) => t.dispose());
+        u.uA.value = u.uB.value;
+        u.uFacesA.value = u.uFacesB.value;
+        u.uWipe.value = 0;
+        mood.blinks = blinks;
+        dirty = true;
+      };
+      const done = changed;
+      if (awake) await play(1.15, (k) => { u.uWipe.value = k; }, EASE.inOut);
+      if (gone || changed !== done) return;
+      done();
+      express(SMILE, 1.8);
+      if (awake) rattle(0.5);
+      else {
+        step(0.001);
+        draw();
+      }
+    },
+    /** Eli's face for a while: 'good', 'rare' or 'low'. */
+    cheer(kind, seconds = 0) {
+      express({ rare: SPARKLE, low: CHEER }[kind] ?? SMILE, seconds);
+    },
+    /** A tap on Eli: her stand rattles and she smiles. */
+    poke() {
+      rattle(1.5);
+      say('knock', 0.24);
+      express(SMILE, 1.7);
+    },
     /** Jump to a state without playing it. */
     async settle(state) {
       jobs.clear(); // whatever was playing is dropped, not finished
+      changed?.();
+      steady();
       if (state !== 'rest') await cabinetReady;
       Object.assign(box, { x: 0, y: 0, z: 0, roll: 0, pitch: 0, yaw: 0, slide: 0, stick: 0 });
       api.release();
@@ -881,6 +1077,7 @@ export async function createStage({ canvas, width, height, no = null, ribbon = f
       H = h;
       look.a = VIEW[look.from]();
       look.b = VIEW[look.to]();
+      placeEli();
       applySize();
       dirty = true;
       if (!raf && shown) {
@@ -915,6 +1112,10 @@ export async function createStage({ canvas, width, height, no = null, ribbon = f
     api.dispose();
     return null;
   }
+  hung = Promise.all(photos.map(async (photo, i) => {
+    const p = await addPrint(photo, i).catch(() => null); // a photo that does not arrive leaves its place empty
+    if (p) peg(p);
+  }));
   if (at !== 'rest') {
     // a visitor who left with the slip open: the scene is its backdrop, one frame is enough
     await api.settle(at);

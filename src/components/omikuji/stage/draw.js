@@ -5,7 +5,8 @@ import { kanjiNumber } from '../../../lib/omikuji';
 
 const KANJI = '"Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", "Noto Serif CJK JP", serif';
 
-const texture = (canvas) => {
+/** A canvas as a picture for the scene. */
+export const drawn = (canvas) => {
   const t = new CanvasTexture(canvas);
   t.colorSpace = NoColorSpace;
   t.premultiplyAlpha = true;
@@ -58,7 +59,7 @@ export function stickTexture(no) {
   const letters = [...`${kanjiNumber(no)}番`];
   const step = Math.min(78, 360 / letters.length);
   letters.forEach((k, i) => g.fillText(k, 48, 940 - (letters.length - i - 0.5) * step));
-  return texture(c);
+  return drawn(c);
 }
 
 /** The folded slip as it stands in the drawer. */
@@ -81,7 +82,7 @@ export function stripTexture(ribbon = false) {
   g.textBaseline = 'middle';
   g.font = `800 62px ${KANJI}`;
   [...'おみくじ'].forEach((k, i) => g.fillText(k, 128, 84 + i * 72));
-  return texture(c);
+  return drawn(c);
 }
 
 /** The open book: a blank page with a thin frame, and the plum paper inside its cover. */
@@ -101,5 +102,31 @@ export function pageTexture(inside = false) {
   f.addColorStop(1, 'rgba(50,20,20,0)');
   g.fillStyle = f;
   g.fillRect(0, 0, 70, 384);
-  return texture(c);
+  return drawn(c);
+}
+
+/** A photo as a print with a white edge, held by a wooden peg (layout.js printBox). */
+export function printTexture(img, { air, edge, top, inner, tall, w, h }) {
+  const [c, g] = blank(w, h);
+  const wide = inner + edge * 2;
+  g.translate(air, 0);
+  g.shadowColor = 'rgba(40, 10, 25, 0.45)';
+  g.shadowBlur = 6;
+  g.shadowOffsetY = 3;
+  g.fillStyle = '#fbf4e6';
+  g.fillRect(0, top, wide, h - air * 2 - top);
+  g.shadowColor = 'transparent';
+  g.imageSmoothingQuality = 'high';
+  g.drawImage(img, edge, top + edge, inner, tall);
+  const peg = g.createLinearGradient(wide / 2 - 13, 0, wide / 2 + 13, 0);
+  [[0, '#b98a55'], [0.25, '#e3bf88'], [0.7, '#cfa468'], [1, '#93663a']].forEach(([p, k]) => peg.addColorStop(p, k));
+  g.fillStyle = peg;
+  g.beginPath();
+  g.roundRect(wide / 2 - 13, 1, 26, 58, 5);
+  g.fill();
+  g.fillStyle = 'rgba(70, 36, 14, 0.6)';
+  g.fillRect(wide / 2 - 1, 30, 2, 29);
+  g.fillStyle = '#8b8078';
+  g.fillRect(wide / 2 - 15, 21, 30, 5);
+  return drawn(c);
 }

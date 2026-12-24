@@ -29,7 +29,9 @@ import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import Seo from '../components/Seo';
 import OmikujiStage, { isCalm } from '../components/omikuji/OmikujiStage';
 import OmikujiBook from '../components/omikuji/OmikujiBook';
-import DrawerPhoto from '../components/omikuji/DrawerPhoto';
+import DrawerPhoto, { DrawerPicture } from '../components/omikuji/DrawerPhoto';
+import EliSpot from '../components/omikuji/EliSpot';
+import PrintSpots from '../components/omikuji/PrintSpots';
 import { MiniSlip, Slip } from '../components/omikuji/Slip';
 import { TIER_COLOURS } from '../components/omikuji/tierColours';
 import { play, startSea } from '../components/omikuji/sounds';
@@ -41,6 +43,7 @@ import { countPlay } from '../lib/playCounter';
 import { readSoundOn, subscribeSound, writeSoundOn } from '../lib/gameSfx';
 import { getJakartaDate } from '../lib/petikanStorage';
 import { OMIKUJI_LAUNCH, OMIKUJI_PATH } from '../data/omikuji';
+import { photoOf } from '../data/omikujiPhotos';
 import {
   bookEntries, bookStats, composeSlip, dayIndex, dayNumber, drawFor, editionFor, hasRibbon, isFirstOfYear, isLive, msToNextSlip,
   parseFriend, recordAction, recordOpened, shareLine, shareUrl, tierBySlug, todayState, visitorId, yesterdaySlip,
@@ -102,6 +105,24 @@ const useNow = (ms) => {
   }, [ms]);
   return now;
 };
+
+/** Room for the photo beside the slip; otherwise it lies on the slip itself (omikuji.css has the same width). */
+const BESIDE = '(min-width: 900px)';
+const useMedia = (query) => {
+  const [yes, setYes] = useState(() => Boolean(window.matchMedia?.(query).matches));
+  useEffect(() => {
+    const m = window.matchMedia?.(query);
+    const change = () => setYes(m.matches);
+    m?.addEventListener?.('change', change);
+    return () => m?.removeEventListener?.('change', change);
+  }, [query]);
+  return yes;
+};
+
+const HUNG = 3; // photos on the cord
+/** The drawers opened last, newest first. */
+const lastDrawers = () => bookEntries().filter((e) => e.date && photoOf(e.no)).sort((a, b) => b.date.localeCompare(a.date)).slice(0, HUNG).map((e) => e.no);
+const forCord = (no) => ({ no, ...photoOf(no) });
 
 /** Sound + vibration, the same switch as the other games (lib/gameSfx). */
 const SoundSwitch = () => {
@@ -196,6 +217,11 @@ const Day = ({ today, clock, friend }) => {
   const [streak, setStreak] = useState(null);
   const [keys, setKeys] = useState(false); // moving through the page with the keyboard
   const [phone, setPhone] = useState('off'); // shaking the phone itself: off | asking | on | none
+  const [dressed, setDressed] = useState(false); // Eli on the table wears what the visitor chose at Lemari Eli
+  const beside = useMedia(BESIDE);
+  const [cord, setCord] = useState(null); // how the 3D table hangs its cord, once it is there
+  const [hung, setHung] = useState(lastDrawers);
+  const [photos] = useState(() => hung.map(forCord));
   const now = useNow(30000);
 
   const stage = useRef(null);
@@ -429,6 +455,7 @@ const Day = ({ today, clock, friend }) => {
     setUnfold(true);
     setPhase('open');
     stage.current?.mood(tier.sticker);
+    stage.current?.cheer(tier.rare ? 'rare' : tier.low ? 'low' : 'good', 9);
     await sleep(650);
     if (!alive.current) return;
     slip.current?.focus({ preventScroll: true });
@@ -459,6 +486,8 @@ const Day = ({ today, clock, friend }) => {
     setStats(bookStats());
     setPhase('left');
     busy.current = false;
+    stage.current?.hang(forCord(result.no));
+    setHung((list) => (list.includes(result.no) ? list : [result.no, ...list].slice(0, HUNG)));
   };
 
   const readAgain = async () => {
@@ -527,7 +556,7 @@ const Day = ({ today, clock, friend }) => {
         // a click while something plays hurries it, except the last of the shaking clicks
         if (phase === 'away' || (phase === 'stick' && performance.now() - poured.current > 900)) stage.current?.hurry();
       }}>
-        <OmikujiStage ref={stage} no={result.no} ribbon={ribbon} tied={stats.tied} found={found} hour={edition?.hour} at={init.opened && !init.action ? 'open' : 'rest'} onEffort={effort} />
+        <OmikujiStage ref={stage} no={result.no} ribbon={ribbon} tied={stats.tied} found={found} photos={photos} hour={edition?.hour} at={init.opened && !init.action ? 'open' : 'rest'} onEffort={effort} onDressed={() => setDressed(true)} onLive={setCord} />
         <div className="omk-front">
           {phase !== 'open' && phase !== 'away' && (
             <>
@@ -539,6 +568,10 @@ const Day = ({ today, clock, friend }) => {
               <SoundSwitch />
             </>
           )}
+
+          {(phase === 'ready' || phase === 'left') && cord && <PrintSpots stage={stage} list={hung} shape={cord} line={line} />}
+          {(phase === 'ready' || phase === 'left') && <EliSpot stage={stage} dressed={dressed} stay={phase === 'left'} />}
+          {(phase === 'stick' || phase === 'drawer') && <div className="omk-ahead" aria-hidden="true"><DrawerPicture no={result.no} /></div>}
 
           {phase === 'ready' && (
             <>
@@ -609,7 +642,16 @@ const Day = ({ today, clock, friend }) => {
 
           {phase === 'open' && (
             <div className="omk-reading">
-              <Slip ref={slip} r={result} ribbon={ribbon} firstOfYear={firstOfYear} unfold={unfold && !isCalm()} leaving={folding && !isCalm()} />
+              <Slip
+                ref={slip}
+                r={result}
+                ribbon={ribbon}
+                firstOfYear={firstOfYear}
+                unfold={unfold && !isCalm()}
+                leaving={folding && !isCalm()}
+                photo={beside ? null : <DrawerPhoto no={result.no} />}
+              />
+              {beside && <DrawerPhoto no={result.no} fresh={unfold && !isCalm()} />}
               <div className="omk-side">
                 {!saved.action && (
                   <p className="omk-advice">{tier.low ? 'Ikat saja di tali, biar Arme yang jaga.' : tier.rare ? 'Wah, kertas langka!' : 'Simpan yang ini, ya.'}</p>
@@ -627,7 +669,6 @@ const Day = ({ today, clock, friend }) => {
                   )}
                 </div>
                 {friend && <Compare friend={friend} mine={result} />}
-                <DrawerPhoto no={result.no} />
                 <div className="omk-share">{share}</div>
                 {streak && <StreakNote streak={streak} dark />}
               </div>
@@ -696,7 +737,8 @@ const Omikuji = () => {
       {isLive(today) ? <Day key={today} today={today} clock={clock} friend={friend} /> : <Locked today={today} />}
       <footer className="omk-foot">
         <p className="omk-next">
-          Lanjut main <Link to="/mini-games/kapan-ini">Kapan Ini?</Link>, <Link to="/mini-games/tebak-momen">Tebak Momen</Link>, atau{' '}
+          Lanjut main <Link to="/mini-games/lemari">Lemari Eli</Link>, <Link to="/mini-games/kapan-ini">Kapan Ini?</Link>,{' '}
+          <Link to="/mini-games/tebak-momen">Tebak Momen</Link>, atau{' '}
           <Link to="/mini-games">game lainnya</Link>.
         </p>
         <p>

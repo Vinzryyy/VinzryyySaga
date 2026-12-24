@@ -19,7 +19,7 @@ describe('the photos in the drawers', () => {
 
   it('points at files that exist, in every size it names', () => {
     for (const p of all) {
-      const urls = [p.url, ...(p.sets || []).flatMap((set) => set.split(', ').map((s) => s.split(' ')[0]))];
+      const urls = [p.url, p.thumb, ...(p.sets || []).flatMap((set) => set.split(', ').map((s) => s.split(' ')[0]))];
       for (const url of urls) expect(existsSync(file(url)), `number ${p.no}: ${url}`).toBe(true);
     }
   });
@@ -29,6 +29,7 @@ describe('the photos in the drawers', () => {
       expect(p.date, `number ${p.no}`).toMatch(/^20(1[89]|2\d)-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/);
       expect(p.w).toBeGreaterThan(600);
       expect(p.h).toBeGreaterThan(600);
+      expect(p.flat).toBe(p.w > p.h);
       expect(p.event).not.toMatch(/·/);
     }
   });

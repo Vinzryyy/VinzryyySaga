@@ -50,7 +50,7 @@ const PHOTOS = {
   39: ['x-F82qnMPaoAAZTip', '2023-10-20', 1365, 2048],
   40: ['x-GObw6nCagAAYY5x', '2024-05-25', 1365, 2048],
   41: ['x-GptfYzRakAAooiW', '2025-04-29', 1365, 2048],
-  42: ['x-Gzl_OQbbgAAp7Jo', '2025-08-30', 1365, 2048],
+  42: ['x-G67sShKbIAAj8ct', '2025-11-29', 1600, 1066],
   43: ['x-F8r5cqcaAAA5DyO', '2023-10-18', 1365, 2048],
   44: ['x-GQbVNSdaUAEpFuW', '2024-06-19', 1366, 2048],
   45: ['x-GsCRoe9a4AAnUFQ', '2025-05-28', 1600, 1066],
@@ -117,5 +117,5 @@ export const photoOf = (no) => {
   const p = PHOTOS[no];
   if (!p) return null;
   const [id, date, w, h, event = '', single = false] = p;
-  return { date, w, h, event, url: at('', id, 'webp'), sets: single ? null : ['avif', 'webp'].map((t) => `${at('thumbs/', id, t)} 400w, ${at('', id, t)} ${w}w`) };
+  return { date, w, h, flat: w > h, event, url: at('', id, 'webp'), thumb: at(single ? '' : 'thumbs/', id, 'webp'), sets: single ? null : ['avif', 'webp'].map((t) => `${at('thumbs/', id, t)} 400w, ${at('', id, t)} ${w}w`) };
 };

@@ -44,7 +44,8 @@ const Ladder = ({ tier }) => (
   </p>
 );
 
-export const Slip = ({ ref, r, ribbon = false, unfold = false, leaving = null, firstOfYear = false }) => {
+/** `photo`: the drawer's photo of Eli, lying on the paper (small screens and the book; on a wide screen it lies beside it). */
+export const Slip = ({ ref, r, ribbon = false, unfold = false, leaving = null, firstOfYear = false, photo = null }) => {
   const [cakep, setCakep] = useState(false);
   const mermaid = r.slip.special === 'mermaid';
   const { edition, tier } = r;
@@ -69,6 +70,7 @@ export const Slip = ({ ref, r, ribbon = false, unfold = false, leaving = null, f
         {firstOfYear && <p className="omk-remark">Kertas pertamamu di 2027</p>}
         {edition && <p className="omk-remark">{edition.note.replace(' · ', '. ')}</p>}
       </div>
+      {photo && <div className="omk-band">{photo}</div>}
       <div className="omk-band">
         <div className="omk-arme">
           <p><span>Kata Arme</span>{r.slip.arme}</p>

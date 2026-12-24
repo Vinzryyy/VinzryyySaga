@@ -305,6 +305,46 @@ export const stickerMaterial = (S) => material(S, {
   }
 `, over);
 
+/**
+ * Eli's acrylic stand (eliLook.js). uA is what she wears, uB what she is
+ * changing into while uWipe goes from 0 to 1, top to bottom. The strips hold
+ * her other faces side by side: uMood = the one shown, the one coming, how far
+ * (−1: the face she was drawn with).
+ */
+export const eliMaterial = (S, body, faces, { w, h, face: [x, y, fw, fh], foot }, count) => material(S, {
+  uA: { value: body }, uB: { value: body }, uFacesA: { value: faces }, uFacesB: { value: faces }, uWipe: { value: 0 }, uShine: { value: 0 },
+  uMood: { value: new Vector3(-1, -1, 0) }, uBox: { value: new Vector4(x / w, 1 - (y + fh) / h, fw / w, fh / h) },
+}, /* glsl */ `
+  varying vec2 vUv;
+  void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }
+`, /* glsl */ `
+  varying vec2 vUv; uniform sampler2D uA, uB, uFacesA, uFacesB; uniform vec4 uBox; uniform vec3 uMood; uniform float uWipe, uShine;
+  vec4 eli(sampler2D body, sampler2D faces) {
+    vec4 c = texture2D(body, vUv);
+    vec2 q = (vUv - uBox.xy) / uBox.zw, k = clamp(q, .02, .98);
+    vec4 a = texture2D(faces, vec2((k.x + max(uMood.x, 0.)) / ${count}., k.y)), b = texture2D(faces, vec2((k.x + max(uMood.y, 0.)) / ${count}., k.y));
+    vec2 e = smoothstep(vec2(.02), vec2(.08), q) * smoothstep(vec2(.02), vec2(.08), 1. - q);
+    return mix(c, mix(mix(c, a, step(0., uMood.x)), mix(c, b, step(0., uMood.y)), uMood.z), e.x * e.y);
+  }
+  void main() {
+    vec4 c = eli(uA, uFacesA);
+    float light = 0.;
+    if (uWipe > 0.) {
+      float e = uWipe * 1.24 - .12 - (1. - vUv.y) + sin(vUv.x * 11. + uWipe * 6.) * .012;
+      c = mix(c, eli(uB, uFacesB), smoothstep(-.012, .012, e));
+      vec2 g = vUv * vec2(26., 42.), i = floor(g), f = fract(g) - .5 - (vec2(hash(i), hash(i + 5.)) - .5) * .6; // glitter that follows the light
+      light = exp(-e * e * 900.) * .85 + step(.55, hash(i + 2.)) * smoothstep(.20, .02, length(f)) * smoothstep(-.02, .02, e) * exp(-max(e, 0.) * 9.) * 1.1;
+    }
+    // lit by the lantern on her right, the dusk behind her; the base was rendered in that light already
+    vec3 tint = mix(vec3(.97, .83, .74), vec3(.87, .755, .80), vUv.x) * mix(1., uGlow, .25);
+    c.rgb *= mix(vec3(1.), tint, step(${(1 - (foot[1] + 4) / h).toFixed(4)}, vUv.y));
+    if (uShine > 0.) { float b = (vUv.x + vUv.y * .55 - uShine) * 6.; light += exp(-b * b) * .20; }
+    c.rgb += vec3(1., .93, .86) * light * c.a;
+    c.rgb = hour(c.rgb);
+    gl_FragColor = c;
+  }
+`, over);
+
 /** Paper and bamboo: a drawn texture, soft light from the lantern's side, a fade for the hand-over to the page. */
 export const paperMaterial = (S, map) => material(S, { uMap: { value: map }, uFade: { value: 1 }, uLight: { value: 1 } }, /* glsl */ `
   varying vec2 vUv; varying vec3 vN;

@@ -16,6 +16,7 @@ import {
   defaultOutfit,
   describeOutfit,
   encodeOutfit,
+  gayaPilihan,
   isNewItem,
   layerOrder,
   layersFor,
@@ -32,6 +33,7 @@ import {
   todayJakarta,
   toggleItem,
   wearItem,
+  writeSaved,
 } from '../lemari';
 
 const items = [
@@ -464,6 +466,23 @@ describe('real wardrobe data', () => {
     expect(openingOutfit(chosen)).toBe(chosen);
     const otherPlace = decodeOutfit('bg-konser');
     expect(openingOutfit(otherPlace)).toBe(otherPlace);
+  });
+
+  it('only clothes the visitor picked count as their own choice (Eli wears them at the omikuji table too)', () => {
+    const choice = (outfit) => {
+      localStorage.clear();
+      if (outfit) writeSaved(outfit, '', 'polaroid');
+      return gayaPilihan();
+    };
+    expect(choice(null)).toBe(null);
+    expect(choice(startingOutfit())).toBe(null);
+    expect(choice({ ...startingOutfit(), bg: 'bg-konser' })).toBe(null);
+    expect(choice(decodeOutfit('bg-konser'))).toBe(null);
+    expect(choice(decodeOutfit('bg-konser.dress-ntmu-isshou')).dress).toBe('dress-ntmu-isshou');
+    // Never half dressed.
+    const jacket = choice(decodeOutfit(`bg-konser.${LEMARI_ITEMS.find((i) => i.slot === 'outer').id}`));
+    expect(jacket.dress || (jacket.top && jacket.bottom)).toBeTruthy();
+    localStorage.clear();
   });
 
   it("a song preview is Apple's official file with a link to the song, and no song file is in the repo", () => {

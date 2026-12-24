@@ -24,6 +24,7 @@ import { STIKER_MAX, tambahStiker } from '../lib/lemariStiker';
 import Stage from '../components/lemari/Stage';
 import Suasana from '../components/lemari/Suasana';
 import Wajah from '../components/lemari/Wajah';
+import AjakOmikuji from '../components/lemari/AjakOmikuji';
 import { useKunciFokus } from '../hooks/useKunciFokus';
 import { countPlay } from '../lib/playCounter';
 import { claimGameBuah } from '../lib/gameRewards';
@@ -746,6 +747,7 @@ const Lemari = () => {
   };
   const benda = hari ? kenanganDi(hari.no) : null;
   const [status, setStatus] = useState('idle'); // card: idle | capturing | done | error
+  const [adaKartu, setAdaKartu] = useState(false); // sudah ada kartu tersimpan di kunjungan ini
   const [copied, setCopied] = useState(false);
   const [panelOpen, setPanelOpen] = useState(true); // wide screens: the story card beside the stage
   const [sheet, setSheet] = useState(null); // 'card' | 'info' (phones) | null
@@ -1095,6 +1097,7 @@ const Lemari = () => {
         try {
           await navigator.share({ files: [file], title: 'Lemari Eli' });
           setStatus('done');
+          setAdaKartu(true);
           setTimeout(() => setStatus('idle'), 2000);
           return;
         } catch (e) {
@@ -1113,6 +1116,7 @@ const Lemari = () => {
       a.remove();
       URL.revokeObjectURL(url);
       setStatus('done');
+      setAdaKartu(true);
       setTimeout(() => setStatus('idle'), 2000);
     } catch (e) {
       console.error('[Lemari] card failed:', e);
@@ -1259,6 +1263,7 @@ const Lemari = () => {
           </button>
         </div>
         <p className="mt-2 text-[11px] text-[color:var(--retro-text-muted)]">Kartu 1080×{2 * ukuranKini.tinggi}, {ukuranKini.untuk}.</p>
+        {adaKartu && <AjakOmikuji sama={!hari} />}
       </div>
     </div>
   );

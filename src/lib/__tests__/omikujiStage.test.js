@@ -1,5 +1,10 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { CABINET, CORD, cordY, drawerAt, EYE, TIES, toScreen, WINDOWS, windowFor } from '../../components/omikuji/stage/layout';
+import {
+  CABINET, CORD, cordY, drawerAt, EYE, FACES, FIGURE, printArea, printBox, PRINTS, shapeOf, TIES, toScreen, WINDOWS, windowFor,
+} from '../../components/omikuji/stage/layout';
+import { EKSPRESI } from '../../data/lemariWajah';
+import { startingOutfit, writeSaved } from '../lemari';
 
 const SCREENS = [[320, 568], [360, 640], [390, 844], [412, 915], [430, 932], [600, 960], [768, 1024], [844, 390], [1024, 768], [1280, 720], [1440, 900], [1920, 1080], [2560, 1080]];
 
@@ -46,7 +51,67 @@ describe('omikuji stage layout', () => {
     expect(cordY(CORD.x0)).toBeCloseTo(CORD.y);
     expect(cordY(CORD.x1)).toBeCloseTo(CORD.y);
     expect(cordY((CORD.x0 + CORD.x1) / 2)).toBeCloseTo(CORD.y - CORD.sag);
-    TIES.forEach((x) => expect(x > CORD.x0 && x < CORD.x1).toBe(true));
+    Object.values(TIES).flat().forEach((x) => expect(x > CORD.x0 && x < CORD.x1).toBe(true));
     expect(EYE[1]).toBeCloseTo(0.172);
+  });
+
+  it('hangs the photos side by side, with the slips of the visitor between them', () => {
+    for (const shape of ['tall', 'wide']) {
+      const { x, up, flat } = PRINTS[shape];
+      x.forEach((a, i) => {
+        expect(a - flat / 2).toBeGreaterThan(CORD.x0);
+        expect(a + flat / 2).toBeLessThan(CORD.x1);
+        x.slice(i + 1).forEach((b) => expect(Math.abs(a - b), `${shape}: two flat photos`).toBeGreaterThanOrEqual(flat));
+        TIES[shape].forEach((t) => expect(Math.abs(a - t), `${shape}: a slip at ${t}`).toBeGreaterThan(up / 2 + 0.01));
+      });
+    }
+  });
+
+  it('has room for the newest photo on every screen, below the cord', () => {
+    for (const [w, h] of SCREENS) for (const photo of [{ w: 1365, h: 2048, flat: false }, { w: 1600, h: 1066, flat: true }]) {
+      const a = printArea(photo, 0, shapeOf(w, h), w, h);
+      expect(a.left, `${w} x ${h}`).toBeGreaterThan(0);
+      expect(a.right, `${w} x ${h}`).toBeLessThan(w);
+      expect((a.right - a.left) / (a.bottom - a.top)).toBeCloseTo(photo.flat ? 1.3 : 0.66, 0);
+      const cord = toScreen([PRINTS[shapeOf(w, h)].x[0], cordY(PRINTS[shapeOf(w, h)].x[0]), CORD.z], w, h)[1];
+      expect(a.top).toBeLessThan(cord);
+      expect(a.bottom - cord).toBeGreaterThan(25);
+    }
+  });
+
+  it('prints a photo whole, below its peg', () => {
+    for (const [w, h] of [[1365, 2048], [1600, 1066], [1173, 2048]]) {
+      const p = printBox({ w, h, flat: w > h });
+      expect(p.inner / p.tall).toBeCloseTo(w / h, 1);
+      expect(p.top + p.edge + p.tall).toBeLessThan(p.h);
+      expect(p.grip).toBeLessThan(p.top);
+    }
+  });
+});
+
+/** Width and height of a WebP with an alpha channel. */
+const sizeOf = (name) => {
+  const b = readFileSync(`src/assets/omikuji/${name}.webp`);
+  expect(b.toString('latin1', 12, 16)).toBe('VP8X');
+  return [b.readUIntLE(24, 3) + 1, b.readUIntLE(27, 3) + 1];
+};
+
+describe('Eli on the table', () => {
+  it('has her ready-made pictures in the sizes eliLook.js draws', () => {
+    expect(sizeOf('eli-yukata')).toEqual([FIGURE.w, FIGURE.h]);
+    expect(sizeOf('eli-yukata-faces')).toEqual([FIGURE.face[2] * FACES.length, FIGURE.face[3]]);
+  });
+
+  it('only makes faces Lemari Eli knows', () => {
+    const known = EKSPRESI.map((e) => e.id);
+    FACES.forEach((id) => expect(known).toContain(id));
+  });
+
+  it('looks for her clothes where Lemari Eli keeps them', () => {
+    localStorage.clear();
+    writeSaved(startingOutfit(), '', 'polaroid');
+    const [key] = Object.keys(localStorage);
+    expect(readFileSync('src/components/omikuji/OmikujiStage.jsx', 'utf8')).toContain(`localStorage.getItem('${key}')`);
+    localStorage.clear();
   });
 });

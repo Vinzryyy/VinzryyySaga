@@ -18,21 +18,37 @@ const poster = (shape, hour, type) => FILES[`../../assets/omikuji/poster-${shape
 
 const sleep = (ms) => new Promise((done) => { setTimeout(done, ms); });
 export const isCalm = () => isMotionOff() || Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+/** Eli was dressed at Lemari Eli in this browser (lib/lemari's own key: that file is too big to load for a look). */
+const hasLook = () => {
+  try {
+    return Boolean(localStorage.getItem('armeniaca_lemari'));
+  } catch {
+    return false;
+  }
+};
 const worthLoading = () => !navigator.connection?.saveData && typeof WebGL2RenderingContext !== 'undefined';
 
 /** The steps the page can ask for, and how long it waits before carrying on without them. */
 const STEPS = { pour: 4200, toDrawer: 6500, takePaper: 3600, tie: 6000, keep: 6500, home: 2600, revisit: 4000, settle: 6000 };
-const CALLS = ['hold', 'release', 'tap', 'grab', 'drag', 'jolt', 'nudge', 'look', 'hurry', 'sleep', 'mood', 'markFound'];
+const CALLS = ['hold', 'release', 'tap', 'grab', 'drag', 'jolt', 'nudge', 'look', 'hurry', 'sleep', 'mood', 'markFound', 'cheer', 'poke', 'hang', 'room'];
 
-const OmikujiStage = ({ ref, no = null, ribbon = false, tied = 0, found, hour = 'dusk', at = 'rest', onEffort }) => {
+/** onLive: which arrangement the scene has (layout.js shapeOf) once it is there, null without it. */
+const OmikujiStage = ({ ref, no = null, ribbon = false, tied = 0, found, photos, hour = 'dusk', at = 'rest', onEffort, onDressed, onLive }) => {
   const holder = useRef(null);
   const stage = useRef(null);
   const [live, setLive] = useState(false);
+  const [shape, setShape] = useState(null);
   const effort = useRef(onEffort);
-  const first = useRef({ no, ribbon, tied, found, hour, at });
+  const dressed = useRef(onDressed);
+  const first = useRef({ no, ribbon, tied, found, photos, hour, at });
   useEffect(() => {
     effort.current = onEffort;
+    dressed.current = onDressed;
   });
+
+  useEffect(() => {
+    onLive?.(live ? shape : null);
+  }, [live, shape, onLive]);
 
   useImperativeHandle(ref, () => {
     const h = { get live() { return Boolean(stage.current); } };
@@ -76,9 +92,22 @@ const OmikujiStage = ({ ref, no = null, ribbon = false, tied = 0, found, hour = 
         s = made;
         s.resize(el.clientWidth, el.clientHeight);
         stage.current = s;
+        setShape(s.shape);
         s.pause(!seen);
+        wearLook(s);
       })
       .catch(drop); // the still picture stays
+    // She starts in her yukata, like the still picture, then changes into what the visitor chose for her.
+    const wearLook = async (on) => {
+      if (!hasLook()) return;
+      try {
+        const [{ drawSavedLook }] = await Promise.all([import('./eliLook.js'), sleep(first.current.at === 'rest' ? 700 : 0)]);
+        const look = await drawSavedLook();
+        if (!look || gone.signal.aborted) return;
+        on.dress(look);
+        dressed.current?.();
+      } catch { /* a picture of the wardrobe did not arrive: the yukata it is */ }
+    };
     const size = new ResizeObserver(() => s?.resize(el.clientWidth, el.clientHeight));
     size.observe(el);
     const watch = new IntersectionObserver(([e]) => {

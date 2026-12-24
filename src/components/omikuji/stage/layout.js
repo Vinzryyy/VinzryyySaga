@@ -18,7 +18,6 @@ export const WINDOWS = {
   table: [-0.78, 0.84, -0.24, 0.075],
   cloth: [-0.3, 0.3, -0.24, 0.075],
   shade: [-0.18, 0.24, -0.17, 0.07],
-  eli: [0.052, 0.15, -0.02, 0.192],
   arme: [-0.15, -0.046, -0.028, 0.086],
   branch: [0, 0.52, 0.28, 0.6],
   cord: [-0.56, 0.24, 0.298, 0.342],
@@ -31,7 +30,17 @@ export const TABLE = { front: 0.3, back: -0.52, left: -1.3, right: 1.9, drop: -0
 export const BOX = { x: 0, z: 0, foot: 0.0025, r: 0.0548, h: 0.232 };
 export const TASSEL = [0.0614, 0.222, 0.0016];
 export const LANTERN = { x: -0.136, z: -0.105, w: 0.092, h: 0.18, turn: (17 * Math.PI) / 180 };
-export const ELI = { x: 0.1, z: -0.012, h: 0.17, turn: (-5 * Math.PI) / 180 };
+/** Eli's acrylic stand. On a wide screen it has room to be bigger (`big`), a step further from the box. */
+export const ELI = { x: 0.1, y: 0.005, z: -0.012, turn: (-5 * Math.PI) / 180, big: 1.24, aside: 0.007 };
+/**
+ * Her picture, in pixels: Lemari Eli's canvas, 640 wide and `body` high, with
+ * `pad` pixels of air above it for a tall hat; where her face lies in it, and
+ * the acrylic base. `foot` is the point that stands on ELI (x, y), `m` metres
+ * per pixel.
+ */
+export const FIGURE = { w: 640, h: 1032, pad: 25, body: 905, face: [258, 122, 86, 78], base: [65.5, 868, 493, 161.7], foot: [301, 894], m: 2.0108e-4 };
+/** The faces of the strip next to it: her eyes closed for a blink, then one for a good slip, a rare one and a low one (ids: data/lemariWajah). */
+export const FACES = ['tenang', 'ceria', 'panggung', 'semangat'];
 export const ARME = { x: -0.0985, z: 0.03, h: 0.072, turn: (6 * Math.PI) / 180 };
 export const BOOK = {
   x: 0.1975, z: -0.03, turn: (-9 * Math.PI) / 180,
@@ -59,8 +68,27 @@ export function cordY(x) {
   return CORD.y - CORD.sag * (1 - t * t);
 }
 
-/** Where the visitor's own slips are tied, nearest the middle of a phone screen first. */
-export const TIES = [-0.0, 0.092, -0.09, 0.168, -0.172, -0.256, -0.342, -0.424];
+/**
+ * On the cord, per screen shape: photos from the last opened drawers (x per
+ * photo, newest first; the width of an upright and of a flat one, metres) and
+ * the visitor's own slips, nearest the middle first, always between them.
+ */
+export const PRINTS = {
+  tall: { x: [0, -0.099, 0.099], up: 0.046, flat: 0.055 },
+  wide: { x: [-0.12, -0.225, -0.33], up: 0.08, flat: 0.1 },
+};
+/** One of those prints as draw.js draws it, in pixels: 4 of air for its shadow, the peg on top (`grip`: where it holds the cord), a white edge. */
+export function printBox(photo) {
+  const [air, edge, top] = [4, 11, 26];
+  const inner = (photo.flat ? 420 : 320) - edge * 2;
+  const tall = Math.round((inner * photo.h) / photo.w);
+  return { air, edge, top, inner, tall, w: inner + (edge + air) * 2, h: top + edge * 2 + tall + 16 + air * 2, grip: 24 };
+}
+export const TIES = {
+  tall: [0.05, -0.05, 0.15, -0.15, 0.2, -0.2, -0.256, -0.342],
+  wide: [0, 0.092, 0.168, 0.046, 0.13, -0.045, 0.212],
+};
+export const shapeOf = (w, h) => (w / h > 0.8 ? 'wide' : 'tall');
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
@@ -76,9 +104,26 @@ export function windowFor(w, h) {
   return { m, x0: cx - w / m / 2, x1: cx + w / m / 2, y0: cy - h / m / 2, y1: cy + h / m / 2 };
 }
 
-/** A point of the scene as seen from EYE, in screen pixels. */
-export function toScreen([x, y, z], w, h) {
-  const f = windowFor(w, h);
+/** A point of the scene as seen from EYE, on the glass. */
+export function toGlass([x, y, z]) {
   const t = 1 / (EYE[2] - z);
-  return [(x * t - f.x0) * f.m, (f.y1 - (EYE[1] + (y - EYE[1]) * t)) * f.m];
+  return [x * t, EYE[1] + (y - EYE[1]) * t];
+}
+
+/** A point of the scene as seen from EYE, in screen pixels. */
+export function toScreen(point, w, h) {
+  const f = windowFor(w, h);
+  const [x, y] = toGlass(point);
+  return [(x - f.x0) * f.m, (f.y1 - y) * f.m];
+}
+
+/** The part of a w × h screen that a photo covers in slot i of the cord, peg included: left, top, right, bottom in pixels. */
+export function printArea(photo, i, shape, w, h) {
+  const { x, up, flat } = PRINTS[shape];
+  const box = printBox(photo);
+  const wide = photo.flat ? flat : up;
+  const y = cordY(x[i]);
+  const [left, top] = toScreen([x[i] - wide / 2, y + 0.005, -0.246], w, h);
+  const [right, bottom] = toScreen([x[i] + wide / 2, y - (box.h - box.grip) * (wide / box.w), -0.246], w, h);
+  return { left, top, right, bottom };
 }

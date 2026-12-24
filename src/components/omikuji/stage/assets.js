@@ -11,7 +11,7 @@ export const urlOf = (name) => FILES[`../../../assets/omikuji/${name}`];
 
 const TRIES = 2;
 
-const image = async (url) => {
+export const image = async (url) => {
   for (let i = 0; ; i++) {
     const im = new Image();
     im.decoding = 'async';

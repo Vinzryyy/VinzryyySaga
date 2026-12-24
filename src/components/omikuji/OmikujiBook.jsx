@@ -72,12 +72,18 @@ const OmikujiBook = ({ stats, id }) => {
             {open.date ? (
               <>
                 <p className="omk-entry-date">Kertasmu tanggal {shortDate.format(new Date(`${open.date}T12:00:00+07:00`))}</p>
-                <Slip key={open.no} r={{ ...composeSlip(open.no, id, open.date), day: dayNumber(open.date), edition: editionFor(open.date) }} />
+                <Slip
+                  key={open.no}
+                  r={{ ...composeSlip(open.no, id, open.date), day: dayNumber(open.date), edition: editionFor(open.date) }}
+                  photo={<DrawerPhoto no={open.no} />}
+                />
               </>
             ) : (
-              <MiniSlip label="Dari bukumu" no={open.no} tier={open.tier} arme={ARME_BY_NO[open.no]} />
+              <>
+                <MiniSlip label="Dari bukumu" no={open.no} tier={open.tier} arme={ARME_BY_NO[open.no]} />
+                <DrawerPhoto no={open.no} />
+              </>
             )}
-            <DrawerPhoto no={open.no} />
           </div>
         )}
         {got.length > 0 && (

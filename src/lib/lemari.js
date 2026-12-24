@@ -434,6 +434,17 @@ export const writeSaved = (outfit, name, template) => {
   }
 };
 
+/**
+ * The clothes the visitor chose for Eli, or null: the wardrobe also remembers
+ * the look a first visit opens with, and a look that only has another place.
+ */
+export const gayaPilihan = () => {
+  const saved = readSaved()?.outfit;
+  const clothes = (outfit) => ({ ...outfit, bg: null });
+  if (!saved || !wornEntries(clothes(saved)).length || sameLook(clothes(saved), clothes(startingOutfit()))) return null;
+  return lengkapi(saved).outfit;
+};
+
 // ── Undo ──────────────────────────────────────────────────────────────
 export const HISTORY_MAX = 30;
 
