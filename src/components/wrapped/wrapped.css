@@ -51,10 +51,16 @@
   inset: 0;
   z-index: 9000;
   overflow: hidden;
-  background: linear-gradient(#2cc6cc, #a4f5ee 48%, #ffc6dc 60%);
+  background: #42b6bb url('../../assets/wrapped/laut-tegak.webp') 50% 0 / cover;
   color: var(--tinta);
   font: 580 17px/1.45 'Mona Sans', system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
+}
+
+@media (min-aspect-ratio: 1/1) {
+  .wrapped {
+    background-image: url('../../assets/wrapped/laut-lebar.webp');
+  }
 }
 
 .wrapped.gelap {
@@ -654,11 +660,26 @@
   min-height: 0;
   margin: 0 auto 20px;
   max-width: calc(100% - 48px);
-  max-height: calc(100dvh - 190px);
+  max-height: calc(100dvh - 250px);
   object-fit: contain;
   border-radius: 12px;
   -webkit-touch-callout: default;
+  -webkit-user-select: auto;
   user-select: auto;
+}
+
+.wrapped .hasil .bagi {
+  display: block;
+  min-height: 46px;
+  margin: 0 auto 20px;
+  padding: 0 22px;
+  border: 2px solid var(--tinta);
+  border-radius: 999px;
+  font-weight: 700;
+}
+
+.wrapped .hasil [hidden] {
+  display: none;
 }
 
 /* ---------- show yang kamu tonton */

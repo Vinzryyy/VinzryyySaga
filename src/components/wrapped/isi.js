@@ -314,7 +314,6 @@ export const buatIsi = (data) => {
     {
       musik: 'penutup', kartu: 1, h: 'Simpan Wrapped Eli', tombol: 'Simpan gambar', kredit: 'Foto Armeniaca, Juni 2026. Musik latarnya dibuat dengan kode, khusus untuk halaman ini',
       t: `Ukurannya pas untuk story. Angkanya sampai ${tanggal(data.hariIni)}${lagi ? `, jadi show ${tanggal(lagi.tgl, false)} belum terhitung` : ''}.`,
-      rata: 'Gambarnya belum bisa dibuat di sini. Coba buka halaman ini di browser atau perangkat lain.',
       air: ['#ffe6cf', '#ff96bd'], pasir: '#ffd9c0', gelap: '#c98f9a', buka: 107, rendah: 1, kecil: [String(n), 'show'],
       pc: { kotak: [7.6, 11.6], t: [0.1, 6.3, -1], az: -3, el: 12, putar: 7 },
       hp: { kotak: [6.0, 10.1], t: [0, 6.1, -1.4], az: 0, el: 14, putar: 0 },

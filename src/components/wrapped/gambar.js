@@ -11,6 +11,8 @@ export const GAMBAR = {
   duyung: denganUkuran('duyung', { laut: [822, 822], gaya: [927, 927] }),
   // duyungnya tanpa latar, untuk browser tanpa 3D: hasil gambar mesin yang sama
   rata: denganUkuran('rata', { laut: [1100, 1086], gaya: [1100, 1086] }),
+  // latar gambar story untuk browser tanpa 3D: g dengan foto pertama, kosong untuk foto lain. x, y, r: letak foto di gelembungnya; kembang: kembang di tepinya
+  kartu: { g: alamat('kartu-rata'), kosong: alamat('kartu-kosong'), x: 438, y: 412, r: 373, kembang: [186, 171, 76] },
   // foto lain untuk gelembung di bagian pertama; daftarnya di isi.js
   gelembung: denganUkuran('gelembung', { feb: [860, 860], mar: [860, 860], apr: [860, 860], jafair: [860, 860], jul: [860, 860], agu: [740, 740], sep: [860, 860], okt: [860, 860], nov: [860, 860], sctv: [860, 860] }),
   // Eli yang keluar dari HP dan kerang

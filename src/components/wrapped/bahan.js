@@ -6,6 +6,20 @@ import {
 } from 'three';
 import { acakan } from './bentuk.js';
 
+// iPhone dengan iOS 15 belum punya roundRect
+const pena = globalThis.CanvasRenderingContext2D?.prototype;
+if (pena && !pena.roundRect) {
+  pena.roundRect = function kotakBulat(x, y, w, h, r = 0) {
+    const j = Math.min(+r || 0, w / 2, h / 2);
+    this.moveTo(x + j, y);
+    this.arcTo(x + w, y, x + w, y + h, j);
+    this.arcTo(x + w, y + h, x, y + h, j);
+    this.arcTo(x, y + h, x, y, j);
+    this.arcTo(x, y, x + w, y, j);
+    this.closePath();
+  };
+}
+
 export const kanvas = (w, h) => {
   const k = document.createElement('canvas');
   k.width = w;

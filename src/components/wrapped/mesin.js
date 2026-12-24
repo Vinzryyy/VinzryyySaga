@@ -18,6 +18,7 @@ import { buatKoper, KL as KOPER_L, KT as KOPER_T, TEMPAT } from './koper.js';
 import { buatMutiara } from './mutiara.js';
 import { buatDuyung, POSE, SKALA } from './duyung.js';
 import { jagaLaju } from './laju.js';
+import { buatSimpan, perangkatApel } from './simpan.js';
 import { angka, asalLagu, buatIsi, BULAN, catatan, FOTO_GELEMBUNG, gagalLagu, HARI_PENGUMUMAN, KOPER, KUNCI, LAGU, lamanya, pendek, pukul, tanggal } from './isi.js';
 
 const KUNCI_SIMPAN = 'eli-wrapped-2026';
@@ -65,7 +66,7 @@ const KERANGKA = `<canvas role="img"></canvas>
 <div class="tanda" aria-live="polite"></div>
 <dialog class="daftar" aria-labelledby="wrapped-judul-daftar"><header><h3 id="wrapped-judul-daftar">Show yang kamu tonton</h3><button type="button" class="selesai">Selesai</button></header><div class="isi-daftar"></div></dialog>
 <dialog class="daftar video" aria-labelledby="wrapped-judul-video"><header><h3 id="wrapped-judul-video"></h3><button type="button" class="selesai">Tutup</button></header><div class="layar-video"></div><div class="capaian"><p aria-live="polite"></p><button type="button" class="lanjut"></button></div></dialog>
-<dialog class="daftar hasil" aria-labelledby="wrapped-judul-hasil"><header><h3 id="wrapped-judul-hasil">Gambarnya sudah jadi</h3><button type="button" class="selesai">Tutup</button></header><p>Kalau belum tersimpan, tekan lama gambarnya atau ambil tangkapan layar.</p><img alt="Eli 2026 Wrapped, ukuran story"></dialog>`;
+<dialog class="daftar hasil" aria-labelledby="wrapped-judul-hasil"><header><h3 id="wrapped-judul-hasil">Gambarnya sudah jadi</h3><button type="button" class="selesai">Tutup</button></header><p></p><img alt="Eli 2026 Wrapped, ukuran story"><button type="button" class="bagi">Buka menu Bagikan</button></dialog>`;
 const YT = 'https://www.youtube-nocookie.com';
 /** Volume awal videonya, dari 100: kira-kira sepelan musik latarnya. Pengunjung bisa mengubahnya di pemutarnya. */
 const KERAS_VIDEO = 65;
@@ -78,7 +79,7 @@ const KERAS_VIDEO = 65;
  */
 export function bukaWrapped(akar, {
   data,
-  gambar: { logo: LOGO, duyung: DUYUNG, gelembung: GELEMBUNG, rata: RATA, foto: FOTO, bulan: FOTO_BULAN, stiker: STIKER },
+  gambar: { logo: LOGO, duyung: DUYUNG, gelembung: GELEMBUNG, rata: RATA, kartu: KARTU, foto: FOTO, bulan: FOTO_BULAN, stiker: STIKER },
   suara,
   mulaiDari = 0,
   mulaiPada = 0,
@@ -223,6 +224,9 @@ export function bukaWrapped(akar, {
   const pilihan = semua('.nomor button');
   const pemutar = $('.sedang');
   const gantiFoto = $('.ganti-foto');
+  if (perangkatApel()) {
+    babak[AKHIR].querySelector('.isi').append(' Di menu yang muncul, pilih Simpan Gambar (Save Image).');
+  }
   tulisFoto();
   daftar.querySelector('.isi-daftar').innerHTML = PER_BULAN.map((L, i) => `<fieldset><legend>${BULAN[i]}</legend>${L.map(s => `<label><input type="checkbox" value="${s.no}"${KAMU.has(s.no) ? ' checked' : ''}>${svg(s.warna)}<span><b>${tanggal(s.tgl, false)}</b> ${s.setlist}</span></label>`).join('')}</fieldset>`).join('');
   Q.scrollTop = mulaiDari * Q.clientHeight;
@@ -310,7 +314,7 @@ export function bukaWrapped(akar, {
         x.insertAdjacentHTML('afterbegin', `<ul class="foto peringkat">${PERINGKAT.map(([n, j, w]) => `<li>${svg(w)}<b>${j}</b> ${n}</li>`).join('')}</ul>`);
       }
     });
-    babak[AKHIR].querySelector('.tombol').remove();
+    const simpanan = buatSimpan({ kotak: hasil, gambar: kartuRata });
     const isiGelembung = i => {
       const { n } = FOTO_GELEMBUNG[i];
       semua('.isi-gelembung').forEach(x => {
@@ -350,17 +354,63 @@ export function bukaWrapped(akar, {
     ruas.forEach((x, i) => {
       x.onclick = () => ke(i);
     });
-    dengar(Q, 'scroll', () => Q.clientHeight && tandaiRuas(Math.round(Q.scrollTop / Q.clientHeight)), { passive: true });
-    tandaiRuas(mulaiDari);
+    const tandai = j => {
+      if (j === AKHIR && j !== kini) {
+        simpanan.lupakan();
+        kartuRata().then(simpanan.siapkan).catch(() => {});
+      }
+      tandaiRuas(j);
+    };
+    dengar(Q, 'scroll', () => Q.clientHeight && tandai(Math.round(Q.scrollTop / Q.clientHeight)), { passive: true });
+    tandai(mulaiDari);
     dengar(Q, 'click', e => {
       const t = e.target.closest('.tombol, .tanpa');
-      if (t) {
+      const i = +(t?.dataset.b ?? 0);
+      if (t && i === AKHIR) {
+        simpanan.simpan(t);
+      } else if (t) {
         mulaiMusik(t);
-        ke(+(t.dataset.b ?? 0) + 1);
+        ke(i + 1);
       }
     });
     pasangDaftar(() => {});
     akar.dataset.siap = 1;
+  }
+  /** Tulisan di gambar story-nya. */
+  function isiKartu() {
+    return {
+      sisik: SHOW.map(x => x.warna),
+      angka: angkaKartu,
+      aku: KAMU.size ? `Aku nonton ${KAMU.size} show Eli tahun ini` : '',
+      kredit: `${kreditFoto()}. armeniaca.online`
+    };
+  }
+  /** Gambar story tanpa 3D: latarnya sudah jadi, tinggal foto pilihannya ditaruh di gelembungnya. */
+  async function kartuRata() {
+    const lain = GELEMBUNG[FOTO_GELEMBUNG[foto].n];
+    const [dasar, isi] = await Promise.all([muatGambar(lain ? KARTU.kosong : KARTU.g), lain && muatGambar(lain.g), siapkanHuruf()]);
+    const [k, c] = kanvas(1080, 1920);
+    const [latar, cl] = kanvas(1080, 1920);
+    cl.drawImage(dasar, 0, 0);
+    if (isi) {
+      const { x, y, r, kembang } = KARTU;
+      const [kb, cb] = kanvas(2 * r, 2 * r);
+      cb.drawImage(isi, 0, 0, 2 * r, 2 * r);
+      const tepi = cb.createRadialGradient(r, r, r * .88, r, r, r);
+      tepi.addColorStop(0, '#000');
+      tepi.addColorStop(1, 'transparent');
+      cb.fillStyle = tepi;
+      cb.globalCompositeOperation = 'destination-in';
+      cb.fillRect(0, 0, 2 * r, 2 * r);
+      cb.globalCompositeOperation = 'destination-out'; // kembang di tepinya tetap di depan fotonya
+      cb.fillStyle = '#000';
+      cb.beginPath();
+      cb.arc(kembang[0] - x + r, kembang[1] - y + r, kembang[2], 0, 7);
+      cb.fill();
+      cl.drawImage(kb, x - r, y - r);
+    }
+    LCD.kartu(c, { gambar: latar, ...isiKartu() });
+    return k;
   }
   /** Tombol di layar pertama: dengan atau tanpa musik. */
   function mulaiMusik(t) {
@@ -1350,6 +1400,8 @@ export function bukaWrapped(akar, {
       }
       if (b.kartu) {
         buatKartu();
+        simpanan.lupakan();
+        nanti(() => kini === j && simpanan.siapkan(kk).catch(() => {}), 700); // sesudah gerakannya selesai, supaya tidak tersendat
       }
       kecil(b);
       if (b.hitungMaju && G.hitung < N) {
@@ -1846,7 +1898,7 @@ export function bukaWrapped(akar, {
         mulaiMusik(t);
         pergi(i + 1);
       } else {
-        simpan(t);
+        simpanan.simpan(t);
       }
     });
     {
@@ -2342,13 +2394,7 @@ export function bukaWrapped(akar, {
         R.render(LAPIS, KL);
         judulKartu.visible = false;
       }
-      LCD.kartu(ck, {
-        gambar: C,
-        sisik: SHOW.map(x => x.warna),
-        angka: angkaKartu,
-        aku: KAMU.size ? `Aku nonton ${KAMU.size} show Eli tahun ini` : '',
-        kredit: `${kreditFoto()}. armeniaca.online`
-      });
+      LCD.kartu(ck, { gambar: C, ...isiKartu() });
       Object.assign(G, dulu.G);
       Object.assign(E, dulu.E, { hitung: NE });
       s.masuk = dulu.masuk;
@@ -2362,48 +2408,13 @@ export function bukaWrapped(akar, {
         gambar(qh);
       }
     }
-    async function simpan(t) {
-      t.disabled = true;
-      try {
-        await siapkanHuruf();
+    const simpanan = buatSimpan({
+      kotak: hasil,
+      gambar: () => siapkanHuruf().then(() => {
         buatKartu();
-        const g = await new Promise(r => kk.toBlob(r, 'image/jpeg', .93));
-        await bagikan(g);
-      } finally {
-        t.disabled = false;
-      }
-    }
-    async function bagikan(g) {
-      const nama = 'eli-wrapped-2026.jpg';
-      const b = new File([g], nama, { type: 'image/jpeg' });
-      const jari = matchMedia('(pointer: coarse)').matches;
-      if (jari && navigator.canShare?.({ files: [b] })) {
-        try {
-          await navigator.share({ files: [b] });
-          return;
-        } catch (e) {
-          if (e.name === 'AbortError') {
-            return;
-          }
-        }
-      }
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(g);
-      a.download = nama;
-      a.click();
-      if (!jari) {
-        setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-        return;
-      }
-      // Browser di dalam Instagram, TikTok, dan sejenisnya di Android tidak bisa mengunduh dari halaman: gambarnya diperlihatkan.
-      hasil.querySelector('img').src = a.href;
-      hasil.querySelector('.selesai').onclick = () => hasil.close();
-      hasil.onclose = () => {
-        URL.revokeObjectURL(a.href);
-        hasil.querySelector('img').removeAttribute('src');
-      };
-      hasil.showModal();
-    }
+        return kk;
+      })
+    });
 
     // ---------- mulai
     async function siapkan() {
