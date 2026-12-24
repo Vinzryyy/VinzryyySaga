@@ -158,6 +158,12 @@ export const SITE_CONFIG = {
         icon: 'ri-gamepad-line',
         children: [
           {
+            label: 'Lemari Eli',
+            hash: 'mini-games/lemari',
+            description: 'Dandani Eli, pilih muka imutnya, jadikan photobooth.',
+            icon: 'ri-t-shirt-line',
+          },
+          {
             label: 'Pasangkan Momen',
             hash: 'mini-games/memory',
             description: 'Cocokkan pasangan foto arsip Eli.',

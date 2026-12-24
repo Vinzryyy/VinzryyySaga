@@ -127,6 +127,12 @@
     <priority>0.7</priority>
   </url>
   <url>
+    <loc>https://www.armeniaca.online/mini-games/lemari</loc>
+    <lastmod>2026-12-24</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://www.armeniaca.online/mini-games/tebak-momen</loc>
     <lastmod>2026-12-02</lastmod>
     <changefreq>daily</changefreq>

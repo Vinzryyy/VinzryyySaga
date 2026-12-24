@@ -33,6 +33,13 @@ export const revoiceUpdate = (projects = ELI_PROJECTS) => {
 const WRITTEN = [
   {
     date: '2026-12-24',
+    title: 'Lemari Eli makin lucu',
+    text: 'Dua puluh lima muka imut, colek pipi Eli, aksesori hewan, dan stiker. Simpan gayamu sebagai photobooth.',
+    to: '/mini-games/lemari',
+    icon: 'ri-t-shirt-line',
+  },
+  {
+    date: '2026-12-24',
     title: 'Eli 2026 Wrapped',
     text: 'Setahun Eli dari dasar laut: satu sisik untuk tiap show, satu mutiara untuk tiap live, dan koper penuh stiker. Tandai show yang kamu tonton, lalu simpan gambarnya.',
     to: '/wrapped-2026',
