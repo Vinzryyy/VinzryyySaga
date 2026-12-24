@@ -37,6 +37,7 @@ import {
 } from '../components/taman/r4/Overlays';
 import '../components/taman/look/townShaders';
 import '../components/taman/kit/register';
+import RacikDulu from '../components/taman/kit/RacikDulu';
 import RoomShadows from '../components/taman/kit/RoomShadows';
 import AmbientAudio from '../components/taman/AmbientAudio';
 import useRoomScrollLock from '../components/taman/useRoomScrollLock';
@@ -125,6 +126,7 @@ const TamanMenaraJamPage = () => {
             }}
             shadows={isMobile ? false : 'percentage'}
           >
+            <RacikDulu teks="Memuat menara jam..." kelas="bg-[#2a1c1c]" />
             {/* Bayangan matahari senja (desktop), kamera bayangan dipaskan otomatis. */}
             {!isMobile && <RoomShadows intensity={0.62} minCasterSize={0.12} />}
             <MenaraScene

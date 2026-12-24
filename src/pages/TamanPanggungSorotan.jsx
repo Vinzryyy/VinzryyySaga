@@ -38,6 +38,7 @@ import {
 } from '../data/galeriKebaikan';
 import '../components/taman/look/townShaders';
 import '../components/taman/kit/register';
+import RacikDulu from '../components/taman/kit/RacikDulu';
 import RoomShadows from '../components/taman/kit/RoomShadows';
 import { BakedShell, ModelBoundary } from '../components/taman/peta/BakedModel';
 import { BakedPropsProvider, useBakedProps } from '../components/taman/kit/BakedProps';
@@ -3435,6 +3436,7 @@ const TamanPanggungSorotan = () => {
               gl.toneMappingExposure = 1.4;
             }}
           >
+            <RacikDulu teks="Memuat pameran..." />
             {/* Revamp: bayangan lembut otomatis (desktop). */}
             {!isMobile && <RoomShadows intensity={0.55} maxCasterSize={4} />}
             <Scene
