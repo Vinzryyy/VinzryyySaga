@@ -83,6 +83,12 @@ export const SITE_CONFIG = {
             icon: 'ri-bar-chart-box-line',
           },
           {
+            label: 'Wrapped 2026',
+            hash: 'wrapped-2026',
+            description: 'Setahun Eli dari dasar laut',
+            icon: 'ri-sparkling-2-line',
+          },
+          {
             label: 'Harmoni Kebaikan',
             hash: 'happy-helisma-day-26',
             description: 'Rekap seitansai ke-26',
@@ -151,6 +157,12 @@ export const SITE_CONFIG = {
         hash: 'mini-games',
         icon: 'ri-gamepad-line',
         children: [
+          {
+            label: 'Lemari Eli',
+            hash: 'mini-games/lemari',
+            description: 'Dandani Eli, pilih muka imutnya, jadikan photobooth.',
+            icon: 'ri-t-shirt-line',
+          },
           {
             label: 'Pasangkan Momen',
             hash: 'mini-games/memory',
@@ -471,6 +483,14 @@ export const SITE_CONFIG = {
       backgroundIntervalMs: 18000,
       primaryCta: { label: 'Jelajahi Memoria', hash: 'gallery', icon: 'ri-arrow-right-up-line' },
       secondaryCta: { label: 'Mengenal Armeniaca', hash: 'about', icon: 'ri-information-line' },
+      // The invitation to Eli 2026 Wrapped on the first screen
+      // (components/home/WrappedInvite.jsx). After this date the hero is as
+      // it was before; the page itself stays in the navbar.
+      wrapped: {
+        label: 'Eli 2026 Wrapped',
+        line: 'Setahun Eli dari dasar laut',
+        availableUntilIso: '2027-02-01T00:00:00+07:00',
+      },
     },
     // Notice block — three sub-pages of the birthday/charity hub
     // surfaced together so visitors landing on Home immediately see

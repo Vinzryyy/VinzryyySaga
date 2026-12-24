@@ -97,6 +97,26 @@ describe('Kenangan', () => {
     expect(no(390).date).toBe('2026-06-21');
     expect(LEMARI_SETS.find((s) => s.id === 'sahabat-atau-cinta').moment.text).toContain('bersama Christy, termasuk di show ulang tahunnya sendiri pada 21 Juni 2026');
 
+    // Batch kedua: lagu, kali pertama, terakhir, dan berapa kali.
+    for (const [set, awal, akhir, kali] of [['junjou-shugi', 19, 49, 10], ['ai-no-iro', 62, 136, 74], ['himawari', 99, 99, 1], ['blue-rose', 164, 235, 8], ['onna-no-ko', 175, 219, 12], ['kareha', 282, 321, 9]]) {
+      const x = denganSet(set);
+      expect([x[0].no, x.at(-1).no, x.length], set).toEqual([awal, akhir, kali]);
+    }
+    expect(shows.find((s) => s.setlist === 'Pajama Drive').no).toBe(19);
+    expect(rangkaian(62, 'ai-no-iro')).toBe(37);
+    expect(setHari(no(100)).id).toBe('ai-no-iro');
+    expect(no(99).date).toBe(no(100).date);
+    const kali = {};
+    for (const s of shows) if (s.unitSong) kali[s.unitSong] = (kali[s.unitSong] || 0) + 1;
+    expect(Math.max(...Object.values(kali))).toBe(kali['Ai no Iro']);
+    expect([no(19).date, no(49).date, no(62).date, no(99).date, no(136).date]).toEqual(['2019-03-23', '2019-07-07', '2019-08-07', '2019-12-15', '2020-11-13']);
+    expect([no(164).date, no(235).date, no(175).date, no(219).date]).toEqual(['2021-03-27', '2022-10-21', '2021-05-29', '2022-01-28']);
+    expect(no(235).partner).toBe('Feni, Gracia, Lulu');
+    expect(no(219).partner).toBe('Muthe, Flora, Lulu, Freya');
+    const solo = denganSet('kareha');
+    expect(solo.every((s) => s.position === 'Solo' && s.date.startsWith('2024'))).toBe(true);
+    expect([solo[0].date, solo.at(-1).date]).toEqual(['2024-02-11', '2024-12-21']);
+
     expect(denganSet('kinjirareta').map((s) => s.no)).toEqual([384]);
     expect(no(384)).toMatchObject({ partner: 'Greesel', setlist: 'Dream Bakudan', note: 'Shonichi Setlist' });
   });
