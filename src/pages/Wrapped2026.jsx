@@ -26,10 +26,10 @@ import { PAGES } from '../lib/pageMeta';
 import { loadSchedule } from '../lib/scheduleSource';
 import { dataWrapped } from '../lib/wrapped2026';
 import { rememberWelcome } from '../lib/wrappedInvite';
+import { orNull } from '../utils/patience';
 
 /** Jadwal dan Rekap Live hanya menambah log show, jadi keduanya tidak boleh menahan halaman. */
 const SABAR = 5000;
-const palingLama = (janji) => Promise.race([janji, new Promise((beres) => setTimeout(beres, SABAR, null))]).catch(() => null);
 
 const muatLog = async () => {
   const r = await fetch('/data/eli-show-log.json', { cache: 'no-cache' });
@@ -41,8 +41,8 @@ const muatSemua = async () => {
   const [mesin, log, jadwal, recaps] = await Promise.all([
     import('../components/wrapped/mesin'),
     muatLog(),
-    palingLama(loadSchedule()),
-    palingLama(loadLiveRecaps()),
+    orNull(loadSchedule(), SABAR),
+    orNull(loadLiveRecaps(), SABAR),
   ]);
   const data = dataWrapped({
     log,

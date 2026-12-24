@@ -58,6 +58,22 @@ export const showWrapped = (log, events, kini = Date.now()) => {
   return { show, semua, lagi: depan ? { no: no + 1, ...depan } : null };
 };
 
+/**
+ * Log show sampai kemarin, untuk Rekap 2026: isi log ditambah show di jadwal
+ * yang tampil sesudah log itu berakhir, dengan nama setlist yang sama. Yang
+ * menghitung showWrapped, jadi angka Rekap dan Wrapped tidak bisa berbeda.
+ */
+export const logTerkini = (log, events, kini) => {
+  const isi = (log?.shows ?? []).filter((s) => s?.date);
+  const baru = showWrapped(log, events, kini).semua.slice(isi.length).map((s) => ({ no: s.no, date: s.tgl, setlist: s.setlist }));
+  return {
+    ...log,
+    shows: [...isi.map((s) => ({ ...s, setlist: namaSetlist(s.setlist) })), ...baru],
+    totalShows: baru.at(-1)?.no ?? log?.totalShows,
+    asOfDate: baru.at(-1)?.date ?? log?.asOfDate,
+  };
+};
+
 /** 'Show ke-400', atau 'Show Ramadan' untuk yang di luar hitungan resmi. */
 export const sebutanShow = ({ no }) => (no > 0 ? `Show ke-${no}` : 'Show Ramadan');
 
@@ -92,6 +108,9 @@ export const liveWrapped = (daftar, recaps) => {
   }
   return { live, tambahan };
 };
+
+/** Lama semua live dalam jam, dibulatkan ke bawah. Live yang lamanya tidak tercatat tidak ikut. */
+export const jamLive = (live) => Math.floor(live.reduce((a, x) => a + (x.lama ?? 0), 0) / 60);
 
 /** Semua yang dibutuhkan isi Wrapped. `events` kosong berarti jadwalnya gagal dimuat. */
 export const dataWrapped = ({ log, events, recaps, daftarLive, liveSampai, liveSumber, cadangan, obrolan, kini = Date.now() }) => {

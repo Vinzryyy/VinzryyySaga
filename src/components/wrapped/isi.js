@@ -1,4 +1,5 @@
 /* Isi tiap bagian Wrapped: kalimat, warna air, dan letak kamera. Angkanya dihitung dari data (lib/wrapped2026.js), bukan ditulis di sini. */
+import { jamLive as hitungJam } from '../../lib/wrapped2026.js';
 import { DUYUNG_Y, KERANG_X, KOPER_X, WARNA, WARNA_LAIN } from './tetapan.js';
 
 export const BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
@@ -202,7 +203,7 @@ export const buatIsi = (data) => {
 
   const terlama = data.live.reduce((a, x) => ((x.lama ?? 0) > (a.lama ?? 0) ? x : a));
   const live = data.live.map((x) => ({ ...x, hitam: jamSahur(x), emas: x === terlama }));
-  const jamLive = Math.floor(live.reduce((a, x) => a + (x.lama ?? 0), 0) / 60);
+  const jamLive = hitungJam(live);
   const sahur = live.filter((x) => x.hitam).length;
   const sumberLive = `Live dari catatan [JKT48 Live](${data.liveSumber})${data.liveTambahan ? ' dan [Rekap Live](/rekap-live)' : ''} sampai ${tanggal(data.liveSampai, false)}`;
 
