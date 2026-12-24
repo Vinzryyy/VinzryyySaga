@@ -37,7 +37,7 @@ export const LANGKAH_SENJA = [
   { id: 'ujung', ...titik(TEPI), r: 0.5, via: [[-35.15, 5.25]], judul: 'Tepi laut', teks: 'Jejaknya berhenti di sini. Lepaskan satu lentera untuk perjalanannya.', butuh: tenang },
   { id: 'lepas', ...titik(TEPI), r: 3, via: null, judul: 'Terima kasih', teks: 'Untuk semua langkah, dari sanggar kecil sampai ke sini. Sekarang lihat ke belakang.', butuh: (s) => tenang(s) && s.lepas },
   { id: 'menyala', ...titik(TEPI), r: 5, via: null, judul: 'Semua pulau menyala', teks: 'Setiap tempat yang pernah dilewatinya menyala bergiliran. Tidak ada yang ditinggalkan gelap.', butuh: (s) => tenang(s) && s.pulau >= NYALA_PULAU.length },
-  { id: 'papan', ...titik(st(-1.2, -1.0)), r: 0.6, via: [[-35.15, 5.25], [-33.6, 4.72], [-32.9, 4.1]], judul: 'Perhentian berikutnya', teks: 'Papannya masih kosong, menunggu ia sendiri yang menulisnya.', butuh: tenang },
+  { id: 'papan', ...titik(st(-1.2, -1.0)), r: 0.6, via: [[-35.15, 5.25], [-33.6, 4.72], [-32.9, 4.1]], teksBawah: true, judul: 'Perhentian berikutnya', teks: 'Papannya masih kosong, menunggu ia sendiri yang menulisnya.', butuh: tenang },
 ];
 export const telapakSenja = () => buatTelapak(LANGKAH_SENJA);
 
