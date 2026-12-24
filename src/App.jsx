@@ -32,10 +32,11 @@ import MobileTownLock from './components/taman/MobileTownLock';
 import Footer from './components/layout/Footer';
 
 // Halaman ArmeniacaTown = scene 3D layar penuh: footer situs di bawahnya
-// cuma bikin halaman bisa digulir, jadi disembunyikan di sana.
+// cuma bikin halaman bisa digulir, jadi disembunyikan di sana. Wrapped juga
+// menutup satu layar penuh.
 function SiteFooter() {
   const { pathname } = useLocation();
-  if (pathname.startsWith('/armeniacaTown') || pathname === '/mini-games/lemari') return null;
+  if (pathname.startsWith('/armeniacaTown') || pathname === '/mini-games/lemari' || pathname === '/wrapped-2026') return null;
   return <Footer />;
 }
 import PageBlossomTransition from './components/layout/PageBlossomTransition';
@@ -64,6 +65,7 @@ const MomentsPage = lazy(() => import('./pages/Moments'));
 const EliNotesPage = lazy(() => import('./pages/EliNotes'));
 const LiveRecapsPage = lazy(() => import('./pages/LiveRecaps'));
 const Rekap2026Page = lazy(() => import('./pages/Rekap2026'));
+const Wrapped2026Page = lazy(() => import('./pages/Wrapped2026'));
 const FanStoriesPage = lazy(() => import('./pages/FanStories'));
 const AdminStoriesPage = lazy(() => import('./pages/AdminStories'));
 const AdminLenteraPage = lazy(() => import('./pages/AdminLentera'));
@@ -244,6 +246,7 @@ function AppShell() {
             <Route path="/rekap-live/minggu" element={<LiveRecapsPage />} />
             <Route path="/rekap-live/minggu/:week" element={<LiveRecapsPage />} />
             <Route path="/rekap-2026" element={<Rekap2026Page />} />
+            <Route path="/wrapped-2026" element={<Wrapped2026Page />} />
             <Route path="/cerita" element={<FanStoriesPage />} />
             <Route path="/admin/cerita" element={<AdminStoriesPage />} />
             <Route path="/admin/lentera" element={<AdminLenteraPage />} />

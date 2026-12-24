@@ -32,6 +32,13 @@ export const revoiceUpdate = (projects = ELI_PROJECTS) => {
 
 const WRITTEN = [
   {
+    date: '2026-12-24',
+    title: 'Eli 2026 Wrapped',
+    text: 'Setahun Eli dari dasar laut: satu sisik untuk tiap show, satu mutiara untuk tiap live, dan koper penuh stiker. Tandai show yang kamu tonton, lalu simpan gambarnya.',
+    to: '/wrapped-2026',
+    icon: 'ri-sparkling-2-line',
+  },
+  {
     date: '2026-12-22',
     title: 'Perjalanan panggung Eli',
     text: 'Semua show teater Eli sejak debut dalam satu garis, dengan tanda di setiap show ke-100. Angkanya bertambah sendiri setiap kali Eli tampil.',
