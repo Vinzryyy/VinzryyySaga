@@ -65,13 +65,21 @@ const WrappedWelcome = ({ onLeave }) => {
     const box = dialog.current;
     const { style } = document.documentElement;
     const before = style.overflow;
+    let gone = false;
     const cancel = whenVisible(() => {
       style.overflow = 'hidden';
       box.showModal();
       // showModal() focuses the first link, which would open with a focus ring
       text.current.focus({ preventScroll: true });
+      // Wrapped brings the 3D library, over half a megabyte that no other part of
+      // this page needs. Fetched while the visitor reads, after the pictures here,
+      // so that the dive doesn't have to wait for it.
+      Promise.allSettled([...box.querySelectorAll('img')].map((img) => img.decode?.())).then(() => {
+        if (!gone) warmWrapped();
+      });
     });
     return () => {
+      gone = true;
       cancel();
       style.overflow = before;
       if (box.open) box.close();

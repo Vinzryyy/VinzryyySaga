@@ -9,10 +9,11 @@
  *   .sk-light  — CSS vars for cream/parchment backgrounds
  *   .sk-dark   — CSS vars for dark (--retro-brown-dark) backgrounds
  *
- * Skeletons: Home · Gallery · Profile · News · Schedule · Generic
+ * Skeletons: Home · Gallery · Profile · News · Schedule · Town · Generic
  */
 
 import { useLocation } from 'react-router-dom';
+import { isTownPath } from '../../lib/townLock';
 
 /* ── Shimmer keyframe + block class ─────────────────────────────── */
 const STYLE = `
@@ -226,6 +227,13 @@ const ScheduleSkeleton = () => (
   </>
 );
 
+/* Full-screen 3D on black, with the loading line its pages use themselves (SceneFallback). */
+const TownSkeleton = () => (
+  <div className="grid h-[100dvh] place-items-center bg-black text-white/50 text-sm">
+    Memuat kota...
+  </div>
+);
+
 const GenericSkeleton = () => (
   <>
     {/* Hero */}
@@ -262,6 +270,7 @@ const PageSkeleton = () => {
     if (pathname === '/profile')                  return <ProfileSkeleton />;
     if (pathname.startsWith('/news'))             return <NewsSkeleton />;
     if (pathname === '/schedule')                 return <ScheduleSkeleton />;
+    if (isTownPath(pathname))                     return <TownSkeleton />;
     return <GenericSkeleton />;
   })();
 
