@@ -7,6 +7,8 @@
  */
 import { KERETA_LANDMARKS } from '../linimasa/jadwalKereta';
 import { LEPAS, bolehLepas } from '../linimasa/jejakSenja';
+import { MAIN_LANDMARKS } from '../linimasa/mainPulau';
+import { MALAM_LANDMARK } from '../linimasa/malamKota';
 import { TUNAS_LANDMARKS } from '../linimasa/tunasSibuk';
 import { KONSER_LANDMARKS } from '../linimasa/konser';
 import { LINIMASA_LANDMARKS } from '../linimasa/layout';
@@ -73,6 +75,9 @@ export const WALK_LANDMARKS = [
   PAPAN_KOTA_LANDMARK,
   // Bakso, kipas, latihan cermin, dan barang yang tertinggal di Pulau Tunas.
   ...TUNAS_LANDMARKS,
+  // Tantangan dan mainan di empat pulau lainnya.
+  ...MAIN_LANDMARKS,
+  MALAM_LANDMARK,
   // Naik dan turun Kereta Kenangan.
   ...KERETA_LANDMARKS,
   // Titik pandang: pilih tujuan angin.

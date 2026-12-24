@@ -55,6 +55,7 @@ import { gsap } from 'gsap';
 import { playSfx } from '../lib/townSfx';
 import { omikujiStatus } from '../lib/omikuji';
 import { BAB, KISAH, LINIMASA, STORY } from '../components/taman/peta/linimasa/layout';
+import { lakukanMain } from '../components/taman/peta/linimasa/mainPulau';
 import { lakukanTunas } from '../components/taman/peta/linimasa/tunasSibuk';
 import { PAPAN_STORY, SANGGAR_ID, SANGGAR_STORY, JPO_STORY, SATE_STORY, TARI_STORY } from '../components/taman/peta/linimasa/bandung';
 import { markKisahRead } from '../components/taman/peta/linimasa/kisahRead';
@@ -805,8 +806,8 @@ const TamanPetaPage = () => {
       playSfx('paperSlide');
       return;
     }
-    if (id.startsWith('tunas-')) {
-      const pesan = lakukanTunas(id);
+    if (id.startsWith('tunas-') || id.startsWith('main-')) {
+      const pesan = id.startsWith('main-') ? lakukanMain(id) : lakukanTunas(id);
       if (pesan) kabari(...pesan);
       return;
     }

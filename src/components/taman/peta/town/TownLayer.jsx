@@ -54,6 +54,7 @@ import {
   WoodenBenches,
 } from './street';
 import { ChimneySmoke } from './houses';
+import { bangunanLama } from '../linimasa/bahanBangunan';
 import {
   FestivalLanternPoles,
   FestivalLanterns,
@@ -91,13 +92,14 @@ export const PetaTownLayer = React.memo(function PetaTownLayer({
     <BakedPropsProvider
       name="peta-festival"
       relief={0.5}
+      olah={bangunanLama}
       terang={1.4}
       enabled
     >
       {/* Perabot jalan Blender (scripts/blender/peta_jalan.py): sumur,
           papan arah, bangku, kursi, peti, rak omikuji, lonceng angin,
           hammock, monumen, lentera apung, karangan, penanda, tali umbul. */}
-      <BakedPropsProvider name="peta-jalan" relief={0.6} terang={1.35} enabled>
+      <BakedPropsProvider name="peta-jalan" relief={0.6} terang={1.35} olah={bangunanLama} enabled>
       {/* Tanaman kecil dan batu Blender (scripts/blender/peta_tanaman.py). */}
       <BakedPropsProvider
         name="peta-tanaman"

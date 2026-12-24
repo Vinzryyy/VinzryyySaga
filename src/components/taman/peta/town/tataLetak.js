@@ -130,7 +130,7 @@ export const PINTU_RUMAH = Object.fromEntries(
 // ------------------------------------------------------------ jalan pasar
 
 /** Dua deret kios di kiri dan kanan jalan Gerbang, semua menghadap jalan. */
-export const PASAR = { x: 1.95, z: [5, 6.2, 7.35], jalan: 1.15 };
+export const PASAR = { x: 2.25, z: [5, 6.2, 7.35], jalan: 1.4 };
 const kiri = (k) => ({ pos: [-PASAR.x, 0, PASAR.z[k]], rot: PI / 2 });
 const kanan = (k) => ({ pos: [PASAR.x, 0, PASAR.z[k]], rot: -PI / 2 });
 export const KIOS = [
@@ -145,8 +145,8 @@ export const YATAI = [
 ];
 /** Peti dagangan menutup deret kanan, di dekat Gerbang. */
 export const PETI_PASAR = [
-  { kind: 'stack', pos: [2.0, 0, 7.28], rot: -PI / 2, appearAt: 5500, tone: 'natural' },
-  { kind: 'crate', pos: [2.0, 0, 7.95], rot: 0.08, appearAt: 6000, tone: 'natural', fill: 'greens' },
+  { kind: 'stack', pos: [2.3, 0, 7.28], rot: -PI / 2, appearAt: 5500, tone: 'natural' },
+  { kind: 'crate', pos: [2.3, 0, 7.95], rot: 0.08, appearAt: 6000, tone: 'natural', fill: 'greens' },
 ];
 
 // Tempat berdiri pembeli: tiga per kios, di tepi jalan menghadap dagangan.
@@ -161,9 +161,9 @@ export const TITIK_KIOS = Object.fromEntries(
 
 /** Persediaan dagangan disimpan di belakang kios, bukan di padang. */
 export const GUDANG_PASAR = [
-  { kind: 'crate', pos: [-3.35, 0, 6.05], rot: 0.08, appearAt: 5000, tone: 'natural', fill: 'oranges' },
-  { kind: 'stack', pos: [-3.4, 0, 6.9], rot: PI / 2, appearAt: 5500, tone: 'natural' },
-  { kind: 'stack', pos: [2.85, 0, 7.55], rot: -PI / 2, appearAt: 7000, tone: 'natural' },
+  { kind: 'crate', pos: [-3.65, 0, 6.05], rot: 0.08, appearAt: 5000, tone: 'natural', fill: 'oranges' },
+  { kind: 'stack', pos: [-3.7, 0, 6.9], rot: PI / 2, appearAt: 5500, tone: 'natural' },
+  { kind: 'stack', pos: [3.15, 0, 7.55], rot: -PI / 2, appearAt: 7000, tone: 'natural' },
 ];
 
 /** Kelima lapak dari utara ke selatan, kiri lalu kanan (urutan CICIPAN di acara.js). */
@@ -199,7 +199,7 @@ export const JALAN_BARU = [
   // Halaman kampung → jalan setapak bukit (tanah.js JALUR 'bukit').
   { from: [7.75, -8.1], to: [7.35, -10.9], bend: 0.04, w: [0.8, 0.8] },
   // Jalan pasar: badan jalan melebar di antara dua deret kios.
-  { from: [0, 3.9], to: [0, 8.6], bend: 0.02, w: [2.5, 2.5] },
+  { from: [0, 3.9], to: [0, 8.6], bend: 0.02, w: [3.0, 3.0] },
   // Jalan Tur → taman jam matahari.
   { from: [-1.55, -14.95], to: [-1.7, -13.6], bend: 0.03, w: [0.8, 0.75] },
 ];

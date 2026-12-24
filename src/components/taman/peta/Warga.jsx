@@ -40,6 +40,7 @@ import { B, HAND_GRIP, LADLE, createFigure, disposeFigure, figureMaterial } from
 import { nightOf, townHour } from './dayClock';
 import { clearanceAt, findPath } from './wargaNav';
 import { balasLambai, selingan, selinganBaru } from '../kit/figureSelingan';
+import { manusia } from '../kit/manusia';
 import { gerakPenuh, irama, iramaBaru } from '../kit/irama';
 import { createLantern } from './wargaLantern';
 import {
@@ -268,7 +269,7 @@ const Warga = ({ def, uid, seed, count, isActive, onSelect, obrol = null }) => {
   const [hovered, setHovered] = useState(false);
 
   const material = useMemo(() => figureMaterial({ emissive: '#ffe6c8', emissiveIntensity: 0 }), []);
-  const fig = useMemo(() => createFigure(def.spec, material), [def, material]);
+  const fig = useMemo(() => createFigure(manusia(def.spec), material), [def, material]);
   useEffect(() => () => disposeFigure(fig), [fig]);
   useEffect(() => () => material.dispose(), [material]);
   const hold = useMemo(() => holdOf(def.spec), [def]);

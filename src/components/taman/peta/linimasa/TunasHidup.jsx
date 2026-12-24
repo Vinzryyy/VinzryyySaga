@@ -18,7 +18,7 @@ import { ISLAND_BY_ID, UJUNG_JEMBATAN, aspalY } from './layout';
 import { bilahKipas, kotak, pipa, silinder, bola, cincin, karanganBunga } from './SetTunas';
 import { BUNGA_DEBUT, GEROBAK, JALAN, MOTOR, TEATER, diJalur, diMuka } from './tunasTata';
 import {
-  BARANG, SKALA_AULA, TANDA, abaCermin, bajajPada, barangLengkap, busPada, diAula, getSibuk, hujanSore, langkahCermin, nilaiCermin, setSibuk, subscribeSibuk, tandaDi,
+  BARANG, SKALA_AULA, TANDA, abaCermin, bajajPada, barangLengkap, busPada, diAula, getSibuk, hentiCermin, hujanSore, langkahCermin, nilaiCermin, setSibuk, silangMenyala, subscribeSibuk, tandaDi,
 } from './tunasSibuk';
 
 const I = ISLAND_BY_ID.tunas;
@@ -239,11 +239,9 @@ function Aula({ studio, r, pendar, bahan }) {
       const { x, z } = camera.position;
       const [ax, az] = diAula(0, 0);
       if (Math.hypot(x - ax, z - az) > 1.5) {
-        abaCermin.pad = -1;
-        setSibuk({ cermin: null });
+        hentiCermin();
         kabari('Latihannya ditunda', 'Tanda silangnya masih di sana kalau mau mengulang.');
       } else {
-        const { tepat } = C;
         const h = langkahCermin(tandaDi(x, z));
         if (h === 'ketuk') bunyi('kendang', ax, 0.4, az, 0.8, C.ke % 2 ? 'pak' : 'dut');
         if (h === 'tepat') {
@@ -252,11 +250,11 @@ function Aula({ studio, r, pendar, bahan }) {
         }
         if (h === 'selesai') {
           bunyi('gong', ax, 0.5, az, 0.5);
-          kabari(...nilaiCermin(tepat));
+          kabari(...nilaiCermin(C));
         }
       }
     }
-    const kini = getSibuk().cermin && performance.now() - abaCermin.at < 1450 ? abaCermin.pad : -1;
+    const kini = silangMenyala();
     tanda.current.forEach((m, i) => {
       if (!m) return;
       kilat.current[i] = Math.max(0, kilat.current[i] - dt * 1.1);

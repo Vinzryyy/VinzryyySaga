@@ -18,6 +18,7 @@ import { useFrame, useLoader } from '@react-three/fiber';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { toFloat } from './MenaraJamModel';
+import { bangunanLama } from './linimasa/bahanBangunan';
 
 const BASE = import.meta.env.BASE_URL || '/';
 const GLB_URL = `${BASE}models/arsip.glb`;
@@ -77,7 +78,7 @@ export default function ArsipModel({ nightRef }) {
   return (
     <group userData={{ noBatch: true }}>
       <mesh geometry={geo.Body}>
-        <meshStandardMaterial map={baked} roughness={0.88} metalness={0} />
+        <meshStandardMaterial ref={bangunanLama} map={baked} roughness={0.88} metalness={0} />
       </mesh>
       {geo.Gold && (
         <mesh geometry={geo.Gold}>

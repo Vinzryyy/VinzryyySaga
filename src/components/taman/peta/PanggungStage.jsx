@@ -21,6 +21,7 @@ import * as THREE from "three";
 import { STAGE, stageDrumGeometry, stageGeometries } from "../kit/stageKit";
 import PanggungAudience from "./PanggungAudience";
 import { ModelBoundary, useBakedModel } from "./BakedModel";
+import { bangunanLama } from './linimasa/bahanBangunan';
 
 const TAU = Math.PI * 2;
 
@@ -300,10 +301,10 @@ function BakedStageBody() {
   return (
     <>
       <mesh geometry={geo.Body} userData={BODY_DATA}>
-        <meshStandardMaterial map={map} roughness={0.86} />
+        <meshStandardMaterial ref={bangunanLama} map={map} roughness={0.86} />
       </mesh>
       <mesh geometry={geo.Wood} userData={BODY_DATA}>
-        <meshStandardMaterial map={map} roughness={0.46} metalness={0.02} />
+        <meshStandardMaterial ref={bangunanLama} map={map} roughness={0.46} metalness={0.02} />
       </mesh>
     </>
   );

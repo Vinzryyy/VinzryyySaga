@@ -1,6 +1,7 @@
 /** Daftar cerita pulau di buku cap: sampai mana, dan tombol mengulang dari awal. */
 import { useSyncExternalStore } from 'react';
 import { CERITA_PULAU, pernahTamat } from './ceritaPulau';
+import { LENTERA_KISAH, kisahTamat, sudahMalam } from './malamKota';
 
 function Baris({ C }) {
   const at = useSyncExternalStore(C.langganan, () => C.baca().at);
@@ -31,6 +32,18 @@ function Baris({ C }) {
   );
 }
 
+/** Penutupnya di Pohon Terakhir (malamKota.js). */
+function Penutup() {
+  const n = kisahTamat().length;
+  const penuh = n === LENTERA_KISAH.length;
+  return (
+    <p className="mt-3 border-t border-[#3a2a20]/15 pt-3 text-sm">
+      <b className="block text-base leading-tight">Malam Semua Lentera</b>
+      <span className="opacity-75">{penuh ? `Datanglah ke Pohon di tengah kota.${sudahMalam() ? ' Sudah pernah kamu saksikan.' : ''}` : `${n} dari ${LENTERA_KISAH.length} lentera di kota menyala. Tiap kisah yang tamat menyalakan satu.`}</span>
+    </p>
+  );
+}
+
 export default function DaftarCerita() {
   return (
     <section className="mt-6 rounded-lg bg-[#f8eed8] p-4 md:p-5">
@@ -42,6 +55,7 @@ export default function DaftarCerita() {
           <Baris key={C.id} C={C} />
         ))}
       </ul>
+      <Penutup />
     </section>
   );
 }

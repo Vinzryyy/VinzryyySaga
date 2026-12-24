@@ -10,6 +10,7 @@ import { CAHAYA, jumlahCahaya } from '../linimasa/konser';
 import HitungKelopak from '../../kit/HitungKelopak';
 import { getJelajah, kabari, subscribeJelajah } from './jelajah';
 import { pill } from './hudStyle';
+import PapanSkor from './PapanSkor';
 
 const KENAL_KEY = 'armeniaca.anginKenal';
 const kenal = () => {
@@ -122,6 +123,8 @@ export default function JelajahHud({ bus, isMobile, live }) {
           </span>
         </div>
       )}
+
+      {live && <PapanSkor isMobile={isMobile} />}
 
       {live && no > lewat && !tunggu && (
         <div

@@ -34,12 +34,14 @@ import { CeritaTunas, KotaTunas, LangitTunas } from './PulauTunas';
 import { LANTAI_MIMPI } from './jejakMimpi';
 import { CeritaLangit } from './PulauLangit';
 import { CeritaMimpi } from './PulauMimpi';
+import { TamanMain } from './TamanMain';
 import { CeritaSenja } from './PulauSenja';
 import { CeritaSorot, KonserSorot } from './PulauSorot';
 import { dekatPanggung, diLapang, diUndakan, tanjakanDist } from './sorotTata';
 import { diKota } from './tunasTata';
 import JejakKecil from './JejakKecil';
 import KembangApi from './KembangApi';
+import LenteraKota from './LenteraKota';
 import PulauBandung from './PulauBandung';
 import TamanPulau from './TamanPulau';
 import TanahBaru from './TanahBaru';
@@ -1863,6 +1865,8 @@ export default function Linimasa({ isMobile = false }) {
         <CeritaLangit />
         <CeritaMimpi />
         <CeritaSenja />
+        <TamanMain />
+        <LenteraKota lite={lite} />
         <TamanPulau lite={lite} />
         <KembangApi lite={lite} />
         <IslandLoadDriver />

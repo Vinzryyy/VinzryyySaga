@@ -72,10 +72,10 @@ export const islandStand = (x, z) => cityY(x, z) > WATER_Y - 0.08;
 
 // ------------------------------------------------------------ badan pulau
 
-const C_MEADOW = new THREE.Color('#7fa648');
-const C_OUTER = new THREE.Color('#648a42');
-const C_DRY = new THREE.Color('#a3b058');
-const C_DARK = new THREE.Color('#5a8240');
+const C_MEADOW = new THREE.Color('#71853f');
+const C_OUTER = new THREE.Color('#5d7439');
+const C_DRY = new THREE.Color('#978f55');
+const C_DARK = new THREE.Color('#4f6832');
 
 function plateauColor(x, z, r, out) {
   out.copy(C_MEADOW).lerp(C_OUTER, smoothstep(10.5, 14.5, r));

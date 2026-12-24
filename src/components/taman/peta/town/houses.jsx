@@ -10,6 +10,7 @@ import { useTownHour } from '../dayClock';
 import { houseChimneyTop, houseGeometries } from '../../kit/houseKit';
 import { ModelBoundary, useBakedModel } from '../BakedModel';
 import { RUMAH } from './tataLetak';
+import { bangunanLama } from '../linimasa/bahanBangunan';
 
 // ChimneySmoke — vertical wisp smoke rising dari rumah chimneys saat
 // restored. Subtle wispy particles. Used buat tiap RestoredHouse
@@ -128,7 +129,7 @@ const BakedHouseBody = ({ variant }) => {
   const { geo, map } = useBakedModel('rumah');
   return (
     <mesh geometry={geo[`House${((variant % 4) + 4) % 4}`]} userData={BODY_DATA}>
-      <meshStandardMaterial map={map} roughness={0.86} />
+      <meshStandardMaterial ref={bangunanLama} map={map} roughness={0.86} />
     </mesh>
   );
 };

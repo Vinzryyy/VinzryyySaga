@@ -26,6 +26,7 @@ import { useFrame, useLoader } from '@react-three/fiber';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { useWibHour } from './hooks';
+import { bangunanLama } from './linimasa/bahanBangunan';
 
 const BASE = import.meta.env.BASE_URL || '/';
 // Dipakai juga ruangan Menara Jam (components/taman/menara/) dengan skala ruangan.
@@ -217,7 +218,7 @@ export default function MenaraJamModel({ night = 0, hovered = false }) {
   return (
     <group userData={{ noBatch: true }}>
       <mesh geometry={geo.Body}>
-        <meshStandardMaterial map={baked} roughness={0.9} metalness={0} />
+        <meshStandardMaterial ref={bangunanLama} map={baked} roughness={0.9} metalness={0} />
       </mesh>
       {geo.Gold && (
         <mesh geometry={geo.Gold}>

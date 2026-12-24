@@ -12,6 +12,7 @@ import { makeRng } from '../../kit/rng';
 import { kabari } from '../walk/jelajah';
 import { JamCerita, Pendar, Penuntun, SOFT, ayem, bahanSinar, belumMalam, detak, useCerita } from './ceritaBersama';
 import { LANGKAH_MIMPI, getMimpi, setMimpi } from './jejakMimpi';
+import { getMalam, subscribeMalam } from './malamKota';
 import { LANGKAH_SENJA, LEPAS, NYALA_PULAU, bolehLepas, getSenja, lewatSenja, malamSenja, sampaiSenja, setSenja, subscribeSenja, telapakSenja, tamatSenja } from './jejakSenja';
 import { penuh, subscribeKarcis } from './karcis';
 import { SUN, TERRACE } from './layout';
@@ -145,7 +146,8 @@ const LURUH = 620; // sepertiganya sudah rebah di tanah
 export function PohonMekar() {
   const senja = useSyncExternalStore(subscribeSenja, () => tamatSenja());
   const karcis = useSyncExternalStore(subscribeKarcis, penuh);
-  const on = senja && karcis;
+  const malam = useSyncExternalStore(subscribeMalam, () => getMalam().bunga);
+  const on = (senja && karcis) || malam;
   const { geo, mat } = useMemo(() => {
     const rnd = makeRng(2611);
     const pos = [];

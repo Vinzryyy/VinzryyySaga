@@ -222,11 +222,21 @@ function fillFigure(geo, text) {
   geo.setDrawRange(0, n);
 }
 
-function Pertunjukan({ lite }) {
+/** Acara bawaan: tahun baru di atas laut Terminal Senja. */
+const TAHUN_BARU = {
+  pusat: CENTER, kanan: RIGHT, dalam: SUN, cermin: true,
+  baca: (max, lite) => {
+    const now = eventNow();
+    return { now, list: letusanAktif(now, { max, lite }), fig: angkaLangit(now) };
+  },
+};
+
+/** `acara`: letak langitnya dan letusan yang sedang menyala (dipakai juga LenteraKota.jsx). */
+export function Pertunjukan({ lite, acara = TAHUN_BARU }) {
   const max = lite ? 5 : 8;
   const S = useMemo(() => {
     const arr = (make) => Array.from({ length: max }, make);
-    const shared = { uScale: { value: 400 }, uTime: { value: 0 }, uGain: { value: lite ? 1.2 : 2.3 }, uRight: { value: RIGHT } };
+    const shared = { uScale: { value: 400 }, uTime: { value: 0 }, uGain: { value: lite ? 1.2 : 2.3 }, uRight: { value: acara.kanan } };
     const su = {
       ...shared,
       uPos: { value: arr(() => new THREE.Vector4()) },
@@ -234,7 +244,7 @@ function Pertunjukan({ lite }) {
       uA: { value: arr(() => new THREE.Color()) },
       uB: { value: arr(() => new THREE.Color()) },
     };
-    const fu = { ...shared, uCenter: { value: CENTER.clone().setY(13.2) }, uAge: { value: 0 }, uLife: { value: 9 } };
+    const fu = { ...shared, uCenter: { value: acara.pusat.clone().setY(13.2) }, uAge: { value: 0 }, uLife: { value: 9 } };
     const figGeo = new THREE.BufferGeometry();
     const rnd = new Float32Array(FIGURE_N * 3);
     const rng = makeRng(31);
@@ -249,7 +259,7 @@ function Pertunjukan({ lite }) {
       mats: [false, true].map((m) => material(SHELL_VS(max), su, m)),
       figMats: [false, true].map((m) => material(FIGURE_VS, fu, m)),
     };
-  }, [max, lite]);
+  }, [max, lite, acara]);
   useEffect(
     () => () => {
       S.geo.dispose();
@@ -272,9 +282,10 @@ function Pertunjukan({ lite }) {
   }, []);
   useFrame(({ camera, size, gl, clock }) => {
     const still = isMotionOff() || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    const now = eventNow();
-    const list = still ? [] : letusanAktif(now, { max, lite });
-    const fig = still ? null : angkaLangit(now);
+    const A = acara.baca(max, lite);
+    const { now } = A;
+    const list = still ? [] : A.list;
+    const fig = still ? null : A.fig;
     const s = st.current;
     S.su.uScale.value = size.height * gl.getPixelRatio() * 0.5 * camera.projectionMatrix.elements[5];
     S.su.uTime.value = clock.elapsedTime % 600;
@@ -288,8 +299,8 @@ function Pertunjukan({ lite }) {
         continue;
       }
       const P = S.su.uPos.value[i];
-      const x = CENTER.x + RIGHT.x * L.side + SUN.x * L.deep;
-      const z = CENTER.z + RIGHT.z * L.side + SUN.z * L.deep;
+      const x = acara.pusat.x + acara.kanan.x * L.side + acara.dalam.x * L.deep;
+      const z = acara.pusat.z + acara.kanan.z * L.side + acara.dalam.z * L.deep;
       P.set(x, L.up, z, L.size);
       const age = (now - L.t0) / 1000;
       info.set(age, L.kind, (L.id % 97) / 97, 0);
@@ -318,7 +329,7 @@ function Pertunjukan({ lite }) {
   return (
     <group userData={UD}>
       <group ref={shells} visible={false} userData={UD}>
-        {S.mats.map((m, i) => (
+        {S.mats.slice(0, acara.cermin ? 2 : 1).map((m, i) => (
           <points key={i} geometry={S.geo} material={m} frustumCulled={false} renderOrder={3} userData={UD} raycast={never} />
         ))}
       </group>

@@ -16,6 +16,7 @@ import { BANDUNG, bandungToWorld } from '../linimasa/bandung';
 import { PUTARAN, acara, putaranKendang } from '../linimasa/irama';
 import { getJejak } from '../linimasa/jejak';
 import { linimasaActive } from '../linimasa/layout';
+import { buatSuaraPulau, lapisanPulau } from './suaraPulau';
 
 const clamp01 = (v) => Math.min(1, Math.max(0, v));
 const guru = WARGA.find((w) => w.id === 'angklung');
@@ -89,15 +90,17 @@ export default function SuaraTempat({ bus }) {
       const vol = !document.hidden && readEnabled() && readDuckFactor() > 0 ? Math.min(1.4, readVolume() / 0.25) : 0;
       const ctx = N?.ctx ?? (vol > 0 ? sfxContext() : null);
       if (!s || !ctx || ctx.state !== 'running') return;
-      if (!N) N = { ctx, laut: gemuruh(ctx, 'lowpass', 520, 0.4), hujan: gemuruh(ctx, 'highpass', 2600, 0.2) };
+      if (!N) N = { ctx, laut: gemuruh(ctx, 'lowpass', 520, 0.4), hujan: gemuruh(ctx, 'highpass', 2600, 0.2), pulau: buatSuaraPulau(ctx, gemuruh, nada) };
       const t = ctx.currentTime;
       const S = suaraDi(s.x, s.z, townHour(), linimasaActive());
       const h = hujan();
+      const L = lapisanPulau(s.x, s.z);
+      if (linimasaActive()) N.pulau.tick(t, L, { vol, malam: S.malam, hujan: h, diam: Boolean(s.ride) });
       writeTempat(Math.round(S.musik * (1 - 0.25 * h) * 10) / 10);
       const dalam = s.ride ? 0.35 : 1;
       // Ombak: datang dan surut tiap ±9 detik.
       const alun = 0.45 + 0.55 * Math.sin(t * 0.7) ** 2;
-      N.laut.g.gain.setTargetAtTime(0.04 * S.laut * alun * vol * dalam, t, 0.5);
+      N.laut.g.gain.setTargetAtTime(0.04 * Math.max(S.laut, 1.5 * L.senja) * alun * vol * dalam, t, 0.5);
       N.laut.f.frequency.setTargetAtTime(360 + 420 * alun, t, 0.5);
       N.hujan.g.gain.setTargetAtTime(0.022 * h * vol * dalam, t, 0.6);
       if (vol === 0 || s.ride) {
@@ -148,6 +151,7 @@ export default function SuaraTempat({ bus }) {
       pukulan.forEach(clearTimeout);
       writeTempat(1);
       if (!N) return;
+      N.pulau.stop();
       for (const q of [N.laut, N.hujan]) {
         q.g.gain.setTargetAtTime(0, N.ctx.currentTime, 0.1);
         setTimeout(q.stop, 600);
