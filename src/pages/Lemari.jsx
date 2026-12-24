@@ -16,7 +16,10 @@ import SetCutscene, { readCutscenePref, readSongPref, shouldPlayCutscene, startC
 import BendaKenangan from '../components/lemari/BendaKenangan';
 import GarisWaktu from '../components/lemari/GarisWaktu';
 import { CardBoard, CardPreview, TEMPLATES, UKURAN } from '../components/lemari/Kartu';
+import { LaciMuka, MukaKecil, PilihWarna } from '../components/lemari/PilihKartu';
 import { LaciStiker, PeganganStiker, Stiker } from '../components/lemari/Stiker';
+import { KOTAK, bacaKartu, tulisKartu, wajahBooth } from '../lib/lemariKartu';
+import { kartuJadiBlob } from '../lib/lemariGambar';
 import { STIKER_MAX, tambahStiker } from '../lib/lemariStiker';
 import Stage from '../components/lemari/Stage';
 import Suasana from '../components/lemari/Suasana';
@@ -428,6 +431,30 @@ const colekan = (arah) => ({
 });
 /** Letak tombol wajah di kanvas, dalam persen: dari bawah mata sampai dagu. */
 const WAJAH = { x: 40, y: 13.8, w: 14, h: 6.2 };
+/** Bagian Eli yang bisa disentuh: kepala, wajah, dan kedua tangan; `onSentuh(bagian, x, y)`. */
+const ZonaColek = ({ onSentuh }) => {
+  const wajah = (e) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    // Lewat papan ketik tidak ada titiknya: hidung.
+    const x = e.detail && r.width ? (e.clientX - r.left) / r.width : 0.5;
+    onSentuh(bagianWajah(x), WAJAH.x + x * WAJAH.w, WAJAH.y + WAJAH.h * 0.4);
+  };
+  return [
+    { nama: 'Elus kepala Eli', letak: { x: 38, y: 5.5, w: 18, h: 8.2 }, onClick: () => onSentuh('kepala', 47, 8) },
+    { nama: 'Colek wajah Eli', letak: WAJAH, onClick: wajah },
+    { nama: 'Tos tangan kanan Eli', letak: { x: 27, y: 45.5, w: 10, h: 8.5 }, onClick: () => onSentuh('tangan', 32, 48) },
+    { nama: 'Tos tangan kiri Eli', letak: { x: 57, y: 45.5, w: 10, h: 8.5 }, onClick: () => onSentuh('tangan', 62, 48) },
+  ].map(({ nama, letak, onClick }) => (
+    <button
+      key={nama}
+      type="button"
+      onClick={onClick}
+      aria-label={nama}
+      className="pointer-events-auto absolute touch-manipulation rounded-[45%] outline-none focus-visible:ring-2 focus-visible:ring-[#e3bd6a]"
+      style={{ left: `${letak.x}%`, top: `${letak.y}%`, width: `${letak.w}%`, height: `${letak.h}%`, WebkitTapHighlightColor: 'transparent' }}
+    />
+  ));
+};
 /**
  * Tiga stiker kecil yang meloncat dari tempat yang dicolek; jenisnya menurut bagian.
  * Untuk wajah mulainya di luar pipi, supaya ekspresinya tetap terlihat.
@@ -586,7 +613,7 @@ const Lemari = () => {
   // `pilihan` = gaya pemain; di tab Kenangan panggung menampilkan gaya show yang dipilih, tanpa mengubahnya.
   const [pilihan, setOutfit] = useState(() => initialOutfit(params));
   const [name, setName] = useState(() => readSaved()?.name || '');
-  const [template, setTemplate] = useState(() => (TEMPLATES.some((t) => t.id === readSaved()?.template) ? readSaved().template : 'klasik'));
+  const [template, setTemplate] = useState(() => (TEMPLATES.some((t) => t.id === readSaved()?.template) ? readSaved().template : 'photobooth'));
   const [history, setHistory] = useState([]);
   // "Baru" items: counted once per visit, in Jakarta's calendar.
   const [today] = useState(todayJakarta);
@@ -624,6 +651,13 @@ const Lemari = () => {
   const [ukuran, setUkuran] = useState(bacaUkuran);
   const [stiker, setStiker] = useState([]);
   const [stikerPilih, setStikerPilih] = useState(null);
+  const [kartu, setKartu] = useState(bacaKartu); // warna, kotak, muka
+  const ubahKartu = (baru) => {
+    const v = { ...kartu, ...baru };
+    setKartu(v);
+    tulisKartu(v);
+  };
+  const [laciKartu, setLaciKartu] = useState('bentuk');
   const cardRef = useRef(null);
   const tabRefs = useRef([]);
   const figureRef = useRef(null);
@@ -710,12 +744,6 @@ const Lemari = () => {
       figureRef.current?.animate?.(bingkai, { duration: ms, easing: 'cubic-bezier(.3,.7,.3,1)' });
     }
     if (!bacaSudahColek()) tulisSudahColek();
-  };
-  const colekWajah = (e) => {
-    const r = e.currentTarget.getBoundingClientRect();
-    // Lewat papan ketik tidak ada titiknya: hidung.
-    const x = e.detail && r.width ? (e.clientX - r.left) / r.width : 0.5;
-    sentuh(bagianWajah(x), WAJAH.x + x * WAJAH.w, WAJAH.y + WAJAH.h * 0.4);
   };
   // Ajakan sekali per kunjungan, sampai pemain pernah mencoba.
   useEffect(() => {
@@ -811,7 +839,7 @@ const Lemari = () => {
       },
       () => setShows([]),
     );
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [params]);
   useEffect(() => {
     if (kenangan && !shows) muatKenangan();
   }, [kenangan]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -940,11 +968,7 @@ const Lemari = () => {
     setStatus('capturing');
     const filename = `lemari-eli-${template}${ukuran === 'story' ? '-story' : ''}-${today}.png`;
     try {
-      if (document.fonts?.ready) await document.fonts.ready;
-      await Promise.all([...cardRef.current.querySelectorAll('img')].map((img) => (img.complete ? null : img.decode().catch(() => null))));
-      const { toBlob } = await import('html-to-image');
-      const blob = await toBlob(cardRef.current, { pixelRatio: 2, cacheBust: true, backgroundColor: '#fdf6ee' });
-      if (!blob) throw new Error('empty image');
+      const blob = await kartuJadiBlob(cardRef.current, { pixelRatio: 2, backgroundColor: '#fdf6ee' });
       // A look saved as a card pays the day's arcade buah (lib/gameRewards.js).
       claimGameBuah('lemari', 1);
       bunyi('kamera');
@@ -999,70 +1023,107 @@ const Lemari = () => {
     setStikerPilih(next.at(-1).id);
     bunyi('stiker');
   };
+  const [captionSiap, setCaptionSiap] = useState(false);
+  const salinCaption = async () => {
+    const gaya = judulKartu ? `Gayanya: ${judulKartu}. ` : '';
+    try {
+      await navigator.clipboard.writeText(`Aku habis mendandani Eli di Lemari Eli 🎀🐻 ${gaya}Sekarang giliranmu 👉 ${shareUrl}\n\n(game buatan penggemar) #LemariEli`);
+      setCaptionSiap(true);
+      setTimeout(() => setCaptionSiap(false), 1800);
+    } catch {
+      setPesan({ teks: 'Caption belum bisa disalin' });
+    }
+  };
+  const booth = template === 'photobooth';
+  const isiKartu = { template, ukuran, outfit, ekspresi, dekat, setLabel: judulKartu, about: kalimatKartu, tanggal: hari ? tanggalHari(hari.date) : undefined, name: cleanName(name), stiker, ...kartu };
   const cardSection = (
     <div className="flex flex-col items-center gap-4 sm:flex-row sm:items-start">
       <div className="flex w-full max-w-[280px] flex-shrink-0 flex-col items-center gap-3">
-        <CardPreview template={template} ukuran={ukuran} outfit={outfit} ekspresi={ekspresi} dekat={dekat} setLabel={judulKartu} about={kalimatKartu} tanggal={hari ? tanggalHari(hari.date) : undefined} name={cleanName(name)}stiker={stiker} besar={stiker.length > 0}>
+        <CardPreview {...isiKartu} besar>
           {(skala) => <PeganganStiker stiker={stiker} skala={skala} pilih={stikerPilih} onPilih={setStikerPilih} onUbah={setStiker} />}
         </CardPreview>
-        <LaciStiker stiker={stiker} pilih={stikerPilih} penuh={stiker.length >= STIKER_MAX} onTambah={tempel} onUbah={setStiker} />
       </div>
       <div className="w-full min-w-0 flex-1">
-        <p className="text-[10px] font-black uppercase tracking-[0.2em] text-[color:var(--retro-text-muted)]">Bentuk kartu</p>
-        <div role="radiogroup" aria-label="Bentuk kartu" className="mt-1.5 flex flex-wrap gap-2">
-          {TEMPLATES.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              role="radio"
-              aria-checked={template === t.id}
-              onClick={() => setTemplate(t.id)}
-              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-bold transition-colors ${
-                template === t.id ? 'border-[color:var(--retro-burgundy)] bg-[color:var(--retro-burgundy)] text-[color:var(--retro-cream)]' : 'border-[color:var(--retro-brown-dark)]/12 bg-white/70 text-[color:var(--retro-text-primary)] hover:border-[color:var(--retro-burgundy)]/40'
-              }`}
-            >
-              <i className={`${t.icon} text-sm`} aria-hidden="true" /> {t.label}
+        <div role="group" aria-label="Hias kartu" className="mb-3 flex rounded-full bg-[color:var(--retro-brown-dark)]/10 p-1">
+          {[['bentuk', 'Bentuk', 'ri-layout-4-line'], ['muka', 'Muka', 'ri-emotion-laugh-line'], ['stiker', 'Stiker', 'ri-bear-smile-line']].map(([id, label, icon]) => (
+            <button key={id} type="button" aria-pressed={laciKartu === id} onClick={() => setLaciKartu(id)} className={`flex flex-1 items-center justify-center gap-1.5 rounded-full py-2 text-xs font-bold transition-colors ${laciKartu === id ? 'bg-white text-[color:var(--retro-burgundy)] shadow-sm' : 'text-[color:var(--retro-text-primary)]'}`}>
+              <i className={`${icon} text-base`} aria-hidden="true" /> {label}
             </button>
           ))}
         </div>
-        <div role="radiogroup" aria-label="Ukuran kartu" className="mt-2 flex flex-wrap gap-2">
-          {UKURAN.map((u) => (
-            <button
-              key={u.id}
-              type="button"
-              role="radio"
-              aria-checked={ukuran === u.id}
-              onClick={() => {
-                setUkuran(u.id);
-                tulisUkuran(u.id);
-              }}
-              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-bold transition-colors ${
-                ukuran === u.id ? 'border-[color:var(--retro-burgundy)] bg-[color:var(--retro-burgundy)] text-[color:var(--retro-cream)]' : 'border-[color:var(--retro-brown-dark)]/12 bg-white/70 text-[color:var(--retro-text-primary)] hover:border-[color:var(--retro-burgundy)]/40'
-              }`}
-            >
-              <i className={`${u.icon} text-sm`} aria-hidden="true" /> {u.label}
-            </button>
-          ))}
-        </div>
-        <div role="radiogroup" aria-label="Bingkai kartu" className="mt-2 flex flex-wrap gap-2">
-          {[[false, 'Seluruh badan', 'ri-user-line'], [true, 'Setengah badan', 'ri-zoom-in-line']].map(([v, label, icon]) => (
-            <button
-              key={label}
-              type="button"
-              role="radio"
-              aria-checked={dekat === v}
-              onClick={() => {
-                setDekat(v);
-                tulisDekat(v);
-              }}
-              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-bold transition-colors ${
-                dekat === v ? 'border-[color:var(--retro-burgundy)] bg-[color:var(--retro-burgundy)] text-[color:var(--retro-cream)]' : 'border-[color:var(--retro-brown-dark)]/12 bg-white/70 text-[color:var(--retro-text-primary)] hover:border-[color:var(--retro-burgundy)]/40'
-              }`}
-            >
-              <i className={`${icon} text-sm`} aria-hidden="true" /> {label}
-            </button>
-          ))}
-        </div>
+        {laciKartu === 'stiker' && <LaciStiker stiker={stiker} pilih={stikerPilih} penuh={stiker.length >= STIKER_MAX} onTambah={tempel} onUbah={setStiker} />}
+        {laciKartu === 'muka' && <LaciMuka muka={booth ? wajahBooth(ekspresi, kartu.muka, kartu.kotak) : null} ekspresi={ekspresi} onMuka={(muka) => ubahKartu({ muka })} onEkspresi={pilihWajah} />}
+        {laciKartu === 'bentuk' && (
+          <>
+            <div role="radiogroup" aria-label="Bentuk kartu" className="mt-1.5 flex flex-wrap gap-2">
+              {TEMPLATES.map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={template === t.id}
+                  onClick={() => setTemplate(t.id)}
+                  className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-bold transition-colors ${
+                    template === t.id ? 'border-[color:var(--retro-burgundy)] bg-[color:var(--retro-burgundy)] text-[color:var(--retro-cream)]' : 'border-[color:var(--retro-brown-dark)]/12 bg-white/70 text-[color:var(--retro-text-primary)] hover:border-[color:var(--retro-burgundy)]/40'
+                  }`}
+                >
+                  <i className={`${t.icon} text-sm`} aria-hidden="true" /> {t.label}
+                </button>
+              ))}
+            </div>
+            {booth && (
+              <div role="radiogroup" aria-label="Isi photobooth" className="mt-2 flex flex-wrap gap-2">
+                {KOTAK.map((n) => (
+                  <button key={n} type="button" role="radio" aria-checked={kartu.kotak === n} onClick={() => ubahKartu({ kotak: n })} className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-bold transition-colors ${kartu.kotak === n ? 'border-[color:var(--retro-burgundy)] bg-[color:var(--retro-burgundy)] text-[color:var(--retro-cream)]' : 'border-[color:var(--retro-brown-dark)]/12 bg-white/70 text-[color:var(--retro-text-primary)] hover:border-[color:var(--retro-burgundy)]/40'}`}>
+                    <i className={`${{ 3: 'ri-user-line', 4: 'ri-layout-grid-line', 9: 'ri-grid-line' }[n]} text-sm`} aria-hidden="true" /> {n === 3 ? 'Baju + 3 muka' : `${n} muka`}
+                  </button>
+                ))}
+              </div>
+            )}
+            {(booth || template === 'imut') && <PilihWarna warna={kartu.warna} onPilih={(warna) => ubahKartu({ warna })} />}
+            <div role="radiogroup" aria-label="Ukuran kartu" className="mt-2 flex flex-wrap gap-2">
+              {UKURAN.map((u) => (
+                <button
+                  key={u.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={ukuran === u.id}
+                  onClick={() => {
+                    setUkuran(u.id);
+                    tulisUkuran(u.id);
+                  }}
+                  className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-bold transition-colors ${
+                    ukuran === u.id ? 'border-[color:var(--retro-burgundy)] bg-[color:var(--retro-burgundy)] text-[color:var(--retro-cream)]' : 'border-[color:var(--retro-brown-dark)]/12 bg-white/70 text-[color:var(--retro-text-primary)] hover:border-[color:var(--retro-burgundy)]/40'
+                  }`}
+                >
+                  <i className={`${u.icon} text-sm`} aria-hidden="true" /> {u.label}
+                </button>
+              ))}
+            </div>
+            {/* Photobooth selalu setengah badan. */}
+            {template !== 'photobooth' && (
+              <div role="radiogroup" aria-label="Bingkai kartu" className="mt-2 flex flex-wrap gap-2">
+                {[[false, 'Seluruh badan', 'ri-user-line'], [true, 'Setengah badan', 'ri-zoom-in-line']].map(([v, label, icon]) => (
+                  <button
+                    key={label}
+                    type="button"
+                    role="radio"
+                    aria-checked={dekat === v}
+                    onClick={() => {
+                      setDekat(v);
+                      tulisDekat(v);
+                    }}
+                    className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-bold transition-colors ${
+                      dekat === v ? 'border-[color:var(--retro-burgundy)] bg-[color:var(--retro-burgundy)] text-[color:var(--retro-cream)]' : 'border-[color:var(--retro-brown-dark)]/12 bg-white/70 text-[color:var(--retro-text-primary)] hover:border-[color:var(--retro-burgundy)]/40'
+                    }`}
+                  >
+                    <i className={`${icon} text-sm`} aria-hidden="true" /> {label}
+                  </button>
+                ))}
+              </div>
+            )}
+          </>
+        )}
         <div className="mt-4 flex flex-wrap items-end gap-2">
           <label className="flex-1 min-w-[180px] text-[10px] font-black uppercase tracking-[0.2em] text-[color:var(--retro-text-muted)]">
             Didandani oleh (opsional)
@@ -1078,6 +1139,9 @@ const Lemari = () => {
           </label>
           <button type="button" className={btnPrimary} onClick={saveCard} disabled={status === 'capturing'}>
             <i className={status === 'capturing' ? 'ri-loader-4-line animate-spin' : 'ri-image-add-line'} aria-hidden="true" /> {cardLabel}
+          </button>
+          <button type="button" className={btnGhost} onClick={salinCaption}>
+            <i className={captionSiap ? 'ri-check-line' : 'ri-file-copy-line'} aria-hidden="true" /> {captionSiap ? 'Caption tersalin' : 'Salin caption'}
           </button>
         </div>
         <p className="mt-2 text-[11px] text-[color:var(--retro-text-muted)]">Kartu 1080×{2 * ukuranKini.tinggi}, {ukuranKini.untuk}.</p>
@@ -1258,21 +1322,7 @@ const Lemari = () => {
         </div>
         <div className="pointer-events-none absolute inset-0 z-10 flex items-end justify-center">
           <div className="relative h-full max-w-full" style={{ aspectRatio: CANVAS_ASPECT, ...(frame ? { width: frame.w, height: frame.h } : null) }}>
-            {[
-              { nama: 'Elus kepala Eli', letak: { x: 38, y: 5.5, w: 18, h: 8.2 }, onClick: () => sentuh('kepala', 47, 8) },
-              { nama: 'Colek wajah Eli', letak: WAJAH, onClick: colekWajah },
-              { nama: 'Tos tangan kanan Eli', letak: { x: 27, y: 45.5, w: 10, h: 8.5 }, onClick: () => sentuh('tangan', 32, 48) },
-              { nama: 'Tos tangan kiri Eli', letak: { x: 57, y: 45.5, w: 10, h: 8.5 }, onClick: () => sentuh('tangan', 62, 48) },
-            ].map(({ nama, letak, onClick }) => (
-              <button
-                key={nama}
-                type="button"
-                onClick={onClick}
-                aria-label={nama}
-                className="pointer-events-auto absolute touch-manipulation rounded-[45%] outline-none focus-visible:ring-2 focus-visible:ring-[#e3bd6a]"
-                style={{ left: `${letak.x}%`, top: `${letak.y}%`, width: `${letak.w}%`, height: `${letak.h}%`, WebkitTapHighlightColor: 'transparent' }}
-              />
-            ))}
+            <ZonaColek onSentuh={sentuh} />
             {colek && !motionOff && <EfekColek key={colek.n} {...colek} />}
           </div>
         </div>
@@ -1322,6 +1372,16 @@ const Lemari = () => {
         )}
         {/* Tombol suara di ponsel: header sudah penuh. */}
         {tombolSuara('absolute left-12 top-2 z-20 flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-black/45 text-white/90 sm:hidden')}
+        {/* Jalan pintas ke 25 muka Eli. */}
+        <button
+          type="button"
+          onClick={() => setTab('wajah')}
+          aria-label="Ganti muka Eli"
+          className={`absolute left-12 top-14 z-20 flex w-10 flex-col items-center rounded-full border py-1.5 text-white/90 transition-colors sm:left-[calc(min(11vw,170px)+0.5rem)] sm:top-3 ${tab === 'wajah' ? 'border-[#e3bd6a] bg-[#7c2d34]' : 'border-white/15 bg-black/45'}`}
+        >
+          <i className="ri-emotion-laugh-line text-xl leading-6" aria-hidden="true" />
+          <span className="text-[9px] font-bold leading-3">Muka</span>
+        </button>
         {/* Pesan singkat (rak, luaran). */}
         <div role="status" aria-live="polite" className="pointer-events-none absolute inset-x-0 bottom-0.5 z-20 flex justify-center px-3 lg:bottom-1">
           {pesan && (
@@ -1647,12 +1707,8 @@ const Lemari = () => {
                 return (
                   <li key={e.id || 'lagu'} className="flex-shrink-0 snap-start">
                     <button type="button" aria-pressed={on} onClick={() => pilihWajah(e.id)} className={`flex ${LEBAR_ITEM} flex-col rounded-2xl p-1.5 transition-all hover:-translate-y-0.5 ${on ? TILE_ON : TILE_OFF}`}>
-                      <span className="relative block aspect-square overflow-hidden rounded-xl bg-gradient-to-b from-[#f6e7d2] to-[#e2c9a8]">
-                        {/* Potongan wajah dari base_body: 190 piksel kanvas mulai (488, 146). */}
-                        <span className="absolute" style={{ width: `${(1240 / 190) * 100}%`, aspectRatio: CANVAS_ASPECT, left: `${(-488 / 190) * 100}%`, top: `${(-146 / 190) * 100}%` }}>
-                          <img src={fullSrc(BASE_LAYERS.body)} alt="" className="absolute inset-0 h-full w-full max-w-none" />
-                          <Wajah ekspresi={e.id || (match && EKSPRESI_SET[match.set.id]) || 'senyum'} diam />
-                        </span>
+                      <span className="relative block">
+                        <MukaKecil ekspresi={e.id || (match && EKSPRESI_SET[match.set.id]) || 'senyum'} className="rounded-xl bg-gradient-to-b from-[#f6e7d2] to-[#e2c9a8]" />
                         {!e.id && <i className="ri-music-2-line absolute bottom-1 right-1 rounded-full bg-[#7c2d34] px-1 text-xs text-white" aria-hidden="true" />}
                       </span>
                       <span className={`${NAMA_ITEM} ${on ? 'text-[#f0cf83]' : 'text-white/80'}`}>{e.label}</span>
@@ -1784,7 +1840,7 @@ const Lemari = () => {
       {/* Off-screen card for "Simpan kartu" (capture the inner board, not the moved holder). */}
       <div aria-hidden="true" style={{ position: 'fixed', left: -10000, top: 0, pointerEvents: 'none' }}>
         <div ref={cardRef}>
-          <CardBoard template={template} ukuran={ukuran} outfit={outfit} ekspresi={ekspresi} dekat={dekat} setLabel={judulKartu} about={kalimatKartu} tanggal={hari ? tanggalHari(hari.date) : undefined} name={cleanName(name)} stiker={stiker} />
+          <CardBoard {...isiKartu} />
         </div>
       </div>
 

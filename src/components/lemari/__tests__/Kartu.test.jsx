@@ -1,9 +1,12 @@
-import { render } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { fireEvent, render } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { LEMARI_ITEMS, LEMARI_SETS, SLOTS } from '../../../data/lemari';
+import { EKSPRESI } from '../../../data/lemariWajah';
 import { applySet, startingOutfit } from '../../../lib/lemari';
 import { KELOMPOK, LACI, kelompokDari } from '../../../lib/lemariKelompok';
 import { CardBoard, TEMPLATES, UKURAN, letakFigur } from '../Kartu';
+import { LaciMuka } from '../PilihKartu';
+import { KOTAK, WARNA_KARTU, acakMuka, bacaKartu, tulisKartu, wajahBooth } from '../../../lib/lemariKartu';
 
 describe('kelompok laci', () => {
   it('setiap slot yang punya item ada di tepat satu kelompok', () => {
@@ -31,6 +34,38 @@ describe('kartu', () => {
       expect(latar.top).toBeLessThanOrEqual(0.001);
       expect(latar.top + latar.tinggi).toBeGreaterThanOrEqual(500);
     }
+  });
+  it('photobooth: muka berbeda-beda, pilihan pemain dipakai', () => {
+    for (const { id } of EKSPRESI) for (const n of KOTAK) {
+      const w = wajahBooth(id, null, n);
+      expect(w.indexOf(id)).toBe(n === 3 ? -1 : 0); // isi 3: sudah di foto seluruh badan
+      expect(new Set(w).size).toBe(n);
+      for (const e of w) expect(EKSPRESI.some((x) => x.id === e), e).toBe(true);
+    }
+    expect(wajahBooth('senyum', ['juling', 'entah'], 4).slice(0, 2)).toEqual(['juling', 'kucing']);
+    for (const n of KOTAK) expect(new Set(acakMuka(n)).size).toBe(n);
+  });
+  it('pilihan kartu diingat; yang asing diabaikan', () => {
+    localStorage.clear();
+    expect(bacaKartu()).toEqual({ warna: 'pink', kotak: 3, muka: null });
+    tulisKartu({ warna: 'mint', kotak: 9, muka: ['juling', 'entah'] });
+    expect(bacaKartu()).toEqual({ warna: 'mint', kotak: 9, muka: ['juling', null] });
+    tulisKartu({ warna: 'neon', kotak: 7 });
+    expect(bacaKartu()).toEqual({ warna: 'pink', kotak: 3, muka: null });
+    expect(new Set(WARNA_KARTU.map((w) => w.id)).size).toBe(WARNA_KARTU.length);
+    localStorage.clear();
+  });
+  it('memilih muka mengisi kotak yang dipilih, atau muka Eli di bentuk lain', () => {
+    const onMuka = vi.fn();
+    const onEkspresi = vi.fn();
+    const a = render(<LaciMuka muka={['senyum', 'kucing', 'ngakak', 'melet']} ekspresi="senyum" onMuka={onMuka} />);
+    fireEvent.click(a.getByLabelText('Kotak 3: Ngakak'));
+    fireEvent.click(a.getByRole('radio', { name: 'Curiga' }));
+    expect(onMuka).toHaveBeenCalledWith(['senyum', 'kucing', 'curiga', 'melet']);
+    a.unmount();
+    const b = render(<LaciMuka ekspresi="senyum" onEkspresi={onEkspresi} />);
+    fireEvent.click(b.getByRole('radio', { name: 'Mewek' }));
+    expect(onEkspresi).toHaveBeenCalledWith('mewek');
   });
   it('setiap bentuk dan ukuran memuat judul, nama, dan alamat situs', () => {
     const outfit = applySet(startingOutfit(), LEMARI_SETS[0]);

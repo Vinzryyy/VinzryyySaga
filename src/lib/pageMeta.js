@@ -200,6 +200,7 @@ export const PAGES = {
     path: '/mini-games/lemari',
     title: 'Lemari Eli · Mini Games',
     description: 'Lemari Eli: dandani Eli dengan kostum panggungnya, kenali cerita di balik tiap kostum, lalu simpan gayamu sebagai kartu.',
+    image: `${SITE_URL}/og/lemari.jpg`,
     // Link-only for now (LEMARI_IN_HUB): kept out of search engines, but shared
     // links still get this preview.
     noindex: true,

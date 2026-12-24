@@ -374,7 +374,17 @@ hanya di tempat kaki Eli (`kaki`), supaya punggung kaki dan kaus kaki terlihat. 
   Urutan wajahnya di `COLEKAN` (`src/data/lemariWajah.js`). Hanya ekspresi dan
   efek, tanpa kalimat yang seolah diucapkan Eli, dan tidak ada bagian badan lain.
 - **Stiker kartu:** gambarnya di `src/components/lemari/Stiker.jsx`, aturannya
-  di `src/lib/lemariStiker.js` (paling banyak 12, letaknya pecahan kartu).
+  di `src/lib/lemariStiker.js` (32 jenis dalam lima kelompok, paling banyak 12 per kartu, letaknya pecahan kartu).
+- **Bentuk kartu:** Photobooth (bawaan pemain baru; mukanya dari `wajahBooth`
+  di `lemariKartu.js`) dan Imut menyusul Klasik, Polaroid, dan Tiket Teater.
+- **Pilihan kartu** (`src/lib/lemariKartu.js`, diingat di perangkat): enam warna,
+  Photobooth baju + 3 muka (bawaan), 4, atau 9 muka, dan muka di tiap kotak (`PilihKartu.jsx`). Tombol
+  "Muka" di panggung membuka laci Wajah.
+- **Menyimpan kartu:** `src/lib/lemariGambar.js` menggambar fotonya langsung ke
+  kanvas. Jangan kembali ke `toBlob` html-to-image untuk seluruh kartu: di Safari
+  dan iPhone fotonya bisa kosong. Uji juga di mesin Safari, bukan hanya Chrome.
+- **Berbagi:** "Salin caption" menyalin teks dan link gaya; pratinjau link-nya
+  `public/og/lemari.jpg`.
 
 ## Selalu berpakaian
 

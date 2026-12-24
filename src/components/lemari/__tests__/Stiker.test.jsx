@@ -1,14 +1,16 @@
 import { fireEvent, render } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { startingOutfit } from '../../../lib/lemari';
-import { BESAR_MAX, JENIS_STIKER, STIKER_MAX, geserStiker, tambahStiker, ubahStiker } from '../../../lib/lemariStiker';
+import { BESAR_MAX, GRUP_STIKER, JENIS_STIKER, STIKER_MAX, geserStiker, tambahStiker, ubahStiker } from '../../../lib/lemariStiker';
 import { CardBoard } from '../Kartu';
 import { LaciStiker, PeganganStiker, Stiker } from '../Stiker';
 
 const penuh = () => Array.from({ length: STIKER_MAX + 3 }).reduce((d, _, i) => tambahStiker(d, JENIS_STIKER[i % JENIS_STIKER.length].id), []);
 
 describe('stiker kartu', () => {
-  it('setiap jenis punya gambar', () => {
+  it('setiap jenis punya gambar dan kelompok', () => {
+    expect(new Set(JENIS_STIKER.map((j) => j.id)).size).toBe(JENIS_STIKER.length);
+    for (const j of JENIS_STIKER) expect(GRUP_STIKER.some((g) => g.id === j.grup), j.id).toBe(true);
     for (const j of JENIS_STIKER) expect(render(<Stiker jenis={j.id} />).container.querySelector('svg'), j.id).toBeTruthy();
   });
   it('ada batasnya, id-nya unik, dan tempat awalnya berbeda', () => {
