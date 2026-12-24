@@ -167,7 +167,7 @@ export const WARGA = [
     gaya: 'angklung',
     jam: [8, 22],
     kata: ['Satu angklung cuma punya satu nada.', 'Makanya tidak bisa dimainkan sendirian. Harus saling dengar.', 'Coba sentuh dari yang paling kecil.'],
-    spec: { body: 'elder', outfit: 'robe', top: '#6a4a3a', accent: '#d9b46a', pattern: 'flowers', obi: '#3a2a22', skin: KULIT[2], hair: '#d8d2c8', hairStyle: 'cropped', gear: ['glasses'] },
+    spec: { body: 'lansia', outfit: 'robe', top: '#6a4a3a', accent: '#d9b46a', pattern: 'flowers', obi: '#3a2a22', skin: KULIT[2], hair: '#d8d2c8', hairStyle: 'cropped', gear: ['glasses'] },
   },
   {
     id: 'teh-a',
@@ -229,7 +229,7 @@ export const WARGA = [
     gaya: 'tunggu',
     jam: [6, 21],
     kata: ['Tiap sore saya duduk di sini. Panggung itu tidak pernah benar-benar kosong.', 'Dengar saja kendangnya.'],
-    spec: { body: 'elder', outfit: 'shirt', top: '#8f8a6a', bottom: '#4a4238', skin: KULIT[1], hair: '#e2ddd2', hairStyle: 'cropped', gear: ['glasses'], shoes: '#3a2c22' },
+    spec: { body: 'lansia', outfit: 'shirt', top: '#8f8a6a', bottom: '#4a4238', skin: KULIT[1], hair: '#e2ddd2', hairStyle: 'cropped', gear: ['glasses'], shoes: '#3a2c22' },
   },
 ];
 

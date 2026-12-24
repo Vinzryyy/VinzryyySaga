@@ -12,7 +12,7 @@ import React, { useContext, useEffect, useMemo, useRef, useState, useSyncExterna
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { isMotionOff } from '../../../../lib/motionPref';
-import { B, createFigure, disposeFigure, figureMaterial } from '../../kit/figureKit';
+import { B, badanTua, createFigure, disposeFigure, figureMaterial } from '../../kit/figureKit';
 import {
   poseBreath,
   poseClap,
@@ -510,7 +510,7 @@ function Orang({ def, material, seed, urut, debut, kini }) {
     s.y = s.y === null || (!rute && def.murid === undefined) ? y : dekati(s.y, y, 14, dt);
 
     poseReset(fig);
-    if (def.spec.body === 'elder') poseElder(fig, 1);
+    if (badanTua(def.spec.body)) poseElder(fig, 1);
     poseBreath(fig, t, seed * 6, 1 - 0.7 * s.jalan, !def.lesehan);
     poseWalk(fig, s.fase, s.jalan, { stride: LANGKAH });
     if (def.lesehan) poseDuduk(fig, 1, { gaya: def.lesehan === true ? 'peluk' : def.lesehan, sisi: def.sisi, t: calm ? 0 : t, seed: seed * 6 });
@@ -525,7 +525,7 @@ function Orang({ def, material, seed, urut, debut, kini }) {
       R: kosong(false) && hujan() < 0.15,
       lega: false,
       jam: townHour(),
-      tua: def.spec.body === 'elder',
+      tua: badanTua(def.spec.body),
       anak: false,
       topi: gear.some((x) => ['cap', 'caping', 'brim', 'hood', 'headphones', 'beret'].includes(x)),
       sapa: null,

@@ -24,6 +24,7 @@
 import * as THREE from 'three';
 import { merge, place, roundedBox } from './geometry';
 import { clamp, lerp, smoothstep } from './rng';
+import { MULUT_Y, ciriWajah, pasangWajah } from './wajahNyata';
 
 const TAU = Math.PI * 2;
 
@@ -95,7 +96,11 @@ export const BODIES = {
   remaja: { headY: 0.86, hs: 0.079, sw: 0.102, hw: 0.09, girth: 0.77, scale: 0.72 },
   kekar: { headY: 0.9, hs: 0.081, sw: 0.137, hw: 0.124, girth: 1.0, scale: 0.75 },
   bocah: { headY: 0.72, hs: 0.086, sw: 0.092, hw: 0.084, girth: 0.72, scale: 0.7 },
+  lansia: { headY: 0.885, hs: 0.08, sw: 0.118, hw: 0.106, girth: 0.88, scale: 0.74 },
 };
+/** Badan berproporsi manusia memakai muka dari wajahNyata.js. */
+const NYATA = new Set(['dewasa', 'ramping', 'remaja', 'kekar', 'bocah', 'lansia']);
+export const badanTua = (body) => body === 'elder' || body === 'lansia';
 
 export function figureMetrics(body = 'medium') {
   const b = BODIES[body] || BODIES.medium;
@@ -107,6 +112,7 @@ export function figureMetrics(body = 'medium') {
   const armLen = (shoulderY - hipY) * (body === 'short' ? 1.06 : 1.2);
   return {
     ...b,
+    nyata: NYATA.has(body),
     neckTop,
     shoulderY,
     hipY,
@@ -119,7 +125,7 @@ export function figureMetrics(body = 'medium') {
     foreR: 0.029 * b.girth,
     upperLen: armLen * 0.5,
     foreLen: armLen * 0.44,
-    shoulderX: b.sw - 0.002,
+    shoulderX: NYATA.has(body) ? b.sw * 0.95 : b.sw - 0.002,
     legLen: hipY - ANKLE,
   };
 }
@@ -196,6 +202,7 @@ function cloth(g, hex, y0, y1, { lo = 0.8, accent = null, pattern = null, seed =
     g.setAttribute('aPat', new THREE.BufferAttribute(pat, 2));
     g.setAttribute('aAcc', new THREE.BufferAttribute(accArr, 3));
   }
+  g.userData.kain = true;
   return g;
 }
 
@@ -343,6 +350,7 @@ function onFace(hs, x, y, jaw, out = 0) {
 }
 
 function buildHead(m, s, parts) {
+  if (NYATA.has(s.body)) return buildHeadNyata(m, s, parts);
   const hs = m.hs;
   const hp = [];
   const skin = s.skin;
@@ -452,6 +460,25 @@ function buildHead(m, s, parts) {
   }
 }
 
+function buildHeadNyata(m, s, parts) {
+  const f = ciriWajah(s);
+  const hp = [];
+  const put = (g, bone = B.head) => {
+    g.userData.bone = bone;
+    hp.push(g);
+  };
+  pasangWajah({ m, s, f, put, tint, solid, ball, B });
+  buildHair(m, s, f, put);
+  buildHeadGear(m, s, { push: (g) => put(g) });
+  for (const g of hp) {
+    // Kepala manusia lebih sempit dari bola; rambut dan topinya ikut. Kerudung
+    // yang jatuh ke bahu tetap selebar bahunya.
+    if (!g.userData.weigh) g.scale(0.88, 1, 1);
+    g.translate(0, m.headY, 0);
+    parts.push(rig(g, g.userData.bone, g.userData.weigh));
+  }
+}
+
 /** Nilai halus lewat titik-titik [sudut, nilai] (sudut naik). */
 function curve(keys, a) {
   if (a <= keys[0][0]) return keys[0][1];
@@ -545,6 +572,7 @@ function buildHijab(m, s, put) {
   const pos = [];
   const idx = [];
   const color = s.hijab || s.hair;
+  const nyata = NYATA.has(s.body); // dagunya lebih rendah, mukanya lebih sempit
   const grid = (rows, close) => {
     const base = pos.length / 3 - rows * SEG;
     for (let j = 0; j < rows - 1; j++) {
@@ -564,7 +592,8 @@ function buildHijab(m, s, put) {
       const open = 0.98 - 0.1 * Math.max(0, Math.sin(psi)) + 0.03 * Math.cos(psi * 2);
       const phi = lerp(open, Math.PI, Math.max(0, (j - 1) / (N - 1)));
       const R = hs * (j === 0 ? 1.0 : 1.095 + 0.02 * Math.sin(u * Math.PI) + 0.02 * smoothstep(0.35, 0, u));
-      pos.push(Math.cos(psi) * Math.sin(phi) * R, Math.sin(psi) * Math.sin(phi) * R, Math.cos(phi) * R * 0.99);
+      const y = Math.sin(psi) * Math.sin(phi) * R;
+      pos.push(Math.cos(psi) * Math.sin(phi) * R, nyata && y < 0 ? y * 1.15 : y, Math.cos(phi) * R * 0.99);
     }
   }
   grid(N + 1, true);
@@ -577,8 +606,9 @@ function buildHijab(m, s, put) {
   // dan pangkal lengan. [y, jari-jari kiri-kanan, jari-jari depan-belakang]
   const H = m.shoulderY - m.headY;
   const K = [
-    [-hs * 0.66, hs * 0.89, hs * 0.87],
-    [-hs * 0.95, hs * 0.8, hs * 0.8],
+    ...(nyata
+      ? [[-hs * 0.84, hs * 0.8, hs * 0.87], [-hs * 1.12, hs * 0.7, hs * 0.76]]
+      : [[-hs * 0.66, hs * 0.89, hs * 0.87], [-hs * 0.95, hs * 0.8, hs * 0.8]]),
     [H + 0.034, m.sw * 0.66, m.sw * 0.68],
     [H + 0.028, m.sw * 0.98, m.sw * 0.84],
     [H + 0.008, m.sw + 0.036, m.sw * 0.94],
@@ -860,6 +890,21 @@ function torsoProfile(m) {
   const y0 = m.waistY - 0.055;
   const y1 = m.shoulderY;
   const sw = m.sw;
+  if (m.nyata) {
+    // Bahu manusia: turun dari leher lewat otot pundak, pinggang lebih ramping.
+    return [
+      [sw * 0.74, y0],
+      [sw * 0.76, m.waistY],
+      [sw * 0.85, lerp(m.waistY, y1, 0.35)],
+      [sw * 0.93, lerp(m.waistY, y1, 0.65)],
+      [sw * 0.93, y1 - 0.05],
+      [sw * 0.87, y1 - 0.024],
+      [sw * 0.72, y1 - 0.004],
+      [sw * 0.52, y1 + 0.011],
+      [0.052, y1 + 0.024],
+      [0.041, y1 + 0.032],
+    ];
+  }
   // Bahu landai: menyatu dengan pangkal lengan, naik halus ke leher.
   return [
     [sw * 0.76, y0],
@@ -1175,6 +1220,49 @@ function buildLower(m, s, parts) {
   }
 }
 
+/**
+ * Tangan berjari: telapak menghadap badan, empat jari sedikit menekuk ke arah
+ * telapak (telunjuk paling lurus), jempol ke depan. Titik genggam ada di telapak.
+ */
+function tangan(m, x, wy, sx) {
+  const q = m.hs * 1.12;
+  const out = [
+    ball(q * 0.13, [x, wy - q * 0.03, 0], 7, [0.8, 1.3, 1]),
+    ball(q * 0.225, [x, wy - q * 0.24, q * 0.01], 9, [0.5, 1.08, 0.94]),
+  ];
+  const jari = (dari, arah, tekuk, panjang, tebal) => {
+    const titik = [];
+    let a = tekuk * 0.25;
+    const p = new THREE.Vector3(...dari);
+    titik.push(p.clone());
+    for (let k = 0; k < 3; k++) {
+      p.x -= sx * Math.sin(a) * panjang * 0.34;
+      p.y -= Math.cos(a) * panjang * 0.34 * arah[1];
+      p.z += arah[0] * panjang * 0.34;
+      titik.push(p.clone());
+      a += tekuk * 0.5;
+    }
+    const g = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(titik), 5, tebal, 6, false);
+    const pos = g.attributes.position;
+    const pusat = new THREE.Vector3();
+    for (let i = 0; i <= 5; i++) {
+      g.parameters.path.getPointAt(i / 5, pusat);
+      const k = i === 5 ? 0.05 : i === 4 ? 0.82 : 1.02 - 0.04 * i;
+      for (let j = 0; j <= 6; j++) {
+        const n = i * 7 + j;
+        pos.setXYZ(n, pusat.x + (pos.getX(n) - pusat.x) * k, pusat.y + (pos.getY(n) - pusat.y) * k, pusat.z + (pos.getZ(n) - pusat.z) * k);
+      }
+    }
+    g.computeVertexNormals();
+    return g;
+  };
+  [[0.135, 0.4, 0.55], [0.048, 0.45, 0.75], [-0.042, 0.42, 0.9], [-0.125, 0.34, 1.05]].forEach(([z, p, t]) =>
+    out.push(jari([x, wy - q * 0.4, q * z], [z * 0.35, 1], t, q * p, q * 0.05)),
+  );
+  out.push(jari([x - sx * q * 0.02, wy - q * 0.16, q * 0.15], [0.55, 0.85], 0.5, q * 0.38, q * 0.06));
+  return out;
+}
+
 function buildArms(m, s, parts) {
   const sleeve = s.jacket || s.sleeve || s.top;
   const longSleeve = s.longSleeve !== false;
@@ -1193,7 +1281,14 @@ function buildArms(m, s, parts) {
         [fb, w],
       ];
     };
-    const shoulder = (k) => [
+    const shoulder = (k) => m.nyata ? [
+      [m.upperR * 1.1 * k, sy - 0.055],
+      [m.upperR * 1.09 * k, sy - 0.032],
+      [m.upperR * 0.97 * k, sy - 0.015],
+      [m.upperR * 0.74 * k, sy - 0.003],
+      [m.upperR * 0.42 * k, sy + 0.004],
+      [0.0005, sy + 0.006],
+    ] : [
       [m.upperR * 1.06 * k, sy - 0.05],
       [m.upperR * 1.1 * k, sy - 0.022],
       [m.upperR * 1.0 * k, sy - 0.004],
@@ -1216,6 +1311,10 @@ function buildArms(m, s, parts) {
       parts.push(rig(cloth(sode, sleeve, end, sy, { lo: 0.8, accent: s.accent, pattern: s.pattern, seed: s.seed + 7 }), 0, bend));
     } else {
       parts.push(rig(solid(limb(x, [[m.foreR * 0.86, wy + 0.002], [m.foreR * 1.01, wy + 0.001], [m.foreR * 1.03, wy + 0.018], [m.foreR * 0.9, wy + 0.018]], 12), s.cuff || hexShade(sleeve, 0.86)), fb));
+    }
+    if (m.nyata) {
+      for (const g of tangan(m, x, wy, sx)) parts.push(rig(solid(g, s.skin, 0.98), hb));
+      continue;
     }
     // Tangan: telapak pipih, jari menekuk ke depan, jempol di sisi depan.
     const q = m.hs;
@@ -1515,6 +1614,8 @@ export function figureGeometry(spec) {
   const s = { ...DEFAULTS, ...spec };
   s.gear = s.gear || [];
   if (!s.brow) s.brow = hexShade(s.hair, 0.82);
+  // Kulit terang tampak kelabu di tempat teduh: rona hangat untuk muka dan tangan.
+  if (NYATA.has(s.body)) s.skin = hexMix(s.skin, '#dc8250', 0.24);
   const m = figureMetrics(s.body);
   const parts = [];
   buildHead(m, s, parts);
@@ -1524,6 +1625,8 @@ export function figureGeometry(spec) {
   buildFeet(m, s, parts);
   buildGear(m, s, parts);
   parts.forEach(ensurePatternAttrs);
+  // Pecahan 0,25 di jenis corak = kain yang berlipat (figLipat); corak dibaca dibulatkan.
+  if (m.nyata) for (const g of parts) if (g.userData.kain) for (let i = 0, a = g.attributes.aPat; i < a.count; i++) a.setX(i, a.getX(i) + 0.25);
   const geometry = merge(parts, KEEP);
   geometry.computeBoundingBox();
   geometry.computeBoundingSphere();
@@ -1537,6 +1640,23 @@ varying vec2 vFigPat;
 varying vec3 vFigAcc;
 varying vec3 vFigRest;
 // Lebar langkah sudut tanpa lonjakan di sambungan atan (belakang badan).
+float figH( vec3 p ) { p = fract( p * vec3( 0.1031, 0.103, 0.0973 ) ); p += dot( p, p.yxz + 33.33 ); return fract( ( p.x + p.y ) * p.z ); }
+float figN( vec3 p ) {
+	vec3 i = floor( p ), f = fract( p );
+	f = f * f * ( 3.0 - 2.0 * f );
+	return mix( mix( mix( figH( i ), figH( i + vec3( 1, 0, 0 ) ), f.x ), mix( figH( i + vec3( 0, 1, 0 ) ), figH( i + vec3( 1, 1, 0 ) ), f.x ), f.y ),
+		mix( mix( figH( i + vec3( 0, 0, 1 ) ), figH( i + vec3( 1, 0, 1 ) ), f.x ), mix( figH( i + vec3( 0, 1, 1 ) ), figH( i + vec3( 1, 1, 1 ) ), f.x ), f.y ), f.z );
+}
+// Lipatan kain di pose ikat, 0 (lekuk) .. 1: gelombang jatuh tegak dan kerut miring, hanya di sebagian tempat.
+float figLipat( vec3 p ) {
+	vec3 q = p + 20.0;
+	float n = figN( q * 9.0 );
+	float tegak = sin( ( p.x + p.z * 0.9 ) * 78.0 + n * 7.0 );
+	float miring = sin( p.y * 92.0 + abs( p.x ) * 60.0 + n * 8.0 );
+	float m1 = smoothstep( 0.4, 0.8, figN( vec3( q.x * 11.0, q.y * 5.0, q.z * 11.0 ) + 7.0 ) );
+	float m2 = smoothstep( 0.48, 0.82, figN( q * 11.0 + 31.0 ) );
+	return 0.5 + 0.3 * tegak * m1 + 0.36 * miring * m2;
+}
 float figDa( float a ) {
 	return min( fwidth( a ), fwidth( fract( a + 0.5 ) ) );
 }
@@ -1607,9 +1727,26 @@ function figureOnBeforeCompile(shader) {
       '#include <color_fragment>',
       '#include <color_fragment>\nif ( vFigPat.x > 0.5 && vFigPat.x < 8.5 ) diffuseColor.rgb = mix( diffuseColor.rgb, vFigAcc, figPattern( vFigRest, floor( vFigPat.x + 0.5 ), vFigPat.y ) );',
     )
+    .replace(
+      '#include <normal_fragment_maps>',
+      `#include <normal_fragment_maps>
+      if ( fract( vFigPat.x ) > 0.15 && vFigPat.x < 8.5 ) {
+        // Lipatan memudar saat lebih halus dari beberapa piksel.
+        float dekat = 1.0 - smoothstep( 0.004, 0.014, length( fwidth( vFigRest ) ) );
+        if ( dekat > 0.01 ) {
+          float li = figLipat( vFigRest );
+          diffuseColor.rgb *= 1.0 - dekat * 0.16 * smoothstep( 0.5, 0.15, li );
+          vec3 dx = dFdx( -vViewPosition ), dy = dFdy( -vViewPosition );
+          vec3 r1 = cross( dy, normal ), r2 = cross( normal, dx );
+          float det = dot( dx, r1 ) * faceDirection;
+          vec3 lereng = sign( det ) * ( dFdx( li ) * r1 + dFdy( li ) * r2 ) * 0.0042;
+          normal = normalize( abs( det ) * normal - lereng * dekat );
+        }
+      }`,
+    )
     .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nif ( vFigPat.x > 8.5 ) totalEmissiveRadiance += diffuseColor.rgb * 0.75;');
 }
-const figureProgramKey = () => 'town-figure-3';
+const figureProgramKey = () => 'town-figure-4';
 
 /**
  * Bahan sosok: warna verteks + corak kain per piksel, tanpa noise look
@@ -1694,8 +1831,8 @@ export function createFigure(spec, material) {
     [0, -m.foreLen, 0],
     [0, -m.foreLen, 0],
     [0, m.headY - m.hs * 0.03 - m.neckTop, 0],
-    [0, m.headY - m.hs * 0.4 - m.neckTop, 0],
-    [0, m.headY - m.hs * 0.41 - m.neckTop, 0],
+    [0, m.headY + m.hs * (NYATA.has(s.body) ? MULUT_Y : -0.4) - m.neckTop, 0],
+    [0, m.headY + m.hs * (NYATA.has(s.body) ? MULUT_Y : -0.41) - m.neckTop, 0],
     [0, -(m.kneeY - ANKLE), 0],
     [0, -(m.kneeY - ANKLE), 0],
     [m.hipX, 0, 0],

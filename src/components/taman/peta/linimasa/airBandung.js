@@ -233,6 +233,44 @@ const dinding = ({ x, z }, lis, nat) => `
     c = mix(c, c * vec3(0.6, 0.6, 0.5), kaki * 0.75);
     diffuseColor.rgb = mix(diffuseColor.rgb, c, terang);
   }`;
+/**
+ * Toko dan stasiun tua: plester bergelombang, noda hujan yang turun dari
+ * tepian, cat mengelupas sampai plesternya, kaki dinding lembap, dan atap berdebu.
+ */
+export const TOKO_TUA_GLSL = `
+  vec3 nT = normalize(cross(dFdx(vLampPos), dFdy(vLampPos)));
+  float tegakT = 1.0 - smoothstep(0.35, 0.7, abs(nT.y));
+  // Koordinat di bingkai pulau: sumbu dominan, supaya dinding lengkung tidak berbintik.
+  const vec2 RT = vec2(${f3(Math.cos(BANDUNG.rotY))}, ${f3(Math.sin(BANDUNG.rotY))});
+  vec2 sT = vec2(vLampPos.x * RT.x - vLampPos.z * RT.y, vLampPos.x * RT.y + vLampPos.z * RT.x);
+  vec2 aT = abs(vec2(nT.x * RT.x - nT.z * RT.y, nT.x * RT.y + nT.z * RT.x));
+  vec2 pT = vec2(aT.x > aT.y ? sT.y : sT.x, vLampPos.y);
+  float kupasT = 0.0;
+  float terangT = 0.0;
+  {
+    vec3 c = diffuseColor.rgb;
+    float terang = smoothstep(0.2, 0.5, min(c.r, min(c.g, c.b) * 1.15));
+    terangT = terang;
+    float besar = 0.6 * bN(pT * 2.3) + 0.4 * bN(pT * 5.9 + 3.0);
+    c *= 0.9 + 0.18 * besar;
+    float alur = 0.6 * bN(vec2(pT.x * 24.0, pT.y * 0.9)) + 0.4 * bN(vec2(pT.x * 57.0, pT.y * 1.8 + 4.0));
+    float noda = smoothstep(0.5, 0.85, alur) * tegakT * (0.3 + 0.7 * bN(vec2(pT.x * 2.0, pT.y * 1.6 + 9.0)));
+    c *= 1.0 - vec3(0.27, 0.29, 0.34) * noda * (0.4 + 0.6 * terang);
+    // Cat mengelupas: lebih sering di dekat tanah, tepinya bergerigi dan gelap.
+    float bidang = 0.5 * bN(pT * 4.3 + 11.0) + 0.3 * bN(pT * 11.0) + 0.2 * bN(pT * 31.0);
+    float batas = 0.7 - 0.13 * (1.0 - smoothstep(0.1, 0.9, pT.y));
+    kupasT = smoothstep(batas, batas + 0.02, bidang) * tegakT * terang;
+    float bibir = smoothstep(batas - 0.03, batas, bidang) * tegakT * terang - kupasT;
+    c = mix(c, vec3(0.36, 0.31, 0.25) * (0.8 + 0.4 * bN(pT * 60.0)), kupasT * 0.8);
+    c *= 1.0 - 0.18 * bibir;
+    float kaki = (1.0 - smoothstep(0.06, 0.46, pT.y + 0.16 * bN(vec2(pT.x * 6.0, 1.0)))) * tegakT;
+    c *= 1.0 - kaki * vec3(0.24, 0.24, 0.32);
+    float atas = smoothstep(0.6, 0.85, abs(nT.y)) * smoothstep(0.7, 1.0, pT.y);
+    c = mix(c, c * 0.62 + vec3(0.045, 0.05, 0.028), atas * (0.35 + 0.5 * smoothstep(0.45, 0.75, bN(vLampPos.xz * 4.0))));
+    diffuseColor.rgb = clamp(c, 0.0, 1.0);
+  }`;
+/** Relief plester (satuan dunia); bagian terkelupas sedikit masuk. */
+export const TOKO_TIMBUL = '(0.0045 * bN(pT * 8.0) + 0.0012 * bN(pT * 24.0) - 0.004 * kupasT) * tegakT * terangT * (1.0 - smoothstep(3.0, 7.0, length(vViewPosition)))';
 export const DINDING_JPO_GLSL = dinding(JPO, [[1.57, 0.4], [1.73, 0.2], [2.38, 0.35]], true);
 export const DINDING_SATE_GLSL = dinding(SATE, [[0.8, 0.16], [1.33, 0.22], [1.58, 0.25]], false);
 

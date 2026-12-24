@@ -12,7 +12,7 @@
  * Panggil tiap bingkai walau amt 0 (menandai fig.seated untuk peredam).
  */
 import { Euler, Matrix4, Quaternion, Vector3 } from 'three';
-import { B } from './figureKit';
+import { B, badanTua } from './figureKit';
 import { reachArm } from './figureMotion';
 
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
@@ -33,7 +33,7 @@ export const GAYA_SANDAR = ['sandarTegak'];
  */
 export function gayaCocok(spec, bangku) {
   const rok = spec.outfit === 'robe' || spec.outfit === 'dress' || spec.outfit === 'kebaya';
-  const tua = spec.body === 'elder';
+  const tua = badanTua(spec.body);
   if (bangku) {
     if (tua) return ['pangku', 'topang', 'lipat'];
     return rok ? ['pangku', 'topang', 'sandar', 'lipat'] : ['pangku', 'silang', 'condong', 'topang', 'sandar', 'dagu', 'lipat'];

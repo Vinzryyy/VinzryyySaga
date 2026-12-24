@@ -42,9 +42,10 @@ float bN(vec2 q) {
 /**
  * Tambahkan cahaya lampu ke material standar (sekali per material). Tambalan
  * shader yang sudah ada (sosok warga) tetap dipakai. `warna`: GLSL tambahan
- * sesudah warna dasar, dengan vLampPos = posisi dunia dan bN() = noise 0..1.
+ * sesudah warna dasar; `timbul`: tinggi permukaan (float, satuan dunia) untuk
+ * relief halus. Keduanya dengan vLampPos = posisi dunia dan bN() = noise 0..1.
  */
-export function lampLit(material, { doubleSide = false, warna = '', kunci = '' } = {}) {
+export function lampLit(material, { doubleSide = false, warna = '', kunci = '', timbul = '' } = {}) {
   if (material.userData.bandung) return material;
   material.userData.bandung = true;
   if (doubleSide) material.side = THREE.DoubleSide;
@@ -66,6 +67,19 @@ export function lampLit(material, { doubleSide = false, warna = '', kunci = '' }
     s.fragmentShader = s.fragmentShader
       .replace('#include <common>', `#include <common>\nvarying vec3 vLampPos;\nuniform float uLampNight;\nuniform vec4 uLamps[${N_LIGHTS}];${warna ? NOISE : ''}`)
       .replace('#include <color_fragment>', `#include <color_fragment>\n${warna}`)
+      .replace(
+        '#include <normal_fragment_maps>',
+        timbul
+          ? `#include <normal_fragment_maps>
+        {
+          float tinggi = ${timbul};
+          vec3 tx = dFdx(-vViewPosition), ty = dFdy(-vViewPosition);
+          vec3 r1 = cross(ty, normal), r2 = cross(normal, tx);
+          float det = dot(tx, r1) * faceDirection;
+          normal = normalize(abs(det) * normal - sign(det) * (dFdx(tinggi) * r1 + dFdy(tinggi) * r2));
+        }`
+          : '#include <normal_fragment_maps>',
+      )
       .replace(
         '#include <emissivemap_fragment>',
         `#include <emissivemap_fragment>

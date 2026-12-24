@@ -66,7 +66,7 @@ import {
   tepiJurang,
   titianY,
 } from './bandung';
-import { BATU_GLSL, DINDING_JPO_GLSL, DINDING_SATE_GLSL, GLOW, KAWAH, TIRAI, uKabut, KOLAM, SUMBER_AIR, SUNGAI, TANAH_GLSL, batuLit, geometriKaca, tepiLingkaran, uAir } from './airBandung';
+import { BATU_GLSL, DINDING_JPO_GLSL, DINDING_SATE_GLSL, TOKO_TIMBUL, TOKO_TUA_GLSL, GLOW, KAWAH, TIRAI, uKabut, KOLAM, SUMBER_AIR, SUNGAI, TANAH_GLSL, batuLit, geometriKaca, tepiLingkaran, uAir } from './airBandung';
 import { lampLit, uNight } from './cahayaBandung';
 import KisahBandung from './LampionKisah';
 import { RAIL, STATIONS } from './layout';
@@ -593,17 +593,30 @@ function pisah(g, benda) {
   return PISAH.get(g);
 }
 
+/** Salinan bahan model dengan dinding tua (sekali per model). */
+const TOKO_TUA = new WeakMap();
+function dindingToko(asal) {
+  if (!TOKO_TUA.has(asal)) {
+    // Salinan dari bahan yang belum ditambal, supaya lampunya tidak terpasang dua kali.
+    const m = new THREE.MeshStandardMaterial().copy(asal);
+    m.userData = {};
+    TOKO_TUA.set(asal, lampLit(m, { warna: TOKO_TUA_GLSL, timbul: TOKO_TIMBUL, kunci: 'toko' }));
+  }
+  return TOKO_TUA.get(asal);
+}
+
 function TokoJalan() {
   const baked = useBakedProps();
   if (!baked) return null;
   const { geo } = baked;
   const mat = lampLit(baked.material);
+  const tua = dindingToko(baked.material);
   return (
     <>
       <P geo={geo} mat={mat} name="Jalan" z={JALAN_Z} />
       {TOKO.map(([n, x]) => (
         <React.Fragment key={n}>
-          {n === 'PiringanHitam' ? <TokoPiringan geo={geo} mat={mat} x={x} /> : <P geo={geo} mat={mat} name={n} x={x} z={TOKO_Z} />}
+          {n === 'PiringanHitam' ? <TokoPiringan geo={geo} mat={mat} tua={tua} x={x} /> : <P geo={geo} mat={tua} name={n} x={x} z={TOKO_Z} />}
           <P geo={geo} mat={mat} name={`Kaca${n}`} x={x} z={TOKO_Z} />
         </React.Fragment>
       ))}
@@ -611,11 +624,11 @@ function TokoJalan() {
     </>
   );
 }
-function TokoPiringan({ geo, mat, x }) {
+function TokoPiringan({ geo, mat, tua, x }) {
   const { sisa, potong } = pisah(geo.PiringanHitam, PIRINGAN);
   return (
     <group position={[x, 0, TOKO_Z]} rotation={[0, Math.PI, 0]}>
-      <mesh geometry={sisa} material={mat} receiveShadow />
+      <mesh geometry={sisa} material={tua} receiveShadow />
       {PIRINGAN.map((b) => (
         <Reaksi key={b.id} id="piringan" gerak="piringan" pos={b.poros} userData={SOFT}>
           <mesh geometry={potong[b.id]} material={mat} userData={SOFT} />
@@ -926,7 +939,7 @@ function Stasiun({ night }) {
   return (
     <>
       <group position={[ST.x, 0, ST.z]} rotation={[0, ST.rotY, 0]}>
-        <mesh geometry={geo.StasiunBandung} material={mat} receiveShadow />
+        <mesh geometry={geo.StasiunBandung} material={dindingToko(baked.material)} receiveShadow />
         <mesh geometry={kacaOf(geo.KacaStasiun, { stasiun: true })} material={GLOW} userData={SOFT} />
         <Poster />
         {[-1.05, 0, 1.05].map((x) => (
