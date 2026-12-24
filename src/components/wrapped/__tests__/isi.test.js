@@ -2,11 +2,10 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { GAMBAR } from '../gambar';
-import { HARI_PENGUMUMAN, KOPER, KUNCI, LAGU, asalLagu, buatIsi, catatan, judulLagu, lamanya, tonton } from '../isi';
+import { FOTO_GELEMBUNG, HARI_PENGUMUMAN, KOPER, KUNCI, LAGU, asalLagu, buatIsi, catatan, lamanya } from '../isi';
 import { TEMPAT } from '../koper';
 import DAFTAR from '../../../assets/wrapped/musik/musik.json';
-import { ELI_PROJECTS } from '../../../data/eliProfile';
-import { LEMARI_SETS } from '../../../data/lemari';
+import { ELI_PROJECTS, ELI_TIMELINE } from '../../../data/eliProfile';
 import { LIVE_2026, LIVE_SAMPAI, LIVE_SUMBER, OBROLAN, SHOW_CADANGAN } from '../../../data/wrapped2026';
 import { dataWrapped } from '../../../lib/wrapped2026';
 
@@ -71,30 +70,46 @@ describe('buatIsi', () => {
     for (const n of nama) expect(GAMBAR.stiker[n].g).toBeTruthy();
   });
 
-  it('lagu REVOICE sama dengan yang di Profil', () => {
-    const episode = ELI_PROJECTS.find((p) => p.id === 'revoice').episodes.filter((e) => e.date.startsWith('2026'));
-    expect(LAGU.filter((l) => l.video).map((l) => [judulLagu(l), l.tgl, tonton(l)])).toEqual(
-      [...episode].sort((a, b) => a.date.localeCompare(b.date)).map((e) => [e.song, e.date, e.url]),
-    );
+  it('foto gelembungnya mulai dari yang di beranda, dan semuanya ada gambar, tanggal, dan uraiannya', () => {
+    const punya = { ...GAMBAR.duyung, ...GAMBAR.gelembung };
+    expect(FOTO_GELEMBUNG[0].n).toBe('laut');
+    expect(new Set(FOTO_GELEMBUNG.map((f) => f.n)).size).toBe(FOTO_GELEMBUNG.length);
+    expect(FOTO_GELEMBUNG.map((f) => f.n).sort()).toEqual(['laut', ...Object.keys(GAMBAR.gelembung)].sort());
+    for (const { n, muka, ket, lihat } of FOTO_GELEMBUNG) {
+      expect(punya[n], n).toBeTruthy();
+      expect(muka.every((x) => x > 0 && x < 1), n).toBe(true);
+      expect(ket, n).toMatch(/(Januari|Februari|Maret|April|Mei|Juni|Juli|Agustus|September|Oktober|November|Desember)$/);
+      expect(lihat, n).toMatch(/^Eli .+\.$/);
+    }
   });
 
-  it('sembilan lagu untuk tombol 1 sampai 9, urut tanggal, masing-masing dengan satu sumber yang ditulis', () => {
-    expect(LAGU).toHaveLength(9);
-    expect(LAGU.map((l) => l.tgl)).toEqual(LAGU.map((l) => l.tgl).sort());
+  it('lagunya hanya Ayo Senyumlah dan yang dinyanyikan Eli di REVOICE, sama dengan yang di Profil', () => {
+    const revoice = ELI_PROJECTS.find((p) => p.id === 'revoice');
+    const episode = revoice.episodes.filter((e) => e.date.startsWith('2026')).sort((a, b) => a.date.localeCompare(b.date));
+    expect(LAGU.map((l) => l.judul)).toEqual(['Ayo Senyumlah', ...episode.map((e) => e.song)]);
+    expect(LAGU.slice(1).map((l) => [l.tgl, `https://www.youtube.com/watch?v=${l.video}`])).toEqual(episode.map((e) => [e.date, e.url]));
+    expect(LAGU.at(-1).angka).toBe(String(revoice.eliCount));
+  });
+
+  it('tiap pencapaian punya cuplikan pendek dari sumber resmi, dan sumbernya ditulis', () => {
     for (const l of LAGU) {
-      expect([l.cuplikan, l.lagu, l.video].filter(Boolean)).toHaveLength(1);
-      expect(asalLagu(l)).toMatch(/\[.+\]\((https:\/\/|\/)/);
-      if (l.lagu) expect(existsSync(`public${decodeURI(l.lagu)}`)).toBe(true);
+      expect([l.angka, l.satuan, l.capai, l.cerita].every(Boolean)).toBe(true);
+      if (l.video) {
+        expect(l.dari).toBeGreaterThanOrEqual(0);
+        expect(l.sampai - l.dari).toBeGreaterThan(20);
+        expect(l.sampai - l.dari).toBeLessThan(40);
+        expect(asalLagu(l)).toContain(`](https://www.youtube.com/watch?v=${l.video})`);
+      } else {
+        expect(l.cuplikan).toMatch(/^https:\/\/audio-ssl\.itunes\.apple\.com\//);
+        expect(asalLagu(l)).toContain(`[Apple Music](${l.tautan})`);
+      }
     }
   });
 
-  it('cuplikan Apple Music sama dengan yang di Lemari Eli', () => {
-    const lemari = LEMARI_SETS.map((s) => s.listen).filter((x) => x?.preview);
-    for (const x of lemari) {
-      const l = LAGU.find((y) => judulLagu(y) === x.title);
-      if (l) expect([l.cuplikan, l.tautan, l.rilis]).toEqual([x.preview, x.link, x.year]);
-    }
-    expect(LAGU.filter((l) => l.cuplikan && !lemari.some((x) => x.title === judulLagu(l))).map(judulLagu)).toEqual(['Ayo Senyumlah']);
+  it('angkanya sama dengan data situs', () => {
+    const { show } = pada('2026-12-23T20:00:00');
+    expect(show.find((s) => s.no === 400)).toMatchObject({ tgl: '2026-07-24', setlist: 'Cara Meminum Ramune' });
+    expect(ELI_TIMELINE.find((p) => p.id === 'ayo-senyumlah-mv').body).toMatch(/ke-28 .*Manado/);
   });
 
   it('setiap bagian punya musiknya sendiri, dan berkasnya ada', () => {

@@ -39,6 +39,7 @@ beforeEach(() => {
   ctx = buatCtx();
   unlockAudio.mockImplementation(() => ({ ctx }));
   vi.stubGlobal('fetch', vi.fn(async (u) => ({ ok: true, arrayBuffer: async () => ({ u }) })));
+  vi.spyOn(HTMLMediaElement.prototype, 'load').mockImplementation(() => {});
   musik = buatMusik();
 });
 afterEach(() => {
@@ -149,6 +150,39 @@ describe('buatMusik', () => {
     expect(ctx.latar.gain.value).toBe(0);
     musik.tahan('video', false);
     expect(ctx.latar.gain.value).toBe(1);
+    vi.restoreAllMocks();
+  });
+
+  it('cuplikan yang mulai sendiri: musik latarnya jalan sampai cuplikannya berbunyi', async () => {
+    const putar = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue();
+    musik.nyalakan();
+    await tunggu();
+    musik.putarLagu(0, '/lagu.mp3', 1, true);
+    expect(musik.lagu).toMatchObject({ id: 0, keadaan: 'muat' });
+    expect(ctx.latar.gain.value).toBe(1);
+    putar.mock.contexts[0].dispatchEvent(new Event('playing'));
+    expect(ctx.latar.gain.value).toBe(0);
+    vi.restoreAllMocks();
+  });
+
+  it('cuplikan yang mulai sendiri lalu ditolak: diam saja, dan boleh dicoba lagi', async () => {
+    vi.spyOn(HTMLMediaElement.prototype, 'play').mockRejectedValue(Object.assign(new Error('x'), { name: 'NotAllowedError' }));
+    musik.nyalakan();
+    musik.putarLagu(0, '/lagu.mp3', 1, true);
+    await tunggu();
+    expect(musik.lagu).toMatchObject({ id: -1, keadaan: 'diam' });
+    expect(ctx.latar.gain.value).toBe(1);
+    vi.restoreAllMocks();
+  });
+
+  it('tombol musik juga menghentikan cuplikannya', async () => {
+    vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue();
+    vi.spyOn(HTMLMediaElement.prototype, 'paused', 'get').mockReturnValue(false);
+    const jeda = vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {});
+    musik.nyalakan();
+    musik.putarLagu(0, '/lagu.mp3', 1, true);
+    musik.matikan();
+    expect(jeda).toHaveBeenCalledTimes(1);
     vi.restoreAllMocks();
   });
 

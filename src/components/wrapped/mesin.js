@@ -18,9 +18,10 @@ import { buatKoper, KL as KOPER_L, KT as KOPER_T, TEMPAT } from './koper.js';
 import { buatMutiara } from './mutiara.js';
 import { buatDuyung, POSE, SKALA } from './duyung.js';
 import { jagaLaju } from './laju.js';
-import { angka, asalLagu, buatIsi, BULAN, catatan, HARI_PENGUMUMAN, judulLagu, KOPER, KUNCI, LAGU, lamanya, pendek, pukul, tanggal } from './isi.js';
+import { angka, asalLagu, buatIsi, BULAN, catatan, FOTO_GELEMBUNG, gagalLagu, HARI_PENGUMUMAN, KOPER, KUNCI, LAGU, lamanya, pendek, pukul, tanggal } from './isi.js';
 
 const KUNCI_SIMPAN = 'eli-wrapped-2026';
+const KUNCI_FOTO = 'eli-wrapped-2026-foto';
 const URUT = Object.keys(KOPER);
 const rad = d => d * Math.PI / 180;
 
@@ -63,9 +64,9 @@ const KERANGKA = `<canvas role="img"></canvas>
 <div class="gulir" tabindex="0" role="region"></div>
 <div class="tanda" aria-live="polite"></div>
 <dialog class="daftar" aria-labelledby="wrapped-judul-daftar"><header><h3 id="wrapped-judul-daftar">Show yang kamu tonton</h3><button type="button" class="selesai">Selesai</button></header><div class="isi-daftar"></div></dialog>
-<dialog class="daftar video" aria-labelledby="wrapped-judul-video"><header><h3 id="wrapped-judul-video"></h3><button type="button" class="selesai">Tutup</button></header><div class="layar-video"></div></dialog>
+<dialog class="daftar video" aria-labelledby="wrapped-judul-video"><header><h3 id="wrapped-judul-video"></h3><button type="button" class="selesai">Tutup</button></header><div class="layar-video"></div><div class="capaian"><p aria-live="polite"></p><button type="button" class="lanjut"></button></div></dialog>
 <dialog class="daftar hasil" aria-labelledby="wrapped-judul-hasil"><header><h3 id="wrapped-judul-hasil">Gambarnya sudah jadi</h3><button type="button" class="selesai">Tutup</button></header><p>Kalau belum tersimpan, tekan lama gambarnya atau ambil tangkapan layar.</p><img alt="Eli 2026 Wrapped, ukuran story"></dialog>`;
-const YT = 'https://www.youtube-nocookie.com/embed/';
+const YT = 'https://www.youtube-nocookie.com';
 
 /**
  * akar: elemen .wrapped; kelas dan data-* di sana dipakai CSS-nya.
@@ -75,7 +76,7 @@ const YT = 'https://www.youtube-nocookie.com/embed/';
  */
 export function bukaWrapped(akar, {
   data,
-  gambar: { logo: LOGO, duyung: DUYUNG, rata: RATA, foto: FOTO, bulan: FOTO_BULAN, stiker: STIKER },
+  gambar: { logo: LOGO, duyung: DUYUNG, gelembung: GELEMBUNG, rata: RATA, foto: FOTO, bulan: FOTO_BULAN, stiker: STIKER },
   suara,
   mulaiDari = 0,
   mulaiPada = 0,
@@ -159,6 +160,9 @@ export function bukaWrapped(akar, {
   const iMutiara = B.findIndex(b => b.mutiara);
   const iEkor = B.findIndex(b => b.ekor);
   let laguKini = 0; // lagu yang dipilih di bagian lagu
+  let ubahLagu = () => {}; // menggambar ulang layar HP-nya sesudah lagunya diganti
+  let tungguLagu = 0;
+  const cuplikan = { siap: false, jalan: false, kirim: () => {} }; // pemutar di kotak video
 
   // ---------- show yang didatangi pengunjung, disimpan di browser ini saja
   const KAMU = new Set();
@@ -175,10 +179,32 @@ export function bukaWrapped(akar, {
     } catch {/* pilihannya berlaku selama halaman ini terbuka */}
   };
 
+  // ---------- foto di gelembung duyungnya, bisa diganti di bagian pertama; pilihannya diingat di browser ini
+  let foto = 0; // nomor di FOTO_GELEMBUNG
+  try {
+    foto = Math.max(0, FOTO_GELEMBUNG.findIndex(x => x.n === localStorage.getItem(KUNCI_FOTO)));
+  } catch {/* penyimpanan browser tertutup: mulai dari foto pertama */}
+  const kreditFoto = () => `Foto Armeniaca, ${FOTO_GELEMBUNG[foto].ket} 2026`;
+  /** Memilih foto ke-i: keterangannya ikut berganti di bagian pertama dan di sebelah gambar story-nya. */
+  function pilihFoto(i) {
+    foto = i;
+    try {
+      localStorage.setItem(KUNCI_FOTO, FOTO_GELEMBUNG[i].n);
+    } catch {/* pilihannya berlaku selama halaman ini terbuka */}
+    tulisFoto();
+  }
+  function tulisFoto() {
+    babak[0].querySelector('.lihat').textContent = `Fotonya: ${FOTO_GELEMBUNG[foto].lihat}`;
+    for (const x of [babak[0], babak[AKHIR]]) {
+      const k = x.querySelector('.kredit');
+      k.textContent = k.textContent.replace(/^Foto .+? 2026/, kreditFoto());
+    }
+  }
+
   // ---------- isi halaman
-  const daftarLagu = `<div class="nomor" role="group" aria-label="Pilih lagu">${LAGU.map((l, i) => `<button type="button" data-lagu="${i}" aria-label="${i + 1}, ${judulLagu(l)}">${i + 1}</button>`).join('')}</div><div class="sedang"><button type="button" class="putar"><i aria-hidden="true"></i></button><div aria-live="polite"><p class="nama-lagu"></p><p class="cerita-lagu"></p><p class="asal-lagu"></p></div></div>`;
+  const daftarLagu = `<div class="nomor" role="group" aria-label="Pilih lagu">${LAGU.map((l, i) => `<button type="button" data-lagu="${i}" aria-label="${i + 1}, ${l.capai}, lagunya ${l.judul}">${i + 1}</button>`).join('')}</div><div class="sedang"><button type="button" class="putar"><i aria-hidden="true"></i></button><div aria-live="polite"><p class="nama-lagu"></p><p class="cerita-lagu"></p><p class="asal-lagu"></p></div></div>`;
   const batang = `<div class="batang" role="group" aria-label="Pilih bulan">${BULAN.map((b, i) => `<button type="button" aria-label="${b}, ${PER_BULAN[i].length} show" data-bulan="${i}" style="--n:${PER_BULAN[i].length}"><b>${PER_BULAN[i].length}</b><i></i><span>${b[0]}</span></button>`).join('')}</div>`;
-  Q.innerHTML = B.map((b, i) => `<section${b.malam ? ' class="malam"' : b.duyung ? ' class="dalam"' : b.rendah ? ` class="hampar" style="--pasir:${b.pasir}"` : ''}><div class="teks${b.bulan ? ' per-bulan' : b.lagu ? ' per-lagu' : ''}">${b.judul ? `<h1><span class="sr">Eli 2026 Wrapped</span></h1>` : `<h2>${b.h}</h2>`}${b.bulan ? '<ol class="isi momen" aria-live="polite"></ol>' : `<p class="isi">${tautan(b.t)}</p>`}${b.lihat ? `<p class="sr">Fotonya: ${b.lihat}</p>` : ''}${b.koper ? `<ul class="sr" aria-label="Stiker di koper">${URUT.map(n => `<li>${KOPER[n].join('. ')}</li>`).join('')}</ul>` : ''}${b.bulan ? `<p class="sr uraian"></p>${batang}` : ''}${b.lagu ? daftarLagu : ''}${b.kamu ? '<div class="hitung"><p aria-live="polite"></p><button type="button" class="kosongkan">Kosongkan</button></div>' : ''}<div class="baris"><button type="button" class="tombol" data-b="${i}">${b.tanpa && !suara.bisa ? 'Mulai' : b.tombol}</button>${b.tanpa && suara.bisa ? `<button type="button" class="tanpa">${b.tanpa}</button>` : ''}</div>${b.kredit ? `<p class="kredit">${tautan(b.kredit)}</p>` : ''}</div></section>`).join('');
+  Q.innerHTML = B.map((b, i) => `<section${b.malam ? ' class="malam"' : b.duyung ? ' class="dalam"' : b.rendah ? ` class="hampar" style="--pasir:${b.pasir}"` : ''}><div class="teks${b.bulan ? ' per-bulan' : b.lagu ? ' per-lagu' : ''}">${b.judul ? `<h1><span class="sr">Eli 2026 Wrapped</span></h1>` : `<h2>${b.h}</h2>`}${b.bulan ? '<ol class="isi momen" aria-live="polite"></ol>' : `<p class="isi">${tautan(b.t)}</p>`}${b.lihat ? `<p class="sr lihat"${b.tanpa ? ' aria-live="polite"' : ''}>Fotonya: ${b.lihat}</p>` : ''}${b.koper ? `<ul class="sr" aria-label="Stiker di koper">${URUT.map(n => `<li>${KOPER[n].join('. ')}</li>`).join('')}</ul>` : ''}${b.bulan ? `<p class="sr uraian"></p>${batang}` : ''}${b.lagu ? daftarLagu : ''}${b.kamu ? '<div class="hitung"><p aria-live="polite"></p><button type="button" class="kosongkan">Kosongkan</button></div>' : ''}<div class="baris"><button type="button" class="tombol" data-b="${i}">${b.tanpa && !suara.bisa ? 'Mulai' : b.tombol}</button>${b.tanpa && suara.bisa ? `<button type="button" class="tanpa">${b.tanpa}</button>` : ''}</div>${b.kredit ? `<p class="kredit"${b.tanpa ? ' aria-live="polite"' : ''}>${tautan(b.kredit)}</p>` : ''}</div>${b.tanpa ? '<button type="button" class="ganti-foto"><span>Ganti foto</span></button>' : ''}</section>`).join('');
   Q.setAttribute('aria-label', `Eli 2026 Wrapped, ${B.length} bagian, geser ke atas untuk lanjut`);
   C.setAttribute('aria-label', `Eli di dalam gelembung yang memakai ekor duyung dari ${NE} sisik, satu untuk tiap show teaternya. Di dasar laut ada HP lipat mermaid gyaru, sisiknya ${N}, sebanyak show Eli di 2026`);
   $('.cerita').innerHTML = B.map((b, i) => `<li><button type="button" aria-label="Bagian ${i + 1} dari ${B.length}: ${b.judul ? 'Eli 2026 Wrapped' : b.h.replace(/[“”]/g, '')}"><i></i></button></li>`).join('');
@@ -192,8 +218,10 @@ export function bukaWrapped(akar, {
   const hitung = $('.hitung p');
   const kosongkan = $('.kosongkan');
   const tuts12 = semua('.batang button');
-  const pilihan9 = semua('.nomor button');
+  const pilihan = semua('.nomor button');
   const pemutar = $('.sedang');
+  const gantiFoto = $('.ganti-foto');
+  tulisFoto();
   daftar.querySelector('.isi-daftar').innerHTML = PER_BULAN.map((L, i) => `<fieldset><legend>${BULAN[i]}</legend>${L.map(s => `<label><input type="checkbox" value="${s.no}"${KAMU.has(s.no) ? ' checked' : ''}>${svg(s.warna)}<span><b>${tanggal(s.tgl, false)}</b> ${s.setlist}</span></label>`).join('')}</fieldset>`).join('');
   Q.scrollTop = mulaiDari * Q.clientHeight;
   const tulisHitung = () => {
@@ -237,6 +265,10 @@ export function bukaWrapped(akar, {
     console.error('[wrapped]', e);
     nanti(() => saatGagal?.(), 0);
   }
+  /** Gambar duyung yang sudah jadi, dengan tempat foto lain di atas gelembungnya. Kembang di tepinya tidak ikut tertutup. */
+  function duyungRata(i) {
+    return `<svg class="foto duyung-rata" viewBox="0 0 1100 1086" preserveAspectRatio="xMaxYMid" aria-hidden="true"><defs><radialGradient id="wrapped-tepi-${i}"><stop offset=".88" stop-color="#fff"/><stop offset="1" stop-color="#000"/></radialGradient><mask id="wrapped-bulat-${i}"><circle cx="362" cy="364" r="352" fill="url(#wrapped-tepi-${i})"/><circle cx="115" cy="130" r="80"/></mask></defs><image href="${RATA.laut.g}" width="1100" height="1086"/><g mask="url(#wrapped-bulat-${i})"><image class="isi-gelembung" x="2" y="4" width="720" height="720"/></g></svg>`;
+  }
   /** Browser lama: foto, kalimat, dan angkanya saja. */
   function tanpaGL() {
     akar.classList.add('tanpa-gl');
@@ -248,11 +280,14 @@ export function bukaWrapped(akar, {
       if (b.rata) {
         x.querySelector('.isi').innerHTML = b.rata;
       }
-      const g = b.f ? FOTO[b.f].g : b.duyung || b.kartu ? RATA[b.duyung ?? 'laut'].g : '';
+      const g = b.f ? FOTO[b.f].g : b.ekor ? RATA[b.duyung].g : '';
       const [atas, tengah, dasar] = b.laut?.warna ?? [];
       x.style.background = b.laut ? `linear-gradient(${atas}, ${tengah} 42%, ${dasar})` : `linear-gradient(${b.air[1]}, ${b.air[0]} 55%, ${b.pasir} 56%)`;
       if (g) {
         x.insertAdjacentHTML('afterbegin', `<img class="foto${b.duyung ? ' duyung-rata' : ''}" src="${g}" alt="${b.lihat || B[0].lihat}">`);
+      }
+      if (b.tanpa || b.kartu) {
+        x.insertAdjacentHTML('afterbegin', duyungRata(i));
       }
       if (b.bulan) {
         x.insertAdjacentHTML('afterbegin', '<img class="foto bulat" alt="">');
@@ -274,6 +309,20 @@ export function bukaWrapped(akar, {
       }
     });
     babak[AKHIR].querySelector('.tombol').remove();
+    const isiGelembung = i => {
+      const { n } = FOTO_GELEMBUNG[i];
+      semua('.isi-gelembung').forEach(x => {
+        x.style.display = GELEMBUNG[n] ? '' : 'none'; // yang pertama sudah ada di gambarnya
+        x.setAttribute('href', GELEMBUNG[n]?.g ?? '');
+      });
+      pilihFoto(i);
+    };
+    isiGelembung(foto);
+    gantiFoto.onclick = () => {
+      const i = (foto + 1) % FOTO_GELEMBUNG.length;
+      const g = GELEMBUNG[FOTO_GELEMBUNG[i].n]?.g;
+      (g ? muatGambar(g) : Promise.resolve()).then(() => isiGelembung(i), () => {});
+    };
     const img = babak[iBulan].querySelector('.foto');
     const pilih = i => {
       isiBulan(i);
@@ -323,6 +372,10 @@ export function bukaWrapped(akar, {
     if (j !== kini) {
       suara.babak(B[j].musik, B[j + 1]?.musik);
       suara.hentikanLagu();
+      batalkan(tungguLagu);
+      if (B[j].lagu) {
+        tungguLagu = nanti(mulaiSendiri, 900);
+      }
     }
     kini = j;
     ruas.forEach((x, i) => {
@@ -363,10 +416,10 @@ export function bukaWrapped(akar, {
   function isiLagu(i) {
     laguKini = i;
     const l = LAGU[i];
-    pilihan9.forEach((x, j) => x.setAttribute('aria-pressed', j === i));
+    pilihan.forEach((x, j) => x.setAttribute('aria-pressed', j === i));
     pemutar.style.setProperty('--tua', l.tua);
-    $('.nama-lagu').textContent = judulLagu(l);
-    $('.cerita-lagu').textContent = `${tanggal(l.tgl, false)}. ${l.cerita ?? `Eli bareng ${l.bareng}, di REVOICE`}.`;
+    $('.nama-lagu').textContent = l.capai;
+    $('.cerita-lagu').textContent = l.cerita;
     isiPemutar();
   }
   /** Tombol putarnya mengikuti keadaan lagu yang dipilih. */
@@ -376,9 +429,9 @@ export function bukaWrapped(akar, {
     const main = keadaan === 'main' || keadaan === 'muat';
     const t = pemutar.querySelector('.putar');
     t.style.setProperty('--maju', maju);
-    t.setAttribute('aria-label', `${l.video ? 'Tonton video' : main ? 'Jeda' : 'Putar'} ${judulLagu(l)}`);
+    t.setAttribute('aria-label', `${l.video ? 'Tonton' : main ? 'Jeda' : 'Putar'} cuplikan ${l.judul}`);
     t.firstElementChild.className = keadaan === 'muat' ? 'ri-loader-4-line' : main ? 'ri-pause-fill' : 'ri-play-fill';
-    const asal = keadaan === 'gagal' ? `Lagunya gagal dimuat. Periksa internetmu, atau buka di ${asalLagu(l).replace(/^.*(\[)/, '$1')}` : asalLagu(l);
+    const asal = (keadaan === 'gagal' ? gagalLagu : asalLagu)(l);
     const p = $('.asal-lagu');
     if (p.dataset.isi !== asal) {
       p.dataset.isi = asal;
@@ -398,22 +451,82 @@ export function bukaWrapped(akar, {
     isiLagu(kini);
     k.style.minHeight = a + 'px';
   }
-  /** Memutar lagu yang dipilih, atau membuka videonya. */
+  /** Memutar cuplikan lagu yang dipilih, atau membuka videonya. */
   function mainkan(i) {
     const l = LAGU[i];
     if (!l.video) {
-      suara.putarLagu(i, l.lagu ?? l.cuplikan, l.keras);
+      suara.putarLagu(i, l.cuplikan, l.keras);
       return;
     }
     suara.hentikanLagu();
     suara.tahan('video', true);
-    video.querySelector('h3').textContent = judulLagu(l);
-    video.querySelector('.layar-video').innerHTML = `<iframe src="${YT}${l.video}?autoplay=1&rel=0&playsinline=1" title="${judulLagu(l)}, video resmi JKT48 di YouTube" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
+    putarVideo(i);
     video.showModal();
+  }
+  /** Sekali saja, kalau musiknya menyala: cuplikan pencapaian pertama mulai sendiri waktu bagiannya dilihat. */
+  function mulaiSendiri() {
+    const l = LAGU[laguKini];
+    if (suara.menyala && suara.lagu.id < 0 && !laguKini && !document.hidden) {
+      suara.putarLagu(laguKini, l.cuplikan, l.keras, true);
+    }
+  }
+
+  // ---------- kotak video: cuplikannya diputar pemutar resmi YouTube, satu pencapaian satu cuplikan
+  /** Pemutarnya menjawab kalau disapa; sesudah itu bisa diminta memutar cuplikan berikutnya di tempat yang sama. */
+  function sapaVideo() {
+    const kirim = x => video.querySelector('iframe')?.contentWindow?.postMessage(JSON.stringify({ id: 1, channel: 'widget', ...x }), YT);
+    let sisa = 20;
+    const sapa = () => {
+      if (!cuplikan.siap && video.open && sisa--) {
+        kirim({ event: 'listening' });
+        nanti(sapa, 400);
+      }
+    };
+    cuplikan.kirim = kirim;
+    sapa();
+  }
+  function dariVideo(e) {
+    if (e.origin !== YT || e.source !== video.querySelector('iframe')?.contentWindow) {
+      return;
+    }
+    let keadaan;
+    try {
+      keadaan = JSON.parse(e.data).info?.playerState;
+    } catch {
+      return;
+    }
+    cuplikan.siap = true;
+    if (keadaan === 1) {
+      cuplikan.jalan = true;
+    } else if (keadaan === 0 && cuplikan.jalan) {
+      cuplikan.jalan = false;
+      if (LAGU[laguKini + 1]) {
+        putarVideo(laguKini + 1);
+      }
+    }
+  }
+  function putarVideo(i) {
+    const l = LAGU[i];
+    const judul = `${l.judul}, video resmi JKT48 di YouTube`;
+    isiLagu(i);
+    ubahLagu();
+    video.style.setProperty('--muda', l.muda);
+    video.querySelector('h3').textContent = l.judul;
+    video.querySelector('.capaian p').innerHTML = `<b>${l.depan ? `<small>${l.depan}</small>` : ''}${l.angka}</b> <strong>${l.satuan}</strong> <span>${l.cerita}</span>`;
+    video.querySelector('.lanjut').textContent = LAGU[i + 1] ? 'Berikutnya' : 'Selesai';
+    cuplikan.jalan = false;
+    if (cuplikan.siap) {
+      video.querySelector('iframe').title = judul;
+      cuplikan.kirim({ event: 'command', func: 'loadVideoById', args: [{ videoId: l.video, startSeconds: l.dari, endSeconds: l.sampai }] });
+    } else {
+      video.querySelector('.layar-video').innerHTML = `<iframe src="${YT}/embed/${l.video}?autoplay=1&rel=0&playsinline=1&start=${l.dari}&end=${l.sampai}&enablejsapi=1&origin=${location.origin}" title="${judul}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
+      video.querySelector('iframe').onload = sapaVideo;
+    }
   }
   /** Nomor, tombol putar, dan kotak video. ubah: dipanggil waktu lagunya diganti atau keadaannya berubah. */
   function pasangLagu(ubah, sebelum = () => {}) {
-    pilihan9.forEach((x, i) => {
+    ubahLagu = ubah;
+    pilihan.forEach((x, i) => {
       x.onclick = () => {
         sebelum(i);
         const sama = i === laguKini;
@@ -440,8 +553,17 @@ export function bukaWrapped(akar, {
     putus.signal.addEventListener('abort', lepas);
     dengar(video, 'close', () => {
       video.querySelector('.layar-video').textContent = '';
+      cuplikan.siap = false;
       suara.tahan('video', false);
     });
+    dengar(window, 'message', dariVideo);
+    video.querySelector('.lanjut').onclick = () => {
+      if (LAGU[laguKini + 1]) {
+        putarVideo(laguKini + 1);
+      } else {
+        video.close();
+      }
+    };
     video.querySelector('.selesai').onclick = () => video.close();
     dengar(video, 'click', e => {
       if (e.target === video) {
@@ -618,11 +740,16 @@ export function bukaWrapped(akar, {
       }).janji;
     }
     const fotoDuyung = {};
-    const muatDuyung = n => fotoDuyung[n] ??= muatGambar(DUYUNG[n].g).then(g => {
+    const muatDuyung = n => fotoDuyung[n] ??= muatGambar((GELEMBUNG[n] ?? DUYUNG[n]).g).then(g => {
       if (!mati) {
-        R.initTexture(duyung.muat(n, g));
+        R.initTexture(duyung.muat(n, g, { pas: !!GELEMBUNG[n], muka: FOTO_GELEMBUNG.find(x => x.n === n)?.muka }));
       }
+    }).catch(e => {
+      delete fotoDuyung[n]; // dicoba lagi lain kali
+      throw e;
     });
+    /** Foto yang dipasang di gelembungnya: pilihan pengunjung di bagian pertama. */
+    const isiGelembung = b => b === B[0] ? FOTO_GELEMBUNG[foto].n : b.duyung;
     const judul = tulisan(B[0].judul, { tinggi: 222, layar: true, butir: 3, tinta: '#fff2fa', tepi: '#0a4f5c' });
     const judulKartu = tulisan(B[0].judul, { tinggi: 222, layar: true, butir: 3, tinta: '#fff2fa', tepi: '#0a4f5c', rata: 'tengah' });
     LAPIS.add(judul, judulKartu);
@@ -755,7 +882,7 @@ export function bukaWrapped(akar, {
     }
     /** Air dan foto duyungnya mengikuti bagian yang paling dekat; gantinya selalu waktu duyungnya tidak kelihatan. */
     let airDuyung = null;
-    function aturDuyung(q) {
+    function aturDuyung(q, kartu = false) {
       const b = q < iEkor / 2 ? B[0] : B[iEkor];
       if (b !== airDuyung) {
         airDuyung = b;
@@ -766,8 +893,11 @@ export function bukaWrapped(akar, {
         const k = babak[B.indexOf(b)].querySelector('.teks');
         LATAR.uTeks.value.set(hp ? 3 : (k.offsetLeft + k.offsetWidth) / Lw * 2 - 1, 1 - (k.offsetTop - (hp ? 34 : 0)) / Lh * 2, b.laut.dalam, .5);
       }
-      duyung.pasang(b.duyung);
-      duyung.terapkan(POSE[hp ? 'hp' : 'pc'], K);
+      duyung.pasang(isiGelembung(b));
+      duyung.K.sepi = kartu || b !== B[0];
+      const pose = POSE[hp ? 'hp' : 'pc'];
+      // di layar yang sangat rendah gelembung kecilnya turun, supaya tidak kena tombol di kanan atas
+      duyung.terapkan(pose, K, SKALA * Lh / G.c.T, Math.min(pose.kecil, (Lh - 280) * .18));
     }
     const w1 = new Color();
     const w2 = new Color();
@@ -929,10 +1059,105 @@ export function bukaWrapped(akar, {
       const { x, y, z, w } = duyung.gelembung;
       return [...keLayar(duyung.akar.localToWorld(v3.set(x, y, z))), w * SKALA * Lh / G.c.T];
     };
+    /** Titik layar menjadi jari-jari dari tengah gelembungnya. */
+    const titikGelembung = (x, y) => {
+      const [a, b, r] = gelembungDiLayar();
+      return [(x - a) / r, (b - y) / r];
+    };
     const kenaGelembung = (x, y) => {
       const [a, b, r] = gelembungDiLayar();
       return Math.hypot(a - x, b - y) < r;
     };
+    // ---------- mengganti foto di gelembungnya
+    const JF = FOTO_GELEMBUNG.length;
+    let berikutnya = (foto + 1) % JF;
+    let bisaGanti = false; // ada foto lain yang sudah dimuat
+    let sisikTerpasang = false;
+    let permintaan = 0;
+    /** Foto berikutnya dimuat dan ditunjukkan di gelembung kecil. Yang gagal dimuat dilewati. */
+    async function siapkanFoto() {
+      const asal = foto;
+      for (let m = 1; m < JF; m++) {
+        const i = (asal + m) % JF;
+        const { n } = FOTO_GELEMBUNG[i];
+        const ada = await muatDuyung(n).then(() => true, () => false);
+        if (mati || foto !== asal) {
+          return;
+        }
+        if (ada) {
+          berikutnya = i;
+          bisaGanti = true;
+          duyung.berikut(n);
+          gambarkan();
+          return;
+        }
+      }
+      bisaGanti = false;
+      duyung.berikut();
+      gambarkan();
+    }
+    /** m: 1 foto berikutnya, -1 sebelumnya. titik: dari mana ombaknya datang, dalam jari-jari dari tengah gelembung. */
+    async function geserFoto(m, titik) {
+      const i = m > 0 ? berikutnya : (foto + JF - 1) % JF;
+      const ini = ++permintaan;
+      try {
+        await muatDuyung(FOTO_GELEMBUNG[i].n);
+      } catch {
+        return; // internetnya putus: fotonya tetap
+      }
+      if (mati || ini !== permintaan) {
+        return;
+      }
+      const a = rad(POSE[hp ? 'hp' : 'pc'].kecil);
+      const [x, y] = titik ?? [Math.cos(a), Math.sin(a)];
+      pilihFoto(i);
+      berikutnya = (i + 1) % JF;
+      duyung.ganti(FOTO_GELEMBUNG[i].n, x, y);
+      suara.letus();
+      if (!tenang) {
+        const g = duyung.gelembung;
+        sembur.sembur(duyung.akar.localToWorld(v3.set(g.x + x * g.w, g.y + y * g.w, g.z + .4)).clone(), 14, 1.6);
+      }
+      // yang disimpan di kartu grafis cukup foto ini dan dua tetangganya
+      FOTO_GELEMBUNG.forEach(({ n }, k) => {
+        if (fotoDuyung[n] && ![0, 1, JF - 1].includes((k - i + JF) % JF)) {
+          delete fotoDuyung[n];
+          duyung.buang(n);
+        }
+      });
+      siapkanFoto();
+      gambarkan();
+    }
+    let letakFoto = '';
+    /** Tombolnya menempel di gelembung kecil, tulisannya di bawahnya. */
+    function pasangGantiFoto() {
+      sisikTerpasang ||= duyung.K.hitung > NE * .98; // tulisannya muncul bersama gelembung kecilnya
+      const ada = bisaGanti && sisikTerpasang && !kini;
+      gantiFoto.classList.toggle('ada', ada && Math.abs(qh) < .12);
+      if (!ada) {
+        return;
+      }
+      const k = duyung.kecil;
+      const [x, y] = keLayar(duyung.akar.localToWorld(v3.set(k.x, k.y, k.z)));
+      const [bx, by, br] = gelembungDiLayar();
+      const r = Math.max(.2 * br, 25);
+      const w = gantiFoto.firstElementChild.offsetWidth;
+      const h = gantiFoto.firstElementChild.offsetHeight;
+      const ty = y + r + 5;
+      const sisi = Math.sqrt(Math.max(0, br * br - Math.pow(ty + h / 2 - by, 2))) + bx + 6; // tepi gelembung besar setinggi tulisannya
+      const tx = Math.min(Lw - w - 12, Math.max(sisi, x - w / 2));
+      const x0 = Math.min(x - r, tx);
+      const ukuran = [Math.max(x + r, tx + w) - x0, ty + h - y + r, tx - x0, 2 * r + 5].map(Math.round).join();
+      if (ukuran !== letakFoto) {
+        letakFoto = ukuran;
+        const [W, H, kiri, atas] = ukuran.split(',');
+        gantiFoto.style.width = W + 'px';
+        gantiFoto.style.height = H + 'px';
+        gantiFoto.style.setProperty('--kiri', kiri + 'px');
+        gantiFoto.style.setProperty('--atas', atas + 'px');
+      }
+      gantiFoto.style.transform = `translate(${x0.toFixed(1)}px, ${(y - r + Q.scrollTop).toFixed(1)}px)`;
+    }
     const dasar = new Plane(new Vector3(0, 1, 0), 0);
     const bidangDuyung = new Plane(new Vector3(0, 0, 1), -2);
     const kePasir = (x, y) => arahkan(x, y).ray.intersectPlane(dasar, new Vector3());
@@ -1089,8 +1314,11 @@ export function bukaWrapped(akar, {
           muatFoto(B[i].f).then(gambarkan);
         }
         if (B[i]?.duyung) {
-          muatDuyung(B[i].duyung).then(gambarkan);
+          muatDuyung(isiGelembung(B[i])).then(gambarkan, () => {});
         }
+      }
+      if (!j && siap) {
+        siapkanFoto();
       }
       if (b.hitungMaju) {
         G.hitung = tenang ? N : -6;
@@ -1525,6 +1753,7 @@ export function bukaWrapped(akar, {
       }
       gambar(qh, dt);
       pasangTanda();
+      pasangGantiFoto();
       if (!tenang || --bergerak > 0) {
         minta = requestAnimationFrame(bingkai);
       }
@@ -1619,6 +1848,7 @@ export function bukaWrapped(akar, {
       let riak = 0;
       let calon = null;
       let tunggu = 0;
+      let diGelembung = false; // jarinya mulai dari gelembung di bagian pertama
       const tunjuk = e => {
         G.mx = e.clientX / Lw * 2 - 1;
         G.my = 1 - e.clientY / Lh * 2;
@@ -1674,7 +1904,12 @@ export function bukaWrapped(akar, {
           if (tekan) {
             petikEkor(p, .17);
           }
-          if (tekan && !k) {
+          if (!k && b === B[0] && kenaGelembung(x, y)) {
+            k = true;
+            if (tekan) {
+              geserFoto(1, titikGelembung(x, y));
+            }
+          } else if (tekan && !k) {
             const w = arahkan(x, y).ray.intersectPlane(bidangDuyung, new Vector3());
             k = kenaGelembung(x, y);
             if (!tenang) {
@@ -1700,9 +1935,9 @@ export function bukaWrapped(akar, {
         if (!k && b.lagu) {
           const t = cariTuts(x, y);
           const layar = t < 0 && kenaLayar(x, y);
-          k = layar || t >= 0 && t < 9;
+          k = layar || t >= 0 && t < LAGU.length;
           if (tekan && k) {
-            (layar ? pemutar.querySelector('.putar') : pilihan9[t]).click();
+            (layar ? pemutar.querySelector('.putar') : pilihan[t]).click();
           }
         }
         if (b.mutiara) {
@@ -1786,6 +2021,7 @@ export function bukaWrapped(akar, {
         y0 = e.clientY;
         tahan = e.pointerId;
         geser = 0;
+        diGelembung = !kini && kenaGelembung(x0, y0);
         tunjuk(e);
         batalkan(tunggu);
         calon = null;
@@ -1844,6 +2080,8 @@ export function bukaWrapped(akar, {
             if (b.sisik) {
               G.putar += (e.clientX - (geser || x0)) * .0046;
               G.laju = (e.movementX || 0) * .12;
+            } else if (diGelembung) {
+              duyung.K.goyang = Math.max(duyung.K.goyang, .5);
             } else if (b.duyung) {
               // mengusap ekornya: sisik di bawah jari berganti, dan ekornya ikut berguling
               duyung.K.putar -= (e.clientX - (geser || x0)) * .0042;
@@ -1882,6 +2120,9 @@ export function bukaWrapped(akar, {
           if (n === 'pointerup' && !(lepas && Math.hypot(e.clientX - x0, e.clientY - y0) >= 10)) {
             if (!G.seret && Math.hypot(e.clientX - x0, e.clientY - y0) < 10) {
               pilih(e, true);
+            } else if (G.seret && diGelembung && Math.abs(e.clientX - x0) > 36) {
+              const a = e.clientX < x0 ? 1 : -1;
+              geserFoto(a, [.97 * a, 0]);
             } else if (G.seret && B[kini]?.bulan && Math.abs(e.clientX - x0) > 40) {
               const a = e.clientX < x0 ? 1 : -1;
               pilihBulan((G.bulan + a + 12) % 12, a);
@@ -1906,6 +2147,13 @@ export function bukaWrapped(akar, {
         }
       });
     }
+    gantiFoto.onclick = () => geserFoto(1);
+    for (const n of ['pointerenter', 'pointerleave', 'pointercancel']) {
+      dengar(gantiFoto, n, () => {
+        duyung.K.ditunjuk = n === 'pointerenter';
+        gambarkan();
+      });
+    }
     dengar(window, 'keydown', e => {
       if (daftar.open || video.open || hasil.open || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) {
         return;
@@ -1925,6 +2173,11 @@ export function bukaWrapped(akar, {
       if (e.key === ' ' && tombol) {
         return;
       }
+      if (m && tombol === gantiFoto) {
+        e.preventDefault();
+        geserFoto(m, [.97 * m, 0]);
+        return;
+      }
       if (b?.bulan && m) {
         e.preventDefault();
         const i = (G.bulan + m + 12) % 12;
@@ -1942,13 +2195,13 @@ export function bukaWrapped(akar, {
         laguTadi = i;
         gambarkan();
         if (tombol?.dataset.lagu) {
-          pilihan9[i].focus();
+          pilihan[i].focus();
         }
         return;
       }
-      if (b?.lagu && /^[1-9]$/.test(e.key)) {
+      if (b?.lagu && LAGU[e.key - 1]) {
         e.preventDefault();
-        pilihan9[e.key - 1].click();
+        pilihan[e.key - 1].click();
         return;
       }
       if (b?.mutiara && m) {
@@ -2060,7 +2313,7 @@ export function bukaWrapped(akar, {
       terapkan();
       kamera(0);
       airDuyung = null;
-      aturDuyung(0);
+      aturDuyung(0, true);
       airDuyung = null;
       kaustik.gambar(G.jam);
       R.clear();
@@ -2084,7 +2337,7 @@ export function bukaWrapped(akar, {
         sisik: SHOW.map(x => x.warna),
         angka: angkaKartu,
         aku: KAMU.size ? `Aku nonton ${KAMU.size} show Eli tahun ini` : '',
-        kredit: 'Foto Armeniaca, Juni 2026. armeniaca.online'
+        kredit: `${kreditFoto()}. armeniaca.online`
       });
       Object.assign(G, dulu.G);
       Object.assign(E, dulu.E, { hitung: NE });
@@ -2207,7 +2460,11 @@ export function bukaWrapped(akar, {
       const j = Math.round(qh);
       const b = B[j];
       isiBulan(6);
-      await Promise.all([muatDuyung(B[0].duyung), b.duyung && muatDuyung(b.duyung), b.f && muatFoto(b.f), tempelStiker()]);
+      const fotoPertama = muatDuyung(isiGelembung(B[0])).catch(() => {
+        pilihFoto(0); // foto pilihannya gagal dimuat
+        return muatDuyung(isiGelembung(B[0]));
+      });
+      await Promise.all([fotoPertama, b.ekor && muatDuyung(b.duyung), b.f && muatFoto(b.f), tempelStiker()]);
       if (mati) {
         return;
       }

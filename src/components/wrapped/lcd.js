@@ -188,14 +188,33 @@ export function bulan(c, b, dx = 0) {
   c.restore();
 }
 
+/** Teks dalam paling banyak dua baris; ukurannya mengecil sampai muat. */
+const duaBaris = (c, t, u, lebar, f) => {
+  for (;; u -= 1) {
+    c.font = f(u);
+    const kata = t.split(' ');
+    const L = [''];
+    for (const k of kata) {
+      const x = L.at(-1) ? `${L.at(-1)} ${k}` : k;
+      if (c.measureText(x).width <= lebar || !L.at(-1)) {
+        L[L.length - 1] = x;
+      } else {
+        L.push(k);
+      }
+    }
+    if (u < 13 || L.length < 3 && L.every(x => c.measureText(x).width <= lebar)) {
+      return [L, u];
+    }
+  }
+};
 /**
- * Pemutar lagu: keping CD di atas, judulnya di bawah, lalu tombol putar dan garis jalannya.
+ * Pencapaian dan lagunya: angkanya besar di atas keping CD, satuannya dan judul lagunya di bawah, lalu tombol putar dan garis jalannya.
  * m: 0..1, putaran waktu lagunya diganti; putar: sudut kepingnya; keadaan dan maju dari musik.js.
  */
 export function lagu(c, L, i, { m = 1, putar = 0, keadaan = 'diam', maju = 0 } = {}) {
-  const { judul, bareng, siapa, video, muda, tua } = L[i];
+  const { depan = '', angka, satuan, judul, video, muda, tua } = L[i];
   const x = LW / 2;
-  const y = 318;
+  const y = 312;
   const r = 262;
   c.fillStyle = muda;
   c.fillRect(0, 0, LW, LH);
@@ -223,7 +242,7 @@ export function lagu(c, L, i, { m = 1, putar = 0, keadaan = 'diam', maju = 0 } =
     c.fill('evenodd');
   };
   c.fillStyle = g;
-  cincin(r, 34);
+  cincin(r, 100);
   c.strokeStyle = 'rgba(6,43,54,.07)';
   c.lineWidth = 2;
   for (let k = 128; k < r; k += 9) {
@@ -236,25 +255,39 @@ export function lagu(c, L, i, { m = 1, putar = 0, keadaan = 'diam', maju = 0 } =
   c.beginPath();
   c.arc(0, 0, r - 4, 0, 7);
   c.stroke();
-  c.fillStyle = tua;
-  cincin(112, 34);
-  for (let k = 0; k < 8; k++) {
-    c.save();
-    c.rotate(k * PI / 4);
-    sisikIkon(c, -21, -100, 42, 'rgba(255,255,255,.82)', { rusuk: 'rgba(6,43,54,.22)' });
-    c.restore();
-  }
+  c.fillStyle = '#fff3f7';
+  cincin(112, 0);
   c.restore();
   gerigi(c, 664, LH, '#fff3f7', { atas: true, n: 9 });
+  // angkanya bertepi seperti stiker, dan ikut membesar waktu kepingnya diganti
+  c.save();
+  c.translate(x, y);
+  const k = .7 + .3 * m;
+  c.scale(k, k);
+  c.lineJoin = 'round';
+  c.textAlign = 'center';
+  const stiker = (t, tx, ty, tebal) => {
+    c.strokeStyle = '#fff3f7';
+    c.lineWidth = tebal;
+    c.strokeText(t, tx, ty);
+    c.fillStyle = TINTA;
+    c.fillText(t, tx, ty);
+  };
+  const v = muat(c, angka, 430, 540, F.judul);
+  c.font = F.judul(v);
+  const l = c.measureText(angka).width;
+  stiker(angka, 0, v * .36, 46);
+  if (depan) {
+    c.font = F.judul(128);
+    stiker(depan, Math.max(-l / 2 + 20, -230), v * -.36 - 34, 34);
+  }
+  c.restore();
   c.fillStyle = TINTA;
   c.textAlign = 'left';
-  const u = Math.min(...judul.map(t => muat(c, t, judul.length > 1 ? 78 : 96, LW - 68, F.judul)));
-  c.font = F.judul(u);
-  judul.forEach((t, k) => c.fillText(t, 34, 776 + k * u * 1.02));
-  const b = siapa ?? `Eli, ${bareng}`;
-  const by = 776 + (judul.length - 1) * u * 1.02 + 62;
-  muat(c, b, 38, LW - 68, F.isi);
-  c.fillText(b, 34, by);
+  muat(c, satuan, 92, LW - 68, F.judul);
+  c.fillText(satuan, 34, 788);
+  const [baris, u] = duaBaris(c, judul, 54, LW - 68, F.isi);
+  baris.forEach((t, j) => c.fillText(t, 34, 806 + u + j * u * 1.1));
   const ty = 1014;
   c.fillStyle = tua;
   c.beginPath();
@@ -279,7 +312,7 @@ export function lagu(c, L, i, { m = 1, putar = 0, keadaan = 'diam', maju = 0 } =
   c.fill();
   if (video) {
     c.font = F.isi(38);
-    c.fillText('Tonton videonya', 158, ty + 13);
+    c.fillText('Tonton cuplikannya', 158, ty + 13);
   } else {
     const w = LW - 34 - 160;
     c.fillStyle = 'rgba(6,43,54,.16)';

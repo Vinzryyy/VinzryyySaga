@@ -159,9 +159,11 @@ export function buatMusik() {
   // ---------- lagu aslinya, satu pemutar untuk semuanya
   let pemutar = null;
   let lagu = { id: -1, keadaan: 'diam', maju: 0 };
+  let sendiri = false; // lagunya mulai tanpa ditekan
   const siarkan = (x) => {
     lagu = { ...lagu, ...x };
-    const terdengar = lagu.keadaan === 'main' || lagu.keadaan === 'muat';
+    // yang mulai sendiri baru menggantikan musik latarnya waktu benar-benar berbunyi
+    const terdengar = lagu.keadaan === 'main' || (lagu.keadaan === 'muat' && !sendiri);
     if (terdengar !== tahan.has('lagu')) {
       if (terdengar) tahan.add('lagu');
       else tahan.delete('lagu');
@@ -169,14 +171,16 @@ export function buatMusik() {
     }
     kabari();
   };
+  /** Yang ditekan pengunjung mengaku gagal; yang mulai sendiri diam saja, dan boleh dicoba lagi. */
+  const gagal = () => siarkan(sendiri ? { id: -1, keadaan: 'diam', maju: 0 } : { keadaan: 'gagal' });
   const buatPemutar = () => {
     const p = new Audio();
     p.preload = 'none';
     p.addEventListener('playing', () => siarkan({ keadaan: 'main' }));
     p.addEventListener('waiting', () => siarkan({ keadaan: 'muat' }));
-    p.addEventListener('pause', () => !p.ended && lagu.keadaan !== 'gagal' && siarkan({ keadaan: 'jeda' }));
+    p.addEventListener('pause', () => !p.ended && ['main', 'muat'].includes(lagu.keadaan) && siarkan({ keadaan: 'jeda' }));
     p.addEventListener('ended', () => siarkan({ keadaan: 'usai', maju: 0 }));
-    p.addEventListener('error', () => p.currentSrc && siarkan({ keadaan: 'gagal' }));
+    p.addEventListener('error', () => p.currentSrc && gagal());
     p.addEventListener('timeupdate', () => siarkan({ maju: p.duration ? p.currentTime / p.duration : 0 }));
     return p;
   };
@@ -205,6 +209,11 @@ export function buatMusik() {
     nyalakan() {
       if (menyala || !musik.bisa) return;
       siapkan();
+      if (!pemutar) {
+        // Safari: pemutar yang pernah dimuat dari ketukan boleh berbunyi sendiri sesudahnya
+        pemutar = buatPemutar();
+        pemutar.load();
+      }
       menyala = true;
       pasang('addEventListener');
       aturLatar();
@@ -214,6 +223,7 @@ export function buatMusik() {
     matikan() {
       if (!menyala) return;
       menyala = false;
+      musik.hentikanLagu();
       pasang('removeEventListener');
       aturLatar(0.2);
       lepas(0.2);
@@ -268,8 +278,8 @@ export function buatMusik() {
       nada(angkat ? 260 : 420, 0.2, [[1, 1, 0.14]], { ke: angkat ? 430 : 240, rata: 0.035 });
     },
 
-    /** Memutar lagu, atau menjedanya kalau lagu itu yang sedang diputar. keras: 0 sampai 1; iPhone mengabaikannya. */
-    putarLagu(id, berkas, keras = 1) {
+    /** Memutar lagu, atau menjedanya kalau lagu itu yang sedang diputar. keras: 0 sampai 1; iPhone mengabaikannya. otomatis: tidak ditekan pengunjung. */
+    putarLagu(id, berkas, keras = 1, otomatis = false) {
       pemutar ??= buatPemutar();
       if (lagu.id === id && !pemutar.paused) {
         pemutar.pause();
@@ -280,8 +290,9 @@ export function buatMusik() {
         pemutar.volume = keras;
         lagu = { id, keadaan: 'diam', maju: 0 };
       }
+      sendiri = otomatis;
       siarkan({ keadaan: 'muat' });
-      pemutar.play().catch((e) => e.name !== 'AbortError' && lagu.id === id && siarkan({ keadaan: 'gagal' }));
+      pemutar.play().catch((e) => e.name !== 'AbortError' && lagu.id === id && gagal());
     },
     hentikanLagu() {
       if (pemutar && !pemutar.paused) pemutar.pause();

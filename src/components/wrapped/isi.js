@@ -41,32 +41,62 @@ export const catatan = (show) => CATATAN[show.tgl] ?? '';
 /** Show pada hari pengumuman kelulusan; sisiknya menyala di bagian malam. */
 export const HARI_PENGUMUMAN = '2026-12-03';
 
-const APEL = 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview';
 /**
- * Sembilan lagu dari tahun Eli, urut tanggal, di tombol 1 sampai 9. siapa: baris
- * kedua di layar HP. cuplikan: 30 detik resmi dari Apple Music, rekaman tahun
- * `rilis` (alamatnya disalin dari data/lemari.js); lagu: berkas penuh di situs
- * ini; video: video resminya di YouTube. Rekaman di Apple Music belum tentu
- * dinyanyikan Eli, jadi asalnya selalu ditulis.
+ * Lima pencapaian Eli di 2026, masing-masing dengan lagunya, di tombol 1 sampai
+ * 5: single baru, lalu empat lagu REVOICE urut tanggal. Hanya lagu dari dua
+ * itu yang masuk ke sini.
+ * depan, angka, satuan: tulisan di layar HP; capai dan cerita: di sebelahnya.
+ * cuplikan: 30 detik resmi dari Apple Music.
+ * video: video resminya, diputar di pemutar YouTube dari detik `dari` sampai
+ * `sampai`. Suaranya sengaja tidak diambil dari sana: rekamannya milik JKT48.
  */
 export const LAGU = [
-  { judul: ['Sang Pianis', 'Hujan'], tgl: '2026-04-10', siapa: 'Show pertama di Team Dream', cerita: 'Unit song di show pertama Eli bareng Team Dream', rilis: 2020, cuplikan: `${APEL}211/v4/1e/53/76/1e537688-7321-9ff9-fc7c-20b61849ea03/mzaf_10011476502933517106.plus.aac.p.m4a`, tautan: 'https://music.apple.com/id/album/sang-pianis-hujan-ame-no-pianist/1673233912?i=1673234172', muda: '#b3dbff', tua: '#4ea2f5' },
-  { judul: ['Dua Orang yang', 'Terlarang'], tgl: '2026-04-18', siapa: 'Duet Eli dan Greesel', cerita: 'Mulai hari ini jadi duet Eli dan Greesel di Dream Bakudan', rilis: 2020, cuplikan: `${APEL}211/v4/0d/68/70/0d6870cb-c042-723c-0f72-d8224a889418/mzaf_4756847846399892378.plus.aac.p.m4a`, tautan: 'https://music.apple.com/id/album/kinjirareta-futari-dua-orang-yang-terlarang/1707288847?i=1707289179', muda: '#ffc1c6', tua: '#f7606f', keras: 0.44 },
-  { judul: ['By-U'], tgl: '2026-06-15', siapa: 'Hadiah dari komunitas', cerita: 'Hadiah ulang tahun Eli dari komunitas', lagu: '/byUmusic/By-U%20-%20Putri%20Helisma%20(16%20BIT).mp3', tautan: '/byu-music', muda: '#ffeb9c', tua: '#f5bd1b', keras: 0.75 },
-  { judul: ['Sahabat atau', 'Cinta'], tgl: '2026-06-21', siapa: 'Di show ulang tahun Eli', cerita: 'Duet yang Eli bawakan di show ulang tahunnya', rilis: 2025, cuplikan: `${APEL}221/v4/50/59/90/50599052-01a7-a2ab-7272-4af4e5e0932e/mzaf_14823116958183249264.plus.aac.p.m4a`, tautan: 'https://music.apple.com/id/album/sahabat-atau-cinta/1844370935?i=1844371470', muda: '#bdf3c6', tua: '#3fc474', keras: 0.62 },
-  { judul: ['Refrain Penuh', 'Harapan'], tgl: '2026-08-10', bareng: 'Greesel, Elly, dan Lulu', video: 'RXKk4zeYqO0', muda: '#8ff3ea', tua: '#0fc9c0' },
-  { judul: ['Bersama Kamu,', 'Pelangi, dan Mentari'], tgl: '2026-09-14', bareng: 'Cynthia dan Nachia', video: 'mZVRckK7jd8', muda: '#ffd49b', tua: '#ff9d2e' },
-  { judul: ['Seesaw Game', 'Penuh Air Mata'], tgl: '2026-10-12', bareng: 'Oniel, Freya, dan Lulu', video: 'Ga4I7zNLIGE', muda: '#d5c4ff', tua: '#a17dff' },
-  { judul: ['Ayo Senyumlah'], tgl: '2026-10-24', siapa: 'Single JKT48 ke-28', cerita: 'Single ke-28 JKT48 rilis, dan Eli tampil di MV-nya', rilis: 2026, cuplikan: `${APEL}221/v4/7d/d8/0b/7dd80b17-51c4-e9a5-546d-e03b24c0dc55/mzaf_10794125711375961754.plus.aac.p.m4a`, tautan: 'https://music.apple.com/id/album/ayo-senyumlah/6824481936?i=6824481938', muda: '#ffc9ad', tua: '#ff7a45', keras: 0.49 },
-  { judul: ['Value', 'Milikku Saja'], tgl: '2026-11-30', bareng: 'Cynthia, Ella, Greesel, dan Elly', video: 'rCYh6NPAGzE', muda: '#ffb3d5', tua: '#ff4f9e' },
+  {
+    depan: 'ke-', angka: '28', satuan: 'single JKT48', capai: 'Ikut di single ke-28 JKT48', cerita: 'Rilis 24 Oktober. Eli ada di MV-nya, lalu di mini tour-nya di Manado.',
+    judul: 'Ayo Senyumlah', tgl: '2026-10-24', muda: '#ffc9ad', tua: '#ff7a45',
+    cuplikan: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/7d/d8/0b/7dd80b17-51c4-e9a5-546d-e03b24c0dc55/mzaf_10794125711375961754.plus.aac.p.m4a', tautan: 'https://music.apple.com/id/album/ayo-senyumlah/6824481936?i=6824481938', keras: 0.49, mv: 'U1BDaJkCRKQ',
+  },
+  {
+    depan: 'ke-', angka: '400', satuan: 'show teater', capai: 'Show teater ke-400', cerita: '24 Juli, di Cara Meminum Ramune. Bulan berikutnya, lagu REVOICE pertamanya rilis.',
+    judul: 'Refrain Penuh Harapan', bareng: 'Greesel, Lulu, dan Lyn', tgl: '2026-08-10', muda: '#8ff3ea', tua: '#0fc9c0', video: 'RXKk4zeYqO0', dari: 33, sampai: 65,
+  },
+  {
+    angka: '5', satuan: 'stasiun TV', capai: 'Tampil di lima stasiun TV', cerita: 'HUT Indosiar, RCTI, GTV, dan MNCTV, lalu SCTV Awards.',
+    judul: 'Bersama Kamu, Pelangi, dan Mentari', bareng: 'Cynthia dan Nachia', tgl: '2026-09-14', muda: '#ffd49b', tua: '#ff9d2e', video: 'mZVRckK7jd8', dari: 54, sampai: 86,
+  },
+  {
+    angka: '15', satuan: 'tahun JKT48', capai: 'Konser 15 tahun JKT48', cerita: '19 Desember di Surabaya. Lagu ini dibawakan di sana, bareng semua member REVOICE.',
+    judul: 'Seesaw Game Penuh Air Mata', bareng: 'Oniel, Freya, dan Lulu', tgl: '2026-10-12', muda: '#d5c4ff', tua: '#a17dff', video: 'Ga4I7zNLIGE', dari: 0, sampai: 34,
+  },
+  {
+    angka: '4', satuan: 'lagu REVOICE', capai: 'Empat lagu di REVOICE', cerita: 'Sampai Desember, proyek vokal JKT48 ini merilis sepuluh lagu. Eli nyanyi di empat.',
+    judul: 'Value Milikku Saja', bareng: 'Cynthia, Ella, Greesel, dan Lyn', tgl: '2026-11-30', muda: '#ffb3d5', tua: '#ff4f9e', video: 'rCYh6NPAGzE', dari: 16, sampai: 50,
+  },
 ];
-export const judulLagu = (l) => l.judul.join(' ');
-export const tonton = (l) => `https://www.youtube.com/watch?v=${l.video}`;
-/** Asal suaranya, dengan tautannya. */
+const yt = (id) => `[YouTube](https://www.youtube.com/watch?v=${id})`;
+/** Lagunya, siapa yang bareng Eli, dan asal cuplikannya, dengan tautannya. */
 export const asalLagu = (l) =>
-  l.video ? `Video resmi JKT48 di [YouTube](${tonton(l)})`
-    : l.lagu ? `Lagu penuh, dari [halaman By-U](${l.tautan})`
-      : `Cuplikan 30 detik rekaman resmi JKT48 tahun ${l.rilis}, dari [Apple Music](${l.tautan})`;
+  l.video ? `Lagunya ${l.judul}, bareng ${l.bareng}. Cuplikan dari video resmi JKT48 di ${yt(l.video)}`
+    : `Lagunya ${l.judul}. Cuplikan 30 detik resmi dari [Apple Music](${l.tautan}), MV-nya di ${yt(l.mv)}`;
+export const gagalLagu = (l) => `Cuplikannya gagal dimuat. Periksa internetmu, atau buka di ${l.video ? yt(l.video) : `[Apple Music](${l.tautan})`}`;
+
+/**
+ * Foto Eli yang bisa dipilih pengunjung untuk gelembung duyungnya, urut tanggal
+ * mulai dari yang tampil lebih dulu. muka: letak wajahnya di foto, dari kiri atas.
+ */
+export const FOTO_GELEMBUNG = [
+  { n: 'laut', muka: [0.5, 0.35], ket: 'Juni', lihat: 'Eli tersenyum lebar dengan baju pelaut biru, rambutnya oranye.' },
+  { n: 'jafair', muka: [0.53, 0.38], ket: 'Jakarta Fair, 25 Juni', lihat: 'Eli mengedipkan mata dengan gaun kotak-kotak biru.' },
+  { n: 'jul', muka: [0.51, 0.45], ket: 'meet and greet Yogyakarta, 5 Juli', lihat: 'Eli menjulurkan peace ke kamera, rambutnya pakai pita macan.' },
+  { n: 'agu', muka: [0.66, 0.6], ket: 'HUT RCTI 37, 23 Agustus', lihat: 'Eli bernyanyi di panggung berwarna pink dan biru.' },
+  { n: 'sep', muka: [0.56, 0.29], ket: 'Vidio Sports Festival, 27 September', lihat: 'Eli tersenyum sambil mengepalkan tangan, rompinya merah.' },
+  { n: 'okt', muka: [0.53, 0.36], ket: 'HUT MNCTV 35, Oktober', lihat: 'Eli menaruh jari di dagu, gaunnya merah muda tua.' },
+  { n: 'nov', muka: [0.55, 0.36], ket: 'mini tour Manado, 14 November', lihat: 'Eli bernyanyi sambil tertawa, dilihat dari samping.' },
+  { n: 'sctv', muka: [0.48, 0.36], ket: 'SCTV Awards, 20 November', lihat: 'Eli bernyanyi, bajunya kotak-kotak merah dan emas.' },
+  { n: 'feb', muka: [0.62, 0.56], ket: '11 Februari', lihat: 'Eli melambaikan tangan ke kamera.' },
+  { n: 'mar', muka: [0.39, 0.32], ket: '5 Maret', lihat: 'Eli di panggung, rambutnya merah dan rompinya hijau berkilau.' },
+  { n: 'apr', muka: [0.52, 0.36], ket: 'Belitung, 26 April', lihat: 'Eli bernyanyi sambil melambai ke penonton.' },
+];
 
 /** Stiker di koper, urut tanggal: [judul, kalimat]. Dari keterangan foto arsip dan linimasa konser di situs ini. */
 export const KOPER = {
@@ -233,7 +263,7 @@ export const buatIsi = (data) => {
     },
     {
       musik: 'santai', lagu: 1, h: 'Soundtrack Eli 2026', tombol: 'Lanjut',
-      t: 'Lagu unitnya, single baru, empat dari REVOICE, dan satu hadiah dari komunitas. Tekan nomornya untuk memutar.',
+      t: 'Lima pencapaian tahun ini, masing-masing dengan lagunya. Tekan nomornya untuk ganti.',
       air: ['#f6d8ff', '#cf8bff'], pasir: '#ffe9a6', gelap: '#c9a07f', buka: 107, rendah: 1, kecil: [String(LAGU.length), 'lagu'],
       pc: { kotak: [8.4, 14.7], t: [0.2, 4.65, 1.9], az: 3, el: 33, putar: -7 },
       hp: { kotak: [6.0, 10.1], t: [0, 6.1, -1.4], az: 0, el: 15, putar: 0 },

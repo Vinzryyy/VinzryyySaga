@@ -119,15 +119,18 @@ const mutiaraF = /* glsl */`${BAHAN} varying vec3 vR;
 
 /** Gelembungnya bidang datar yang menghadap kamera; bulatnya, pantulannya, dan kaca di tepinya dihitung di sini. */
 const gelembungV = /* glsl */`uniform vec4 uG; varying vec2 vL; varying vec4 vC; void main() { vL = position.xy*(uG.w*1.06+.05); vC = projectionMatrix*modelViewMatrix*vec4(uG.xyz+vec3(vL, 0.), 1.); gl_Position = vC; }`;
-const gelembungF = /* glsl */`${BAHAN.replace('varying vec3 vP, vN, vD;', '')} ${LANGIT} varying vec2 vL; varying vec4 vC; uniform vec4 uG; uniform vec3 uFk; uniform float uAda, uGoyang; uniform sampler2D uFoto;
+const gelembungF = /* glsl */`${BAHAN.replace('varying vec3 vP, vN, vD;', '')} ${LANGIT} varying vec2 vL; varying vec4 vC; uniform vec4 uG; uniform vec3 uFk, uFk2, uGanti; uniform float uAda, uGoyang; uniform sampler2D uFoto, uFoto2;
+  vec3 isi(sampler2D f, vec2 uv) { vec3 c = texture2D(f, uv, -.6).rgb; return .155*c/(1.019-min(c, .985)); }
   vec3 kaca(vec2 q) { vec3 c = min(langit(q), .985); return .155*c/(1.019-c); }
   void main() {
     float R = uG.w, a0 = atan(vL.y, vL.x), gy = 1.+uGoyang*(.010*sin(2.*a0+uT*1.1)+.007*sin(3.*a0-uT*1.5)+.004*sin(5.*a0+uT*2.3)); vec2 p = vL*gy; float r = length(p), d = r-R, aa = fwidth(r)*1.1, tutup = smoothstep(aa, -aa, d); if (tutup <= 0.) discard;
     vec2 gr = p/(r+1e-5); float e = .42*R, t = clamp(-d/e, 0., 1.), nr = 1.-t; nr = nr*nr*(1.-.35*t); float nz = sqrt(max(0., 1.-nr*nr)); vec3 n = vec3(gr*nr, nz);
-    vec2 uv = uFk.xy+(p*(1.-.10*nr*nr)-gr*nr*nr*nr*e*.34)*uFk.z/R; vec3 ft = texture2D(uFoto, uv, -.6).rgb; ft = .155*ft/(1.019-min(ft, .985));
+    vec2 q = (p*(1.-.10*nr*nr)-gr*nr*nr*nr*e*.34)/R; vec3 ft; float ombak = 0.;
+    if (uGanti.z > 0.) { vec2 k = p/R-uGanti.xy; float g = length(k), x = uGanti.z*2.5-.2-g+.035*sin(atan(k.y, k.x)*5.+uT*4.); ombak = exp(-x*x*150.); vec2 s = k/(g+1e-4)*ombak*.06; ft = mix(isi(uFoto, uFk.xy+(q+s)*uFk.z), isi(uFoto2, uFk2.xy+(q-s)*uFk2.z), smoothstep(-.03, .05, x)); }
+    else ft = isi(uFoto, uFk.xy+q*uFk.z);
     vec2 su = vC.xy/vC.w-gr*vec2(1./uRasio, 1.)*nr*nr*.22; float w = smoothstep(.0, .20, t)*uAda;
     vec3 Rf = reflect(vec3(0., 0., -1.), n), pl = pelangi(1.5*nz+.35*n.y+.2*n.x+uT*.03); float F = pow(1.-nz, 2.2);
-    vec3 c = mix(kaca(su)*vec3(.80, .97, 1.)*.92, ft, w); c *= 1.-.22*smoothstep(.75, .97, nr)*(1.-smoothstep(.97, 1., nr)); c += air(Rf)*F*.85+pl*(uAtas*.5+.15)*smoothstep(.25, .95, nr)*(1.-smoothstep(.96, 1., nr)*.4)*.42;
+    vec3 c = mix(kaca(su)*vec3(.80, .97, 1.)*.92, ft, w); c *= 1.-.22*smoothstep(.75, .97, nr)*(1.-smoothstep(.97, 1., nr)); c += air(Rf)*F*.85+pl*(uAtas*.5+.15)*smoothstep(.25, .95, nr)*(1.-smoothstep(.96, 1., nr)*.4)*.42; c += (uSurya*.5+pelangi(.5*p.x/R+.4*p.y/R+uT*.2)*.5)*ombak*.24;
     vec3 h1 = normalize(vec3(-.60, .64, .48)); vec2 k1 = vec2(dot(n, normalize(vec3(.7, .66, -.02))), dot(n, h1)); float s1 = smoothstep(.965, .99, k1.y)*smoothstep(.21, .16, abs(k1.x)), s2 = smoothstep(.93, .985, dot(n, normalize(vec3(.66, -.62, .42))))*.35, s3 = smoothstep(.80, .98, nr)*smoothstep(.2, .95, dot(gr, normalize(vec2(.45, -.9))))*.8, s4 = smoothstep(.88, .985, nr)*smoothstep(.35, 1., dot(gr, normalize(vec2(-.4, .92))));
     c += uSurya*(s1*1.5+s4*1.3)+mix(uAtas, uSurya, .4)*(s2+s3)*.8; gl_FragColor = vec4(layar(c)*tutup, tutup);
   }`;
@@ -198,14 +201,19 @@ const daunSirip = (u, v) => {
 
 /**
  * Letak duyungnya. g: gelembung [x, y, jari-jari]; e: ekor [z, panjang, tebal, arah di 5 ruas (derajat), maju mundur di 5 ruas, putaran];
- * pakai: di sisi mana gelembungnya memakai ekor itu [derajat, jarak dalam jari-jari]; bunga: [derajat, besar].
+ * pakai: di sisi mana gelembungnya memakai ekor itu [derajat, jarak dalam jari-jari]; bunga: [derajat, besar]; kecil: derajat gelembung kecilnya.
  */
 export const POSE = {
-  pc: { g: [0, 0, 2.7], e: [-.36, 5.77, .92, [-114, -36, 12, 62, 98], [0, 4, 4, 0, 0], 0], pakai: [-119, 1.1], bunga: [138, .5] },
-  hp: { g: [0, 0, 2.7], e: [-.36, 5.9, .92, [-114, -34, 14, 76, 112], [0, 4, 4, 0, 0], 0], pakai: [-119, 1.1], bunga: [138, .5] }
+  pc: { g: [0, 0, 2.7], e: [-.36, 5.77, .92, [-114, -36, 12, 62, 98], [0, 4, 4, 0, 0], 0], pakai: [-119, 1.1], bunga: [138, .5], kecil: 9 },
+  hp: { g: [0, 0, 2.7], e: [-.36, 5.9, .92, [-114, -34, 14, 76, 112], [0, 4, 4, 0, 0], 0], pakai: [-119, 1.1], bunga: [138, .5], kecil: 19 }
 };
 /** Satu satuan di sini = 1,7 cm di dunia Wrapped. */
 export const SKALA = 1.7;
+/** Seberapa lebar fotonya kelihatan di gelembung: .58 sampai ke tepinya, untuk foto yang diguntingnya pas. 'laut' dan 'gaya' digunting lebih longgar. */
+const LEBAR = .5 / 1.06;
+const LEBAR_PAS = .575;
+/** Kacanya menampilkan sampai .86 dari lebar itu. */
+const KACA = .86;
 
 /**
  * show: semua show teater Eli [{ no, tgl, setlist }], lagi: ada show berikutnya (tempat sisiknya sudah ada, masih bening).
@@ -310,8 +318,13 @@ export function buatDuyung({ show, lagi, tahun, cat, tenang }) {
 
   // ---------- gelembung berisi foto Eli
   const kosong = new Texture();
-  const uGl = { uG: { value: new Vector4(0, 0, 1.1, 1) }, uFk: { value: new Vector3(.5, .5, .5 / 1.06) }, uFoto: { value: kosong }, uAda: { value: 0 }, uGoyang: { value: tenang ? 0 : 1 }, ...LATAR };
+  const buatUniform = () => ({ uG: { value: new Vector4(0, 0, 1.1, 1) }, uFk: { value: new Vector3(.5, .5, LEBAR) }, uFk2: { value: new Vector3(.5, .5, LEBAR) }, uFoto: { value: kosong }, uFoto2: { value: kosong }, uGanti: { value: new Vector3() }, uAda: { value: 0 }, uGoyang: { value: tenang ? 0 : 1 }, ...LATAR });
+  const uGl = buatUniform();
   tambah(new PlaneGeometry(2, 2), bahan(gelembungV, gelembungF, { ...kaca, side: DoubleSide }, uGl), 6);
+  // gelembung kecil yang menempel di kanannya, isinya foto berikutnya
+  const uKc = buatUniform();
+  const kecil = tambah(new PlaneGeometry(2, 2), bahan(gelembungV, gelembungF, { ...kaca, side: DoubleSide }, uKc), 7);
+  kecil.visible = false;
 
   // ---------- kembang sepatu dan tiga mutiara di tepi gelembung
   const hias = new Group();
@@ -323,8 +336,35 @@ export function buatDuyung({ show, lagi, tahun, cat, tenang }) {
   }
 
   // hitung: sisik yang sudah menempel; tendang: kibasan ekor; putar: ekornya diputar; goyang: gelembungnya disentuh
-  const K = { jam: 0, fase: 0, tendang: 0, putar: 0, hitung: 0, redup: 0, goyang: 0 };
+  // ditunjuk, sorot: gelembung kecilnya ditunjuk pengunjung; sepi: tanpa gelembung kecil
+  const K = { jam: 0, fase: 0, tendang: 0, putar: 0, hitung: 0, redup: 0, goyang: 0, ditunjuk: false, sorot: 0, sepi: false };
   const foto = {};
+  let kini = ''; // foto di gelembung besar
+  let nanti = ''; // foto di gelembung kecil
+  const KC = { x: 0, v: 0, nama: '' }; // besarnya gelembung kecil, 0 sampai 1, dan foto yang sedang ditunjukkannya
+  const tempatKecil = new Vector4(); // letaknya kalau sudah tumbuh penuh
+  const bingkai = (u, nama) => (foto[nama] ? u.copy(foto[nama].bingkai) : u);
+  /** Gelembung kecilnya di tepi gelembung besar. px: piksel per satuan, supaya tidak pernah lebih kecil dari ujung jari. */
+  const tempelKecil = ({ g: [gx, gy, R] }, dy, px, arah) => {
+    const penuh = Math.max(.2 * R, 25 / px);
+    const taruh = (T, jarak, r) => T.set(gx + Math.cos(rad(arah)) * jarak, gy + dy + Math.sin(rad(arah)) * jarak, 1.15, r);
+    taruh(tempatKecil, R + penuh * .72, penuh);
+    const f = foto[KC.nama];
+    kecil.visible = !!f && KC.x > .01 && !K.sepi;
+    if (kecil.visible) {
+      taruh(uKc.uG.value, R + penuh * (.72 - .9 * (1 - Math.min(1, KC.x))), penuh * KC.x * (1 + .07 * K.sorot));
+      uKc.uFoto.value = f.T;
+      uKc.uFk.value.copy(f.dekat);
+      uKc.uAda.value = 1;
+      uKc.uGoyang.value = tenang ? 0 : 1 + 2 * K.goyang + 2 * K.sorot;
+    }
+  };
+  const selesaiGanti = () => {
+    uGl.uFoto.value = foto[kini]?.T ?? kosong;
+    uGl.uAda.value = foto[kini] ? 1 : 0;
+    bingkai(uGl.uFk.value, kini);
+    uGl.uGanti.value.z = 0;
+  };
 
   /** Pose: { g: gelembung [x, y, jari-jari], e: [z, panjang, tebal, arah di 5 ruas (derajat), maju mundur di 5 ruas, putaran], pakai: [arah pinggangnya dari tengah gelembung, jarak dalam jari-jari], bunga: [arah, besar] } */
   function susunTulang({ g, e, pakai }, dy) {
@@ -393,21 +433,55 @@ export function buatDuyung({ show, lagi, tahun, cat, tenang }) {
       U.uPirus.value = pirus;
       U.uL.value.set(surya[0] * 1.1, 1.05, .42);
     },
-    /** Foto Eli untuk gelembungnya: persegi, wajahnya di tengah. */
-    muat(nama, gambar) {
+    /** Foto Eli untuk gelembungnya, persegi. pas: diguntingnya pas selebar gelembung. muka: letak wajahnya, dari kiri atas, untuk gelembung kecil. */
+    muat(nama, gambar, { pas = false, muka: [mx, my] = [.5, .5] } = {}) {
       const T = new Texture(gambar);
       T.anisotropy = 8;
       T.minFilter = LinearMipmapLinearFilter;
       T.needsUpdate = true;
-      foto[nama] = T;
+      const z = pas ? LEBAR_PAS : LEBAR;
+      foto[nama] = {
+        T,
+        bingkai: new Vector3(.5, .5, z),
+        dekat: new Vector3(mx, 1 - my, Math.min(z * .52, z - Math.hypot(mx - .5, my - .5) / KACA))
+      };
       return T;
     },
-    pasang(nama) {
-      uGl.uFoto.value = foto[nama] ?? kosong;
-      uGl.uAda.value = foto[nama] ? 1 : 0;
+    buang(nama) {
+      foto[nama]?.T.dispose();
+      delete foto[nama];
     },
-    /** Semua sisiknya langsung menempel. */
+    /** Memasang foto tanpa ombak. */
+    pasang(nama) {
+      if (nama !== kini || !uGl.uAda.value) {
+        kini = nama;
+        selesaiGanti();
+      }
+    },
+    /** Mengganti fotonya: yang baru datang bersama ombak dari titik (x, y), dalam jari-jari dari tengah gelembung. */
+    ganti(nama, x = .95, y = .2) {
+      if (nama === kini || !foto[nama]) {
+        return;
+      }
+      selesaiGanti();
+      kini = nama;
+      if (tenang || !uGl.uAda.value) {
+        selesaiGanti();
+        return;
+      }
+      uGl.uFoto2.value = foto[nama].T;
+      bingkai(uGl.uFk2.value, nama);
+      uGl.uGanti.value.set(x, y, 1e-3);
+      K.goyang = 1;
+      nanti = '';
+    },
+    /** Foto berikutnya, untuk gelembung kecil. Kosong: gelembung kecilnya masuk ke gelembung besar. */
+    berikut(nama = '') {
+      nanti = nama;
+    },
+    /** Semua sisiknya langsung menempel, dan fotonya selesai berganti. */
     lengkap() {
+      selesaiGanti();
       K.hitung = N;
       for (let i = 0; i < N; i++) {
         lekat[i * 4] = 1;
@@ -430,6 +504,26 @@ export function buatDuyung({ show, lagi, tahun, cat, tenang }) {
       }
       K.tendang *= Math.exp(-dt * 1.6);
       K.goyang *= Math.exp(-dt * 2.4);
+      const ombak = uGl.uGanti.value;
+      if (ombak.z && (ombak.z += dt / 1.05) >= 1) {
+        selesaiGanti();
+      }
+      // gelembung kecilnya masuk dulu sebelum menunjukkan foto lain, lalu tumbuh lagi dengan sedikit lenting
+      const tuju = nanti && KC.nama === nanti && K.hitung > N * .98 ? 1 : 0;
+      if (tenang) {
+        KC.nama = nanti;
+        KC.x = nanti ? 1 : 0;
+      } else {
+        for (let i = 0; i < 4; i++) {
+          KC.v += ((tuju - KC.x) * (tuju ? 90 : 260) - KC.v * (tuju ? 10 : 30)) * dt / 4;
+          KC.x += KC.v * dt / 4;
+        }
+        if (!tuju && KC.x < .02) {
+          KC.x = KC.v = 0;
+          KC.nama = nanti;
+        }
+      }
+      K.sorot += ((K.ditunjuk ? 1 : 0) - K.sorot) * (tenang ? 1 : 1 - Math.exp(-dt * 14));
       const d = N - K.hitung;
       if (d > 0 && jalan) {
         K.hitung = Math.min(N, K.hitung + Math.max(60, d * 2.6) * dt);
@@ -456,7 +550,8 @@ export function buatDuyung({ show, lagi, tahun, cat, tenang }) {
       K.redup += (redup - K.redup) * (tenang ? 1 : 1 - Math.exp(-dt * 9));
       return ubah;
     },
-    terapkan(pose, kamera) {
+    /** px: piksel per satuan. arahKecil: derajat gelembung kecilnya, kalau tidak menurut posenya. */
+    terapkan(pose, kamera, px = 40, arahKecil = pose.kecil) {
       const penuh = K.hitung / N;
       const dy = tenang ? 0 : .07 * Math.sin(K.jam * .8);
       K.pose = pose;
@@ -472,6 +567,7 @@ export function buatDuyung({ show, lagi, tahun, cat, tenang }) {
       susunTulang(pose, dy);
       uGl.uG.value.set(pose.g[0], pose.g[1] + dy, 1.1, pose.g[2]);
       uGl.uGoyang.value = tenang ? 0 : 1 + K.goyang * 4;
+      tempelKecil(pose, dy, px, arahKecil);
       const [arah, besar] = pose.bunga;
       hias.position.set(pose.g[0] + Math.cos(rad(arah)) * pose.g[2] * .93, pose.g[1] + dy + Math.sin(rad(arah)) * pose.g[2] * .93, 1.25);
       hias.scale.setScalar(besar);
@@ -496,8 +592,10 @@ export function buatDuyung({ show, lagi, tahun, cat, tenang }) {
     /** Di sepanjang ekor, sisik ke-i ada di mana: 0 pinggang, 1 pangkal sirip. */
     sepanjang: i => letak[i][0],
     gelembung: uGl.uG.value,
+    /** Tempat gelembung kecilnya. */
+    kecil: tempatKecil,
     bereskan() {
-      for (const T of Object.values(foto)) {
+      for (const { T } of Object.values(foto)) {
         T.dispose();
       }
       tulang.dispose();
