@@ -244,6 +244,13 @@ export default function Rekap2026() {
           </p>
           <div className="mt-5 flex flex-wrap items-center gap-3">
             <ShareButton text={shareText} />
+            <Link
+              to="/wrapped-2026"
+              className="inline-flex items-center gap-2 rounded-full border border-[color:var(--retro-cream)]/70 px-4 py-2 text-sm font-bold text-[color:var(--retro-cream)] hover:bg-[color:var(--retro-cream)]/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--retro-gold)]"
+            >
+              <i className="ri-sparkling-2-line" aria-hidden="true" />
+              Buka Wrapped 2026
+            </Link>
             {asOfLabel && (
               <span className="inline-flex items-center gap-1.5 rounded-full border border-[color:var(--retro-cream)]/40 px-3 py-1.5 text-xs text-[color:var(--retro-cream)]">
                 <i className="ri-time-line" aria-hidden="true" />
