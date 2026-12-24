@@ -351,6 +351,18 @@ add-on, `VROID_DIR` pointing at the VRoid files).
 5. `node scripts/lemari-neck.mjs` (see **Leher**), `npm run build-lemari`,
    then add the items with their `colorways`.
 
+**Atasan buatan Armeniaca** (24 December 2026): Hoodie Es Krim is a vector
+drawing (`scripts/lemari-luaran/atasan.mjs`, with the sleeves and shading of
+`luaran.mjs`), and Kaos Stroberi, Kaos Garis and Kaos Hati are patterns laid over the
+commissioned white Kaos Polos (`scripts/lemari-motif.mjs`), so its lines and
+folds stay.
+
+**Tops from a set** (`tops.cjs`): a Whole Set without its skirt, so its top goes
+with every bottom. Kardigan Pita (24 December 2026) is WS-45's cardigan, shirt
+and bow. Each part that changes colour is rendered on its own as a mask, and
+`install` recolours only that part: six colours from one render. Then run
+`lemari-neck.mjs` and `npm run build-lemari`.
+
 The first five dresses (Gaun Mawar Mutiara, Yukata Biru Muda, Seragam
 Kardigan Peach, Jaket Bertudung Lavender, and the cheongsam lolita in mint)
 are VRoid's pastel versions. All eleven are in `dresses.cjs`, so one

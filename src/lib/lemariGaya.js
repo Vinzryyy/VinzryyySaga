@@ -58,10 +58,12 @@ export const acakGaya = ({ outfit = defaultOutfit(), tema = 'bebas', kunci = [],
   const satu = (list) => list[Math.floor(rng() * list.length)];
   const cocokTag = (item, tags) => !tags || item.tags?.some((x) => tags.includes(x));
   const pakai = []; // warna yang sudah dipakai
+  // Tema Gelap hanya menarik dari yang punya warna gelap, sebanyak apa pun baju terang di lemari.
+  const adaGelap = (item) => [null, ...coloursOf(item).filter((c) => !c.filter).map((c) => c.id)].some((c) => warnaDari(item, c)[2] < 50);
 
   const calon = (slot, only) => {
     const semua = open.filter((i) => i.slot === slot && (!only || only.includes(i.id)));
-    const pas = semua.filter((i) => cocokTag(i, slot === 'bg' ? t.latar : t.tags));
+    const pas = semua.filter((i) => cocokTag(i, slot === 'bg' ? t.latar : t.tags) && (slot === 'bg' || !t.gelap || adaGelap(i)));
     return pas.length ? pas : semua;
   };
   /** Satu item dan warnanya: yang terbaik dari beberapa tarikan. */

@@ -209,6 +209,10 @@ ${bidang('M30 344Q58 340 90 357Q114 369 121 386Q106 410 82 422Q62 432 48 440Q36 
   },
 };
 
+export { AX, bidang, cat, garis, jahit, lengan, lewat, lipat, n, ubah };
+
+// Dijalankan langsung: tulis luarannya. Diimpor (atasan.mjs): hanya alat gambarnya.
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
 mkdirSync(OUT, { recursive: true });
 for (const [id, l] of Object.entries(LUARAN)) {
   Object.entries(l.warna).forEach(([w, hex], i) => {
@@ -226,3 +230,4 @@ for (const [id, l] of Object.entries(LUARAN)) {
   });
 }
 console.log(`${Object.values(LUARAN).reduce((a, l) => a + Object.keys(l.warna).length, 0)} berkas di ${OUT}`);
+}

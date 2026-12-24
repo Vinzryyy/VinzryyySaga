@@ -48,7 +48,7 @@ const CUTS = [
   },
   {
     // The shirt collar's inside, the triangle above the bow.
-    files: ['dress_kardigan-peach'],
+    files: ['dress_kardigan-peach', ...colourways('top_kardigan-pita', ['lavender', 'biru-muda', 'mint', 'kuning', 'putih'])],
     polys: [[[553, 330], [614, 330], [614, 342], [611, 349], [588, 382], [583, 386], [578, 382], [556, 349], [553, 342]]],
   },
   {
