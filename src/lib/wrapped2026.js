@@ -6,6 +6,7 @@
  */
 
 import { dayKeyWIB } from '../utils/calendar.js';
+import { susunPerjalanan } from './perjalanan.js';
 import { isTheaterEntry } from './showMilestone.js';
 
 export const TAHUN = '2026';
@@ -126,6 +127,7 @@ export const dataWrapped = ({ log, events, recaps, daftarLive, liveSampai, liveS
     liveTambahan: tambahan,
     liveSampai: [liveSampai, live.at(-1)?.tgl ?? ''].sort().at(-1),
     hariIni: hariIni > `${TAHUN}-12-31` ? `${TAHUN}-12-31` : hariIni,
+    perjalanan: susunPerjalanan(logTerkini(log, events ?? cadangan, kini)),
     obrolan,
   };
 };

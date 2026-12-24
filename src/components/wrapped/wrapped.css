@@ -594,6 +594,219 @@
   font-size: 14.5px;
 }
 
+/* ---------- samudra: kartu perjalanannya, tombolnya, dan nama kota di petanya */
+
+.wrapped .rute {
+  margin-top: 16px;
+}
+
+.wrapped .teks .rute p {
+  margin-top: 0;
+  line-height: 1.36;
+}
+
+.wrapped .teks .nama-ruas {
+  font-size: 1.18em;
+  font-weight: 830;
+}
+
+.wrapped .nama-ruas b {
+  margin-left: 0.2em;
+  font-weight: 560;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.wrapped .kendali {
+  --tua: #0b5a7e;
+
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.wrapped .kendali .putar {
+  width: 52px;
+  height: 52px;
+  margin-top: 0;
+  background: conic-gradient(#fff calc(var(--maju, 0) * 1turn), rgb(255 255 255 / 0.3) 0);
+  font-size: 24px;
+}
+
+.wrapped .kendali.diam .putar {
+  display: none;
+}
+
+.wrapped .kendali [data-geser] {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.18);
+  font-size: 26px;
+  line-height: 1;
+  transition: background-color 0.16s, scale 0.16s;
+}
+
+.wrapped .kendali [data-geser]:active {
+  scale: 0.94;
+}
+
+@media (hover: hover) {
+  .wrapped .kendali [data-geser]:hover {
+    background: rgb(255 255 255 / 0.32);
+  }
+}
+
+.wrapped .kota-peta {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.2s, visibility 0.2s;
+}
+
+.wrapped .kota-peta.ada {
+  opacity: 1;
+  visibility: visible;
+}
+
+/* titiknya di letak kotanya; letaknya diatur mesin.js */
+.wrapped .kota-peta button {
+  position: absolute;
+  top: -7px;
+  left: -7px;
+  width: 14px;
+  height: 14px;
+  pointer-events: auto;
+}
+
+.wrapped .kota-peta i {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: #ff4f9e;
+  box-shadow: inset 0 0 0 3.5px #fff, 0 1px 5px rgb(0 32 52 / 0.5);
+  transition: opacity 0.16s;
+}
+
+.wrapped .kota-peta .tertutup i {
+  opacity: 0;
+}
+
+.wrapped .kota-peta span {
+  position: absolute;
+  top: 19px;
+  left: 50%;
+  padding: 3px 11px 4px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.88);
+  color: #062b36;
+  font-size: 14.5px;
+  font-weight: 720;
+  line-height: 1.3;
+  white-space: nowrap;
+  translate: -50% 0;
+  transition: opacity 0.18s, background-color 0.18s, color 0.18s;
+}
+
+/* daerah yang bisa ditekan lebih besar daripada tulisannya */
+.wrapped .kota-peta span::before {
+  position: absolute;
+  inset: -20px -6px -8px;
+  content: '';
+}
+
+/* letak lainnya, kalau di bawah titiknya sudah ada kota lain */
+.wrapped .kota-peta [data-sisi='bawah-kanan'] span {
+  left: -7px;
+  translate: none;
+}
+
+.wrapped .kota-peta [data-sisi='bawah-kiri'] span {
+  right: -7px;
+  left: auto;
+  translate: none;
+}
+
+.wrapped .kota-peta [data-sisi='atas'] span {
+  top: auto;
+  bottom: 19px;
+}
+
+.wrapped .kota-peta [data-sisi='kiri'] span {
+  top: 50%;
+  right: 20px;
+  left: auto;
+  translate: 0 -50%;
+}
+
+.wrapped .kota-peta [data-sisi='kanan'] span {
+  top: 50%;
+  left: 20px;
+  translate: 0 -50%;
+}
+
+.wrapped .kota-peta [data-sisi='atas'] span::before {
+  inset: -8px -6px -20px;
+}
+
+.wrapped .kota-peta :is([data-sisi='kiri'], [data-sisi='kanan']) span::before {
+  inset: -9px -20px;
+}
+
+.wrapped .kota-peta .tuju span {
+  background: #062b36;
+  color: #fff;
+}
+
+.wrapped .kota-peta .padat span {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.wrapped .kota-peta .luar {
+  opacity: 0;
+  pointer-events: none;
+}
+
+@media (hover: hover) {
+  .wrapped .kota-peta button:hover span {
+    background: #fff;
+    color: #062b36;
+  }
+}
+
+.wrapped .kota-peta button:focus-visible {
+  outline: none;
+}
+
+.wrapped .kota-peta button:focus-visible span {
+  opacity: 1;
+  outline: 3px solid #fff;
+  outline-offset: 3px;
+}
+
+/* menempel di tepi bawah gelembungnya */
+.wrapped .km-renang {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 4px 13px 5px;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 2px 10px rgb(0 32 52 / 0.35);
+  color: #062b36;
+  font-size: 17px;
+  font-weight: 830;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
 /* YouTube minta pemutarnya paling kecil 200 x 200 */
 .wrapped .layar-video {
   flex: none;
@@ -990,6 +1203,58 @@
   object-position: right center;
 }
 
+/* petanya gambar diam, jadi tidak ada yang bisa diputar */
+.wrapped.tanpa-gl :is(.rute, .kendali, .kota-peta) {
+  display: none;
+}
+
+.wrapped.tanpa-gl .foto.peta-rata {
+  top: 50%;
+  bottom: auto;
+  width: 58vw;
+  height: auto;
+  max-height: 84%;
+  translate: 0 -50%;
+}
+
+.wrapped .peta-rata {
+  border-radius: 26px;
+  background: #0f7fa6;
+}
+
+.wrapped .peta-rata .tanah {
+  fill: #cfe6b4;
+}
+
+.wrapped .peta-rata .garis-rute {
+  fill: none;
+  stroke: #ffb3d5;
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-dasharray: 0 11;
+}
+
+.wrapped .peta-rata circle {
+  fill: #ff4f9e;
+  stroke: #fff;
+  stroke-width: 4;
+}
+
+.wrapped .peta-rata text {
+  fill: #fff;
+  stroke: #07415f;
+  stroke-width: 7;
+  stroke-linejoin: round;
+  paint-order: stroke;
+  font-size: 27px;
+  font-weight: 760;
+  text-anchor: middle;
+}
+
+.wrapped .peta-rata .rapat {
+  text-anchor: end;
+}
+
 /* gelembung kecilnya tidak ada di sini, tinggal tombolnya di sebelah gelembung besar */
 .wrapped.tanpa-gl .ganti-foto {
   top: 24%;
@@ -1169,6 +1434,28 @@
     font-size: 14px;
   }
 
+  .wrapped .rute {
+    margin-top: 10px;
+  }
+
+  .wrapped .kendali {
+    margin-left: auto;
+  }
+
+  .wrapped .kendali .putar {
+    width: 50px;
+    height: 50px;
+  }
+
+  .wrapped .kota-peta span {
+    font-size: 13px;
+  }
+
+  .wrapped .km-renang {
+    padding: 3px 10px 4px;
+    font-size: 15px;
+  }
+
   .wrapped .cerita {
     gap: 4px;
     padding: 0 10px;
@@ -1319,6 +1606,17 @@
   .wrapped.tanpa-gl .foto.koper-rata {
     bottom: auto;
     height: 44%;
+  }
+
+  .wrapped.tanpa-gl .foto.peta-rata {
+    top: 90px;
+    width: 92vw;
+    max-width: none;
+    translate: 50% 0;
+  }
+
+  .wrapped .peta-rata text {
+    font-size: 37px;
   }
 
   .wrapped.tanpa-gl .foto.butir-rata {
@@ -1476,6 +1774,31 @@
   .wrapped .sedang {
     gap: 0 10px;
     margin-top: 7px;
+  }
+
+  .wrapped .rute {
+    margin-top: 7px;
+  }
+
+  .wrapped .kendali .putar {
+    width: 42px;
+    height: 42px;
+    font-size: 20px;
+  }
+
+  .wrapped .kendali [data-geser] {
+    width: 40px;
+    height: 40px;
+    font-size: 24px;
+  }
+
+  .wrapped .kota-peta span {
+    font-size: 12.5px;
+  }
+
+  .wrapped .km-renang {
+    padding: 2px 9px 3px;
+    font-size: 14px;
   }
 
   .wrapped .daftar.video {

@@ -1,4 +1,6 @@
 /* Isi tiap bagian Wrapped: kalimat, warna air, dan letak kamera. Angkanya dihitung dari data (lib/wrapped2026.js), bukan ditulis di sini. */
+import { ACARA_SAMPAI, RUMAH } from '../../data/perjalanan2026.js';
+import { isiSinggah, rentang } from '../../lib/perjalanan.js';
 import { jamLive as hitungJam } from '../../lib/wrapped2026.js';
 import { DUYUNG_Y, KERANG_X, KOPER_X, WARNA, WARNA_LAIN } from './tetapan.js';
 
@@ -117,6 +119,16 @@ export const KOPER = {
   't-kosong': ['Show terakhir', 'Tempat ini disisakan.'],
 };
 
+/** Tulisan untuk satu perpindahan kota di petanya: [dari ke mana, kapan dan untuk apa]. */
+export const ketRuas = ({ dari, ke, singgah: s }, nama) => [
+  `${nama[dari]} ke ${nama[ke]}`,
+  `${ke === RUMAH ? rentang(s.dari) : rentang(s.dari, s.sampai)}, ${isiSinggah(s)}`,
+];
+/** Tulisan untuk satu kota: jaraknya dari Jakarta, lalu semua yang terjadi di sana. */
+export const ketKota = (k) =>
+  k.id === RUMAH ? [`${k.show} show teater, ${k.acara.length} acara lain`]
+    : [`${angka(k.km)} km dari Jakarta`, ...k.singgah.map((s) => `${rentang(s.dari, s.sampai)}, ${isiSinggah(s)}`)];
+
 /**
  * Rekap tiap bulan. momen: [tanggal, kejadian]; foto: tanggal foto dan uraiannya
  * untuk pembaca layar. Kejadiannya dari log show dan arsip foto Armeniaca,
@@ -191,7 +203,7 @@ const jamSahur = ({ tgl, jam }) => tgl >= '2026-02-19' && tgl <= '2026-03-20' &&
 
 /** Data dari lib/wrapped2026.js → semua yang ditampilkan. */
 export const buatIsi = (data) => {
-  const { lagi, semua, obrolan: { budhe, malam, live: jumlahRekaman } } = data;
+  const { lagi, semua, perjalanan, obrolan: { budhe, malam, live: jumlahRekaman } } = data;
   const show = data.show.map((s) => ({ ...s, warna: WARNA[s.setlist] ?? WARNA_LAIN, b: +s.tgl.slice(5, 7) - 1 }));
   const n = show.length;
   const peringkat = Object.keys(WARNA)
@@ -201,6 +213,8 @@ export const buatIsi = (data) => {
   const plusRamadan = ramadan ? `, termasuk ${ramadan} show Ramadan` : '';
   const perBulan = BULAN.map((_, i) => show.filter((s) => s.b === i));
   const cerita = ceritaBulan(lagi, show[n - 1]);
+
+  const kotaTerjauh = perjalanan.kota.reduce((a, k) => (k.km > a.km ? k : a));
 
   const terlama = data.live.reduce((a, x) => ((x.lama ?? 0) > (a.lama ?? 0) ? x : a));
   const live = data.live.map((x) => ({ ...x, hitam: jamSahur(x), emas: x === terlama }));
@@ -212,6 +226,7 @@ export const buatIsi = (data) => {
    * tengah, dasar, matahari], pirus: seberapa toska pantulannya, surya: letak
    * mataharinya, dalam: seberapa gelap air di belakang tulisannya; f: foto Eli yang keluar; air: [muda, tua]; lewat: warna di tengah jalan ke
    * bagian berikutnya; lcd: warna layar HP; buka: bukaan HP dalam derajat;
+   * samudra: petanya punya kamera sendiri (samudra.js), jadi tanpa pc dan hp;
    * kecil: tulisan di layar kecilnya; pc dan hp: { kotak: ukuran yang harus
    * muat, t: titik yang dilihat, az dan el: arah kamera, putar: putaran HP }.
    */
@@ -255,9 +270,15 @@ export const buatIsi = (data) => {
       hp: { kotak: [9.5, 15.4], t: [0, 5.75, 0.4], az: 0, el: 6, putar: 0 },
     },
     {
+      musik: 'samudra', samudra: 1, h: `Kalau berenang, ${angka(perjalanan.km)} km`, tombol: 'Lanjut', kredit: `Acara menurut catatan Armeniaca sampai ${tanggal(ACARA_SAMPAI)}, daftarnya di [Rekap 2026](/rekap-2026)`,
+      laut: { warna: ['#a8e6ee', '#1688a8', '#063a63', '#fff6df'], pirus: 0.15, surya: [-0.4, 0.74], dalam: 0.86 },
+      t: `Itu jarak lurus antarkota, urut tanggal Eli tampil. Paling jauh ${kotaTerjauh.nama}, ${angka(kotaTerjauh.km)} km dari Jakarta.`,
+      air: ['#9fe9ee', '#1f9fbb'], pasir: '#ffcfe0', gelap: '#b99ac6', buka: 107, kecil: ['6', 'show'],
+    },
+    {
       musik: 'koper', koper: 1, h: 'Koper Eli penuh tahun ini', tombol: 'Lanjut', kredit: 'Foto Armeniaca, April sampai November 2026',
-      t: 'Satu tempat sengaja dikosongkan. Sentuh stikernya untuk baca, <span class="tetikus">geser</span><span class="jari">tahan lalu geser</span> untuk memindahkan.',
-      rata: 'Satu tempat sengaja dikosongkan.',
+      t: `Ada ${perjalanan.undangan} acara off air dan TV di luar teater. Satu tempat sengaja dikosongkan. Sentuh stikernya untuk baca, <span class="tetikus">geser</span><span class="jari">tahan lalu geser</span> untuk memindahkan.`,
+      rata: `Ada ${perjalanan.undangan} acara off air dan TV di luar teater. Satu tempat sengaja dikosongkan.`,
       air: ['#d3ecff', '#74b8ff'], pasir: '#ffd0e2', gelap: '#b99ac6', buka: 107, kecil: ['6', 'show'],
       pc: { kotak: [12.8, 16.2], t: [KOPER_X, 7.25, 0.6], az: 5, el: 6, putar: 0 },
       hp: { kotak: [10.7, 14.4], t: [KOPER_X, 6.75, 0.6], az: 1, el: 5, putar: 0 },
@@ -329,8 +350,8 @@ export const buatIsi = (data) => {
     [String(n), ['kali naik', 'panggung teater']],
     [String(peringkat[0][1]), ['kali', peringkat[0][0]]],
     [String(live.length), ['kali live,', `${jamLive} jam lebih`]],
-    ['6', ['show di luar', 'Jakarta']],
+    [String(perjalanan.kota.length), [`kota, ${angka(perjalanan.km)} km`, 'kalau berenang']],
   ];
 
-  return { show, semua, lagi, total: n + (lagi ? 1 : 0), peringkat, perBulan, cerita, live, babak, angkaKartu, ajakan, obrolan: data.obrolan };
+  return { show, semua, lagi, total: n + (lagi ? 1 : 0), peringkat, perBulan, cerita, live, perjalanan, babak, angkaKartu, ajakan, obrolan: data.obrolan };
 };

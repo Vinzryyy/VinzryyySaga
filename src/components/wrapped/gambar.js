@@ -1,4 +1,5 @@
-/* Alamat dan ukuran semua gambar Wrapped. Fotonya dari arsip Armeniaca: hanya digunting (dan diberi tepi putih), isinya tidak diubah. */
+/* Alamat dan ukuran semua gambar Wrapped. Fotonya dari arsip Armeniaca: hanya digunting (dan diberi tepi putih), isinya tidak diubah.
+   Petanya dihitung dari data/petaIndonesia.js: bukan foto satelit, dan bukan peta orang lain. */
 
 import { GAMBAR_PEMBUKA } from './pembuka.js';
 
@@ -23,6 +24,8 @@ export const GAMBAR = {
   foto: denganUkuran('eli', { ungu: [900, 1364], jafair: [780, 1170], live: [672, 1152] }),
   // foto di layar HP; Mei dan Desember belum ada di arsip
   bulan: Object.fromEntries(['jan', 'feb', 'mar', 'apr', 'jun', 'jul', 'agu', 'sep', 'okt', 'nov'].map((b) => [b, alamat(`bulan-${b}`)])),
+  // peta laut di bagian samudra: warna tanah (dekat: Jawa sampai Manado, jauh: sekelilingnya), jarak ke pantai, dalamnya laut
+  peta: Object.fromEntries(['dekat', 'jauh', 'pantai', 'dalam'].map((n) => [n, alamat(`peta-${n}`)])),
   // stiker koper: enam foto, delapan tulisan (t-)
   stiker: denganUkuran('stiker', {
     belitung: [574, 700],
