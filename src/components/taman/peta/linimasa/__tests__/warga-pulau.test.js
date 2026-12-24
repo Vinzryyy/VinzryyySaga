@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { ISLANDS, LANDMARKS, LINIMASA, islandSdf, linimasaGroundY, linimasaStand, railDist, setLinimasaActive, stationUnder } from '../layout';
+import { ISLANDS, LANDMARKS, LINIMASA, islandSdf, linimasaGroundY, linimasaStand, railDist, TERRACE, setLinimasaActive, stationUnder } from '../layout';
 import { TARI_MIMPI, setapakDist, tamanPulau } from '../letakTaman';
 import { WARGA } from '../daftarWarga';
 import { KERETA_LANDMARKS } from '../jadwalKereta';
@@ -73,7 +73,9 @@ describe('warga empat pulau bab', () => {
         for (let k = 0; k <= n; k++) {
           const p = [a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n];
           const di = `${w.id} ${p.map((v) => v.toFixed(2))}`;
-          expect(setapakDist(...p), di).toBeLessThan(0.06);
+          // Lantai batu Teras Senja juga jalan; di sana setapaknya terhalang lentera batu.
+          const diTeras = jarak([TERRACE.x, TERRACE.z], p) < TERRACE.r + 0.1;
+          if (!diTeras) expect(setapakDist(...p), di).toBeLessThan(0.06);
           expect(linimasaStand(...p), di).toBe(true);
           const y = linimasaGroundY(...p);
           if (y0 !== null) expect(Math.abs(y - y0), di).toBeLessThan(0.1);

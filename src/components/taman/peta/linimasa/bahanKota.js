@@ -147,6 +147,37 @@ export function dindingKota(asal) {
   );
 }
 
+/**
+ * Bangunan kayu dan genteng yang sudah lama kena cuaca (stasiun dan bangunan
+ * bab): noda hujan di dinding, lumut tipis di genteng, warna atap memudar.
+ * Mengubah bahan aslinya, karena bahan itu hanya dipakai pulau ini.
+ */
+export function dindingTua(m) {
+  if (m.userData.tua) return m;
+  m.userData.tua = true;
+  return tempel(
+    m,
+    'tua',
+    `{ vec3 n = normalize(vKotaN); float tegak = 1.0 - smoothstep(0.35, 0.7, abs(n.y)); float atas = smoothstep(0.35, 0.75, n.y);
+      float u = dot(vKota.xz, normalize(vec2(-n.z, n.x) + 1e-4));
+      vec3 c = diffuseColor.rgb;
+      // Ungu cat baru jadi ungu kelabu, tiap lajur pudar berbeda.
+      float ungu = smoothstep(0.0, 0.05, min(c.b - c.g, c.r - c.g * 0.9));
+      float abu = dot(c, vec3(0.3, 0.55, 0.15));
+      c = mix(c, mix(vec3(abu), c, 0.3) * vec3(0.66, 0.63, 0.64), ungu * (0.75 + 0.25 * kN(vKota.xz * 5.0)));
+      float terang = smoothstep(0.18, 0.5, min(c.r, min(c.g, c.b) * 1.2));
+      float alur = kN(vec2(u * 26.0, vKota.y * 0.9)) * 0.6 + kN(vec2(u * 61.0, vKota.y * 1.7 + 4.0)) * 0.4;
+      float noda = smoothstep(0.5, 0.86, alur) * tegak * (0.35 + 0.65 * kN(vec2(u * 2.2, vKota.y * 1.4)));
+      c *= (0.88 + 0.18 * kF(vec2(u, vKota.y) * 1.8)) * (0.95 + 0.08 * kN(vec2(u, vKota.y) * 55.0));
+      c *= 1.0 - vec3(0.24, 0.26, 0.31) * noda * (0.35 + 0.65 * terang);
+      c *= 1.0 - (1.0 - smoothstep(0.08, 0.42, vKota.y + 0.12 * kN(vec2(u * 6.0, 1.0)))) * tegak * vec3(0.22, 0.24, 0.31);
+      float lumut = atas * smoothstep(0.62, 0.86, kF(vKota.xz * 3.4 + 2.0)) * smoothstep(0.4, 0.7, vKota.y);
+      c = mix(c * mix(1.0, 0.86 + 0.24 * kF(vKota.xz * 6.0), atas), vec3(0.1, 0.12, 0.055), lumut * 0.5);
+      diffuseColor.rgb = clamp(c, 0.0, 1.0); }`,
+    'roughnessFactor = clamp(roughnessFactor - 0.12 + 0.22 * kN(vKota.xz * 7.0 + vKota.y * 5.0), 0.3, 1.0);',
+  );
+}
+
 /** Cat kendaraan: mengilap memantulkan langit, berdebu di bagian bawah. */
 export function catKendaraan(asal) {
   const m = asal.clone();

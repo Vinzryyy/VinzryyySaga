@@ -18,6 +18,8 @@ import { Selendang } from './bandungHidup';
 import { getIslandLoad, subscribeIslandLoad } from './islandLoad';
 import { ISLANDS, linimasaSdf } from './layout';
 import { TARI_MIMPI, TEMA, tamanPulau } from './letakTaman';
+import { tamanHalus } from './letakHalus';
+import { NYATA, TumbuhanNyata } from './tumbuhanNyata';
 import WargaPulau from './WargaPulau';
 
 const SOFT = { walkIgnore: true, noCast: true, noShadow: true };
@@ -49,10 +51,17 @@ function Tanaman({ geometry, material, list, solid }) {
 function Taman({ id, lite, close }) {
   const baked = useBakedProps();
   const list = useMemo(() => tamanPulau(id, lite), [id, lite]);
+  const nyata = useMemo(() => (MANDIRI.has(id) ? null : { ...list, ...tamanHalus(id, lite) }), [id, lite, list]);
   if (!baked) return null;
   baked.material.side = THREE.DoubleSide;
-  return Object.entries(list).map(([n, l]) =>
-    baked.geo[n] && !(MANDIRI.has(id) && n !== 'BatuA') && (close || JAUH.has(n)) ? <Tanaman key={n} geometry={baked.geo[n]} material={baked.material} list={l} solid={POHON.has(n)} /> : null,
+  const batu = Object.entries(list).map(([n, l]) =>
+    baked.geo[n] && !NYATA.has(n) && (close || JAUH.has(n)) ? <Tanaman key={n} geometry={baked.geo[n]} material={baked.material} list={l} solid={POHON.has(n)} /> : null,
+  );
+  return (
+    <>
+      {batu}
+      {nyata && <TumbuhanNyata tanaman={nyata} lite={lite} dekat={close} />}
+    </>
   );
 }
 

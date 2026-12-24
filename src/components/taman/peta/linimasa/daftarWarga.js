@@ -34,7 +34,7 @@ export const WARGA = [
     gaya: i ? 'lemparB' : 'lemparA',
     jam: [7, 19.5],
     kata: i ? ['Kalau jatuh ke rel, yang melempar yang ambil.', 'Eh, jangan dilempar dulu, aku lagi ngomong!'] : ['Satu, dua, tangkap!', 'Rekor kami dua puluh tiga kali tanpa jatuh.'],
-    spec: { body: 'short', outfit: 'shirt', top: i ? '#5a86c0' : '#f0b04a', bottom: i ? '#6a5a4a' : '#3f5a7a', shorts: true, longSleeve: false, skin: KULIT[i * 2], hair: '#241a14', hairStyle: i ? 'bob' : undefined, shoes: '#e8e2d4' },
+    spec: { body: 'bocah', outfit: 'shirt', top: i ? '#5a86c0' : '#f0b04a', bottom: i ? '#6a5a4a' : '#3f5a7a', shorts: true, longSleeve: false, skin: KULIT[i * 2], hair: '#241a14', hairStyle: i ? 'bob' : undefined, shoes: '#e8e2d4' },
   })),
   ...ANAK_TARI.map((di, i) => ({
     id: `rampak-${'abc'[i]}`,
@@ -48,7 +48,7 @@ export const WARGA = [
       ['Dengar kendangnya dulu, baru gerak. Jangan kebalik.', 'Yang dari sanggar itu, dengar, kan?'],
       ['Aku baru hafal sampai ketukan ketiga.', 'Kalau lupa, aku lihat yang di sebelah.'],
     ][i],
-    spec: { body: 'short', outfit: 'dress', top: ['#c8323f', '#e0a63a', '#c8323f'][i], longSleeve: false, accent: '#fff1d8', pattern: 'flowers', skin: KULIT[(i * 2 + 1) % 4], hair: '#1f1610', hairStyle: ['bun', 'twin', 'bun'][i], hairPin: '#ffd27a', socks: '#ffffff', shoes: '#8a3a2a' },
+    spec: { body: 'bocah', outfit: 'dress', top: ['#c8323f', '#e0a63a', '#c8323f'][i], longSleeve: false, accent: '#fff1d8', pattern: 'flowers', skin: KULIT[(i * 2 + 1) % 4], hair: '#1f1610', hairStyle: ['bun', 'twin', 'bun'][i], hairPin: '#ffd27a', socks: '#ffffff', shoes: '#8a3a2a' },
   })),
   {
     id: 'piknik',
@@ -59,7 +59,7 @@ export const WARGA = [
     gaya: 'makan',
     jam: [7, 19.5],
     kata: ['Bekalnya tiga. Yang makan nanti lima.', 'Keretanya lewat persis di belakang. Anak-anak betah.'],
-    spec: { body: 'medium', outfit: 'tunic', top: '#7f9f6a', bottom: '#4a4038', skin: KULIT[1], hair: '#2c1e18', hairStyle: 'bun', shoes: '#5a3a2a' },
+    spec: { body: 'dewasa', outfit: 'tunic', top: '#7f9f6a', bottom: '#4a4038', skin: KULIT[1], hair: '#2c1e18', hairStyle: 'bun', shoes: '#5a3a2a' },
   },
   {
     id: 'batagor',
@@ -70,7 +70,7 @@ export const WARGA = [
     gaya: 'masak',
     jam: [6, 23.5],
     kata: ['Batagor, Neng, A! Masih panas, baru diangkat.', 'Bumbu kacangnya diulek sendiri, dari subuh.', 'Makan dulu, jalan-jalannya nanti. Keretanya sering lewat, kok.'],
-    spec: { body: 'stout', outfit: 'shirt', top: '#e9e2d0', bottom: '#4a5568', apron: '#b8402f', longSleeve: false, skin: KULIT[2], hair: '#241a14', gear: ['headband'], shoes: '#3a2c22' },
+    spec: { body: 'kekar', outfit: 'shirt', top: '#e9e2d0', bottom: '#4a5568', apron: '#b8402f', longSleeve: false, skin: KULIT[2], hair: '#241a14', gear: ['headband'], shoes: '#3a2c22' },
   },
   {
     id: 'jajan-a',
@@ -81,7 +81,7 @@ export const WARGA = [
     gaya: 'makan',
     jam: [9, 23],
     kata: ['Tadi niatnya cuma beli satu porsi.', 'Ini porsi ketiga.'],
-    spec: { body: 'tall', outfit: 'shirt', top: '#3f6f8f', bottom: '#2f3542', longSleeve: false, skin: KULIT[1], hair: '#1d1712', gear: ['glasses'], shoes: '#e8e4da' },
+    spec: { body: 'dewasa', outfit: 'shirt', top: '#3f6f8f', bottom: '#2f3542', longSleeve: false, skin: KULIT[1], hair: '#1d1712', gear: ['glasses'], shoes: '#e8e4da' },
   },
   {
     id: 'jajan-b',
@@ -92,7 +92,7 @@ export const WARGA = [
     gaya: 'makan',
     jam: [9, 21.5],
     kata: ['Aku yang bayar, dia yang nambah.'],
-    spec: { body: 'medium', outfit: 'shirt', top: '#e0a93f', bottom: '#5a4a6a', skin: KULIT[0], hair: '#2c1e18', hairStyle: 'bun', shoes: '#b8553f' },
+    spec: { body: 'dewasa', outfit: 'shirt', top: '#e0a93f', bottom: '#5a4a6a', skin: KULIT[0], hair: '#2c1e18', hairStyle: 'bun', shoes: '#b8553f' },
   },
   {
     id: 'sopir',
@@ -102,7 +102,7 @@ export const WARGA = [
     gaya: 'panggil',
     jam: [5.5, 23],
     kata: ['Kota, Tunas! Kota, Tunas! Masih kosong, langsung berangkat!', '"Langsung"-nya nunggu penuh dulu, ya.', 'Klaksonnya boleh dicoba. Asal jangan pas saya lagi ngopi.'],
-    spec: { body: 'medium', outfit: 'shirt', top: '#5f8f5a', bottom: '#4a4038', skin: KULIT[2], hair: '#2a211b', gear: ['scarf'], scarf: '#e9e2d0', shoes: '#4a3424' },
+    spec: { body: 'dewasa', outfit: 'shirt', top: '#5f8f5a', bottom: '#4a4038', skin: KULIT[2], hair: '#2a211b', gear: ['scarf'], scarf: '#e9e2d0', shoes: '#4a3424' },
   },
   {
     id: 'ngopi-a',
@@ -113,7 +113,7 @@ export const WARGA = [
     gaya: 'baca',
     jam: [7, 23],
     kata: ['Aku datang buat menulis satu halaman.', 'Sampai sekarang yang habis baru kopinya.'],
-    spec: { body: 'medium', outfit: 'shirt', top: '#8a5a6a', bottom: '#3a3f4e', skin: KULIT[0], hair: '#3a2a1e', gear: ['book', 'beret'], hatColor: '#5b3a4a', book: '#3f5a7a' },
+    spec: { body: 'dewasa', outfit: 'shirt', top: '#8a5a6a', bottom: '#3a3f4e', skin: KULIT[0], hair: '#3a2a1e', gear: ['book', 'beret'], hatColor: '#5b3a4a', book: '#3f5a7a' },
   },
   {
     id: 'ngopi-b',
@@ -124,7 +124,7 @@ export const WARGA = [
     gaya: 'ngobrol',
     jam: [10, 22.5],
     kata: ['Kami janjian di sini tiap minggu, dari zaman sekolah.', 'Ceritanya itu-itu juga. Tetap saja lama.'],
-    spec: { body: 'medium', outfit: 'dress', top: '#d9849a', accent: '#fff1e2', pattern: 'dots', skin: KULIT[0], hair: '#2c1c14', hairStyle: 'bob', shoes: '#7a3b3b' },
+    spec: { body: 'dewasa', outfit: 'dress', top: '#d9849a', accent: '#fff1e2', pattern: 'dots', skin: KULIT[0], hair: '#2c1c14', hairStyle: 'bob', shoes: '#7a3b3b' },
   },
   {
     id: 'ngopi-c',
@@ -135,7 +135,7 @@ export const WARGA = [
     gaya: 'ngobrol',
     jam: [10, 22.5],
     kata: ['Dia bilang "sebentar lagi pulang" dari dua jam yang lalu.'],
-    spec: { body: 'medium', outfit: 'tunic', top: '#4f8f8a', bottom: '#3f3a4a', skin: KULIT[1], hair: '#1f1712', hairStyle: 'long', shoes: '#4a3424' },
+    spec: { body: 'dewasa', outfit: 'tunic', top: '#4f8f8a', bottom: '#3f3a4a', skin: KULIT[1], hair: '#1f1712', hairStyle: 'long', shoes: '#4a3424' },
   },
   {
     id: 'petugas',
@@ -145,7 +145,7 @@ export const WARGA = [
     gaya: 'jaga',
     jam: [4.5, 24.5],
     kata: ['Selamat datang di Stasiun Bandung, pemberhentian pertama.', 'Berikutnya Pulau Tunas. Dari sini ceritanya mulai naik panggung.', 'Berdiri di belakang garis kuning, ya.'],
-    spec: { body: 'tall', outfit: 'shirt', top: '#2f4a6a', bottom: '#26303f', cuff: '#d9b46a', skin: KULIT[1], hair: '#1d1712', gear: ['beret'], hatColor: '#26303f', shoes: '#1f1a18' },
+    spec: { body: 'dewasa', outfit: 'shirt', top: '#2f4a6a', bottom: '#26303f', cuff: '#d9b46a', skin: KULIT[1], hair: '#1d1712', gear: ['beret'], hatColor: '#26303f', shoes: '#1f1a18' },
   },
   {
     id: 'penumpang',
@@ -157,7 +157,7 @@ export const WARGA = [
     gaya: 'tunggu',
     jam: [5, 23],
     kata: ['Aku mau lihat Pulau Sorot. Katanya panggungnya terang sekali.', 'Tapi dari jendela sebelah kiri, Bandung juga susah ditinggal.'],
-    spec: { body: 'medium', outfit: 'shirt', top: '#c96f4a', bottom: '#4a4a5a', skin: KULIT[3], hair: '#33241a', hairStyle: 'pony', gear: ['scarf'], scarf: '#e9d8a6', shoes: '#5a3a2a' },
+    spec: { body: 'dewasa', outfit: 'shirt', top: '#c96f4a', bottom: '#4a4a5a', skin: KULIT[3], hair: '#33241a', hairStyle: 'pony', gear: ['scarf'], scarf: '#e9d8a6', shoes: '#5a3a2a' },
   },
   {
     id: 'angklung',
@@ -177,7 +177,7 @@ export const WARGA = [
     gaya: 'petik',
     jam: [5.5, 17.5],
     kata: ['Yang dipetik cuma pucuknya. Sisanya biar tumbuh lagi.', 'Pagi-pagi kabutnya turun sampai sini. Dingin, tapi enak.'],
-    spec: { body: 'medium', outfit: 'tunic', top: '#c2504a', bottom: '#4a4038', skin: KULIT[2], hair: '#241a14', hairStyle: 'bun', gear: ['caping', 'bundle'], bag: '#b8854c', shoes: '#4a3a2a' },
+    spec: { body: 'dewasa', outfit: 'tunic', top: '#c2504a', bottom: '#4a4038', skin: KULIT[2], hair: '#241a14', hairStyle: 'bun', gear: ['caping', 'bundle'], bag: '#b8854c', shoes: '#4a3a2a' },
   },
   {
     id: 'teh-b',
@@ -187,7 +187,7 @@ export const WARGA = [
     gaya: 'petik',
     jam: [5.5, 17.5],
     kata: ['Dari atas sini, keretanya kelihatan seperti mainan.'],
-    spec: { body: 'medium', outfit: 'tunic', top: '#4a6a9a', bottom: '#3f3a34', skin: KULIT[1], hair: '#241a14', hairStyle: 'bun', gear: ['caping', 'bundle'], bag: '#a87848', shoes: '#4a3a2a' },
+    spec: { body: 'dewasa', outfit: 'tunic', top: '#4a6a9a', bottom: '#3f3a34', skin: KULIT[1], hair: '#241a14', hairStyle: 'bun', gear: ['caping', 'bundle'], bag: '#a87848', shoes: '#4a3a2a' },
   },
   {
     id: 'menari',
@@ -197,7 +197,7 @@ export const WARGA = [
     gaya: 'menari',
     jam: [6, 20.5],
     kata: ['Aku lagi ngikutin selendangnya.', 'Tangannya begini… terus kakinya begini… eh, kebalik.', 'Besok aku ke sini lagi. Sampai hafal.'],
-    spec: { body: 'short', outfit: 'dress', top: '#f0b04a', longSleeve: false, accent: '#fff4dc', pattern: 'flowers', skin: KULIT[0], hair: '#2a1c14', hairStyle: 'twin', hairPin: '#d8485a', socks: '#ffffff', shoes: '#b8402f' },
+    spec: { body: 'bocah', outfit: 'dress', top: '#f0b04a', longSleeve: false, accent: '#fff4dc', pattern: 'flowers', skin: KULIT[0], hair: '#2a1c14', hairStyle: 'twin', hairPin: '#d8485a', socks: '#ffffff', shoes: '#b8402f' },
   },
   {
     id: 'layangan',
@@ -207,7 +207,7 @@ export const WARGA = [
     gaya: 'layangan',
     jam: [7, 18.2],
     kata: ['Jangan dipegang benangnya, lagi tinggi!', 'Anginnya dari gunung. Kalau sore paling bagus.'],
-    spec: { body: 'short', outfit: 'shirt', top: '#4f9ac0', bottom: '#c08a4a', shorts: true, longSleeve: false, skin: KULIT[2], hair: '#1d1712', shoes: '#d8d2c4' },
+    spec: { body: 'bocah', outfit: 'shirt', top: '#4f9ac0', bottom: '#c08a4a', shorts: true, longSleeve: false, skin: KULIT[2], hair: '#1d1712', shoes: '#d8d2c4' },
   },
   {
     id: 'balon',
@@ -217,7 +217,7 @@ export const WARGA = [
     gaya: 'balon',
     jam: [15, 18.5],
     kata: ['Balonnya, Dik, Kak! Yang merah paling cepat pamit.', 'Saya cuma jualan sore. Kalau siang, balonnya kepanasan.', 'Pegang yang erat. Kalau lepas, ya sudah, dadah saja.'],
-    spec: { body: 'medium', outfit: 'shirt', top: '#e9c46a', bottom: '#4a4f6a', skin: KULIT[2], hair: '#2a211b', gear: ['beret'], hatColor: '#c2504a', shoes: '#3a2c22' },
+    spec: { body: 'dewasa', outfit: 'shirt', top: '#e9c46a', bottom: '#4a4f6a', skin: KULIT[2], hair: '#2a211b', gear: ['beret'], hatColor: '#c2504a', shoes: '#3a2c22' },
   },
   {
     id: 'kakek',
@@ -245,7 +245,7 @@ export const PEJALAN = [
     laju: 0.3,
     rute: [[-4.9, -2.95], [-3.55, -2.2, 6, -3.8, -1.2], [-2.7, -2.75], [-1.75, -2.2, 5, -2, -1.2], [0.1, -2.95], [2.6, -3.1], [4.35, -2.95], [4.6, -2.35, 6, 3.6, -1.2]],
     kata: ['Cari benang merah, pulangnya bawa kain tiga warna.', 'Jalan ini memang begitu. Niatnya sebentar.'],
-    spec: { body: 'medium', outfit: 'tunic', top: '#9a6a9a', bottom: '#4a3f52', skin: KULIT[0], hair: '#2c1e18', hairStyle: 'bob', gear: ['basket'], fruit: '#d8485a', shoes: '#5a3a3a' },
+    spec: { body: 'dewasa', outfit: 'tunic', top: '#9a6a9a', bottom: '#4a3f52', skin: KULIT[0], hair: '#2c1e18', hairStyle: 'bob', gear: ['basket'], fruit: '#d8485a', shoes: '#5a3a3a' },
   },
   {
     id: 'pelajar',
@@ -254,7 +254,7 @@ export const PEJALAN = [
     laju: 0.42,
     rute: [[5.0, -3.35], [2.2, -3.4, 4, 1.0, -4.7], [0.2, -3.3], [-2.2, -3.35], [-3.2, -3.35, 7, TARI.x, TARI.z], [-4.6, -3.3]],
     kata: ['Pulang sekolah lewat sini terus, biar bisa lihat panggungnya.', 'Ada jejak kaki kecil di jalan. Kamu lihat juga, kan?'],
-    spec: { body: 'medium', outfit: 'shirt', top: '#f3efe6', bottom: '#6a7f9a', longSleeve: false, skin: KULIT[1], hair: '#1f1712', gear: ['backpack'], bag: '#d0663e', shoes: '#2a2a2e' },
+    spec: { body: 'dewasa', outfit: 'shirt', top: '#f3efe6', bottom: '#6a7f9a', longSleeve: false, skin: KULIT[1], hair: '#1f1712', gear: ['backpack'], bag: '#d0663e', shoes: '#2a2a2e' },
   },
   {
     id: 'titian',
@@ -263,7 +263,7 @@ export const PEJALAN = [
     laju: 0.28,
     rute: [[2.45, -6.5], [1.1, -6.28], [0.25, TITIAN.z], [FALL_X + 0.1, TITIAN.z, 9, FALL_X, -2], [-1.22, TITIAN.z - 0.05, 4, TARI.x, TARI.z]],
     kata: ['Dari titian ini air terjunnya pas di tengah.', 'Kalau malam, lenteranya hanyut lewat di bawah kaki.'],
-    spec: { body: 'tall', outfit: 'shirt', top: '#6f8a5a', bottom: '#5a4a3a', skin: KULIT[3], hair: '#3a2a1e', gear: ['backpack'], bag: '#4a6a6a', shoes: '#5a4030' },
+    spec: { body: 'dewasa', outfit: 'shirt', top: '#6f8a5a', bottom: '#5a4a3a', skin: KULIT[3], hair: '#3a2a1e', gear: ['backpack'], bag: '#4a6a6a', shoes: '#5a4030' },
   },
 ];
 
@@ -276,7 +276,7 @@ PEJALAN.push(
     // Trotoar luar sisi utara, bolak-balik.
     rute: Array.from({ length: 9 }, (_, i) => titikLingkar(-2.55 + i * 0.255, 0.58)),
     kata: ['Target saya sepuluh putaran. Ini baru yang kedua. Jangan bilang siapa-siapa.', 'Kalau angkotnya ngetem, saya yang menang.'],
-    spec: { body: 'tall', outfit: 'shirt', top: '#e2704f', bottom: '#2f3542', shorts: true, longSleeve: false, skin: KULIT[1], hair: '#1d1712', gear: ['headband'], shoes: '#f2efe8' },
+    spec: { body: 'dewasa', outfit: 'shirt', top: '#e2704f', bottom: '#2f3542', shorts: true, longSleeve: false, skin: KULIT[1], hair: '#1d1712', gear: ['headband'], shoes: '#f2efe8' },
   },
   {
     id: 'taman',
@@ -285,7 +285,7 @@ PEJALAN.push(
     laju: 0.24,
     rute: [0.62, 0.95, 1.3, 1.62, 1.95, 2.3, 2.6].map((t, i) => [LAPANGAN.x + Math.cos(t) * 1.08, LAPANGAN.z + Math.sin(t) * 1.08, ...(i % 3 ? [] : [7, LAPANGAN.x, LAPANGAN.z])]),
     kata: ['Saya hitung bulatan di menaranya. Enam. Selalu enam.', 'Coba nyalakan semuanya. Air mancurnya suka ikut-ikutan.'],
-    spec: { body: 'medium', outfit: 'dress', top: '#6a9a8a', accent: '#f4e6c8', pattern: 'flowers', skin: KULIT[3], hair: '#33241a', hairStyle: 'bob', gear: ['beret'], hatColor: '#a24e38', shoes: '#4a3424' },
+    spec: { body: 'dewasa', outfit: 'dress', top: '#6a9a8a', accent: '#f4e6c8', pattern: 'flowers', skin: KULIT[3], hair: '#33241a', hairStyle: 'bob', gear: ['beret'], hatColor: '#a24e38', shoes: '#4a3424' },
   },
   {
     id: 'braga',
@@ -294,7 +294,7 @@ PEJALAN.push(
     laju: 0.3,
     rute: [[-4.7, -2.3], [-2.9, -2.45], [-0.4, -2.05, 5, 0.9, -1.2], [0.6, -3.05], [3.2, -3.1], [4.5, -2.1, 8, 4.62, -1.3]],
     kata: ['Yang gambar jalan hujan itu bagus. Tapi temboknya sudah penuh.', 'Di Braga, jalan pelan itu wajar.'],
-    spec: { body: 'medium', outfit: 'shirt', top: '#d8c07a', bottom: '#4a5568', skin: KULIT[0], hair: '#2c1e18', gear: ['glasses', 'backpack'], bag: '#7a4a5a', shoes: '#3a2c22' },
+    spec: { body: 'dewasa', outfit: 'shirt', top: '#d8c07a', bottom: '#4a5568', skin: KULIT[0], hair: '#2c1e18', gear: ['glasses', 'backpack'], bag: '#7a4a5a', shoes: '#3a2c22' },
   },
 );
 

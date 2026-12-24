@@ -186,6 +186,9 @@ export const TANAH_GLSL = `
     vec3 tua = diffuseColor.rgb * vec3(0.62, 0.78, 0.66);
     vec3 r = mix(tua, muda, smoothstep(0.25, 0.75, a * 0.6 + b * 0.4));
     r *= 0.9 + 0.2 * c;
+    // Hijau rumput asli lebih kusam dan kecokelatan.
+    r = mix(vec3(dot(r, vec3(0.3, 0.6, 0.1))), r, 0.62) * vec3(0.86, 0.74, 0.62);
+    r = mix(r, vec3(0.13, 0.095, 0.055), 0.5 * smoothstep(0.6, 0.9, b));
     diffuseColor.rgb = mix(diffuseColor.rgb * (0.9 + 0.2 * b), r, hijau);
   }`;
 

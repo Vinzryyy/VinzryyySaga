@@ -22,7 +22,7 @@ import { LAMA_TEKS } from './jejak';
 import { ISLAND_BY_ID, STATIONS, linimasaGroundY, linimasaSdf, railDist, stationUnder } from './layout';
 import { SETAPAK, TEMA, bolehTanam, setapakDist, tamanPulau } from './letakTaman';
 import { PANGGUNG, dekatPanggung, diLapang, diUndakan, tanjakanDist } from './sorotTata';
-import { bahanTumbuhan, palemKota, perdu, pohonPeneduh, rumpunRumput, uAngin } from './tumbuhanKota';
+import { bahanTumbuhan, majukanAngin, palemKota, perdu, pohonPeneduh, rumpunRumput } from './tumbuhanKota';
 import { pohonSorot, pohonTunas } from '../PetaIsland';
 import { withNatureDetail } from '../../kit/natureDetail';
 import { geometriKaca } from './airBandung';
@@ -202,8 +202,8 @@ export function Tumbuhan({ id = 'tunas', lite }) {
     m.map?.dispose();
     m.dispose();
   }), [M]);
-  useFrame((_, dt) => {
-    if (!isMotionOff()) uAngin.value += Math.min(dt, 0.1);
+  useFrame(({ clock }, dt) => {
+    if (!isMotionOff()) majukanAngin(clock.elapsedTime, dt);
   });
   const genap = (l, k) => l.filter((_, i) => i % 2 === k);
   const [P, Q] = useMemo(() => [[genap(T.pohon, 0), genap(T.pohon, 1)], [genap(T.palem, 0), genap(T.palem, 1)]], [T]);

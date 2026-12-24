@@ -292,7 +292,7 @@ export const LAMPU_TAMAN = [0.62, -0.62, 2.5, -2.5].map((t) => titikLingkar(t, 0
 export const HALTE_BUS = (([x, z]) => ({ x, z }))(titikLingkar(0.95, 1.0));
 
 /** Aspal dan trotoar di bawah jembatan, menyambung ujung jalan toko. */
-const diAspal = (x, z) => (Math.abs(x - JPO.x) < 0.86 && Math.abs(z - JPO.z) < 1.03) || diLapangan(x, z);
+export const diAspal = (x, z) => (Math.abs(x - JPO.x) < 0.86 && Math.abs(z - JPO.z) < 1.03) || diLapangan(x, z);
 /** Permukaan jalan (untuk telapak kaki), termasuk jalan toko. */
 export const diJalan = (x, z) => (Math.abs(x) < 5.75 && z > -3.65 && z < -1.6) || diAspal(x, z);
 export const BOLA_BATU = [0.55, 1.05, 1.57, 2.09, 2.59].flatMap((t) => [titikLingkar(t, -0.88), titikLingkar(-t, -0.88)]);
@@ -313,7 +313,7 @@ function inPavilion(x, z) {
   return Math.abs(lx) < 1.24 && Math.abs(lz) < 0.96;
 }
 
-const onRailBed = (x, z) => Math.abs(z - REL_Z) < 0.8;
+export const onRailBed = (x, z) => Math.abs(z - REL_Z) < 0.8;
 /** Tapak stasiun (peron dan bangunan) diperlebar pad. */
 const inStasiun = (x, z, pad = 0) => Math.abs(x - TARI.x) < 1.95 + pad && z > REL_Z + 0.55 - pad && z < STASIUN_Z + 1.9 + pad;
 

@@ -14,7 +14,8 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
-import { BakedPiece, BakedPropsProvider, useBakedPiece } from '../../kit/BakedProps';
+import { BakedPiece, BakedPropsProvider, useBakedPiece, useBakedProps } from '../../kit/BakedProps';
+import { dindingTua } from './bahanKota';
 import { getKisahRead, subscribeKisahRead } from './kisahRead';
 import { NAMA_LANDMARKS } from './namaStasiun';
 import PapanNama from './PapanNama';
@@ -104,15 +105,17 @@ const wave = (x, z) => Math.sin(x * 0.53 + 1.3) * Math.cos(z * 0.47 - 0.6) * 0.6
 
 const TUNAS = ISLANDS.find((i) => i.id === 'tunas');
 const SOROT = ISLANDS.find((I) => I.id === 'sorot');
-/** Dua pulau berumput halus sendiri (Tunas dan Sorot): 1 di tengahnya. */
-const diTunas = (x, z) => Math.max(1 - smooth(5.6, 7.4, Math.hypot(x - TUNAS.x, z - TUNAS.z)), 1 - smooth(5.9, 7.2, Math.hypot(x - SOROT.x, z - SOROT.z)));
+/** Pulau bab berumput halus sendiri: 1 di tengahnya. */
+const [LANGIT, MIMPI] = ['langit', 'mimpi'].map((id) => ISLANDS.find((I) => I.id === id));
+const diTunas = (x, z) => Math.max(1 - smooth(6.2, 8, Math.hypot(x - LANGIT.x, z - LANGIT.z)), 1 - smooth(6.2, 8, Math.hypot(x - MIMPI.x, z - MIMPI.z)), 1 - smooth(5.6, 7.4, Math.hypot(x - TUNAS.x, z - TUNAS.z)), 1 - smooth(5.9, 7.2, Math.hypot(x - SOROT.x, z - SOROT.z)));
 const RUMPUT_KOTA = new THREE.Color('#59633a');
 const TANAH_KOTA = new THREE.Color('#6b5b45');
 /** Lapangan penonton dan tanjakan seratus lampu di Pulau Sorot. */
 const terinjak = (x, z) => (dekatPanggung(x, z) ? Math.max(1 - smooth(0.2, 0.42, tanjakanDist(x, z)), diUndakan(x, z, 0.04) ? 0.7 : 0, diLapang(x, z, 0.05) ? 0.62 : 0) : 0);
 /** Tanah kota: rumput kusam, terinjak dan bertanah di dekat trotoar. */
 function tanahKota(x, z, out) {
-  const k = diTunas(x, z) * smooth(0.62, 0.86, railDist(x, z));
+  // Di antara pulau dan di lereng luar: sebagian saja, menipis ke arah kota.
+  const k = Math.max(diTunas(x, z), 0.62 * smooth(20, 26, Math.hypot(x, z))) * smooth(0.62, 0.86, railDist(x, z));
   if (k <= 0) return out;
   const w = 0.5 + 0.5 * wave(x * 2.3 + 1, z * 2.3 - 4);
   const injak = Math.max(diKota(x, z, 0.24) ? 0.75 : 0, terinjak(x, z), 1 - smooth(0.36, 0.62, setapakDist(x, z)), 0.55 * smooth(0.6, 0.95, w));
@@ -1130,7 +1133,7 @@ function sampleGrass(rng) {
   const x = I.x + Math.cos(a) * r;
   const z = I.z + Math.sin(a) * r;
   if (linimasaSdf(x, z) > -0.08) return null;
-  if (railDist(x, z) < 0.9 || diTunas(x, z) > 0.5) return null; // rumput Tunas: TumbuhanTunas
+  if (railDist(x, z) < 0.9 || diTunas(x, z) > 0.5) return null; // rumput halusnya di PulauTunas.jsx dan letakHalus.js
   if (stationUnder(x, z, 0.12)) return null;
   if (setapakDist(x, z) < 0.24 || jalurDist(x, z) < 0.45 || diKota(x, z, 0.05) || dekatKonser(x, z, -0.1)) return null;
   if (Math.hypot(x - LANTAI_MIMPI.x, z - LANTAI_MIMPI.z) < 1.1) return null;
@@ -1152,7 +1155,7 @@ function LinimasaGrass({ isMobile }) {
         count={isMobile ? 4200 : 17000}
         sample={sampleGrass}
         heightAt={grassY}
-        colors={['#6f8f3a', '#7b9a40', '#62803a', '#869d48', '#5a7633']}
+        colors={['#667d3a', '#728641', '#5b7038', '#7f8b48', '#546a34']}
         scale={0.42}
         seed={2018}
         uniforms={uniforms}
@@ -1655,12 +1658,23 @@ const PULAU = {
   senja: { piece: 'TerminalSenja', chochin: [-0.6, 0.6, 1.2].map((x) => [x, 1.248, 0.1]), lamps: [] },
 };
 
+/** Bangunan Langit Biru, Mimpi, dan Terminal Senja: bahannya diberi bekas cuaca. */
+const TUA = new Set(['langit', 'mimpi']);
+function Menua({ island }) {
+  const baked = useBakedProps();
+  useLayoutEffect(() => {
+    if (baked && TUA.has(island)) dindingTua(baked.material);
+  }, [baked, island]);
+  return null;
+}
+
 // Tiap pulau satu GLB (stasiun_pulau.py --group): Terminal Senja ikut Mimpi.
 function StasiunPulau() {
   return STATIONS.filter((S) => PULAU[S.id]).map((S) => {
     const P = PULAU[S.id];
     return (
       <Model key={S.id} name={`stasiun-pulau-${S.island}`} island={S.island}>
+        <Menua island={S.island} />
         <group position={[S.x, 0, S.z]} rotation={[0, S.rotY, 0]}>
           <BakedPiece name={P.piece}>
             <StationFallback S={S} />
@@ -1738,6 +1752,7 @@ function BabPulau() {
     const P = BAB[L.id];
     return (
       <Model key={L.id} name={`bab-pulau-${L.island}`} island={L.island}>
+        <Menua island={L.island} />
         <group position={[L.x, L.y, L.z]} rotation={[0, L.rotY, 0]}>
           <BakedPiece name={P.piece}>
             <LandmarkFallback L={L} />

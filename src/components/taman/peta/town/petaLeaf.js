@@ -86,6 +86,13 @@ export function petaLeafMaterial() {
     map: petaLeafAtlas(),
     alphaTest: ALPHA_TEST,
     alphaToCoverage: true,
+    // Warnanya ditulis apa adanya, alpha layar tetap 1: tanpa ini warna
+    // halaman tembus di tepi daun dan pohon jauh tampak berpinggiran putih.
+    blending: THREE.CustomBlending,
+    blendSrc: THREE.OneFactor,
+    blendDst: THREE.ZeroFactor,
+    blendSrcAlpha: THREE.OneFactor,
+    blendDstAlpha: THREE.OneFactor,
     side: THREE.DoubleSide,
     roughness: 0.78,
   });

@@ -250,10 +250,20 @@ const TUNAS = ISLANDS.find((i) => i.id === 'tunas');
 const SOROT = ISLANDS.find((i) => i.id === 'sorot');
 const diTunas = (x, z) => Math.hypot(x - TUNAS.x, z - TUNAS.z) < 8.8;
 const diSorot = (x, z) => !diTunas(x, z) && Math.hypot(x - SOROT.x, z - SOROT.z) < 7.6;
+const pulauLain = (id, r) => {
+  const I = ISLANDS.find((i) => i.id === id);
+  return (x, z) => !diTunas(x, z) && !diSorot(x, z) && Math.hypot(x - I.x, z - I.z) < r;
+};
+const diLangit = pulauLain('langit', 9.5);
+const diMimpi = (x, z) => !diLangit(x, z) && pulauLain('mimpi', 14)(x, z);
 const JUMLAH_TERAS = (isMobile) => (isMobile ? 44 : 130);
 export const pohonTunas = (isMobile) => treeSpots(makeRng(1717), JUMLAH_TERAS(isMobile)).filter(([x, z]) => diTunas(x, z));
 /** Pohon Pulau Sorot, tanpa yang menghalangi panggung dan tribunnya. */
 export const pohonSorot = (isMobile) => treeSpots(makeRng(1717), JUMLAH_TERAS(isMobile)).filter(([x, z]) => diSorot(x, z) && !dekatPanggung(x, z, 0.45));
+
+/** Pohon Langit Biru dan Mimpi, digambar tumbuhanNyata.jsx. */
+export const pohonLangit = (isMobile) => treeSpots(makeRng(1717), JUMLAH_TERAS(isMobile)).filter(([x, z]) => diLangit(x, z));
+export const pohonMimpi = (isMobile) => treeSpots(makeRng(1717), JUMLAH_TERAS(isMobile)).filter(([x, z]) => diMimpi(x, z));
 
 // Tajuk = lima gumpalan kartu daun (atlas Lorong), dulu satu bola kitCrown.
 function buildTerraceTrees(count) {
@@ -266,7 +276,7 @@ function buildTerraceTrees(count) {
     const ry = rng() * Math.PI * 2;
     const tint = rng();
     const s = 0.7 + sr * 0.55;
-    if (diTunas(x, z) || diSorot(x, z)) continue;
+    if (diTunas(x, z) || diSorot(x, z) || diLangit(x, z) || diMimpi(x, z)) continue;
     const v = trunks.length % 6;
     trunks.push(
       place(kitTrunk({ height: 1.2, r0: 0.11, r1: 0.06, seed: 700 + v, branches: 2 }).clone(), {

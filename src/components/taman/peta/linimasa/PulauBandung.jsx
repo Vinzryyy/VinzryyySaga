@@ -59,6 +59,8 @@ import {
   bandungInset,
   bandungPlants,
   bandungToWorld,
+  diAspal,
+  onRailBed,
   riverX,
   setBandungReady,
   tepiJurang,
@@ -77,6 +79,9 @@ import { HALTE } from './lapangan';
 import { KENDANG } from './irama';
 import { basahi } from '../cuaca';
 import { roundedBox } from '../../kit/geometry';
+import { withNatureDetail } from '../../kit/natureDetail';
+import { makeRng } from '../../kit/rng';
+import { NYATA, TumbuhanNyata } from './tumbuhanNyata';
 
 const SOFT = { walkIgnore: true, noCast: true };
 
@@ -278,7 +283,14 @@ function Air({ night }) {
 
 function Tanah({ onReady }) {
   const { Tanah: geo } = useBakedGeometry('pulau-bandung-tanah');
-  const mat = useMemo(() => lampLit(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }), { warna: TANAH_GLSL, kunci: 'tanah' }), []);
+  const mat = useMemo(
+    () =>
+      lampLit(withNatureDetail(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }), 'tanah-detail', { scale: 0.55, amp: 0.5, bump: 0.012, far: 10 }), {
+        warna: TANAH_GLSL,
+        kunci: 'tanah',
+      }),
+    [],
+  );
   useEffect(() => {
     onReady(true);
     const kering = basahi(mat);
@@ -314,15 +326,37 @@ function Instances({ geometry, material, list, solid }) {
   return <instancedMesh ref={ref} geometry={geometry} material={material} args={[undefined, undefined, list.length]} receiveShadow userData={solid ? undefined : SOFT} />;
 }
 
+const kenaLampu = (m) => lampLit(m);
+/** Tiap rumpun rumput lama jadi beberapa rumpun halus di sekelilingnya. */
+function rumputHalus({ RumputA = [], RumputB = [] }, lite) {
+  const rnd = makeRng(5150);
+  return [...RumputA, ...RumputB].flatMap(([x, , z]) =>
+    Array.from({ length: lite ? 1 : 3 }, () => {
+      const [px, pz] = [x + (rnd() - 0.5) * 0.3, z + (rnd() - 0.5) * 0.3];
+      return [px, bandungH(px, pz) - 0.005, pz, rnd() * 6.283, 0.65 + rnd() * 0.7, 1.0 + rnd() * 0.5];
+    }).filter(([px, , pz]) => !diAspal(px, pz) && !onRailBed(px, pz)),
+  );
+}
+
 function Tanaman({ lite, close }) {
   const baked = useBakedProps();
   const plants = useMemo(() => bandungPlants(lite), [lite]);
+  const nyata = useMemo(() => {
+    const { RumputA, RumputB, ...rest } = plants;
+    return { ...rest, Rumput: rumputHalus({ RumputA, RumputB }, lite) };
+  }, [plants, lite]);
   if (!baked) return null;
   lampLit(baked.material, { doubleSide: true });
-  return Object.entries(plants).map(([name, list]) =>
-    baked.geo[name] && (close || FAR_TOO.has(name)) ? (
+  const batu = Object.entries(plants).map(([name, list]) =>
+    baked.geo[name] && !NYATA.has(name) && (close || FAR_TOO.has(name)) ? (
       <Instances key={name} geometry={baked.geo[name]} material={baked.material} list={list} solid={SOLID.has(name)} />
     ) : null,
+  );
+  return (
+    <>
+      {batu}
+      <TumbuhanNyata tanaman={nyata} lite={lite} dekat={close} kunci="bandung" bungkus={kenaLampu} />
+    </>
   );
 }
 

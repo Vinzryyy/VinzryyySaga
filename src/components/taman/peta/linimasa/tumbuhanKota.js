@@ -10,8 +10,15 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { makeRng } from '../../kit/rng';
 
 export const uAngin = { value: 0 };
+let terakhir = -1;
+/** Majukan angin sekali per frame, berapa pun pulau yang sedang tampil. */
+export function majukanAngin(waktu, dt) {
+  if (waktu === terakhir) return;
+  terakhir = waktu;
+  uAngin.value += Math.min(dt, 0.1);
+}
 
-function lukis(w, h, fn) {
+export function lukis(w, h, fn) {
   if (typeof document === 'undefined') return null;
   const c = document.createElement('canvas');
   c.width = w;
@@ -24,9 +31,9 @@ function lukis(w, h, fn) {
   t.anisotropy = 4;
   return t;
 }
-const hijau = (rnd, h, s, l) => `hsl(${h + (rnd() - 0.5) * 16} ${s + rnd() * 10}% ${l + (rnd() - 0.5) * 12}%)`;
+export const hijau = (rnd, h, s, l) => `hsl(${h + (rnd() - 0.5) * 16} ${s + rnd() * 10}% ${l + (rnd() - 0.5) * 12}%)`;
 
-function daun(g, x, y, a, p, l, warna) {
+export function daun(g, x, y, a, p, l, warna) {
   g.save();
   g.translate(x, y);
   g.rotate(a);
@@ -239,7 +246,7 @@ export function rumpunRumput() {
 }
 
 /** Bahan daun: tembus sebagian, bergoyang makin kuat makin tinggi, cahaya merembes dari belakang. */
-function bahanDaun(map, goyang) {
+export function bahanDaun(map, goyang) {
   const m = new THREE.MeshStandardMaterial({ map, alphaTest: 0.42, side: THREE.DoubleSide, roughness: 0.72, vertexColors: true });
   m.onBeforeCompile = (s) => {
     s.uniforms.uAngin = uAngin;
@@ -254,7 +261,16 @@ function bahanDaun(map, goyang) {
       transformed.x += k * (sin(f) + 0.5 * sin(f * 2.7 + position.x * 9.0)); transformed.z += k * 0.7 * cos(f * 0.8 + position.z * 7.0); }`,
     );
     // Normal jangan dibalik di sisi belakang: arahnya sudah keluar tajuk.
+    // Mipmap menipiskan alpha: dikuatkan lagi supaya tajuk jauh tidak gundul.
     s.fragmentShader = s.fragmentShader
+      .replace(
+        '#include <map_fragment>',
+        `#include <map_fragment>
+        #ifdef USE_MAP
+        { vec2 tx = vMapUv * vec2(textureSize(map, 0)); vec2 dx = dFdx(tx), dy = dFdy(tx);
+          diffuseColor.a *= 1.0 + 0.28 * max(0.0, 0.5 * log2(max(dot(dx, dx), dot(dy, dy)))); }
+        #endif`,
+      )
       .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n normal = normalize(vNormal);')
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * vec3(0.07, 0.08, 0.02);');
   };

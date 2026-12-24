@@ -125,7 +125,7 @@ export const WARGA_PULAU = [
       ['api', ['Taruh dulu apinya di meja, tehnya biar hangat dua kali.']],
       ['jawab', ['Para nelayan minta dibuatkan teh banyak-banyak. Malam ini mereka pulang semua.']],
     ],
-    spec: { body: 'medium', outfit: 'kebaya', top: '#c8506a', skirt: '#6a4028', skirtAccent: '#e0b878', skirtPattern: 'batik', skin: KULIT[2], hair: HITAM, hairStyle: 'bun', hairPin: '#f0c860', seed: 82 },
+    spec: { body: 'dewasa', outfit: 'kebaya', top: '#c8506a', skirt: '#6a4028', skirtAccent: '#e0b878', skirtPattern: 'batik', skin: KULIT[2], hair: HITAM, hairStyle: 'bun', hairPin: '#f0c860', seed: 82 },
   },
   {
     id: 'langit-obrol-a', pulau: 'langit', nama: 'Kawan lama', di: [-28.08, 19.66], hadap: [-26.96, 19.85], gaya: 'ngobrol', regu: 'kedai', jam: [8, 22.5],
@@ -134,12 +134,12 @@ export const WARGA_PULAU = [
     bab: [
       ['jawab', ['Dia akhirnya datang. Katanya tadi cuma ikut arah lampu.']],
     ],
-    spec: { body: 'slim', outfit: 'shirt', top: '#d8e0e8', jacket: '#5a6a4a', bottom: '#5a4a3a', gear: ['sling'], skin: KULIT[0], hair: '#5a3420', hairStyle: 'wavy', seed: 83 },
+    spec: { body: 'ramping', outfit: 'shirt', top: '#d8e0e8', jacket: '#5a6a4a', bottom: '#5a4a3a', gear: ['sling'], skin: KULIT[0], hair: '#5a3420', hairStyle: 'wavy', seed: 83 },
   },
   {
     id: 'langit-obrol-b', pulau: 'langit', nama: 'Kawan yang banyak cerita', di: [-26.96, 19.85], hadap: [-28.08, 19.66], gaya: 'ngobrol', regu: 'kedai', jam: [8, 22.5],
     kata: ['Jadi begini ceritanya. Eh, sampai mana tadi?'],
-    spec: { body: 'big', outfit: 'shirt', top: '#c8a03c', accent: '#8a5a24', pattern: 'checks', bottom: '#3a4a5a', beard: 'janggut', skin: KULIT[1], hair: COKELAT, hairStyle: 'short', seed: 84 },
+    spec: { body: 'kekar', outfit: 'shirt', top: '#c8a03c', accent: '#8a5a24', pattern: 'checks', bottom: '#3a4a5a', beard: 'janggut', skin: KULIT[1], hair: COKELAT, hairStyle: 'short', seed: 84 },
   },
   {
     id: 'langit-lukis', pulau: 'langit', nama: 'Pelukis langit', di: [-29.77, 13.39], hadap: [-30.6, 12.4], gaya: 'baca', jam: [6, 19],
@@ -148,12 +148,12 @@ export const WARGA_PULAU = [
     bab: [
       ['puncak', ['Akhirnya ada kuning di lukisanku. Selama ini biru semua.']],
     ],
-    spec: { body: 'tall', outfit: 'shirt', top: '#ebe4d2', overall: '#4f6f9a', bottom: '#4f6f9a', gear: ['beret', 'book'], hatColor: '#8a3a4a', book: '#e8d8b0', skin: KULIT[3], hair: COKELAT, hairStyle: 'bob', seed: 85 },
+    spec: { body: 'dewasa', outfit: 'shirt', top: '#ebe4d2', overall: '#4f6f9a', bottom: '#4f6f9a', gear: ['beret', 'book'], hatColor: '#8a3a4a', book: '#e8d8b0', skin: KULIT[3], hair: COKELAT, hairStyle: 'bob', seed: 85 },
   },
   {
     id: 'langit-regang', pulau: 'langit', nama: 'Pelari pagi', di: [-26.08, 13.73], hadap: [-25, 12.6], gaya: 'regang', jam: [5, 20],
     kata: ['Keliling pulau sudah dua kali. Yang kedua sambil jalan, sih.'],
-    spec: { body: 'medium', outfit: 'shirt', shorts: true, longSleeve: false, top: '#3fae9a', bottom: '#2f3542', gear: ['headband'], bandColor: '#f0c84a', skin: KULIT[4], hair: HITAM, hairStyle: 'curly', shoes: '#f06a4a', seed: 86 },
+    spec: { body: 'dewasa', outfit: 'shirt', shorts: true, longSleeve: false, top: '#3fae9a', bottom: '#2f3542', gear: ['headband'], bandColor: '#f0c84a', skin: KULIT[4], hair: HITAM, hairStyle: 'curly', shoes: '#f06a4a', seed: 86 },
   },
   {
     id: 'langit-lihat', pulau: 'langit', nama: 'Pemandang awan', di: [-27.8, 15.7], hadap: [-28.8, 15.4], gaya: 'langit', lesehan: 'rebah', jam: [7, 24], hp: true,
@@ -162,7 +162,7 @@ export const WARGA_PULAU = [
     bab: [
       ['puncak', ['Itu bintang. Bukan, itu perahu. Eh, dua-duanya menyala.']],
     ],
-    spec: { body: 'teen', outfit: 'shirt', top: '#f0ead8', jacket: '#c8483c', bottom: '#3a4a6a', gear: ['headphones'], accent: '#f0c84a', skin: KULIT[0], hair: HITAM, hairStyle: 'spiky', shoes: '#f0f0f0', seed: 87 },
+    spec: { body: 'remaja', outfit: 'shirt', top: '#f0ead8', jacket: '#c8483c', bottom: '#3a4a6a', gear: ['headphones'], accent: '#f0c84a', skin: KULIT[0], hair: HITAM, hairStyle: 'spiky', shoes: '#f0f0f0', seed: 87 },
   },
   {
     id: 'langit-nelayan', pulau: 'langit', nama: 'Istri nelayan', di: [-31.75, 15.4], hadap: [-36, 12.4], gaya: 'jaga', jam: [4, 25], hp: true,
@@ -184,7 +184,7 @@ export const WARGA_PULAU = [
       ['latihan', ['Kakak-kakak itu sedang belajar, ya? Aku juga mau, tapi habis ini!']],
       ['menari', ['Semuanya ikut! Kainnya sampai bingung mau mengikuti siapa!']],
     ],
-    spec: { body: 'short', outfit: 'dress', top: '#e0566a', accent: '#ffe6b0', pattern: 'flowers', longSleeve: false, skin: KULIT[1], hair: HITAM, hairStyle: 'twin', hairPin: '#f0c84a', socks: '#ffffff', shoes: '#b83a4a', seed: 91 },
+    spec: { body: 'bocah', outfit: 'dress', top: '#e0566a', accent: '#ffe6b0', pattern: 'flowers', longSleeve: false, skin: KULIT[1], hair: HITAM, hairStyle: 'twin', hairPin: '#f0c84a', socks: '#ffffff', shoes: '#b83a4a', seed: 91 },
   },
   {
     id: 'mimpi-anak-b', pulau: 'mimpi', nama: 'Kakaknya', di: [-31.6, 1.6], hadap: KAIN, gaya: 'kain', regu: 'kain', jam: [7, 21],
@@ -193,7 +193,7 @@ export const WARGA_PULAU = [
     bab: [
       ['menari', ['Tadi aku yang menemani dia. Sekarang satu pulau yang menemani.']],
     ],
-    spec: { body: 'teen', outfit: 'shirt', top: '#f4ead0', overall: '#7a5a9a', bottom: '#7a5a9a', longSleeve: false, skin: KULIT[1], hair: HITAM, hairStyle: 'braid', hairPin: '#f0c84a', shoes: '#f0f0f0', seed: 92 },
+    spec: { body: 'remaja', outfit: 'shirt', top: '#f4ead0', overall: '#7a5a9a', bottom: '#7a5a9a', longSleeve: false, skin: KULIT[1], hair: HITAM, hairStyle: 'braid', hairPin: '#f0c84a', shoes: '#f0f0f0', seed: 92 },
   },
   {
     id: 'mimpi-ibu', pulau: 'mimpi', nama: 'Ibu mereka', di: [-32.2, 1.3], hadap: KAIN, gaya: 'tepuk', regu: 'kain', jam: [7, 21], hp: true,
@@ -202,7 +202,7 @@ export const WARGA_PULAU = [
     bab: [
       ['menari', ['Satu putaran lagi, kataku tadi. Sekarang aku yang tidak mau berhenti.']],
     ],
-    spec: { body: 'medium', outfit: 'dress', longSkirt: true, top: '#4f7f9a', skin: KULIT[1], hair: HITAM, hairStyle: 'hijab', hijab: '#e8a08a', seed: 93 },
+    spec: { body: 'dewasa', outfit: 'dress', longSkirt: true, top: '#4f7f9a', skin: KULIT[1], hair: HITAM, hairStyle: 'hijab', hijab: '#e8a08a', seed: 93 },
   },
   {
     id: 'mimpi-bunga', pulau: 'mimpi', nama: 'Tukang bunga', di: [-33.2, 9], hadap: [-33.8, 8.2], gaya: 'siram', jam: [5.5, 19],
@@ -221,7 +221,7 @@ export const WARGA_PULAU = [
       ['ujung', ['Kami tidak jadi naik kereta. Ada yang mau melepas lentera, katanya.']],
       ['lepas', ['Lihat yang di seberang itu! Pulaunya menyala satu-satu!']],
     ],
-    spec: { body: 'slim', outfit: 'shirt', hoodie: true, top: '#e8b04a', bottom: '#5a4a6a', skin: KULIT[3], hair: '#4a2a1c', hairStyle: 'bob', shoes: '#f0f0f0', seed: 95 },
+    spec: { body: 'ramping', outfit: 'shirt', hoodie: true, top: '#e8b04a', bottom: '#5a4a6a', skin: KULIT[3], hair: '#4a2a1c', hairStyle: 'bob', shoes: '#f0f0f0', seed: 95 },
   },
   {
     id: 'mimpi-dua-b', pulau: 'mimpi', nama: 'Teman seperjalanannya', di: [-31.82, 5.67], hadap: [-35.6, 7.0], teman: [-31.82, 6.2], gaya: 'ngobrol', regu: 'penumpang', lesehan: 'lututSatu', sisi: -1, jam: [6, 24], hp: true,
@@ -230,12 +230,12 @@ export const WARGA_PULAU = [
     bab: [
       ['lepas', ['Untung kita tidak naik kereta yang tadi. Yang sebelumnya juga.']],
     ],
-    spec: { body: 'tall', outfit: 'shirt', top: '#e8e8e0', jacket: '#4a5a7a', bottom: '#3a3a44', gear: ['glasses'], skin: KULIT[2], hair: HITAM, hairStyle: 'spiky', seed: 96 },
+    spec: { body: 'dewasa', outfit: 'shirt', top: '#e8e8e0', jacket: '#4a5a7a', bottom: '#3a3a44', gear: ['glasses'], skin: KULIT[2], hair: HITAM, hairStyle: 'spiky', seed: 96 },
   },
   {
     id: 'mimpi-musik', pulau: 'mimpi', nama: 'Remaja berheadphone', di: [-32.38, 7.52], hadap: [-31.2, 6.9], gaya: 'irama', jam: [9, 24.5],
     kata: ['Hah? Oh, maaf, tidak dengar. Lagunya lagi di bagian bagus.'],
-    spec: { body: 'teen', outfit: 'shirt', hoodie: true, top: '#6a9a8a', bottom: '#33343e', gear: ['headphones'], accent: '#ff7ab0', skin: KULIT[4], hair: HITAM, hairStyle: 'curly', shoes: '#f0f0f0', seed: 97 },
+    spec: { body: 'remaja', outfit: 'shirt', hoodie: true, top: '#6a9a8a', bottom: '#33343e', gear: ['headphones'], accent: '#ff7ab0', skin: KULIT[4], hair: HITAM, hairStyle: 'curly', shoes: '#f0f0f0', seed: 97 },
   },
   {
     id: 'mimpi-kakek', pulau: 'mimpi', nama: 'Kakek penunggu senja', di: [-28.6, 1.4], hadap: [-29.8, 1.6], gaya: 'jaga', jam: [15, 20],
@@ -266,7 +266,7 @@ export const PEJALAN_PULAU = [
     id: 'langit-teh', pulau: 'langit', nama: 'Pembeli teh', laju: 0.33, jam: [7, 22],
     rute: [[-27.49, 20.11, 7, -27.26, 21.32], [-28.06, 18.86], [-28.99, 18.75], [-28.87, 20.05], [-30.37, 19.68], [-30.95, 18.77], [-31.1, 16.28, 6, -31.61, 16.08]],
     kata: ['Teh dari kedai, diminum dekat mercusuar. Itu resepku.'],
-    spec: { body: 'stout', outfit: 'shirt', top: '#a8c0d8', jacket: '#7a4a3a', bottom: '#4a4a50', beard: 'kumis', gear: ['brim'], hatColor: '#6a5a4a', skin: KULIT[1], hair: '#4a4440', hairStyle: 'cropped', seed: 103 },
+    spec: { body: 'kekar', outfit: 'shirt', top: '#a8c0d8', jacket: '#7a4a3a', bottom: '#4a4a50', beard: 'kumis', gear: ['brim'], hatColor: '#6a5a4a', skin: KULIT[1], hair: '#4a4440', hairStyle: 'cropped', seed: 103 },
   },
   {
     id: 'langit-jalan', pulau: 'langit', nama: 'Pejalan pulau', laju: 0.35, jam: [6, 23], hp: true,
@@ -276,13 +276,13 @@ export const PEJALAN_PULAU = [
     bab: [
       ['api', ['Kamu juga sedang membawa sesuatu, ya? Hati-hati, jalannya menurun sedikit.']],
     ],
-    spec: { body: 'tall', outfit: 'dress', longSkirt: true, top: '#8a7ab8', skin: KULIT[3], hair: HITAM, hairStyle: 'hijab', hijab: '#d8c8f0', gear: ['sling'], bag: '#c88a4a', seed: 104 },
+    spec: { body: 'dewasa', outfit: 'dress', longSkirt: true, top: '#8a7ab8', skin: KULIT[3], hair: HITAM, hairStyle: 'hijab', hijab: '#d8c8f0', gear: ['sling'], bag: '#c88a4a', seed: 104 },
   },
   {
     id: 'mimpi-tamu', pulau: 'mimpi', nama: 'Tamu dari jauh', laju: 0.35, jam: [6, 24], hp: true,
-    rute: [[-31.78, 8.6, 2, -30.5, 8.4], [-32.32, 8.14], [-34.6, 9.05, 5, -34.93, 9.49], [-34.45, 2.81, 5, -34.88, 2.48], [-34.07, 1.57], [-32.88, 0.63, 5, -33.03, 0.1]],
+    rute: [[-31.78, 8.6, 2, -30.5, 8.4], [-32.32, 8.14], [-34.6, 9.05, 5, -34.93, 9.49], [-34.6, 8.72], [-34.1, 8.6], [-33.95, 8.3], [-33.95, 7.7], [-34.5, 3.7], [-34.45, 2.81, 5, -34.88, 2.48], [-34.07, 1.57], [-32.88, 0.63, 5, -33.03, 0.1]],
     kata: ['Dari Stasiun Kota sampai ujung rel. Akhirnya sampai juga.', 'Pulaunya paling jauh, tapi rasanya paling dekat.'],
-    spec: { body: 'medium', outfit: 'shirt', top: '#e8e0c8', jacket: '#8a5a3a', bottom: '#4a5a4a', gear: ['backpack', 'camera'], bag: '#4a7a6a', skin: KULIT[4], hair: HITAM, hairStyle: 'curly', seed: 105 },
+    spec: { body: 'dewasa', outfit: 'shirt', top: '#e8e0c8', jacket: '#8a5a3a', bottom: '#4a5a4a', gear: ['backpack', 'camera'], bag: '#4a7a6a', skin: KULIT[4], hair: HITAM, hairStyle: 'curly', seed: 105 },
   },
 ];
 
@@ -318,10 +318,10 @@ export const PENARI_MIMPI = [
  * (stasiun: id-nya). Kota dan Bandung sudah punya petugas sendiri.
  */
 const PENJAGA = [
-  ['tunas', 'tunas', [1.08, -0.36], ['Sudah selesai latihannya? Sebentar, keretanya kupanggil.'], { body: 'medium', skin: KULIT[2], hair: HITAM, hairStyle: 'bob', seed: 121 }],
+  ['tunas', 'tunas', [1.24, -0.2], ['Sudah selesai latihannya? Sebentar, keretanya kupanggil.'], { body: 'dewasa', skin: KULIT[2], hair: HITAM, hairStyle: 'bob', seed: 121 }],
   ['sorot', 'sorot', [1.64, -0.08], ['Habis konser biasanya ramai. Sebentar, keretanya kupanggil.'], { body: 'kekar', skin: KULIT[4], hair: HITAM, hairStyle: 'cropped', beard: 'kumis', seed: 122 }],
   ['langit', 'langit', [1.64, -0.08], ['Dari sini lautnya kelihatan terus. Sebentar, keretanya kupanggil.'], { body: 'ramping', skin: KULIT[0], hair: COKELAT, hairStyle: 'pony', seed: 123 }],
-  ['mimpi', 'mimpi', [1.7, -0.08], ['Jangan lupa barang bawaannya. Sebentar, keretanya kupanggil.'], { body: 'medium', skin: KULIT[3], hair: HITAM, hairStyle: 'cropped', gear: ['beret', 'glasses'], seed: 124 }],
+  ['mimpi', 'mimpi', [1.7, -0.08], ['Jangan lupa barang bawaannya. Sebentar, keretanya kupanggil.'], { body: 'dewasa', skin: KULIT[3], hair: HITAM, hairStyle: 'cropped', gear: ['beret', 'glasses'], seed: 124 }],
   ['senja', 'mimpi', [1.5, 0], ['Dari ujung jalur pun selalu ada jalan pulang. Sebentar, keretanya kupanggil.'], { body: 'elder', skin: KULIT[1], hair: '#d8d4cc', hairStyle: 'cropped', seed: 125 }],
 ];
 /** Kalimat seseorang sekarang: baris `bab` terakhir yang sudah dilewati ceritanya, atau `kata`. */
