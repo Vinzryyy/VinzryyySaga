@@ -81,7 +81,7 @@ import {
   tulisUkuran,
   tulisWajah,
 } from '../lib/lemariGaya';
-import { EKSPRESI, EKSPRESI_SET, JEDA_ELUS, bagianWajah, goyangLagu, wajahColek } from '../data/lemariWajah';
+import { EKSPRESI, EKSPRESI_SET, JEDA_ELUS, bagianWajah, goyangLagu, wajahColek, wajahNyanyi } from '../data/lemariWajah';
 import { KENANGAN } from '../data/lemariKenangan';
 import { bacaKenangan, gayaHari, kenanganBerikut, kenanganDi, muatShow, tanggalHari, tulisKenangan } from '../lib/lemariKenangan';
 import { readSoundOn, writeSoundOn } from '../lib/gameSfx';
@@ -304,6 +304,78 @@ const SongPreview = ({ listen, onLagu }) => {
         onError={() => setState('error')}
       />
     </div>
+  );
+};
+
+/**
+ * Tombol "Lagu" di panggung: cuplikan resmi lagu kostum yang dipakai, tanpa
+ * membuka ceritanya. Lagu yang hanya ada di YouTube membuka cerita kostum.
+ */
+const TombolLagu = ({ listen, onLagu, onVideo }) => {
+  const audioRef = useRef(null);
+  const [state, setState] = useState('idle'); // idle | loading | playing | error
+  useEffect(() => {
+    const audio = audioRef.current;
+    if (!audio) return undefined;
+    return () => {
+      if (!audio.paused) onLagu(null);
+      audio.pause();
+    };
+  }, [onLagu]);
+  const main = state === 'playing' || state === 'loading';
+  const tekan = async () => {
+    const audio = audioRef.current;
+    if (!audio) {
+      onVideo();
+      return;
+    }
+    if (!audio.paused) {
+      audio.pause();
+      return;
+    }
+    if (playingPreview && playingPreview !== audio) playingPreview.pause();
+    playingPreview = audio;
+    setState('loading');
+    try {
+      await audio.play();
+    } catch (e) {
+      setState(e?.name === 'AbortError' ? 'idle' : 'error');
+    }
+  };
+  return (
+    <>
+      <button
+        type="button"
+        onClick={tekan}
+        aria-label={main ? `Jeda cuplikan ${listen.title}` : listen.youtube ? `Buka cuplikan ${listen.title}` : `Putar cuplikan ${listen.title}`}
+        title={state === 'error' ? 'Cuplikan tidak bisa diputar, coba lagi' : listen.title}
+        className={`absolute left-12 top-[6.75rem] z-20 flex w-10 flex-col items-center rounded-full border py-1.5 text-white/90 transition-colors sm:left-[calc(min(11vw,170px)+0.5rem)] sm:top-16 ${main ? 'border-[#e3bd6a] bg-[#7c2d34]' : 'border-white/15 bg-black/45'}`}
+      >
+        <i className={`${state === 'loading' ? 'ri-loader-4-line animate-spin' : main ? 'ri-pause-fill' : state === 'error' ? 'ri-error-warning-line' : 'ri-music-2-line'} text-xl leading-6`} aria-hidden="true" />
+        <span className="text-[9px] font-bold leading-3">Lagu</span>
+      </button>
+      {listen.preview && (
+        <audio
+          ref={audioRef}
+          data-lagu-panggung
+          src={listen.preview}
+          preload="none"
+          onPlaying={() => {
+            setState('playing');
+            onLagu('main');
+          }}
+          onPause={(e) => {
+            setState('idle');
+            if (!e.currentTarget.ended) onLagu(null);
+          }}
+          onEnded={() => {
+            setState('idle');
+            onLagu('usai');
+          }}
+          onError={() => setState('error')}
+        />
+      )}
+    </>
   );
 };
 
@@ -1176,6 +1248,18 @@ const Lemari = () => {
     </>
   );
   // Di ponsel, lembar cerita mengecil selama lagu diputar supaya Eli terlihat bergoyang.
+  // Selama cuplikan diputar Eli bernyanyi, berselang dengan ekspresi lagunya (kecuali pemain memilih muka sendiri).
+  const [bernyanyi, setBernyanyi] = useState(false);
+  const ikutNyanyi = lagu === 'main' && Boolean(match) && !wajahPilihan && !motionOff;
+  useEffect(() => {
+    if (!ikutNyanyi) return undefined;
+    setBernyanyi(true);
+    const id = setInterval(() => setBernyanyi((b) => !b), 1900);
+    return () => {
+      clearInterval(id);
+      setBernyanyi(false);
+    };
+  }, [ikutNyanyi]);
   const intip = sheet === 'info' && Boolean(lagu);
   useEffect(() => {
     if (intip) lembarRef.current?.querySelector('[data-pemutar]')?.scrollIntoView({ block: 'center' });
@@ -1183,7 +1267,7 @@ const Lemari = () => {
   const activeTab = tab === 'acak' ? ACAK : LACI.find((t) => t.key === tab);
   const suasana = (match?.set.bg === outfit.bg && match.set.suasana) || itemById.get(outfit.bg)?.suasana || null;
   // Bunyi suasana; berhenti bersama "Jeda animasi", seperti gambarnya.
-  const tampil = colek ? wajahColek(colek.bagian, colek.ke) : lagu === 'salam' ? 'tenang' : lagu === 'senyum' ? 'ceria' : !motionOff && kilas && !(kilas === 'ceria' && ekspresi !== 'senyum') ? kilas : ekspresi;
+  const tampil = colek ? wajahColek(colek.bagian, colek.ke) : lagu === 'salam' ? 'tenang' : lagu === 'senyum' ? 'ceria' : ikutNyanyi && bernyanyi ? wajahNyanyi(match.set.id) : !motionOff && kilas && !(kilas === 'ceria' && ekspresi !== 'senyum') ? kilas : ekspresi;
   const gerak = colek ? tampil : lagu === 'salam' ? 'salam' : lagu === 'main' && match ? goyangLagu(match.set.id) : tampil;
   const suasanaBunyi = motionOff ? null : suasana;
   useEffect(() => (suasanaBunyi ? putarSuasana(suasanaBunyi, adaLagu) : undefined), [suasanaBunyi]);
@@ -1372,7 +1456,7 @@ const Lemari = () => {
         )}
         {/* Tombol suara di ponsel: header sudah penuh. */}
         {tombolSuara('absolute left-12 top-2 z-20 flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-black/45 text-white/90 sm:hidden')}
-        {/* Jalan pintas ke 25 muka Eli. */}
+        {/* Jalan pintas ke muka-muka Eli. */}
         <button
           type="button"
           onClick={() => setTab('wajah')}
@@ -1382,6 +1466,14 @@ const Lemari = () => {
           <i className="ri-emotion-laugh-line text-xl leading-6" aria-hidden="true" />
           <span className="text-[9px] font-bold leading-3">Muka</span>
         </button>
+        {match?.set.listen && (
+          <TombolLagu
+            key={match.set.id}
+            listen={match.set.listen}
+            onLagu={onLagu}
+            onVideo={() => (window.matchMedia?.('(min-width: 1024px)').matches ? setPanelOpen(true) : setSheet('info'))}
+          />
+        )}
         {/* Pesan singkat (rak, luaran). */}
         <div role="status" aria-live="polite" className="pointer-events-none absolute inset-x-0 bottom-0.5 z-20 flex justify-center px-3 lg:bottom-1">
           {pesan && (

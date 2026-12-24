@@ -34,7 +34,7 @@ const WRITTEN = [
   {
     date: '2026-12-24',
     title: 'Lemari Eli makin lucu',
-    text: 'Dua puluh lima muka imut, colek pipi Eli, aksesori hewan, dan stiker. Simpan gayamu sebagai photobooth.',
+    text: 'Enam kostum panggung baru, 47 muka Eli, colek pipi Eli, dan stiker. Simpan gayamu sebagai photobooth.',
     to: '/mini-games/lemari',
     icon: 'ri-t-shirt-line',
   },
