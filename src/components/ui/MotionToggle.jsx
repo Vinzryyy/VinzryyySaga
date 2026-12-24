@@ -19,9 +19,9 @@ const MotionToggle = () => {
   const off = useMotionOff();
   // Di kota versi HP tombol jeda milik MobileTownLock; jangan ada dua "jeda".
   const townLock = useTownLockActive();
-  // Lemari Eli punya tombol jeda sendiri di header ruang gantinya.
+  // Lemari Eli dan Wrapped punya tombol jeda sendiri di atas layarnya.
   const { pathname } = useLocation();
-  if (townLock || pathname === '/mini-games/lemari') return null;
+  if (townLock || pathname === '/mini-games/lemari' || pathname === '/wrapped-2026') return null;
   const label = off ? 'Putar animasi' : 'Jeda animasi';
   return (
     <button
