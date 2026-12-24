@@ -307,13 +307,66 @@ const SongPreview = ({ listen, onLagu }) => {
   );
 };
 
+const YT = 'https://www.youtube-nocookie.com';
+/** Pemutar YouTube yang terbuka sekarang: hanya satu, di panggung atau di cerita kostum. */
+let tutupPemutar = null;
+const bukaPemutar = (tutup) => {
+  playingPreview?.pause();
+  if (tutupPemutar !== tutup) tutupPemutar?.();
+  tutupPemutar = tutup;
+};
+
+/** Video YouTube-nya, langsung diputar begitu terpasang. */
+const PemutarYouTube = ({ listen, onLagu }) => {
+  const frameRef = useRef(null);
+  // Pemutar YouTube mengabari statusnya lewat postMessage (enablejsapi), tanpa skrip tambahan.
+  useEffect(() => {
+    const dengar = (e) => {
+      if (e.origin !== YT || e.source !== frameRef.current?.contentWindow) return;
+      let info;
+      try {
+        info = JSON.parse(e.data).info;
+      } catch {
+        return;
+      }
+      const st = info?.playerState;
+      if (st === 1) onLagu('main');
+      else if (st === 0) onLagu('usai');
+      else if (st === 2) onLagu(null);
+    };
+    window.addEventListener('message', dengar);
+    return () => {
+      window.removeEventListener('message', dengar);
+      onLagu(null);
+    };
+  }, [onLagu]);
+  const src = `${YT}/embed/${listen.youtube}?enablejsapi=1&origin=${encodeURIComponent(window.location.origin)}&autoplay=1&rel=0&modestbranding=1&playsinline=1&start=${listen.start || 0}${listen.end ? `&end=${listen.end}` : ''}`;
+  return (
+    <div className="aspect-video overflow-hidden rounded-lg bg-black">
+      <iframe
+        ref={frameRef}
+        onLoad={() => frameRef.current?.contentWindow?.postMessage('{"event":"listening"}', YT)}
+        src={src}
+        title={`${listen.title} (YouTube)`}
+        className="h-full w-full"
+        allow="autoplay; encrypted-media; picture-in-picture"
+        allowFullScreen
+        referrerPolicy="strict-origin-when-cross-origin"
+      />
+    </div>
+  );
+};
+
 /**
  * Tombol "Lagu" di panggung: cuplikan resmi lagu kostum yang dipakai, tanpa
- * membuka ceritanya. Lagu yang hanya ada di YouTube membuka cerita kostum.
+ * membuka ceritanya. Lagu yang hanya ada di YouTube diputar di layar kecil di
+ * panggung (videonya harus kelihatan, aturan YouTube).
  */
-const TombolLagu = ({ listen, onLagu, onVideo }) => {
+const TombolLagu = ({ listen, onLagu }) => {
   const audioRef = useRef(null);
   const [state, setState] = useState('idle'); // idle | loading | playing | error
+  const [video, setVideo] = useState(false);
+  const tutupVideo = useCallback(() => setVideo(false), []);
   useEffect(() => {
     const audio = audioRef.current;
     if (!audio) return undefined;
@@ -322,11 +375,12 @@ const TombolLagu = ({ listen, onLagu, onVideo }) => {
       audio.pause();
     };
   }, [onLagu]);
-  const main = state === 'playing' || state === 'loading';
+  const main = video || state === 'playing' || state === 'loading';
   const tekan = async () => {
     const audio = audioRef.current;
     if (!audio) {
-      onVideo();
+      if (!video) bukaPemutar(tutupVideo);
+      setVideo(!video);
       return;
     }
     if (!audio.paused) {
@@ -347,13 +401,21 @@ const TombolLagu = ({ listen, onLagu, onVideo }) => {
       <button
         type="button"
         onClick={tekan}
-        aria-label={main ? `Jeda cuplikan ${listen.title}` : listen.youtube ? `Buka cuplikan ${listen.title}` : `Putar cuplikan ${listen.title}`}
+        aria-label={video ? `Tutup cuplikan ${listen.title}` : main ? `Jeda cuplikan ${listen.title}` : `Putar cuplikan ${listen.title}`}
         title={state === 'error' ? 'Cuplikan tidak bisa diputar, coba lagi' : listen.title}
         className={`absolute left-12 top-[6.75rem] z-20 flex w-10 flex-col items-center rounded-full border py-1.5 text-white/90 transition-colors sm:left-[calc(min(11vw,170px)+0.5rem)] sm:top-16 ${main ? 'border-[#e3bd6a] bg-[#7c2d34]' : 'border-white/15 bg-black/45'}`}
       >
-        <i className={`${state === 'loading' ? 'ri-loader-4-line animate-spin' : main ? 'ri-pause-fill' : state === 'error' ? 'ri-error-warning-line' : 'ri-music-2-line'} text-xl leading-6`} aria-hidden="true" />
+        <i className={`${state === 'loading' ? 'ri-loader-4-line animate-spin' : video ? 'ri-close-line' : main ? 'ri-pause-fill' : state === 'error' ? 'ri-error-warning-line' : 'ri-music-2-line'} text-xl leading-6`} aria-hidden="true" />
         <span className="text-[9px] font-bold leading-3">Lagu</span>
       </button>
+      {video && (
+        <div data-pemutar className="absolute bottom-3 left-1/2 z-30 w-[min(17rem,80%)] -translate-x-1/2 rounded-xl border border-[#e3bd6a]/60 bg-[#2b1016]/90 p-1.5 shadow-xl sm:bottom-auto sm:left-[calc(min(11vw,170px)+3.5rem)] sm:top-16 sm:translate-x-0">
+          <PemutarYouTube listen={listen} onLagu={onLagu} />
+          <p className="truncate px-1 pt-1 text-[10px] text-white/85">
+            {listen.title} · unggahan penggemar ({listen.channel})
+          </p>
+        </div>
+      )}
       {listen.preview && (
         <audio
           ref={audioRef}
@@ -379,46 +441,22 @@ const TombolLagu = ({ listen, onLagu, onVideo }) => {
   );
 };
 
-const YT = 'https://www.youtube-nocookie.com';
 /**
  * A fan upload of the song on YouTube (songs with no official release):
  * the youtube-nocookie player opens on tap, from the start to `end`.
  */
 const VideoClip = ({ listen, onLagu }) => {
   const [open, setOpen] = useState(false);
-  const frameRef = useRef(null);
-  // Pemutar YouTube mengabari statusnya lewat postMessage (enablejsapi), tanpa skrip tambahan.
-  useEffect(() => {
-    if (!open) return undefined;
-    const dengar = (e) => {
-      if (e.origin !== YT || e.source !== frameRef.current?.contentWindow) return;
-      let info;
-      try {
-        info = JSON.parse(e.data).info;
-      } catch {
-        return;
-      }
-      const st = info?.playerState;
-      if (st === 1) onLagu('main');
-      else if (st === 0) onLagu('usai');
-      else if (st === 2) onLagu(null);
-    };
-    window.addEventListener('message', dengar);
-    return () => {
-      window.removeEventListener('message', dengar);
-      onLagu(null);
-    };
-  }, [open, onLagu]);
+  const tutup = useCallback(() => setOpen(false), []);
   const watch = `https://www.youtube.com/watch?v=${listen.youtube}`;
-  const src = `${YT}/embed/${listen.youtube}?enablejsapi=1&origin=${encodeURIComponent(window.location.origin)}&autoplay=1&rel=0&modestbranding=1&playsinline=1&start=${listen.start || 0}${listen.end ? `&end=${listen.end}` : ''}`;
   return (
     <div data-pemutar className="mt-3 rounded-xl border border-[#d4a574]/40 bg-white/70 p-2">
       <div className="flex items-center gap-3 pr-1">
         <button
           type="button"
           onClick={() => {
-            playingPreview?.pause();
-            setOpen((o) => !o);
+            if (!open) bukaPemutar(tutup);
+            setOpen(!open);
           }}
           aria-expanded={open}
           aria-label={open ? 'Tutup cuplikan' : `Putar cuplikan ${listen.title}`}
@@ -437,17 +475,8 @@ const VideoClip = ({ listen, onLagu }) => {
         </div>
       </div>
       {open && (
-        <div className="mt-2 aspect-video overflow-hidden rounded-lg bg-black">
-          <iframe
-            ref={frameRef}
-            onLoad={() => frameRef.current?.contentWindow?.postMessage('{"event":"listening"}', YT)}
-            src={src}
-            title={`${listen.title} (YouTube)`}
-            className="h-full w-full"
-            allow="autoplay; encrypted-media; picture-in-picture"
-            allowFullScreen
-            referrerPolicy="strict-origin-when-cross-origin"
-          />
+        <div className="mt-2">
+          <PemutarYouTube listen={listen} onLagu={onLagu} />
         </div>
       )}
     </div>
@@ -1471,7 +1500,6 @@ const Lemari = () => {
             key={match.set.id}
             listen={match.set.listen}
             onLagu={onLagu}
-            onVideo={() => (window.matchMedia?.('(min-width: 1024px)').matches ? setPanelOpen(true) : setSheet('info'))}
           />
         )}
         {/* Pesan singkat (rak, luaran). */}
