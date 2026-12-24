@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useTownLockActive } from '../lib/townLock';
+import { isTownPath, useTownLockActive } from '../lib/townLock';
 import { useLocation, useNavigate } from "react-router-dom";
 import { SITE_CONFIG } from "../config/siteConfig";
 
@@ -44,44 +44,34 @@ function Navbar() {
       return false;
     }
   });
-  const toggleHidden = () => {
-    setHidden((v) => {
-      const next = !v;
-      try {
-        localStorage.setItem(NAVBAR_HIDDEN_KEY, next ? '1' : '0');
-      } catch {
-        /* storage blocked */
-      }
-      return next;
-    });
-  };
-  // ArmeniacaTown routes default to navbar-hidden — peta UI udah punya
-  // header sendiri (Keluar / Peta Kota / Ulangi gerbang) jadi nav global
-  // cuma bikin clutter. User masih bisa re-open via ▾ menu tab.
-  const isArmeniacaTownRoute = location.pathname.startsWith('/armeniacaTown');
-  const prevWasTownRef = useRef(false);
+  // Kota dan Lemari Eli = layar penuh dengan header sendiri, jadi menu ini
+  // disembunyikan selama di sana (masih bisa dibuka lewat tab ▾ menu), lalu
+  // kembali seperti semula saat keluar.
+  const isFullScreenRoute = isTownPath(location.pathname) || location.pathname === '/mini-games/lemari';
+  const hiddenBeforeRef = useRef(null);
   useEffect(() => {
-    if (isArmeniacaTownRoute && !prevWasTownRef.current) {
-      setHidden(true);
-    }
-    prevWasTownRef.current = isArmeniacaTownRoute;
-  }, [isArmeniacaTownRoute]);
-  // Lemari Eli = ruang ganti layar penuh dengan header sendiri: nav
-  // disembunyikan selama di sana, lalu kembali seperti semula saat keluar.
-  const isLemariRoute = location.pathname === '/mini-games/lemari';
-  const navBeforeLemariRef = useRef(null);
-  useEffect(() => {
-    if (isLemariRoute) {
+    if (isFullScreenRoute) {
       setHidden((v) => {
         // Hanya keadaan sebelum masuk yang dicatat (efek bisa jalan dua kali).
-        if (navBeforeLemariRef.current === null) navBeforeLemariRef.current = v;
+        if (hiddenBeforeRef.current === null) hiddenBeforeRef.current = v;
         return true;
       });
-    } else if (navBeforeLemariRef.current !== null) {
-      setHidden(navBeforeLemariRef.current);
-      navBeforeLemariRef.current = null;
+    } else if (hiddenBeforeRef.current !== null) {
+      setHidden(hiddenBeforeRef.current);
+      hiddenBeforeRef.current = null;
     }
-  }, [isLemariRoute]);
+  }, [isFullScreenRoute]);
+  const toggleHidden = () => {
+    const next = !hidden;
+    setHidden(next);
+    // Yang ditekan di halaman layar penuh hanya berlaku di sana.
+    if (isFullScreenRoute) return;
+    try {
+      localStorage.setItem(NAVBAR_HIDDEN_KEY, next ? '1' : '0');
+    } catch {
+      /* storage blocked */
+    }
+  };
   const activeHash = useMemo(
     () => hrefToActiveId(location.pathname, location.hash),
     [location.pathname, location.hash]
