@@ -4,7 +4,8 @@
  * Every number on this page is counted from the archive's own data:
  * the manual theater show log (/data/eli-show-log.json) plus the shows on
  * the schedule since, and the gallery (useGallery). Shows, setlists and
- * lives are counted by lib/wrapped2026.js, so they match /wrapped-2026.
+ * lives are counted by lib/wrapped2026.js, so they match /wrapped-2026, and
+ * the cities and distances by lib/perjalanan.js.
  * Sections without data are omitted, never filled in. Logic lives in
  * lib/rekap.js; this file is layout only.
  */
@@ -20,7 +21,10 @@ import Seo from '../components/Seo';
 import { PAGES } from '../lib/pageMeta';
 import { loadSchedule } from '../lib/scheduleSource';
 import { jamLive, liveWrapped, logTerkini } from '../lib/wrapped2026';
+import { susunPerjalanan } from '../lib/perjalanan';
 import { LIVE_2026, SHOW_CADANGAN } from '../data/wrapped2026';
+import { ACARA_2026, ACARA_SAMPAI } from '../data/perjalanan2026';
+import PetaPerjalanan from '../components/rekap/PetaPerjalanan';
 import { orNull } from '../utils/patience';
 import { useGallery } from '../context';
 import {
@@ -186,6 +190,7 @@ export default function Rekap2026() {
   }, []);
 
   const shows = useMemo(() => (showLog ? buildShowRecap(showLog, YEAR) : null), [showLog]);
+  const journey = useMemo(() => (showLog ? susunPerjalanan(showLog) : null), [showLog]);
   const photos = useMemo(() => buildPhotoRecap(images, YEAR), [images]);
   const { notes } = useEliNotes();
   const liveRecap = useMemo(() => notesRecap(notes, YEAR), [notes]);
@@ -330,6 +335,22 @@ export default function Rekap2026() {
                   lastShowMonth={shows?.asOfDate ? monthOf(shows.asOfDate) : 11}
                   lastFrameMonth={photos.latestDate ? Math.max(monthOf(photos.latestDate), monthOf(shows?.asOfDate)) : 11}
                 />
+              </Section>
+            )}
+
+            {/* Where Eli performed, city by city */}
+            {journey?.ruas.length > 0 && (
+              <Section
+                id="rekap-perjalanan"
+                icon="ri-map-2-line"
+                kicker="Perjalanan"
+                title="Ke mana saja Eli di 2026"
+                lead={`${journey.kota.reduce((a, k) => a + k.show, 0)} show teater, ${journey.undangan} acara off air dan TV, dan ${ACARA_2026.length - journey.undangan} acara JKT48 lainnya. Kalau direnangi dari kota ke kota menurut urutan tanggalnya, jaraknya ${fmt(journey.km)} km.`}
+              >
+                <PetaPerjalanan perjalanan={journey} />
+                <p className="mt-8 text-xs text-[color:var(--retro-text-muted)] max-w-2xl">
+                  Jaraknya garis lurus antarkota, bukan rute perjalanan Eli yang sebenarnya. Acaranya dicatat sampai {formatDateId(ACARA_SAMPAI, { long: true })}, dan acara kecil bisa saja terlewat.
+                </p>
               </Section>
             )}
 

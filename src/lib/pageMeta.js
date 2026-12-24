@@ -49,7 +49,7 @@ export const PAGES = {
   rekap2026: {
     path: '/rekap-2026',
     title: 'Rekap 2026',
-    description: 'Rekap 2026 Eli JKT48 dari arsip Armeniaca: panggung teater, setlist, unit song, momen favorit penggemar, dan foto sepanjang tahun.',
+    description: 'Rekap 2026 Eli JKT48 dari arsip Armeniaca: panggung teater, kota tempat Eli tampil, setlist, unit song, momen favorit penggemar, dan foto sepanjang tahun.',
   },
   wrapped2026: {
     path: '/wrapped-2026',
