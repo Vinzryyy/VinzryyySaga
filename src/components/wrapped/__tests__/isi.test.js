@@ -1,10 +1,12 @@
 // @vitest-environment node
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { GAMBAR } from '../gambar';
-import { HARI_PENGUMUMAN, KOPER, KUNCI, LAGU, buatIsi, catatan, lamanya } from '../isi';
+import { HARI_PENGUMUMAN, KOPER, KUNCI, LAGU, asalLagu, buatIsi, catatan, judulLagu, lamanya, tonton } from '../isi';
 import { TEMPAT } from '../koper';
+import DAFTAR from '../../../assets/wrapped/musik/musik.json';
 import { ELI_PROJECTS } from '../../../data/eliProfile';
+import { LEMARI_SETS } from '../../../data/lemari';
 import { LIVE_2026, LIVE_SAMPAI, LIVE_SUMBER, OBROLAN, SHOW_CADANGAN } from '../../../data/wrapped2026';
 import { dataWrapped } from '../../../lib/wrapped2026';
 
@@ -58,7 +60,10 @@ describe('buatIsi', () => {
 
   it('setiap foto dan stiker yang dipakai ada gambarnya', () => {
     const { babak, cerita } = pada('2026-12-23T20:00:00');
-    for (const b of babak) if (b.f) expect(GAMBAR.foto[b.f]?.g).toBeTruthy();
+    for (const b of babak) {
+      if (b.f) expect(GAMBAR.foto[b.f]?.g).toBeTruthy();
+      if (b.duyung) expect([GAMBAR.duyung[b.duyung]?.g, GAMBAR.rata[b.duyung]?.g].every(Boolean)).toBe(true);
+    }
     cerita.forEach((c, i) => expect(!!GAMBAR.bulan[KUNCI[i]]).toBe(!!c.foto));
     const nama = TEMPAT.map(([n]) => n).sort();
     expect(Object.keys(KOPER).sort()).toEqual(nama);
@@ -68,9 +73,35 @@ describe('buatIsi', () => {
 
   it('lagu REVOICE sama dengan yang di Profil', () => {
     const episode = ELI_PROJECTS.find((p) => p.id === 'revoice').episodes.filter((e) => e.date.startsWith('2026'));
-    expect(LAGU.map((l) => [l.judul.join(' '), l.tgl, l.url])).toEqual(
+    expect(LAGU.filter((l) => l.video).map((l) => [judulLagu(l), l.tgl, tonton(l)])).toEqual(
       [...episode].sort((a, b) => a.date.localeCompare(b.date)).map((e) => [e.song, e.date, e.url]),
     );
+  });
+
+  it('sembilan lagu untuk tombol 1 sampai 9, urut tanggal, masing-masing dengan satu sumber yang ditulis', () => {
+    expect(LAGU).toHaveLength(9);
+    expect(LAGU.map((l) => l.tgl)).toEqual(LAGU.map((l) => l.tgl).sort());
+    for (const l of LAGU) {
+      expect([l.cuplikan, l.lagu, l.video].filter(Boolean)).toHaveLength(1);
+      expect(asalLagu(l)).toMatch(/\[.+\]\((https:\/\/|\/)/);
+      if (l.lagu) expect(existsSync(`public${decodeURI(l.lagu)}`)).toBe(true);
+    }
+  });
+
+  it('cuplikan Apple Music sama dengan yang di Lemari Eli', () => {
+    const lemari = LEMARI_SETS.map((s) => s.listen).filter((x) => x?.preview);
+    for (const x of lemari) {
+      const l = LAGU.find((y) => judulLagu(y) === x.title);
+      if (l) expect([l.cuplikan, l.tautan, l.rilis]).toEqual([x.preview, x.link, x.year]);
+    }
+    expect(LAGU.filter((l) => l.cuplikan && !lemari.some((x) => x.title === judulLagu(l))).map(judulLagu)).toEqual(['Ayo Senyumlah']);
+  });
+
+  it('setiap bagian punya musiknya sendiri, dan berkasnya ada', () => {
+    const musik = pada('2026-12-23T20:00:00').babak.map((b) => b.musik);
+    expect(new Set(musik).size).toBe(musik.length);
+    expect(Object.keys(DAFTAR).sort()).toEqual([...musik].sort());
+    for (const n of musik) expect(existsSync(`src/assets/wrapped/musik/${n}.mp3`)).toBe(true);
   });
 
   it('hari pengumuman ada di daftar show, dengan catatannya', () => {

@@ -54,7 +54,7 @@ export const PAGES = {
   wrapped2026: {
     path: '/wrapped-2026',
     title: 'Eli 2026 Wrapped',
-    description: 'Setahun Eli JKT48 dari dasar laut: satu sisik untuk tiap show teater, satu mutiara untuk tiap live. Tandai show yang kamu tonton, lalu simpan gambarnya.',
+    description: 'Setahun Eli JKT48 dari dasar laut: satu sisik duyung untuk tiap show teater, satu mutiara untuk tiap live, dan musik di tiap bagian. Tandai show yang kamu tonton, lalu simpan gambarnya.',
     image: `${SITE_URL}/og/wrapped-2026.jpg`,
   },
   happyHelismaDay26: {

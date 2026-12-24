@@ -4,18 +4,20 @@
  * Angkanya dihitung saat halaman dibuka, dari log show, jadwal, dan Rekap Live
  * (lib/wrapped2026.js). Yang menggambar ada di components/wrapped/mesin.js.
  * File ini memuat datanya, menyalakan dan mematikan mesinnya, dan memasang
- * tombol jeda dan tutup.
+ * tombol musik, jeda, dan tutup. Musiknya (components/wrapped/musik.js) milik
+ * halaman ini, supaya tetap jalan waktu mesinnya dinyalakan ulang.
  *
  * Layarnya lewat portal ke <body>: PageEntrance memberi transform ke isi
  * halaman, dan itu membuat position: fixed mengikuti pembungkusnya.
  */
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import Seo from '../components/Seo';
 import { useMotionOff } from '../components/ui/MotionToggle';
 import { GAMBAR } from '../components/wrapped/gambar';
+import { buatMusik } from '../components/wrapped/musik';
 import '../components/wrapped/wrapped.css';
 import { LIVE_2026, LIVE_SAMPAI, LIVE_SUMBER, OBROLAN, SHOW_CADANGAN } from '../data/wrapped2026';
 import { loadLiveRecaps } from '../hooks/useLiveRecaps';
@@ -68,6 +70,8 @@ const Wrapped2026 = () => {
   const [gagal, setGagal] = useState(false);
   const [mulai, setMulai] = useState({ ke: 0, rata: false });
   const [mulaiPada] = useState(() => performance.now() + TIRAI);
+  const [musik] = useState(buatMusik);
+  const menyala = useSyncExternalStore(musik.dengar, () => musik.menyala);
   const diam = useMotionOff();
   const [sistemDiam] = useState(() => !diam && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   const { key } = useLocation();
@@ -81,6 +85,8 @@ const Wrapped2026 = () => {
     );
     return () => { batal = true; };
   }, []);
+
+  useEffect(() => () => musik.tutup(), [musik]);
 
   // Halaman di belakangnya kosong; jangan ikut tergulir.
   useEffect(() => {
@@ -102,6 +108,7 @@ const Wrapped2026 = () => {
     const mesin = isi.bukaWrapped(akar.current, {
       data: isi.data,
       gambar: GAMBAR,
+      suara: musik,
       mulaiDari: babak.current,
       mulaiPada,
       rata: mulai.rata,
@@ -114,10 +121,11 @@ const Wrapped2026 = () => {
       babak.current = mesin.babak;
       mesin.berhenti();
     };
-  }, [isi, mulai, diam, mulaiPada]);
+  }, [isi, mulai, diam, mulaiPada, musik]);
 
   const tutup = () => (key === 'default' ? navigate('/rekap-2026') : navigate(-1));
   const labelJeda = diam ? 'Putar animasi' : 'Jeda animasi';
+  const labelMusik = menyala ? 'Matikan musik' : 'Nyalakan musik';
 
   return (
     <>
@@ -128,6 +136,11 @@ const Wrapped2026 = () => {
             <img src={GAMBAR.logo} width="760" height="289" alt="" />
           </Link>
           <div className="kanan">
+            {musik.bisa && !gagal && (
+              <button type="button" className="bulatan" aria-label={labelMusik} title={labelMusik} onClick={menyala ? musik.matikan : musik.nyalakan}>
+                <i className={menyala ? 'ri-volume-up-line' : 'ri-volume-mute-line'} aria-hidden="true" />
+              </button>
+            )}
             {!sistemDiam && (
               <button type="button" className="bulatan" aria-label={labelJeda} title={labelJeda} onClick={() => setMotionOff(!diam)}>
                 <i className={diam ? 'ri-play-circle-line' : 'ri-pause-circle-line'} aria-hidden="true" />

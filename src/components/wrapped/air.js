@@ -7,7 +7,7 @@ import {
   SphereGeometry, Vector2, Vector3, Vector4, WebGLRenderTarget,
 } from 'three';
 import { acakan } from './bentuk.js';
-import { KERANG_X, KOPER_X } from './tetapan.js';
+import { DUYUNG_Y, KERANG_X, KOPER_X } from './tetapan.js';
 
 const UBIN = 17; // satu petak kaustik = 17 cm
 export const AIR = {
@@ -115,6 +115,11 @@ export function basahi(m, { ket = false, kilau = 0, butir = 24, pendar = 0, redu
 }
 
 // ---------- dasar dan latar
+/** Warna layar menjadi nilai cahaya; laut() di bawah melengkungkannya kembali. */
+export const cahayaDari = h => [1, 3, 5].map(i => {
+  const y = Math.min(.985, parseInt(h.slice(i, i + 2), 16) / 255);
+  return .155 * y / (1.019 - y);
+});
 export const LATAR = {
   uAir1: { value: new Vector3(.4, .9, .85) },
   uAir2: { value: new Vector3(.1, .7, .75) },
@@ -123,11 +128,26 @@ export const LATAR = {
   uRasio: { value: 1 },
   uPusat: { value: new Vector3() },
   uSinar: { value: 1 },
-  uArah: { value: new Vector2() }
+  uArah: { value: new Vector2() },
+  // air dekat permukaan, tempat duyungnya. uLaut: [atas, tengah, dasar, matahari]; uTurun: sudah sejauh mana kamera turun, dalam tinggi layar
+  uMuka: { value: 0 },
+  uLaut: { value: [0, 1, 2, 3].map(() => new Vector3()) },
+  uSurya2: { value: new Vector2(.3, .6) },
+  uTurun: { value: 0 },
+  // di belakang tulisannya airnya lebih dalam. uTeks: [tepi kanan, tepi atas] di layar, seberapa gelap, lebar peralihannya ke samping
+  uTeks: { value: new Vector4(2, -2, 1, 1) }
 };
-const LANGIT = /* glsl */`uniform vec3 uAir1, uAir2; uniform float uRasio, uSinar; float acak1(vec2 p) { vec3 a = fract(vec3(p.xyx)*.1031); a += dot(a, a.yzx+33.33); return fract((a.x+a.y)*a.z); }
+export const LANGIT = /* glsl */`uniform vec3 uAir1, uAir2, uLaut[4]; uniform vec4 uTeks; uniform vec2 uSurya2; uniform float uRasio, uSinar, uMuka, uTurun; float acak1(vec2 p) { vec3 a = fract(vec3(p.xyx)*.1031); a += dot(a, a.yzx+33.33); return fract((a.x+a.y)*a.z); }
   float halus1(float x) { float i = floor(x), f = fract(x); f = f*f*(3.-2.*f); return mix(acak1(vec2(i, 3.7)), acak1(vec2(i+1., 3.7)), f); }
-  vec3 langit(vec2 q) { vec3 c = mix(uAir1, uAir2, smoothstep(-.35, 1.05, q.y)); vec2 d = vec2((q.x+.55)*uRasio, 2.3-q.y); float a = atan(d.x, d.y), s = halus1(a*9.+uJam*.05)*.5+halus1(a*21.-uJam*.07)*.32+halus1(a*47.+uJam*.09)*.18; s = smoothstep(.42, .86, s)*smoothstep(-1., .9, q.y); return c+s*uSinar*(vec3(1.)-c)*.42+(acak1(gl_FragCoord.xy)-.5)/170.; }`;
+  float kisi(vec2 p) { vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(acak1(i), acak1(i+vec2(1., 0.)), f.x), mix(acak1(i+vec2(0., 1.)), acak1(i+vec2(1., 1.)), f.x), f.y); }
+  vec3 laut(vec2 q) {
+    vec2 p = vec2(q.x*uRasio, q.y)*.5-vec2(0., uTurun), d = p-uSurya2; float y = p.y+.5+.05*sin(q.x*1.3+uJam*.07), r = length(d*vec2(.78, 1.));
+    vec3 c = mix(mix(uLaut[2], uLaut[1], smoothstep(-.05, .6, y)), uLaut[0], pow(smoothstep(.42, 1.25, y), 1.5)), sj = uLaut[0]*.85+uLaut[3]*.10; c = mix(c, uLaut[0]*1.1, .60*exp(-r*r*2.8)); c += uLaut[3]*.62*exp(-r*r*24.)+sj*.22*exp(-r*r*5.);
+    float a = atan(d.x, -d.y), s = halus1(a*8.+uJam*.055)*.55+halus1(a*19.-uJam*.08+7.)*.3+halus1(a*43.+uJam*.12+3.)*.15; s = pow(smoothstep(.34, .95, s), 1.8)*smoothstep(1.5, .1, r)*(1.-exp(-r*4.)); c += sj*s*.75;
+    float e = p.y-.10; if (e > 0.) { float z = .2/e; vec2 w = vec2((p.x-uSurya2.x)*z*1.1, z*1.6); w += .12*vec2(kisi(w*1.7+uJam*.2), kisi(w*1.7-uJam*.17+9.)); float k = texture2D(uKaus, w*.42).r*1.5+texture2D(uKaus, w*.19+.3).r*1.2; c += mix(uLaut[0], uLaut[3], .35)*max(0., k-.42)*exp(-z*.78)*1.5*mix(.45, 1.2, exp(-r*1.4)); c = mix(c, uLaut[0]*1.15, .45*smoothstep(.2, .55, p.y)*exp(-r*.9)); }
+    c *= .90+.32*kisi(p*3.+vec2(uJam*.03, -uJam*.05))*kisi(p*7.-uJam*.04); c *= mix(1., uTeks.z, smoothstep(uTeks.y+.42, uTeks.y-.25, q.y)*smoothstep(uTeks.x+uTeks.w, uTeks.x-.15, q.x)); c = max(c, 0.); return c/(c+.155)*1.019;
+  }
+  vec3 langit(vec2 q) { vec3 c = vec3(0.); if (uMuka < 1.) { c = mix(uAir1, uAir2, smoothstep(-.35, 1.05, q.y)); vec2 d = vec2((q.x+.55)*uRasio, 2.3-q.y); float a = atan(d.x, d.y), s = halus1(a*9.+uJam*.05)*.5+halus1(a*21.-uJam*.07)*.32+halus1(a*47.+uJam*.09)*.18; s = smoothstep(.42, .86, s)*smoothstep(-1., .9, q.y); c += s*uSinar*(vec3(1.)-c)*.42; } if (uMuka > 0.) c = mix(c, laut(q), uMuka); return c+(acak1(gl_FragCoord.xy)-.5)/170.; }`;
 
 export function buatDasar() {
   const latar = new Mesh(new PlaneGeometry(2, 2), new ShaderMaterial({
@@ -147,7 +167,6 @@ export function buatDasar() {
     Object.assign(s.uniforms, AIR, LATAR);
     s.vertexShader = s.vertexShader.replace('void main() {', 'varying vec3 vDunia; varying vec4 vLayar; void main() {').replace('#include <fog_vertex>', '#include <fog_vertex>\nvDunia = (modelMatrix*vec4(transformed, 1.)).xyz; vLayar = gl_Position;');
     s.fragmentShader = s.fragmentShader.replace('void main() {', /* glsl */`varying vec3 vDunia; varying vec4 vLayar; uniform vec3 uPasir, uGelap, uPusat; uniform vec2 uArah; ${KAUS} ${LANGIT}
-      float kisi(vec2 p) { vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(acak1(i), acak1(i+vec2(1., 0.)), f.x), mix(acak1(i+vec2(0., 1.)), acak1(i+vec2(1., 1.)), f.x), f.y); }
       void main() {`).replace(/gl_FragColor = vec4\( color, opacity \* \( 1\.0 - getShadowMask\(\) \) \);/, /* glsl */`
       vec2 p = vDunia.xz; float mk = getShadowMask(), jauh = length((p-uPusat.xz)*vec2(1., p.y > uPusat.z ? .2 : 1.)), px = max(length(dFdx(p)), length(dFdy(p)));
       vec2 w = p*vec2(.52, 1.)+vec2(kisi(p*.16)*5., kisi(p*.21+9.)*2.6); float alun = sin(w.y*2.1+w.x*.35+kisi(p*.45)*2.6)*.5+.5; alun = alun*alun*(3.-2.*alun);
@@ -180,7 +199,7 @@ export function buatGelembung(n = 46) {
     transparent: true,
     depthWrite: false,
     uniforms: { ...AIR, uTinggi: { value: 24 }, uPusat: LATAR.uPusat },
-    vertexShader: /* glsl */`attribute vec4 aL, aG; uniform float uJam, uTinggi; uniform vec3 uPusat; varying vec3 vN, vV; void main() { float t = fract(aL.y+uJam*aG.x*.045), r = aL.w*smoothstep(0., .05, t)*smoothstep(1., .9, t); vec3 c = vec3(aL.x+sin(uJam*aG.z*2.+aG.y)*.35, t*uTinggi+.1, aL.z+cos(uJam*aG.z*1.7+aG.y)*.35), n = normalize(position); c.x += floor((uPusat.x-aL.x)/26.+.5)*26.; r *= smoothstep(0., 1.6, min(length(c.xz-vec2(0., 4.6)), min(length(c.xz-vec2(${KOPER_X.toFixed(1)}, 2.6)), length(c.xz-vec2(${KERANG_X.toFixed(1)}, 2.6))))-3.2+c.y*.2)*smoothstep(13., 11.6, abs(c.x-uPusat.x)); float w = 1.+.05*sin(uJam*5.*aG.x+n.y*3.+aG.y); vec3 P = c+position*r*vec3(w, 2.-w, w); vN = n; vV = cameraPosition-P; gl_Position = projectionMatrix*viewMatrix*vec4(P, 1.); }`,
+    vertexShader: /* glsl */`attribute vec4 aL, aG; uniform float uJam, uTinggi; uniform vec3 uPusat; varying vec3 vN, vV; void main() { float t = fract(aL.y+uJam*aG.x*.045), r = aL.w*smoothstep(0., .05, t)*smoothstep(1., .9, t); vec3 c = vec3(aL.x+sin(uJam*aG.z*2.+aG.y)*.35, t*uTinggi+.1, aL.z+cos(uJam*aG.z*1.7+aG.y)*.35), n = normalize(position); c.y += floor((max(uTinggi*.5, uPusat.y)-c.y)/uTinggi+.5)*uTinggi; c.x += floor((uPusat.x-aL.x)/26.+.5)*26.; r *= smoothstep(0., 1.6, min(length(c.xz-vec2(0., 4.6)), min(length(c.xz-vec2(${KOPER_X.toFixed(1)}, 2.6)), length(c.xz-vec2(${KERANG_X.toFixed(1)}, 2.6))))-3.2+c.y*.2)*smoothstep(13., 11.6, abs(c.x-uPusat.x)); if (c.y > 20.) r *= max(smoothstep(-1., -3., c.z), smoothstep(6.4, 8.4, length(c.xy-vec2(0., ${DUYUNG_Y.toFixed(1)})))); float w = 1.+.05*sin(uJam*5.*aG.x+n.y*3.+aG.y); vec3 P = c+position*r*vec3(w, 2.-w, w); vN = n; vV = cameraPosition-P; gl_Position = projectionMatrix*viewMatrix*vec4(P, 1.); }`,
     fragmentShader: /* glsl */`uniform float uJam, uMalam; varying vec3 vN, vV; ${FILM} void main() { vec4 c = gelembung(normalize(vN), normalize(vV), vec3(0.), vec3(0.), uJam); gl_FragColor = vec4(c.rgb*mix(1., .5, uMalam), c.a*mix(1., .7, uMalam)); }`
   }), n);
   const M = new Matrix4();
@@ -209,7 +228,7 @@ export function buatPlankton(n = 420) {
     depthWrite: false,
     blending: AdditiveBlending,
     uniforms: { ...AIR, uPx: { value: 60 }, uPusat: LATAR.uPusat },
-    vertexShader: /* glsl */`attribute vec4 aQ; uniform float uJam, uMalam, uPx; uniform vec3 uPusat; varying float vA; varying vec3 vW; void main() { vec3 P = position+vec3(sin(uJam*.31*aQ.z+aQ.y), sin(uJam*.23*aQ.z+aQ.y*2.), cos(uJam*.27*aQ.z+aQ.y))*.7; P.x += floor((uPusat.x-position.x)/30.+.5)*30.; vec4 e = viewMatrix*vec4(P, 1.); gl_Position = projectionMatrix*e; float k = pow(.5+.5*sin(uJam*(.6+aQ.z)+aQ.y*3.), 4.); vA = mix(.22*k*step(.62, aQ.x), .25+.75*k, uMalam); vW = mix(vec3(.35, 1., .92), aQ.w > .72 ? vec3(1., .55, .85) : vec3(.55, .8, 1.), step(.5, aQ.w)); gl_PointSize = uPx*(.10+.16*aQ.x)*mix(.8, 1.15, uMalam); }`,
+    vertexShader: /* glsl */`attribute vec4 aQ; uniform float uJam, uMalam, uPx; uniform vec3 uPusat; varying float vA; varying vec3 vW; void main() { vec3 P = position+vec3(sin(uJam*.31*aQ.z+aQ.y), sin(uJam*.23*aQ.z+aQ.y*2.), cos(uJam*.27*aQ.z+aQ.y))*.7; P.x += floor((uPusat.x-position.x)/30.+.5)*30.; P.y += floor((max(7.8, uPusat.y)-position.y)/15.+.5)*15.; vec4 e = viewMatrix*vec4(P, 1.); gl_Position = projectionMatrix*e; float k = pow(.5+.5*sin(uJam*(.6+aQ.z)+aQ.y*3.), 4.); vA = mix(.22*k*step(.62, aQ.x), .25+.75*k, uMalam); vW = mix(vec3(.35, 1., .92), aQ.w > .72 ? vec3(1., .55, .85) : vec3(.55, .8, 1.), step(.5, aQ.w)); gl_PointSize = uPx*(.10+.16*aQ.x)*mix(.8, 1.15, uMalam); }`,
     fragmentShader: 'uniform float uMalam; varying float vA; varying vec3 vW; void main() { vec2 q = (gl_PointCoord-.5)*2.; float r = length(q); float i = exp(-r*r*26.)*1.2+exp(-r*r*4.)*.28*max(0., 1.-r); gl_FragColor = vec4(mix(vec3(1.), vW, uMalam)*i*vA, 1.); }'
   }));
   m.frustumCulled = false;

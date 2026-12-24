@@ -4,6 +4,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { HelmetProvider } from 'react-helmet-async';
 import { bukaWrapped } from '../../components/wrapped/mesin';
+import { buatMusik } from '../../components/wrapped/musik';
 import { installMotionPref, isMotionOff, setMotionOff } from '../../lib/motionPref';
 import { loadSchedule } from '../../lib/scheduleSource';
 import Wrapped2026 from '../Wrapped2026';
@@ -11,6 +12,7 @@ import Wrapped2026 from '../Wrapped2026';
 // Mesinnya butuh WebGL, jadi di sini yang dites cuma cara halaman ini memakainya.
 const berhenti = vi.fn();
 vi.mock('../../components/wrapped/mesin', () => ({ bukaWrapped: vi.fn() }));
+vi.mock('../../components/wrapped/musik', () => ({ buatMusik: vi.fn() }));
 vi.mock('../../lib/scheduleSource', () => ({ loadSchedule: vi.fn() }));
 vi.mock('../../hooks/useLiveRecaps', () => ({ loadLiveRecaps: () => Promise.resolve([]) }));
 
@@ -27,11 +29,34 @@ const pasang = (riwayat = ['/wrapped-2026']) =>
     </HelmetProvider>,
   );
 const pilihan = () => bukaWrapped.mock.lastCall[1];
+/** Musik tiruan: hanya mengingat nyala atau tidaknya. */
+const musikTiruan = (bisa = true) => {
+  const pendengar = new Set();
+  const atur = (x) => () => {
+    musik.menyala = x;
+    pendengar.forEach((f) => f());
+  };
+  const musik = {
+    bisa,
+    menyala: false,
+    dengar: (f) => {
+      pendengar.add(f);
+      return () => pendengar.delete(f);
+    },
+    nyalakan: vi.fn(atur(true)),
+    matikan: vi.fn(atur(false)),
+    tutup: vi.fn(),
+  };
+  return musik;
+};
+let musik;
 
 beforeEach(() => {
   window.matchMedia = vi.fn((media) => ({ matches: false, media, addEventListener: () => {}, removeEventListener: () => {} }));
   installMotionPref();
   bukaWrapped.mockImplementation((_, { mulaiDari }) => ({ berhenti, babak: mulaiDari + 4 }));
+  musik = musikTiruan();
+  buatMusik.mockImplementation(() => musik);
   loadSchedule.mockResolvedValue({ events: [] });
   vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => LOG })));
 });
@@ -81,6 +106,28 @@ describe('Wrapped2026', () => {
     expect(berhenti).toHaveBeenCalledTimes(1);
     expect(pilihan().mulaiDari).toBe(4);
     expect(screen.getByRole('button', { name: 'Putar animasi' })).toBeInTheDocument();
+  });
+
+  it('musiknya mati sampai tombolnya ditekan, dan tetap sama waktu mesinnya dinyalakan ulang', async () => {
+    const { unmount } = pasang();
+    await waitFor(() => expect(bukaWrapped).toHaveBeenCalledTimes(1));
+    expect(musik.nyalakan).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Nyalakan musik' }));
+    expect(musik.nyalakan).toHaveBeenCalledTimes(1);
+    act(() => pilihan().saatHilang());
+    expect(pilihan().suara).toBe(musik);
+    expect(musik.tutup).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Matikan musik' }));
+    expect(musik.matikan).toHaveBeenCalledTimes(1);
+    unmount();
+    expect(musik.tutup).toHaveBeenCalledTimes(1);
+  });
+
+  it('tanpa tombol musik di browser yang tidak bisa memutarnya', async () => {
+    musik = musikTiruan(false);
+    pasang();
+    await waitFor(() => expect(bukaWrapped).toHaveBeenCalled());
+    expect(screen.queryByRole('button', { name: 'Nyalakan musik' })).toBeNull();
   });
 
   it('kartu grafis yang hilang dicoba sekali lagi, lalu pindah ke versi tanpa 3D', async () => {

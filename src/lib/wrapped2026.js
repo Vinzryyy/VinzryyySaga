@@ -30,23 +30,22 @@ export const namaSetlist = (judul) => {
 /**
  * Show teater Eli di 2026: isi log show, ditambah show di jadwal sesudah log itu
  * berakhir. Sama seperti hitungan di beranda, sebuah show baru dihitung
- * sehari setelah tampil.
- * → { show: [{ no, tgl, setlist }], lagi: { no, tgl, jam, setlist } | null }
+ * sehari setelah tampil. `semua`: seluruh show Eli sejak 2018, untuk sisik duyungnya.
+ * → { show: [{ no, tgl, setlist }], semua: [sama], lagi: { no, tgl, jam, setlist } | null }
  */
 export const showWrapped = (log, events, kini = Date.now()) => {
-  const semua = (log?.shows ?? []).filter((s) => s?.date);
-  const show = semua.filter((s) => s.date.startsWith(TAHUN)).map((s) => ({ no: s.no, tgl: s.date, setlist: namaSetlist(s.setlist) }));
+  const semua = (log?.shows ?? []).filter((s) => s?.date).map((s) => ({ no: s.no, tgl: s.date, setlist: namaSetlist(s.setlist) }));
   const hariIni = dayKeyWIB(new Date(kini));
-  const akhirLog = [log?.asOfDate, semua.at(-1)?.date].filter(Boolean).sort().at(-1) ?? '';
+  const akhirLog = [log?.asOfDate, semua.at(-1)?.tgl].filter(Boolean).sort().at(-1) ?? '';
   const sisa = (events ?? [])
     .filter(isTheaterEntry)
     .map((e) => ({ tgl: dayKeyWIB(e.date), jam: e.start_time || '', setlist: namaSetlist(e.set_list ?? e.title) }))
     .filter((e) => e.tgl?.startsWith(TAHUN) && e.tgl > akhirLog)
     .sort((a, b) => `${a.tgl}${a.jam}`.localeCompare(`${b.tgl}${b.jam}`));
   let no = semua.at(-1)?.no ?? 0;
-  for (const e of sisa) if (e.tgl < hariIni) show.push({ no: ++no, tgl: e.tgl, setlist: e.setlist });
+  for (const e of sisa) if (e.tgl < hariIni) semua.push({ no: ++no, tgl: e.tgl, setlist: e.setlist });
   const depan = sisa.find((e) => e.tgl >= hariIni);
-  return { show, lagi: depan ? { no: no + 1, ...depan } : null };
+  return { show: semua.filter((s) => s.tgl.startsWith(TAHUN)), semua, lagi: depan ? { no: no + 1, ...depan } : null };
 };
 
 const MENIT = 60_000;
@@ -83,11 +82,12 @@ export const liveWrapped = (daftar, recaps) => {
 
 /** Semua yang dibutuhkan isi Wrapped. `events` kosong berarti jadwalnya gagal dimuat. */
 export const dataWrapped = ({ log, events, recaps, daftarLive, liveSampai, liveSumber, cadangan, obrolan, kini = Date.now() }) => {
-  const { show, lagi } = showWrapped(log, events ?? cadangan, kini);
+  const { show, semua, lagi } = showWrapped(log, events ?? cadangan, kini);
   const { live, tambahan } = liveWrapped(daftarLive, recaps);
   const hariIni = dayKeyWIB(new Date(kini));
   return {
     show,
+    semua,
     lagi,
     live,
     liveSumber,

@@ -3,6 +3,8 @@
 /** Di mana benda besarnya berdiri: HP lipatnya di titik nol, kopernya di kanan, kerang mutiaranya di kiri. */
 export const KOPER_X = 36;
 export const KERANG_X = -36;
+/** Duyungnya berenang di atas HP itu, dekat permukaan air. Ini tinggi tengahnya. */
+export const DUYUNG_Y = 46;
 
 /** Warna sisik menurut setlist. */
 export const WARNA = {

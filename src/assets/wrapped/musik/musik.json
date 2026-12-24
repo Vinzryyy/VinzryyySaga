@@ -1,0 +1,132 @@
+{
+  "laut": {
+    "bpm": 66,
+    "ketuk": 4,
+    "bar": 8,
+    "lama": 29.09090702947846,
+    "awal": 0.25,
+    "nada": "A mayor",
+    "lufs": -20,
+    "judul": "Duyung naik ke permukaan"
+  },
+  "panggung": {
+    "bpm": 72,
+    "ketuk": 4,
+    "bar": 8,
+    "lama": 26.666666666666668,
+    "awal": 0.25,
+    "nada": "A mayor",
+    "lufs": -20,
+    "judul": "Lampu panggung menyala"
+  },
+  "setlist": {
+    "bpm": 76,
+    "ketuk": 4,
+    "bar": 8,
+    "lama": 25.26315192743764,
+    "awal": 0.25,
+    "nada": "A mayor",
+    "lufs": -20,
+    "judul": "Lagu malam ini"
+  },
+  "dering": {
+    "bpm": 80,
+    "ketuk": 4,
+    "bar": 12,
+    "lama": 36,
+    "awal": 0.25,
+    "nada": "D mayor",
+    "lufs": -20,
+    "judul": "Dering HP lipat"
+  },
+  "kota": {
+    "bpm": 63,
+    "ketuk": 4,
+    "bar": 8,
+    "lama": 30.476190476190474,
+    "awal": 0.25,
+    "nada": "E mayor (pelog)",
+    "lufs": -20,
+    "judul": "Singgah di kota"
+  },
+  "koper": {
+    "bpm": 84,
+    "ketuk": 4,
+    "bar": 12,
+    "lama": 34.285714285714285,
+    "awal": 0.25,
+    "nada": "A mayor",
+    "lufs": -20,
+    "judul": "Koper ikut jalan"
+  },
+  "santai": {
+    "bpm": 70,
+    "ketuk": 4,
+    "bar": 8,
+    "lama": 27.428571428571427,
+    "awal": 0.25,
+    "nada": "D mayor",
+    "lufs": -20,
+    "judul": "Sambil dengar lagu"
+  },
+  "mutiara": {
+    "bpm": 84,
+    "ketuk": 3,
+    "bar": 16,
+    "lama": 34.285714285714285,
+    "awal": 0.25,
+    "nada": "G mayor",
+    "lufs": -20,
+    "judul": "Mutiara jatuh"
+  },
+  "budhe": {
+    "bpm": 74,
+    "ketuk": 4,
+    "bar": 8,
+    "lama": 25.9459410430839,
+    "awal": 0.25,
+    "nada": "D mayor",
+    "lufs": -20,
+    "judul": "Budhe lewat"
+  },
+  "malam": {
+    "bpm": 60,
+    "ketuk": 4,
+    "bar": 8,
+    "lama": 32,
+    "awal": 0.25,
+    "nada": "F# minor / A mayor",
+    "lufs": -20,
+    "judul": "Malam itu"
+  },
+  "ekor": {
+    "bpm": 66,
+    "ketuk": 2,
+    "bar": 16,
+    "lama": 29.09090702947846,
+    "awal": 0.25,
+    "nada": "A pentatonik",
+    "lufs": -20,
+    "judul": "Harpa di ekor duyung"
+  },
+  "kamu": {
+    "bpm": 72,
+    "ketuk": 4,
+    "bar": 8,
+    "lama": 26.666666666666668,
+    "awal": 0.25,
+    "nada": "D mayor",
+    "lufs": -20,
+    "judul": "Kamu di kursi mana"
+  },
+  "penutup": {
+    "bpm": 69,
+    "ketuk": 4,
+    "bar": 8,
+    "lama": 27.826077097505667,
+    "awal": 0.25,
+    "nada": "A mayor",
+    "lufs": -20,
+    "judul": "Semua naik panggung"
+  }
+}

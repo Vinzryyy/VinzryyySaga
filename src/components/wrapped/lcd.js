@@ -188,9 +188,12 @@ export function bulan(c, b, dx = 0) {
   c.restore();
 }
 
-/** Lagu REVOICE: keping CD di atas, judul dan penyanyinya di bawah. m: 0..1, putaran waktu lagunya diganti. */
-export function lagu(c, L, i, m = 1) {
-  const { judul, bareng, muda, tua } = L[i];
+/**
+ * Pemutar lagu: keping CD di atas, judulnya di bawah, lalu tombol putar dan garis jalannya.
+ * m: 0..1, putaran waktu lagunya diganti; putar: sudut kepingnya; keadaan dan maju dari musik.js.
+ */
+export function lagu(c, L, i, { m = 1, putar = 0, keadaan = 'diam', maju = 0 } = {}) {
+  const { judul, bareng, siapa, video, muda, tua } = L[i];
   const x = LW / 2;
   const y = 318;
   const r = 262;
@@ -202,7 +205,7 @@ export function lagu(c, L, i, m = 1) {
   c.translate(x, y);
   const s = .82 + .18 * m;
   c.scale(s, s);
-  c.rotate((1 - m) * -5.2 + i * .9);
+  c.rotate((1 - m) * -5.2 + i * .9 + putar);
   const g = c.createConicGradient(0, 0, 0);
   const P = ['#ffd3ea', '#ffffff', '#b8fff4', '#dccbff', '#ffffff', '#fff2bd', '#ffc3e0', '#ffffff', '#bdf3ff', '#e6d2ff', '#ffffff', '#ffe7c0', '#ffd3ea'];
   P.forEach((w, k) => g.addColorStop(k / (P.length - 1), w));
@@ -245,36 +248,57 @@ export function lagu(c, L, i, m = 1) {
   gerigi(c, 664, LH, '#fff3f7', { atas: true, n: 9 });
   c.fillStyle = TINTA;
   c.textAlign = 'left';
-  const u = Math.min(...judul.map(t => muat(c, t, 78, LW - 68, F.judul)));
+  const u = Math.min(...judul.map(t => muat(c, t, judul.length > 1 ? 78 : 96, LW - 68, F.judul)));
   c.font = F.judul(u);
   judul.forEach((t, k) => c.fillText(t, 34, 776 + k * u * 1.02));
-  const b = `Eli, ${bareng}`;
+  const b = siapa ?? `Eli, ${bareng}`;
+  const by = 776 + (judul.length - 1) * u * 1.02 + 62;
   muat(c, b, 38, LW - 68, F.isi);
-  c.fillText(b, 34, 776 + u * 1.02 + 62);
-  L.forEach((_, k) => {
-    const w = 134;
-    const a = 34 + k * (w + 12.6);
-    c.beginPath();
-    c.roundRect(a, 968, w, 96, 48);
-    if (k === i) {
-      c.fillStyle = tua;
-      c.fill();
+  c.fillText(b, 34, by);
+  const ty = 1014;
+  c.fillStyle = tua;
+  c.beginPath();
+  c.arc(84, ty, 50, 0, 7);
+  c.fill();
+  c.fillStyle = TINTA;
+  c.beginPath();
+  if (keadaan === 'main') {
+    c.roundRect(65, ty - 22, 14, 44, 4);
+    c.roundRect(89, ty - 22, 14, 44, 4);
+  } else if (keadaan === 'muat') {
+    for (const k of [-1, 0, 1]) {
+      c.moveTo(84 + k * 21 + 7, ty);
+      c.arc(84 + k * 21, ty, 7, 0, 7);
     }
-    c.strokeStyle = k === i ? tua : 'rgba(6,43,54,.30)';
-    c.lineWidth = 5;
-    c.stroke();
+  } else {
+    c.moveTo(70, ty - 25);
+    c.lineTo(112, ty);
+    c.lineTo(70, ty + 25);
+    c.closePath();
+  }
+  c.fill();
+  if (video) {
+    c.font = F.isi(38);
+    c.fillText('Tonton videonya', 158, ty + 13);
+  } else {
+    const w = LW - 34 - 160;
+    c.fillStyle = 'rgba(6,43,54,.16)';
+    c.beginPath();
+    c.roundRect(160, ty - 7, w, 14, 7);
+    c.fill();
     c.fillStyle = TINTA;
-    c.textAlign = 'center';
-    c.font = F.angka(54);
-    c.fillText(k + 1, a + w / 2, 1035);
-  });
+    c.beginPath();
+    c.roundRect(160, ty - 7, Math.max(14, w * maju), 14, 7);
+    c.fill();
+    sisikIkon(c, 160 + w * maju - 26, ty - 26, 52, tua, { rusuk: 'rgba(6,43,54,.45)' });
+  }
 }
 
 /** Kartu story 1080 x 1920. gambar: hasil gambar 3D; L: angka-angkanya. */
 export function kartu(c, { gambar, sisik, angka, aku, kredit }) {
   const w = 1080;
   const h = 1920;
-  const y = 1392;
+  const y = 1462;
   c.drawImage(gambar, 0, 0, w, h);
   c.save();
   c.shadowColor = 'rgba(6,43,54,.35)';
@@ -288,7 +312,7 @@ export function kartu(c, { gambar, sisik, angka, aku, kredit }) {
   c.fillStyle = TINTA;
   angka.forEach(([n, t], i) => {
     const x = i % 2 ? 560 : 58;
-    const q = y + 210 + Math.floor(i / 2) * 118;
+    const q = y + 194 + Math.floor(i / 2) * 104;
     c.textAlign = 'left';
     c.font = F.angka(104);
     c.fillText(n, x, q);
@@ -302,12 +326,12 @@ export function kartu(c, { gambar, sisik, angka, aku, kredit }) {
     const l = c.measureText(aku).width + 72;
     c.fillStyle = '#ff4f9e';
     c.beginPath();
-    c.roundRect((w - l) / 2, y + 372, l, 74, 37);
+    c.roundRect((w - l) / 2, y + 328, l, 70, 35);
     c.fill();
     c.fillStyle = '#fff';
-    c.fillText(aku, w / 2, y + 423);
+    c.fillText(aku, w / 2, y + 376);
   }
   c.fillStyle = TINTA;
   c.font = "640 27px 'Mona Sans', sans-serif";
-  c.fillText(kredit, w / 2, h - 34);
+  c.fillText(kredit, w / 2, h - 26);
 }
