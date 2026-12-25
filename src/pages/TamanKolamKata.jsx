@@ -34,6 +34,7 @@ import { MobileFPVControls } from '../components/taman/r1/ui';
 import { SITE_CONFIG } from '../config/siteConfig';
 import { subscribeToWishes } from '../lib/wishesDb';
 import '../components/taman/look/townShaders';
+import RacikDulu from '../components/taman/kit/RacikDulu';
 import RoomShadows from '../components/taman/kit/RoomShadows';
 import TelagaScene from '../components/taman/telaga/TelagaScene';
 import { DOCK, EYE, STAND } from '../components/taman/telaga/layout';
@@ -123,6 +124,7 @@ const TamanKolamKataPage = () => {
             }}
             shadows={isMobile ? false : 'percentage'}
           >
+            <RacikDulu teks="Memuat telaga harapan..." kelas="bg-[#2a1f18]" />
             {/* Bayangan matahari sore (desktop), kamera bayangan dipaskan otomatis. */}
             {!isMobile && <RoomShadows intensity={0.62} minCasterSize={0.12} />}
             <TelagaScene

@@ -52,7 +52,7 @@ export const RULES = [
   },
   {
     words: ['jadwal', 'schedule', 'show', 'theater', 'teater', 'manggung'],
-    reply: 'Jadwal Eli ada di /schedule, diperbarui otomatis dari jkt48.com. Per 12 Nov 2026 Eli sudah 417 show theater.',
+    reply: 'Jadwal Eli ada di /schedule, diperbarui otomatis dari jkt48.com. Per 8 Desember 2026 Eli sudah 420 show theater.',
   },
   {
     words: ['live', 'idn', 'showroom', 'streaming', 'vivo', 'playlist'],

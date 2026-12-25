@@ -1,6 +1,62 @@
 {
   "notes": [
     {
+      "id": "2026-12-24-idn-3473",
+      "status": "published",
+      "date": "2026-12-24",
+      "platform": "idn",
+      "liveTitle": "Annyeong",
+      "at": 3473,
+      "quote": "nih mata Budhe udah gak ada disco",
+      "story": "Budhe cerita soal bintitan di matanya. Dokter bilang kalau tidak sakit berarti penyebabnya infeksi, bukan jerawat. Bintitannya sudah tidak berdenyut lagi, dan Budhe bercanda kalau matanya sudah \"tidak ada disco\" lagi. Dia juga bilang malas mengulang cerita ini dan minta penonton saling bantu menjawab kalau ada yang tanya.",
+      "mood": "ngobrol",
+      "startedAt": "2026-12-24T14:05:53.912Z",
+      "createdAt": "2026-12-24T16:02:35.213Z",
+      "updatedAt": "2026-12-24T16:02:35.213Z"
+    },
+    {
+      "id": "2026-12-24-idn-2601",
+      "status": "published",
+      "date": "2026-12-24",
+      "platform": "idn",
+      "liveTitle": "Annyeong",
+      "at": 2601,
+      "quote": "untung aku cuma satu tegukan juga tapi gak kenapa-kenapa",
+      "story": "Budhe cerita teh tarik buatannya rasanya aneh, dan baru belakangan sadar kalau susu evaporasinya sudah basi. Untungnya dia cuma minum satu tegukan dan tidak kenapa-kenapa. Setelah itu dia lanjut menjelaskan rasa susu basi dengan gayanya sendiri. Dia juga bilang sudah merantau 8 tahun, jadi tahu cara menyimpan susu.",
+      "mood": "lucu",
+      "startedAt": "2026-12-24T14:05:53.912Z",
+      "createdAt": "2026-12-24T16:02:35.212Z",
+      "updatedAt": "2026-12-24T16:02:35.212Z"
+    },
+    {
+      "id": "2026-12-24-idn-2199",
+      "status": "published",
+      "date": "2026-12-24",
+      "platform": "idn",
+      "liveTitle": "Annyeong",
+      "at": 2199,
+      "quote": "Atasan yang kayak luaran yang buat whimsical.",
+      "story": "Waktu thrifting, Budhe lagi cari luaran bertema whimsical yang bisa di-layering. Dia sudah punya banyak daleman dan luaran, jadi sekarang kepikiran mau cari tank top yang lucu-lucu. Budhe juga mengaku tipenya suka ambil dulu, soal dipakai kapan urusan nanti, makanya belanjaannya sering lebih banyak.",
+      "mood": "lifestyle",
+      "startedAt": "2026-12-24T14:05:53.912Z",
+      "createdAt": "2026-12-24T16:02:35.212Z",
+      "updatedAt": "2026-12-24T16:02:35.212Z"
+    },
+    {
+      "id": "2026-12-24-idn-1666",
+      "status": "published",
+      "date": "2026-12-24",
+      "platform": "idn",
+      "liveTitle": "Annyeong",
+      "at": 1666,
+      "quote": "Seru banget toleransi.",
+      "story": "Budhe cerita waktu naik ojol dan lewat Monas, dia kaget karena ramai banget. Banyak orang foto bareng Sinterklas dan pohon Natal, termasuk yang berkerudung. Budhe sampai bilang ini namanya toleransi dan kelihatan kagum sama suasananya.",
+      "mood": "ngobrol",
+      "startedAt": "2026-12-24T14:05:53.912Z",
+      "createdAt": "2026-12-24T16:02:35.211Z",
+      "updatedAt": "2026-12-24T16:02:35.211Z"
+    },
+    {
       "id": "2026-12-23-idn-2026",
       "status": "published",
       "date": "2026-12-23",

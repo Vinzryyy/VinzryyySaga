@@ -150,6 +150,24 @@ describe('layers, text, credits', () => {
     ]);
   });
 
+  it('bot yang lebih lebar dari kaki celana hanya digambar bagian bawahnya', () => {
+    const bot = LEMARI_ITEMS.find((i) => i.id === 'shoes-boots-paha-hitam');
+    const berkas = (id) => layersFor(wearItem(wearItem(defaultOutfit(), bot), LEMARI_ITEMS.find((i) => i.id === id))).map((l) => l.file);
+    for (const id of bot.diDalam) expect(berkas(id), id).toContain(`${bot.file}-bawah`);
+    expect(berkas('bottom-rok-peach')).toContain(bot.file);
+    expect(existsSync(resolve(cwd(), `public/minigames/lemari/full/${bot.file}-bawah.webp`))).toBe(true);
+  });
+
+  it('kostum lagu hanya punya warna aslinya, juga dari link lama', () => {
+    for (const set of LEMARI_SETS) {
+      for (const id of set.items) {
+        const i = LEMARI_ITEMS.find((x) => x.id === id);
+        if (i.slot === 'dress') expect([i.colorways, i.tintable], id).toEqual([undefined, undefined]);
+      }
+    }
+    expect(decodeOutfit('dress-kinjirareta~burgundy').tints).toBeUndefined();
+  });
+
   it('describes the look', () => {
     expect(describeOutfit({ bg: 'bg-a' }, items)).toBe('Eli memakai baju latihan, latar Latar A');
     expect(describeOutfit({ bg: 'bg-a', dress: 'dress-a', shoes: 'shoes-a' }, items)).toBe('Eli memakai Dress A dan Sepatu A, latar Latar A');
@@ -408,6 +426,12 @@ describe('real wardrobe data', () => {
     for (const set of LEMARI_SETS) expect(matchSet(applySet(defaultOutfit(), set)), set.id).toEqual({ set, modified: false });
   });
 
+  it('setiap lagu punya tempatnya sendiri', () => {
+    const bg = LEMARI_SETS.map((s) => s.bg);
+    expect(new Set(bg).size).toBe(LEMARI_SETS.length);
+    expect(bg).not.toContain('bg-teater');
+  });
+
   it('every set points at existing items', () => {
     const ids = new Set(LEMARI_ITEMS.map((i) => i.id));
     for (const set of LEMARI_SETS) {
@@ -463,7 +487,8 @@ describe('real wardrobe data', () => {
     // Link-only means: no hub card, noindex, not in the sitemap. Listed means the opposite.
     expect(Boolean(PAGES.lemari.noindex), 'PAGES.lemari.noindex').toBe(!LEMARI_IN_HUB);
     const inSitemap = readFileSync(resolve(cwd(), 'public/sitemap.xml'), 'utf8').includes('/mini-games/lemari');
-    if (!LEMARI_IN_HUB) expect(inSitemap, 'public/sitemap.xml').toBe(false);
+    expect(inSitemap, 'public/sitemap.xml').toBe(LEMARI_IN_HUB);
+    expect(readFileSync(resolve(cwd(), 'src/config/siteConfig.js'), 'utf8').includes("'mini-games/lemari'"), 'menu Games').toBe(LEMARI_IN_HUB);
   });
 
   it("a song's one-line story is short enough for the card", () => {

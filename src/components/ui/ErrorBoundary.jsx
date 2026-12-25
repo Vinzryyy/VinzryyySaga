@@ -16,6 +16,8 @@ class ErrorBoundary extends React.Component {
 
   componentDidCatch(error, errorInfo) {
     console.error('[ErrorBoundary]', error, errorInfo);
+    // /wrapped-2026 opens under its own picture (lib/wrappedOpening.js): it must not hide this message
+    document.getElementById('pembuka-wrapped')?.remove();
     
     this.setState({
       error,

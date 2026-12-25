@@ -29,7 +29,7 @@ import { dirname, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import { BASE_LAYERS, DEFAULT_BG, LEMARI_ITEMS } from '../src/data/lemari.js';
-import { colourFile, layerOrder, layersFor, wearItem } from '../src/lib/lemari.js';
+import { colourFile, layerOrder, layersFor, shoeFile, wearItem } from '../src/lib/lemari.js';
 import * as C from './lemari-check/core.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -193,7 +193,8 @@ for (const [shoeId, shoe] of kept.shoes) {
     pairs++;
     const outfit = { bottom: bottomId, shoes: shoeId };
     if (above(outfit, 'bottom', 'shoes')) {
-      const r = C.bootsPeek(shoe, bottom);
+      const file = shoeFile(byId.get(shoeId), bottomId);
+      const r = C.bootsPeek(file === byId.get(shoeId).file ? shoe : C.alphaOf(await load(file)), bottom);
       if (r.n > LIMITS.pair) add({ items: [bottomId, shoeId], outfit, key: `peek:${bottomId}+${shoeId}`, check: 'peek', level: 'problem', box: LEGS_BOX, zoom: 0.55, mark: r.mark,
         text: `${name(shoeId)} keluar dari samping ${name(bottomId)} (${r.n} piksel): kaki celananya lebih sempit dari batang sepatu.` });
     } else {

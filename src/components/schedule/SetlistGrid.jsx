@@ -15,6 +15,7 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import { loadSchedule } from '../../lib/scheduleSource';
+import { baselineEndMs } from '../../lib/showMilestone';
 
 const ACTIVE_WINDOW_DAYS = 60;
 
@@ -281,7 +282,7 @@ const SetlistGrid = () => {
       t.setHours(0, 0, 0, 0);
       return t.getTime();
     })();
-    const asOfMs = new Date(data.asOfDate).getTime();
+    const asOfMs = baselineEndMs(data.asOfDate);
     const merged = baseSetlists.map((s) => ({ ...s }));
 
     schedule.events.forEach((ev) => {

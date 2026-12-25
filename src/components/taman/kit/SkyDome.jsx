@@ -8,7 +8,7 @@
  * tengah transisi. Satu matahari + langit sungguhan, sesuai checklist
  * realisme 2 Des.
  */
-import React, { useEffect, useMemo, useRef } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame, useThree } from '@react-three/fiber';
 
@@ -139,8 +139,10 @@ export default function SkyDome({
   const material = useMemo(() => makeSkyMaterial(palette, sunDir), [palette, sunDir]);
   const geometry = useMemo(() => new THREE.SphereGeometry(radius, 48, 24), [radius]);
 
-  // Panggang IBL dua keadaan dari langit yang sama.
-  useEffect(() => {
+  // Panggang IBL dua keadaan dari langit yang sama. Layout effect: sebelum
+  // gambar pertama. Kalau sesudahnya, semua program diracik dua kali (tanpa
+  // lalu dengan pantulan langit) dan yang pertama langsung terbuang.
+  useLayoutEffect(() => {
     const envMaterial = material.clone();
     const awal = hidupRef?.current;
     const envScene = new THREE.Scene();

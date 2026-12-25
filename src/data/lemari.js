@@ -16,7 +16,7 @@
  *   tags     theme tags, for Tema Hari Ini (phase 2, unused for now)
  *   unlock   null = open; reserved for Koleksi (phase 2)
  *   draft    true = placeholder art, shown with a "draft" label
- *   tintable true = can be recoloured with TINTS
+ *   tintable true = can be recoloured with TINTS (never a stage costume: it keeps its own colours)
  *   colorways? the COLORWAYS ids it comes in, each colour its own file;
  *            the first is `file` itself
  *   added?   'YYYY-MM-DD' it joined the wardrobe: for NEW_DAYS days it is
@@ -31,27 +31,30 @@
  *            accessory off, and putting one on swaps it for a simple top
  *   suasana? on a background or a Set Panggung: the weather in the room
  *            (components/lemari/Suasana.jsx)
+ *   diDalam? the trousers these tall boots go inside: with them on, only
+ *            the part below is drawn (`<file>-bawah`)
  *   shoesUnder? true = a dress whose skirt falls over tall boots: shoes are
  *            drawn under it, not over it (see LAYER_ORDER)
  */
+import { LEMARI_VERSI } from './lemariVersi.js';
+
 
 /**
- * Show the game card on /mini-games. Off for now: the game is link-only, so
- * only people given the link find it (PAGES.lemari also keeps it out of
- * search engines). The page itself is always reachable at /mini-games/lemari.
- * To list it again, turn this on and drop `noindex` from PAGES.lemari.
+ * Show the game card on /mini-games. On since 24 December 2026. To make the
+ * game link-only again, turn this off, put `noindex` back on PAGES.lemari,
+ * and take it out of the Games menu (siteConfig) and public/sitemap.xml.
  */
-export const LEMARI_IN_HUB = false;
+export const LEMARI_IN_HUB = true;
 
 export const ASSET_BASE = '/minigames/lemari';
-export const fullSrc = (file) => `${ASSET_BASE}/full/${file}.webp`;
-export const thumbSrc = (file) => `${ASSET_BASE}/thumb/${file}.webp`;
+export const fullSrc = (file) => `${ASSET_BASE}/full/${file}.webp?v=${LEMARI_VERSI}`;
+export const thumbSrc = (file) => `${ASSET_BASE}/thumb/${file}.webp?v=${LEMARI_VERSI}`;
 /**
  * A background's wide version for the dressing room (`wide: true` on the
  * item): as tall as the canvas and centred on it, so drawn at the figure's
  * height and centre its floor meets the feet (scripts/lemari-wide/).
  */
-export const wideSrc = (file) => `${ASSET_BASE}/wide/${file}.webp`;
+export const wideSrc = (file) => `${ASSET_BASE}/wide/${file}.webp?v=${LEMARI_VERSI}`;
 
 /** Width / height of the shared canvas (manifest.json `canvas`; a test checks they agree). */
 export const CANVAS_ASPECT = 1240 / 1754;
@@ -152,7 +155,7 @@ export const DEFAULT_BG = 'bg-studio';
 export const OUTER_PARTNERS = { top: 'top-kamisol-putih', bottom: 'bottom-jins-cutbray' };
 
 /** A small whole-canvas copy of every layer, for the looks on the "Gayaku" shelf. */
-export const miniSrc = (file) => `${ASSET_BASE}/mini/${file}.webp`;
+export const miniSrc = (file) => `${ASSET_BASE}/mini/${file}.webp?v=${LEMARI_VERSI}`;
 
 /**
  * The Set Panggung a first visit opens with, and Reset goes back to:
@@ -168,6 +171,9 @@ const ILLUSTRATION = 'Ilustrasi: komisi Armeniaca';
 export const BASE_CREDIT = ILLUSTRATION;
 
 const stage = { credit: ILLUSTRATION, tags: ['panggung'], unlock: null, draft: false };
+
+/** The second batch of stage looks. */
+const kostum2 = { ...stage, added: '2026-12-24' };
 
 /**
  * Everyday clothes from the same commission, drawn piece by piece (tops,
@@ -211,18 +217,49 @@ export const LEMARI_ITEMS = [
   { id: 'bg-seitansai', slot: 'bg', name: 'Seitansai', file: 'bg_seitansai', credit: 'Armeniaca', tags: ['seitansai', 'manis'], unlock: null, draft: false, wide: true, suasana: 'kelopak', note: 'Show ulang tahun di teater. Seitansai Eli terbaru digelar 21 Juni 2026.' },
   { id: 'bg-meet-greet', slot: 'bg', name: 'Meet & Greet', file: 'bg_meet-greet', credit: 'Armeniaca', tags: ['manis'], unlock: null, draft: false, wide: true, suasana: 'hati', note: 'Meet & Greet, tempat penggemar bertemu Eli langsung.' },
   { id: 'bg-kamar-live', slot: 'bg', name: 'Kamar Live', file: 'bg_kamar-live', credit: 'Armeniaca', tags: ['santai'], unlock: null, draft: false, wide: true, suasana: 'bintang', note: 'Sudut kamar saat live, seperti cermin pink di live Eli 25 November 2026.' },
+  // Sepuluh tempat khayalan (bukan dari arsip Eli), dipilih supaya cocok dengan baju yang ada.
+  { id: 'bg-bunga-matahari', slot: 'bg', name: 'Ladang Bunga Matahari', file: 'bg_bunga-matahari', credit: 'Armeniaca', tags: ['santai', 'manis'], unlock: null, draft: false, wide: true, suasana: 'serbuk', added: '2026-12-24', note: 'Tempat khayalan. Cocok dengan topi jerami dan gaun musim panas.' },
+  { id: 'bg-pantai-senja', slot: 'bg', name: 'Pantai Senja', file: 'bg_pantai-senja', credit: 'Armeniaca', tags: ['santai', 'mermaid'], unlock: null, draft: false, wide: true, suasana: 'ombak', added: '2026-12-24', note: 'Tempat khayalan. Cocok dengan jepit kerang dan bintang laut.' },
+  { id: 'bg-stasiun-gugur', slot: 'bg', name: 'Stasiun Musim Gugur', file: 'bg_stasiun-gugur', credit: 'Armeniaca', tags: ['santai', 'formal'], unlock: null, draft: false, wide: true, suasana: 'daun', added: '2026-12-24', note: 'Tempat khayalan yang terinspirasi judul lagu Kareha no Station, stasiun daun gugur.' },
+  { id: 'bg-kafe-manis', slot: 'bg', name: 'Kafe Manis', file: 'bg_kafe-manis', credit: 'Armeniaca', tags: ['manis', 'santai'], unlock: null, draft: false, wide: true, suasana: 'hati', added: '2026-12-24', note: 'Tempat khayalan. Cocok dengan gaun berenda dan pita.' },
+  { id: 'bg-kembang-api', slot: 'bg', name: 'Festival Kembang Api', file: 'bg_kembang-api', credit: 'Armeniaca', tags: ['festival', 'gelap'], unlock: null, draft: false, wide: true, suasana: 'kembangapi', added: '2026-12-24', note: 'Tempat khayalan. Cocok dengan yukata.' },
+  { id: 'bg-kota-bersalju', slot: 'bg', name: 'Kota Bersalju', file: 'bg_kota-bersalju', credit: 'Armeniaca', tags: ['santai'], unlock: null, draft: false, wide: true, suasana: 'salju', added: '2026-12-24', note: 'Tempat khayalan. Cocok dengan sweter rajut dan kardigan.' },
+  { id: 'bg-negeri-awan', slot: 'bg', name: 'Negeri Awan', file: 'bg_negeri-awan', credit: 'Armeniaca', tags: ['manis', 'seitansai'], unlock: null, draft: false, wide: true, suasana: 'bintang', added: '2026-12-24', note: 'Tempat khayalan. Cocok dengan warna permen.' },
+  { id: 'bg-bawah-laut', slot: 'bg', name: 'Bawah Laut', file: 'bg_bawah-laut', credit: 'Armeniaca', tags: ['mermaid', 'manis'], unlock: null, draft: false, wide: true, suasana: 'gelembung', added: '2026-12-24', note: 'Tempat khayalan. Cocok dengan kostum putri duyung dan mutiara.' },
+  { id: 'bg-taman-mawar', slot: 'bg', name: 'Taman Mawar Malam', file: 'bg_taman-mawar', credit: 'Armeniaca', tags: ['gelap', 'formal'], unlock: null, draft: false, wide: true, suasana: 'kunang', added: '2026-12-24', note: 'Tempat khayalan. Cocok dengan gaun hitam dan burgundy.' },
+  { id: 'bg-kelas-sore', slot: 'bg', name: 'Kelas Sore', file: 'bg_kelas-sore', credit: 'Armeniaca', tags: ['santai', 'formal'], unlock: null, draft: false, wide: true, suasana: 'serbuk', added: '2026-12-24', note: 'Tempat khayalan. Cocok dengan seragam dan dasi.' },
+  // Satu tempat untuk tiap lagu: digambar dari isi atau arti judulnya, dan dipakai `bg` di LEMARI_SETS.
+  { id: 'bg-piano-hujan', slot: 'bg', name: 'Piano di Tengah Hujan', file: 'bg_piano-hujan', credit: 'Armeniaca', tags: ['panggung', 'formal', 'gelap'], unlock: null, draft: false, wide: true, suasana: 'hujan', added: '2026-12-24', note: 'Tempat khayalan dari lagu Ame no Pianist.' },
+  { id: 'bg-halte-hujan', slot: 'bg', name: 'Halte Hujan', file: 'bg_halte-hujan', credit: 'Armeniaca', tags: ['santai'], unlock: null, draft: false, wide: true, suasana: 'hujan', added: '2026-12-24', note: 'Tempat khayalan dari lagu Manazashi Sayonara.' },
+  { id: 'bg-danau-sunyi', slot: 'bg', name: 'Danau Sunyi', file: 'bg_danau-sunyi', credit: 'Armeniaca', tags: ['manis', 'formal'], unlock: null, draft: false, wide: true, suasana: 'kunang', added: '2026-12-24', note: 'Tempat khayalan dari lagu Kinjirareta Futari.' },
+  { id: 'bg-teras-mawar-natal', slot: 'bg', name: 'Teras Mawar Natal', file: 'bg_teras-mawar-natal', credit: 'Armeniaca', tags: ['manis'], unlock: null, draft: false, wide: true, suasana: 'salju', added: '2026-12-24', note: 'Tempat khayalan dari lagu Manatsu no Christmas Rose.' },
+  { id: 'bg-sabana-unta', slot: 'bg', name: 'Sabana Burung Unta', file: 'bg_sabana-unta', credit: 'Armeniaca', tags: ['santai'], unlock: null, draft: false, wide: true, suasana: 'serbuk', added: '2026-12-24', note: 'Tempat khayalan dari lagu Usotsuki na Dachou.' },
+  { id: 'bg-lapangan-tenis', slot: 'bg', name: 'Lapangan Tenis Rumput', file: 'bg_lapangan-tenis', credit: 'Armeniaca', tags: ['santai'], unlock: null, draft: false, wide: true, suasana: 'serbuk', added: '2026-12-24', note: 'Tempat khayalan dari lagu Wimbledon e Tsureteitte.' },
+  { id: 'bg-gang-rahasia', slot: 'bg', name: 'Gang Rahasia', file: 'bg_gang-rahasia', credit: 'Armeniaca', tags: ['gelap'], unlock: null, draft: false, wide: true, suasana: 'cahaya', added: '2026-12-24', note: 'Tempat khayalan dari lagu Renai Kinshi Jourei.' },
+  { id: 'bg-taman-dua-jalan', slot: 'bg', name: 'Taman Dua Jalan', file: 'bg_taman-dua-jalan', credit: 'Armeniaca', tags: ['manis', 'santai'], unlock: null, draft: false, wide: true, suasana: 'kelopak', added: '2026-12-24', note: 'Tempat khayalan dari lagu Sahabat atau Cinta.' },
+  { id: 'bg-bukit-perjalanan', slot: 'bg', name: 'Bukit Perjalanan', file: 'bg_bukit-perjalanan', credit: 'Armeniaca', tags: ['santai'], unlock: null, draft: false, wide: true, suasana: 'serbuk', added: '2026-12-24', note: 'Tempat khayalan dari lagu Nice To Meet You.' },
+  { id: 'bg-rumah-mawar-biru', slot: 'bg', name: 'Rumah Kaca Mawar Biru', file: 'bg_rumah-mawar-biru', credit: 'Armeniaca', tags: ['gelap', 'formal'], unlock: null, draft: false, wide: true, suasana: 'kunang', added: '2026-12-24', note: 'Tempat khayalan dari lagu Blue Rose.' },
+  { id: 'bg-aula-kaca-patri', slot: 'bg', name: 'Aula Kaca Patri', file: 'bg_aula-kaca-patri', credit: 'Armeniaca', tags: ['formal'], unlock: null, draft: false, wide: true, suasana: 'serbuk', added: '2026-12-24', note: 'Tempat khayalan dari lagu Junjou Shugi.' },
+  { id: 'bg-tenda-peramal', slot: 'bg', name: 'Tenda Peramal', file: 'bg_tenda-peramal', credit: 'Armeniaca', tags: ['gelap', 'festival'], unlock: null, draft: false, wide: true, suasana: 'bintang', added: '2026-12-24', note: 'Tempat khayalan dari lagu Onna no Ko no Dairokkan.' },
+  { id: 'bg-studio-lukis', slot: 'bg', name: 'Studio Warna Cinta', file: 'bg_studio-lukis', credit: 'Armeniaca', tags: ['manis', 'santai'], unlock: null, draft: false, wide: true, suasana: 'hati', added: '2026-12-24', note: 'Tempat khayalan dari lagu Ai no Iro.' },
 
   // Stage costumes. The illustrator drew each look as one file; it was split
   // into its dress and its shoes (scripts/split-lemari-look.mjs).
-  { ...stage, id: 'dress-ntmu-isshou', slot: 'dress', name: 'Dress Nice To Meet You', file: 'dress_ntmu-isshou', setId: 'ntmu-isshou', tags: ['panggung', 'formal'], tintable: true, noOuter: true },
+  { ...stage, id: 'dress-ntmu-isshou', slot: 'dress', name: 'Dress Nice To Meet You', file: 'dress_ntmu-isshou', setId: 'ntmu-isshou', tags: ['panggung', 'formal'], noOuter: true },
   { ...stage, id: 'dress-ame-no-pianist', slot: 'dress', name: 'Dress Ame no Pianist', file: 'dress_ame-no-pianist', setId: 'ame-no-pianist', noOuter: true },
-  { ...stage, id: 'dress-kinjirareta', slot: 'dress', name: 'Dress Kinjirareta', file: 'dress_kinjirareta', setId: 'kinjirareta', tintable: true, shoesUnder: true, noOuter: true },
+  { ...stage, id: 'dress-kinjirareta', slot: 'dress', name: 'Dress Kinjirareta', file: 'dress_kinjirareta', setId: 'kinjirareta', shoesUnder: true, noOuter: true },
   { ...stage, id: 'dress-manatsu', slot: 'dress', name: 'Dress Manatsu', file: 'dress_manatsu', setId: 'manatsu', noOuter: true },
   { ...stage, id: 'dress-manazashi-sayonara', slot: 'dress', name: 'Dress Manazashi Sayonara', file: 'dress_manazashi-sayonara', setId: 'manazashi-sayonara' },
   { ...stage, id: 'dress-rkj', slot: 'dress', name: 'Dress RKJ', file: 'dress_rkj', setId: 'rkj' },
   { ...stage, id: 'dress-sahabat-atau-cinta', slot: 'dress', name: 'Dress Sahabat atau Cinta', file: 'dress_sahabat-atau-cinta', setId: 'sahabat-atau-cinta', shoesUnder: true, noOuter: true },
   { ...stage, id: 'dress-usotsuki-na-dachou', slot: 'dress', name: 'Dress Usotsuki na Dachou', file: 'dress_usotsuki-na-dachou', setId: 'usotsuki-na-dachou', noOuter: true },
   { ...stage, id: 'dress-wimbledon', slot: 'dress', name: 'Dress Wimbledon', file: 'dress_wimbledon', setId: 'wimbledon', noOuter: true },
+  { ...kostum2, id: 'dress-himawari', slot: 'dress', name: 'Dress Himawari', file: 'dress_himawari', setId: 'himawari', tags: ['panggung', 'manis'], noOuter: true },
+  { ...kostum2, id: 'dress-junjou-shugi', slot: 'dress', name: 'Dress Junjou Shugi', file: 'dress_junjou-shugi', setId: 'junjou-shugi', noOuter: true },
+  { ...kostum2, id: 'dress-blue-rose', slot: 'dress', name: 'Dress & Jubah Blue Rose', file: 'dress_blue-rose', setId: 'blue-rose', noOuter: true },
+  { ...kostum2, id: 'dress-onna-no-ko', slot: 'dress', name: 'Kostum Emas Dairokkan', file: 'dress_onna-no-ko', setId: 'onna-no-ko', noOuter: true },
+  { ...kostum2, id: 'dress-kareha', slot: 'dress', name: 'Dress Kareha no Station', file: 'dress_kareha', setId: 'kareha', tags: ['panggung', 'formal'], shoesUnder: true, noOuter: true },
+  { ...kostum2, id: 'dress-ai-no-iro', slot: 'dress', name: 'Dress Ai no Iro', file: 'dress_ai-no-iro', setId: 'ai-no-iro', tags: ['panggung', 'manis'], shoesUnder: true, noOuter: true },
   // VRoid dresses. Tights, stockings and socks are Eli's own legs from the
   // base, recoloured (striped for the apron dress), so they always fit her.
   { ...vroid, id: 'dress-lolita-kue', slot: 'dress', name: 'Gaun Lolita Kue', file: 'dress_lolita-kue', tags: ['manis', 'seitansai'], colorways: PASTEL_NOT_PINK, added: '2026-11-30', noOuter: true },
@@ -259,6 +296,15 @@ export const LEMARI_ITEMS = [
   // share links use it.
   { ...daily, id: 'outer-kardigan-krem', slot: 'top', name: 'Kardigan Krem', file: 'top_kardigan-krem', tags: ['santai', 'manis'], noOuter: true },
   { ...daily, id: 'top-sweater-garis-navy', slot: 'top', name: 'Sweater Garis Navy', file: 'top_sweater-garis-navy', tags: ['santai'], noOuter: true },
+  // Motifnya digambar Armeniaca di atas Kaos Polos (scripts/lemari-motif.mjs).
+  { ...stage, id: 'top-atasan-pelaut', slot: 'top', name: 'Atasan Pelaut', file: 'top_atasan-pelaut', tags: ['manis', 'santai'], added: '2026-12-24', noOuter: true, colorways: ['navy', 'pink', 'lavender'] },
+  { ...stage, id: 'top-cheongsam-aprikot', slot: 'top', name: 'Cheongsam Aprikot', file: 'top_cheongsam-aprikot', tags: ['manis', 'formal'], added: '2026-12-24', noOuter: true, colorways: ['pink', 'mint', 'merah'], note: 'Bordirnya bunga aprikot, bunga Armeniaca.' },
+  { ...stage, id: 'top-kaos-stroberi', slot: 'top', name: 'Kaos Stroberi', file: 'top_kaos-stroberi', tags: ['manis', 'santai'], added: '2026-12-24', colorways: ['putih', 'pink', 'kuning'] },
+  { ...stage, id: 'top-kaos-garis', slot: 'top', name: 'Kaos Garis', file: 'top_kaos-garis', tags: ['santai', 'manis'], added: '2026-12-24', colorways: ['pink', 'biru-muda', 'lavender'] },
+  { ...stage, id: 'top-kaos-hati', slot: 'top', name: 'Kaos Hati', file: 'top_kaos-hati', tags: ['santai', 'manis'], added: '2026-12-24', colorways: ['putih', 'pink', 'lavender'] },
+  // Digambar Armeniaca (scripts/lemari-luaran/atasan.mjs).
+  { ...luaran, id: 'top-hoodie-es-krim', slot: 'top', name: 'Hoodie Es Krim', file: 'top_hoodie-es-krim', tags: ['santai', 'manis'], added: '2026-12-24', noOuter: true, colorways: ['mint', 'pink', 'lavender', 'putih'] },
+  { ...vroid, id: 'top-kardigan-pita', slot: 'top', name: 'Kardigan Pita', file: 'top_kardigan-pita', tags: ['manis', 'santai'], added: '2026-12-24', noOuter: true, colorways: ['pink', 'lavender', 'biru-muda', 'mint', 'kuning', 'putih'] },
   { ...komisi, id: 'top-hoodie-kucing', slot: 'top', name: 'Hoodie Kucing Putih', file: 'top_hoodie-kucing', tags: ['santai', 'manis'], noOuter: true, noHead: true },
   { ...komisi, id: 'top-sweater-rajut-krem', slot: 'top', name: 'Sweater Rajut Krem', file: 'top_sweater-rajut-krem', tanpaIkal: true, tags: ['santai', 'manis'], noOuter: true },
 
@@ -271,6 +317,10 @@ export const LEMARI_ITEMS = [
   { ...luaran, id: 'outer-hoodie', slot: 'outer', name: 'Hoodie Ritsleting', file: 'outer_hoodie', tags: ['santai'], colorways: ['lavender', 'pink', 'biru-muda', 'hitam'] },
   { ...luaran, id: 'outer-jas-hujan', slot: 'outer', name: 'Jas Hujan', file: 'outer_jas-hujan', tags: ['hujan', 'santai', 'manis'], colorways: ['kuning', 'biru-muda', 'pink'] },
 
+  // Rok lipit yang digambar Armeniaca (scripts/lemari-luaran/rok.mjs).
+  { ...luaran, id: 'bottom-rok-kotak', slot: 'bottom', name: 'Rok Kotak', file: 'bottom_rok-kotak', tags: ['manis', 'santai'], added: '2026-12-24', colorways: ['pink', 'lavender', 'biru-muda'] },
+  { ...luaran, id: 'bottom-rok-pelaut', slot: 'bottom', name: 'Rok Pelaut', file: 'bottom_rok-pelaut', tags: ['manis', 'santai'], added: '2026-12-24', colorways: ['navy', 'pink', 'lavender'] },
+  { ...luaran, id: 'bottom-rok-aprikot', slot: 'bottom', name: 'Rok Aprikot', file: 'bottom_rok-aprikot', tags: ['manis', 'formal'], added: '2026-12-24', colorways: ['pink', 'mint', 'merah'], note: 'Ranting bunga aprikot di kelimannya, bunga Armeniaca.' },
   { ...daily, id: 'bottom-rok-lipit-hitam', slot: 'bottom', name: 'Rok Lipit Hitam', file: 'bottom_rok-lipit-hitam', tags: ['manis'] },
   { ...daily, id: 'bottom-rok-tali-lilac', slot: 'bottom', name: 'Rok Mini Lilac', file: 'bottom_rok-tali-lilac', tags: ['santai', 'manis'] },
   { ...daily, id: 'bottom-jins-cutbray', slot: 'bottom', name: 'Jins Cutbray', file: 'bottom_jins-cutbray', tags: ['santai'] },
@@ -292,6 +342,8 @@ export const LEMARI_ITEMS = [
 
   { ...stage, id: 'shoes-boots-hitam', slot: 'shoes', name: 'Ankle Boots Hitam', file: 'shoes_boots-hitam', setId: 'ntmu-isshou', tags: ['panggung', 'hujan'] },
   { ...stage, id: 'shoes-boots-tali-hitam', slot: 'shoes', name: 'Boots Tali Hitam', file: 'shoes_boots-tali-hitam', setId: 'ame-no-pianist' },
+  { ...kostum2, id: 'shoes-boots-tali-hitam-tinggi', slot: 'shoes', name: 'Boots Tali Tinggi', file: 'shoes_boots-tali-hitam-tinggi', setId: 'kareha' },
+  { ...kostum2, id: 'shoes-boots-paha-hitam', slot: 'shoes', name: 'Boots Atas Lutut', file: 'shoes_boots-paha-hitam', setId: 'blue-rose', diDalam: ['bottom-jins-cutbray', 'bottom-jogger-abu'] },
   // One pair, drawn for both Manatsu and RKJ.
   { ...stage, id: 'shoes-boots-tali-hitam-lancip', slot: 'shoes', name: 'Boots Tali Hitam Lancip', file: 'shoes_boots-tali-hitam-lancip' },
   { ...stage, id: 'shoes-boots-tali-putih', slot: 'shoes', name: 'Boots Tali Putih', file: 'shoes_boots-tali-putih', setId: 'wimbledon' },
@@ -346,12 +398,15 @@ export const LEMARI_ITEMS = [
   { id: 'acc-antena-lebah', slot: 'accHead', name: 'Antena Lebah', file: 'acc-head_antena-lebah', credit: 'Armeniaca', tags: ['santai', 'seitansai'], unlock: null, draft: false, added: '2026-12-24' },
   { id: 'acc-bebek-duduk', slot: 'accHead', name: 'Bebek di Kepala', file: 'acc-head_bebek-duduk', credit: 'Armeniaca', tags: ['santai', 'manis'], unlock: null, draft: false, added: '2026-12-24' },
   { ...daily, id: 'acc-bando-cokelat', slot: 'accHead', name: 'Bando Cokelat', file: 'acc-head_bando-cokelat', tags: ['santai', 'manis'] },
+  { ...kostum2, id: 'acc-topi-himawari', slot: 'accHead', name: 'Topi Himawari', file: 'acc-head_topi-himawari', setId: 'himawari', tags: ['panggung', 'santai'] },
+  { ...kostum2, id: 'acc-topi-mini-emas', slot: 'accHead', name: 'Topi Mini Emas', file: 'acc-head_topi-mini-emas', setId: 'onna-no-ko', tags: ['panggung', 'manis'] },
   { ...komisi, id: 'acc-pita-besar-putih', slot: 'accHead', name: 'Pita Besar Putih', file: 'acc-head_pita-besar-putih', tags: ['manis', 'formal'] },
   { ...komisi, id: 'acc-jepit-pita-pink', slot: 'accHead', name: 'Jepit Pita Pink', file: 'acc-head_jepit-pita-pink', tags: ['manis'] },
   { ...komisi, id: 'acc-bando-biru', slot: 'accHead', name: 'Bando Biru', file: 'acc-head_bando-biru', tags: ['manis', 'santai'] },
   { ...komisi, id: 'acc-bando-hijau', slot: 'accHead', name: 'Bando Hijau Muda', file: 'acc-head_bando-hijau', tags: ['manis', 'santai'] },
   { id: 'acc-kalung-aprikot', slot: 'accNeck', name: 'Kalung Bunga Aprikot', file: 'acc-neck_kalung-aprikot', credit: 'Armeniaca', tags: ['manis', 'formal'], unlock: null, draft: false, note: 'Bunga aprikot, asal nama Armeniaca (Prunus armeniaca).' },
   { id: 'acc-kalung-lembayung', slot: 'accNeck', name: 'Kalung Lembayung Senja', file: 'acc-neck_kalung-lembayung', credit: 'Armeniaca', tags: ['formal'], unlock: null, draft: false, note: 'Liontin warna senja, dari kiasan lembayung senja di catchphrase Eli.' },
+  { ...kostum2, id: 'acc-kalung-mutiara-panggung', slot: 'accNeck', name: 'Kalung Mutiara Panggung', file: 'acc-neck_kalung-mutiara-panggung', setId: 'onna-no-ko', tags: ['panggung', 'formal'] },
   { id: 'acc-kalung-mutiara', slot: 'accNeck', name: 'Kalung Mutiara Laut', file: 'acc-neck_kalung-mutiara', credit: 'Armeniaca', tags: ['mermaid', 'formal'], unlock: null, draft: false, note: 'Untaian mutiara dengan kerang kecil, untuk Eli si mermaid.' },
   { id: 'acc-choker-pita', slot: 'accNeck', name: 'Choker Pita Hitam', file: 'acc-neck_choker-pita', credit: 'Armeniaca', tags: ['panggung', 'formal'], unlock: null, draft: false, note: 'Choker hitam, aksesori panggung yang juga ada di kostum Ame no Pianist.' },
   { id: 'acc-syal-handuk', slot: 'accNeck', name: 'Syal Handuk', file: 'acc-neck_syal-handuk', credit: 'Armeniaca', tags: ['konser', 'santai'], unlock: null, draft: false, note: 'Seperti handuk oshi yang dibawa penggemar ke konser.' },
@@ -412,11 +467,117 @@ const TIMELINE = '/profile#timeline';
 export const ABOUT_MAX = 100;
 
 export const LEMARI_SETS = [
+  // Batch kedua. `about` menyusul: arti lagunya belum kami pastikan dari sumber yang baik.
+  {
+    id: 'himawari',
+    name: 'Himawari',
+    items: ['dress-himawari', 'shoes-flat-putih', 'acc-topi-himawari'],
+    bg: 'bg-bunga-matahari',
+    listen: {
+      title: 'Himawari',
+      album: 'Matahari Milikku',
+      year: 2014,
+      preview: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/5b/08/61/5b086102-14f6-8dfe-f5c8-8e87eb20f23b/mzaf_17978833540049274760.plus.aac.p.m4a',
+      link: 'https://music.apple.com/id/album/himawari/6833904434?i=6833904457',
+    },
+    moment: {
+      text: 'Himawari artinya bunga matahari. Di catatan kami Eli baru sekali membawakannya: 15 Desember 2019, di setlist Romansa Sang Gadis, di hari yang sama dengan show ke-100-nya.',
+      to: TIMELINE,
+    },
+  },
+  {
+    id: 'junjou-shugi',
+    name: 'Junjou Shugi',
+    items: ['dress-junjou-shugi', 'shoes-boots-tali-hitam'],
+    bg: 'bg-aula-kaca-patri',
+    listen: {
+      title: 'Prinsip Kesucian Hati',
+      album: 'Pajama Drive',
+      year: 2012,
+      preview: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/ed/f4/96/edf4963a-6d16-7400-3369-56a445b4413d/mzaf_2413248581936692991.plus.aac.p.m4a',
+      link: 'https://music.apple.com/id/album/prinsip-kesucian-hati/6833900360?i=6833900567',
+    },
+    moment: {
+      text: 'Unit song di setlist Pajama Drive. Eli membawakannya sepuluh kali di tahun pertamanya di teater, dari 23 Maret sampai 7 Juli 2019.',
+      to: TIMELINE,
+    },
+  },
+  {
+    id: 'blue-rose',
+    name: 'Blue Rose',
+    items: ['dress-blue-rose', 'shoes-boots-paha-hitam'],
+    bg: 'bg-rumah-mawar-biru',
+    listen: {
+      title: 'Blue Rose',
+      album: 'Seishun Girls - Gadis Gadis Remaja',
+      year: 2020,
+      preview: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/64/e1/14/64e114fb-2865-0e6f-a731-72d128be28cf/mzaf_18199585149232942902.plus.aac.p.m4a',
+      link: 'https://music.apple.com/id/album/blue-rose/6833899465?i=6833899651',
+    },
+    moment: {
+      text: 'Unit song di setlist Seishun Girls. Eli membawakannya delapan kali, dari 27 Maret 2021 sampai 21 Oktober 2022, antara lain bersama Jinan, Shani, Gracia, dan Feni.',
+      to: TIMELINE,
+    },
+  },
+  {
+    id: 'onna-no-ko',
+    name: 'Onna no Ko no Dairokkan',
+    items: ['dress-onna-no-ko', 'shoes-ankle-boots-putih', 'acc-topi-mini-emas', 'acc-kalung-mutiara-panggung'],
+    bg: 'bg-tenda-peramal',
+    listen: {
+      title: 'Onna no Ko no Dairokkan',
+      by: 'versi asli SKE48',
+      album: 'Seifuku no Me',
+      year: 2010,
+      preview: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/b7/e3/a0/b7e3a083-3d6f-4330-4585-a29f52b6967e/mzaf_15230755342128339940.plus.aac.p.m4a',
+      link: 'https://music.apple.com/jp/album/1588018068?i=1588018125',
+    },
+    moment: {
+      text: 'Judulnya berarti indra keenam perempuan. Unit song di setlist Seifuku no Me, atau Tunas di Balik Seragam: Eli membawakannya dua belas kali, dari 29 Mei 2021 sampai 28 Januari 2022.',
+      to: TIMELINE,
+    },
+  },
+  {
+    id: 'kareha',
+    name: 'Kareha no Station',
+    items: ['dress-kareha', 'shoes-boots-tali-hitam-tinggi'],
+    bg: 'bg-stasiun-gugur',
+    listen: {
+      title: 'Kareha no Station',
+      by: 'versi asli SKE48',
+      album: 'Seifuku no Me',
+      year: 2010,
+      preview: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/18/b5/49/18b549c9-45c0-0e1e-b82c-4ba13b035354/mzaf_9752167519843215893.plus.aac.p.m4a',
+      link: 'https://music.apple.com/jp/album/1588018068?i=1588018133',
+    },
+    moment: {
+      text: 'Lagu solo Eli di setlist Seifuku no Me, atau Tunas di Balik Seragam. Judulnya berarti stasiun daun gugur. Ia membawakannya sembilan kali, semuanya di tahun 2024, dari 11 Februari sampai 21 Desember.',
+      to: TIMELINE,
+    },
+  },
+  {
+    id: 'ai-no-iro',
+    name: 'Ai no Iro',
+    items: ['dress-ai-no-iro', 'shoes-flat-putih'],
+    bg: 'bg-studio-lukis',
+    listen: {
+      title: 'Warna Cinta',
+      album: 'Back Hip Circle (Saka Agari)',
+      year: 2023,
+      preview: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/53/8f/a2/538fa285-533b-da1a-6070-0ff4e41d5b3a/mzaf_2242826430428108776.plus.aac.p.m4a',
+      link: 'https://music.apple.com/id/album/warna-cinta/6833902154?i=6833902462',
+    },
+    moment: {
+      text: 'Unit song yang paling sering Eli bawakan di catatan kami: 74 kali di setlist Saka Agari, dari 7 Agustus 2019 sampai 13 November 2020. Show ke-100-nya, 15 Desember 2019, juga dengan lagu ini.',
+      to: TIMELINE,
+    },
+  },
+  // Batch pertama.
   {
     id: 'ntmu-isshou',
     name: 'Nice To Meet You',
     items: ['dress-ntmu-isshou', 'shoes-boots-hitam'],
-    bg: 'bg-teater',
+    bg: 'bg-bukit-perjalanan',
     about: 'Rasa syukur bertemu sahabat terbaik, teman seperjalanan yang menguatkan di saat sulit.',
     listen: {
       title: 'Nice to meet you !',
@@ -434,7 +595,7 @@ export const LEMARI_SETS = [
     id: 'ame-no-pianist',
     name: 'Ame no Pianist',
     items: ['dress-ame-no-pianist', 'shoes-boots-tali-hitam'],
-    bg: 'bg-teater',
+    bg: 'bg-piano-hujan',
     suasana: 'hujan',
     about: 'Patah hati pertama: diputus halus oleh pacar yang lebih dewasa, ditemani rintik hujan.',
     listen: {
@@ -452,7 +613,7 @@ export const LEMARI_SETS = [
     id: 'kinjirareta',
     name: 'Kinjirareta Futari',
     items: ['dress-kinjirareta', 'shoes-flat-putih'],
-    bg: 'bg-teater',
+    bg: 'bg-danau-sunyi',
     about: 'Cinta terlarang yang tak direstui dunia; berdua mereka pergi ke danau yang sunyi.',
     listen: {
       title: 'Dua Orang yang Terlarang',
@@ -470,7 +631,7 @@ export const LEMARI_SETS = [
     id: 'manatsu',
     name: 'Manatsu no Christmas Rose',
     items: ['dress-manatsu', 'shoes-boots-tali-hitam-lancip'],
-    bg: 'bg-teater',
+    bg: 'bg-teras-mawar-natal',
     suasana: 'salju',
     about: 'Mawar Natal di musim panas membuatnya teringat ciuman pertama dan cinta yang kandas.',
     listen: {
@@ -488,7 +649,7 @@ export const LEMARI_SETS = [
     id: 'manazashi-sayonara',
     name: 'Manazashi Sayonara',
     items: ['dress-manazashi-sayonara', 'shoes-sandal-hak-hitam'],
-    bg: 'bg-teater',
+    bg: 'bg-halte-hujan',
     suasana: 'hujan',
     about: 'Putus di tengah hujan: ia memilih melepas kekasihnya supaya tak makin melukainya.',
     listen: { title: 'Menatapmu, Sayonara', youtube: 'WL28NFtXS0I', channel: 'Bread Talking', end: 90 },
@@ -501,7 +662,7 @@ export const LEMARI_SETS = [
     id: 'rkj',
     name: 'Renai Kinshi Jourei',
     items: ['dress-rkj', 'shoes-boots-tali-hitam-lancip'],
-    bg: 'bg-teater',
+    bg: 'bg-gang-rahasia',
     about: 'Diam-diam pacaran di geng yang melarang cinta, dan larangan itu justru menyulut asmara.',
     listen: {
       title: 'Aturan Anti Cinta',
@@ -519,7 +680,7 @@ export const LEMARI_SETS = [
     id: 'sahabat-atau-cinta',
     name: 'Sahabat atau Cinta',
     items: ['dress-sahabat-atau-cinta', 'shoes-sandal-t-strap'],
-    bg: 'bg-teater',
+    bg: 'bg-taman-dua-jalan',
     about: 'Dua sahabat jatuh hati pada orang yang sama, lalu harus memilih: persahabatan atau cinta.',
     listen: {
       title: 'Sahabat atau Cinta',
@@ -537,7 +698,7 @@ export const LEMARI_SETS = [
     id: 'usotsuki-na-dachou',
     name: 'Usotsuki na Dachou',
     items: ['dress-usotsuki-na-dachou', 'shoes-ankle-boots-putih'],
-    bg: 'bg-teater',
+    bg: 'bg-sabana-unta',
     about: 'Ia tahu cowok yang ditaksirnya cuma pura-pura polos dan ramah ke semua, demi lari dari cinta.',
     listen: { title: 'Burung Unta si Pembohong', youtube: 'O0Ub8Jv1gPg', channel: 'Bread Talking', end: 90 },
     moment: {
@@ -549,7 +710,7 @@ export const LEMARI_SETS = [
     id: 'wimbledon',
     name: 'Wimbledon e Tsureteitte',
     items: ['dress-wimbledon', 'shoes-boots-tali-putih'],
-    bg: 'bg-teater',
+    bg: 'bg-lapangan-tenis',
     about: 'Diam-diam naksir cowok petenis di kereta ke sekolah, ia bermimpi diajak ke Wimbledon.',
     listen: {
       title: 'Ajak Aku Pergi Menuju ke Wimbledon',

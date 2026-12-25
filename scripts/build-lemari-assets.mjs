@@ -37,6 +37,7 @@
  */
 
 import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { tulisVersi } from './lemari-versi.mjs';
 import { basename, dirname, extname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
@@ -212,4 +213,5 @@ for (const dir of ['full', 'thumb', 'mini']) {
 
 writeFileSync(resolve(ROOT, 'src/data/lemariWarna.json'), `{\n${Object.keys(manifest).filter((k) => warna[k]).map((k) => [k, warna[k]]).map(([k, v]) => `  ${JSON.stringify(k)}: ${JSON.stringify(v)}`).join(',\n')}\n}\n`);
 writeFileSync(resolve(OUT, 'manifest.json'), `${JSON.stringify({ canvas, files: manifest, wide }, null, 2)}\n`);
+tulisVersi();
 console.log(`Wrote ${Object.keys(manifest).length} layer(s) to public/minigames/lemari/.`);

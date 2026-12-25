@@ -2,18 +2,18 @@
  * Right-sized logo files, cut from the 2481×943 master
  * public/logo-armeniaca.png (157 KB). The master stays in public/ because
  * outside links point at it, but no page should load it: it used to be the
- * favicon and the preloader image, and was preloaded on every visit.
+ * favicon and the splash image, and was preloaded on every visit.
  *
  * Writes to public/:
  *   favicon-32.png, favicon-48.png  browser tab icons
  *   apple-touch-icon.png            180×180 home-screen icon (iOS wants it
  *                                   square and opaque; it rounds the corners)
- *   logo-armeniaca-760.webp         preloader (max 380 CSS px wide), navbar
+ *   logo-armeniaca-760.webp         splash (max 300 CSS px wide), navbar
  *                                   (40 px tall) and the Wishes watermark: 2×
  *   logo-armeniaca-1344.webp        About page wordmark (max-w-2xl, 672 px): 2×
  *
- * The logo is white line art on transparency, so the icons put it on the
- * preloader's brown gradient (white alone vanishes on a light tab bar), and
+ * The logo is white line art on transparency, so the icons put it on a
+ * brown gradient (white alone vanishes on a light tab bar), and
  * trim its empty margins so the wordmark is as large as the square allows.
  * The display logos keep the master's exact proportions, since pages size
  * them with aspect-ratio: 2481 / 943. Lossless WebP: the art is one colour
@@ -30,7 +30,7 @@ import { fileURLToPath } from 'node:url';
 const publicDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'public');
 const MASTER = path.join(publicDir, 'logo-armeniaca.png');
 
-// The preloader's backdrop colours (index.html #preloader).
+// The icons' backdrop.
 const TILE_TOP = '#5C4A3A';
 const TILE_BOTTOM = '#3D342B';
 

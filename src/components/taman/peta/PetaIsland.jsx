@@ -17,6 +17,7 @@
 import React, { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
+import RacikDulu from '../kit/RacikDulu';
 import SkyDome from '../kit/SkyDome';
 import { townMaterial } from '../kit/materials';
 import { basahi } from './cuaca';
@@ -560,6 +561,7 @@ export default function PetaIsland({ isMobile = false, golden = 1 }) {
   });
   return (
     <>
+      <RacikDulu teks="Memuat peta taman..." />
       <group userData={{ walkIgnore: true }}>
         <SkyDome palette={PETA_SKY} sunDir={PETA_SUN_SKY_DIR} mixRef={goldenRef} hidupRef={hidupRef} envIntensity={[0.09, 0.24]} />
       </group>

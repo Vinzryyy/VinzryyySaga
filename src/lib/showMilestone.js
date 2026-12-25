@@ -12,6 +12,13 @@
 export const isTheaterEntry = (entry) =>
   entry?.kind === 'SHOW' || (entry?.kind === 'EVENT' && !entry.is_video_call);
 
+/**
+ * The end of the baseline day in Jakarta, in ms. A date-only string parses as
+ * 07:00 WIB, so that day's own evening show would be counted a second time.
+ */
+export const baselineEndMs = (asOfDate) =>
+  asOfDate ? new Date(`${asOfDate.slice(0, 10)}T23:59:59+07:00`).getTime() : null;
+
 /** The newer of the two baselines → { total, asOfDate }. */
 export const pickBaseline = (careerStats, showLog) => {
   const logIsNewer =
@@ -30,7 +37,7 @@ export const pickBaseline = (careerStats, showLog) => {
  */
 export const liveTheaterTotal = ({ events, careerStats, showLog, nowMs = Date.now() }) => {
   const { total: baseline, asOfDate } = pickBaseline(careerStats, showLog);
-  const asOfMs = asOfDate ? new Date(asOfDate).getTime() : null;
+  const asOfMs = baselineEndMs(asOfDate);
   let delta = 0;
   let lastShow = null;
   (events || []).forEach((entry) => {

@@ -172,6 +172,14 @@
       "width": 1240,
       "height": 1754
     },
+    "acc-head_topi-himawari": {
+      "width": 1240,
+      "height": 1754
+    },
+    "acc-head_topi-mini-emas": {
+      "width": 1240,
+      "height": 1754
+    },
     "acc-head_topi-pesta": {
       "width": 1240,
       "height": 1754
@@ -296,6 +304,10 @@
       "width": 1240,
       "height": 1754
     },
+    "acc-neck_kalung-mutiara-panggung": {
+      "width": 1240,
+      "height": 1754
+    },
     "acc-neck_kalung-mutiara": {
       "width": 1240,
       "height": 1754
@@ -376,7 +388,39 @@
       "width": 1240,
       "height": 1754
     },
+    "bg_aula-kaca-patri": {
+      "width": 1240,
+      "height": 1754
+    },
+    "bg_bawah-laut": {
+      "width": 1240,
+      "height": 1754
+    },
+    "bg_bukit-perjalanan": {
+      "width": 1240,
+      "height": 1754
+    },
+    "bg_bunga-matahari": {
+      "width": 1240,
+      "height": 1754
+    },
+    "bg_danau-sunyi": {
+      "width": 1240,
+      "height": 1754
+    },
     "bg_festival-prambanan": {
+      "width": 1240,
+      "height": 1754
+    },
+    "bg_gang-rahasia": {
+      "width": 1240,
+      "height": 1754
+    },
+    "bg_halte-hujan": {
+      "width": 1240,
+      "height": 1754
+    },
+    "bg_kafe-manis": {
       "width": 1240,
       "height": 1754
     },
@@ -384,7 +428,23 @@
       "width": 1240,
       "height": 1754
     },
+    "bg_kelas-sore": {
+      "width": 1240,
+      "height": 1754
+    },
+    "bg_kembang-api": {
+      "width": 1240,
+      "height": 1754
+    },
     "bg_konser": {
+      "width": 1240,
+      "height": 1754
+    },
+    "bg_kota-bersalju": {
+      "width": 1240,
+      "height": 1754
+    },
+    "bg_lapangan-tenis": {
       "width": 1240,
       "height": 1754
     },
@@ -392,11 +452,47 @@
       "width": 1240,
       "height": 1754
     },
+    "bg_negeri-awan": {
+      "width": 1240,
+      "height": 1754
+    },
+    "bg_pantai-senja": {
+      "width": 1240,
+      "height": 1754
+    },
+    "bg_piano-hujan": {
+      "width": 1240,
+      "height": 1754
+    },
+    "bg_rumah-mawar-biru": {
+      "width": 1240,
+      "height": 1754
+    },
+    "bg_sabana-unta": {
+      "width": 1240,
+      "height": 1754
+    },
     "bg_seitansai": {
       "width": 1240,
       "height": 1754
     },
+    "bg_stasiun-gugur": {
+      "width": 1240,
+      "height": 1754
+    },
+    "bg_studio-lukis": {
+      "width": 1240,
+      "height": 1754
+    },
     "bg_studio": {
+      "width": 1240,
+      "height": 1754
+    },
+    "bg_taman-dua-jalan": {
+      "width": 1240,
+      "height": 1754
+    },
+    "bg_taman-mawar": {
       "width": 1240,
       "height": 1754
     },
@@ -405,6 +501,14 @@
       "height": 1754
     },
     "bg_teater": {
+      "width": 1240,
+      "height": 1754
+    },
+    "bg_tenda-peramal": {
+      "width": 1240,
+      "height": 1754
+    },
+    "bg_teras-mawar-natal": {
       "width": 1240,
       "height": 1754
     },
@@ -432,6 +536,30 @@
       "width": 1240,
       "height": 1754
     },
+    "bottom_rok-aprikot-merah": {
+      "width": 1240,
+      "height": 1754
+    },
+    "bottom_rok-aprikot-mint": {
+      "width": 1240,
+      "height": 1754
+    },
+    "bottom_rok-aprikot": {
+      "width": 1240,
+      "height": 1754
+    },
+    "bottom_rok-kotak-biru-muda": {
+      "width": 1240,
+      "height": 1754
+    },
+    "bottom_rok-kotak-lavender": {
+      "width": 1240,
+      "height": 1754
+    },
+    "bottom_rok-kotak": {
+      "width": 1240,
+      "height": 1754
+    },
     "bottom_rok-lipit-hitam": {
       "width": 1240,
       "height": 1754
@@ -440,11 +568,31 @@
       "width": 1240,
       "height": 1754
     },
+    "bottom_rok-pelaut-lavender": {
+      "width": 1240,
+      "height": 1754
+    },
+    "bottom_rok-pelaut-pink": {
+      "width": 1240,
+      "height": 1754
+    },
+    "bottom_rok-pelaut": {
+      "width": 1240,
+      "height": 1754
+    },
     "bottom_rok-tali-lilac": {
       "width": 1240,
       "height": 1754
     },
+    "dress_ai-no-iro": {
+      "width": 1240,
+      "height": 1754
+    },
     "dress_ame-no-pianist": {
+      "width": 1240,
+      "height": 1754
+    },
+    "dress_blue-rose": {
       "width": 1240,
       "height": 1754
     },
@@ -500,11 +648,23 @@
       "width": 1240,
       "height": 1754
     },
+    "dress_himawari": {
+      "width": 1240,
+      "height": 1754
+    },
     "dress_jaket-lavender": {
       "width": 1240,
       "height": 1754
     },
+    "dress_junjou-shugi": {
+      "width": 1240,
+      "height": 1754
+    },
     "dress_kardigan-peach": {
+      "width": 1240,
+      "height": 1754
+    },
+    "dress_kareha": {
       "width": 1240,
       "height": 1754
     },
@@ -625,6 +785,10 @@
       "height": 1754
     },
     "dress_off-shoulder": {
+      "width": 1240,
+      "height": 1754
+    },
+    "dress_onna-no-ko": {
       "width": 1240,
       "height": 1754
     },
@@ -844,11 +1008,23 @@
       "width": 1240,
       "height": 1754
     },
+    "shoes_boots-paha-hitam-bawah": {
+      "width": 1240,
+      "height": 1754
+    },
+    "shoes_boots-paha-hitam": {
+      "width": 1240,
+      "height": 1754
+    },
     "shoes_boots-selutut-hitam": {
       "width": 1240,
       "height": 1754
     },
     "shoes_boots-tali-hitam-lancip": {
+      "width": 1240,
+      "height": 1754
+    },
+    "shoes_boots-tali-hitam-tinggi": {
       "width": 1240,
       "height": 1754
     },
@@ -1040,11 +1216,51 @@
       "width": 1240,
       "height": 1754
     },
+    "top_atasan-pelaut-lavender": {
+      "width": 1240,
+      "height": 1754
+    },
+    "top_atasan-pelaut-pink": {
+      "width": 1240,
+      "height": 1754
+    },
+    "top_atasan-pelaut": {
+      "width": 1240,
+      "height": 1754
+    },
     "top_blus-biru-muda": {
       "width": 1240,
       "height": 1754
     },
     "top_blus-sifon-putih": {
+      "width": 1240,
+      "height": 1754
+    },
+    "top_cheongsam-aprikot-merah": {
+      "width": 1240,
+      "height": 1754
+    },
+    "top_cheongsam-aprikot-mint": {
+      "width": 1240,
+      "height": 1754
+    },
+    "top_cheongsam-aprikot": {
+      "width": 1240,
+      "height": 1754
+    },
+    "top_hoodie-es-krim-lavender": {
+      "width": 1240,
+      "height": 1754
+    },
+    "top_hoodie-es-krim-pink": {
+      "width": 1240,
+      "height": 1754
+    },
+    "top_hoodie-es-krim-putih": {
+      "width": 1240,
+      "height": 1754
+    },
+    "top_hoodie-es-krim": {
       "width": 1240,
       "height": 1754
     },
@@ -1057,6 +1273,30 @@
       "height": 1754
     },
     "top_kamisol-putih": {
+      "width": 1240,
+      "height": 1754
+    },
+    "top_kaos-garis-biru-muda": {
+      "width": 1240,
+      "height": 1754
+    },
+    "top_kaos-garis-lavender": {
+      "width": 1240,
+      "height": 1754
+    },
+    "top_kaos-garis": {
+      "width": 1240,
+      "height": 1754
+    },
+    "top_kaos-hati-lavender": {
+      "width": 1240,
+      "height": 1754
+    },
+    "top_kaos-hati-pink": {
+      "width": 1240,
+      "height": 1754
+    },
+    "top_kaos-hati": {
       "width": 1240,
       "height": 1754
     },
@@ -1096,7 +1336,43 @@
       "width": 1240,
       "height": 1754
     },
+    "top_kaos-stroberi-kuning": {
+      "width": 1240,
+      "height": 1754
+    },
+    "top_kaos-stroberi-pink": {
+      "width": 1240,
+      "height": 1754
+    },
+    "top_kaos-stroberi": {
+      "width": 1240,
+      "height": 1754
+    },
     "top_kardigan-krem": {
+      "width": 1240,
+      "height": 1754
+    },
+    "top_kardigan-pita-biru-muda": {
+      "width": 1240,
+      "height": 1754
+    },
+    "top_kardigan-pita-kuning": {
+      "width": 1240,
+      "height": 1754
+    },
+    "top_kardigan-pita-lavender": {
+      "width": 1240,
+      "height": 1754
+    },
+    "top_kardigan-pita-mint": {
+      "width": 1240,
+      "height": 1754
+    },
+    "top_kardigan-pita-putih": {
+      "width": 1240,
+      "height": 1754
+    },
+    "top_kardigan-pita": {
       "width": 1240,
       "height": 1754
     },
@@ -1118,7 +1394,39 @@
     }
   },
   "wide": {
+    "bg_aula-kaca-patri": {
+      "width": 4480,
+      "height": 1400
+    },
+    "bg_bawah-laut": {
+      "width": 4480,
+      "height": 1400
+    },
+    "bg_bukit-perjalanan": {
+      "width": 4480,
+      "height": 1400
+    },
+    "bg_bunga-matahari": {
+      "width": 4480,
+      "height": 1400
+    },
+    "bg_danau-sunyi": {
+      "width": 4480,
+      "height": 1400
+    },
     "bg_festival-prambanan": {
+      "width": 4480,
+      "height": 1400
+    },
+    "bg_gang-rahasia": {
+      "width": 4480,
+      "height": 1400
+    },
+    "bg_halte-hujan": {
+      "width": 4480,
+      "height": 1400
+    },
+    "bg_kafe-manis": {
       "width": 4480,
       "height": 1400
     },
@@ -1126,7 +1434,23 @@
       "width": 4480,
       "height": 1400
     },
+    "bg_kelas-sore": {
+      "width": 4480,
+      "height": 1400
+    },
+    "bg_kembang-api": {
+      "width": 4480,
+      "height": 1400
+    },
     "bg_konser": {
+      "width": 4480,
+      "height": 1400
+    },
+    "bg_kota-bersalju": {
+      "width": 4480,
+      "height": 1400
+    },
+    "bg_lapangan-tenis": {
       "width": 4480,
       "height": 1400
     },
@@ -1134,11 +1458,47 @@
       "width": 4480,
       "height": 1400
     },
+    "bg_negeri-awan": {
+      "width": 4480,
+      "height": 1400
+    },
+    "bg_pantai-senja": {
+      "width": 4480,
+      "height": 1400
+    },
+    "bg_piano-hujan": {
+      "width": 4480,
+      "height": 1400
+    },
+    "bg_rumah-mawar-biru": {
+      "width": 4480,
+      "height": 1400
+    },
+    "bg_sabana-unta": {
+      "width": 4480,
+      "height": 1400
+    },
     "bg_seitansai": {
       "width": 4480,
       "height": 1400
     },
+    "bg_stasiun-gugur": {
+      "width": 4480,
+      "height": 1400
+    },
+    "bg_studio-lukis": {
+      "width": 4480,
+      "height": 1400
+    },
     "bg_studio": {
+      "width": 4480,
+      "height": 1400
+    },
+    "bg_taman-dua-jalan": {
+      "width": 4480,
+      "height": 1400
+    },
+    "bg_taman-mawar": {
       "width": 4480,
       "height": 1400
     },
@@ -1147,6 +1507,14 @@
       "height": 1400
     },
     "bg_teater": {
+      "width": 4480,
+      "height": 1400
+    },
+    "bg_tenda-peramal": {
+      "width": 4480,
+      "height": 1400
+    },
+    "bg_teras-mawar-natal": {
       "width": 4480,
       "height": 1400
     }

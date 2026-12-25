@@ -48,8 +48,8 @@ Photos are pulled from X via API v2 (`since_id` cursor pagination), enriched wit
 Self-hosted Fraunces + Plus Jakarta Sans as single variable WOFF2 files. Cut font payload from ~3.7MB (8 static weights) to ~185KB.
 
 ### Animation system
-- **Hero**: Ken Burns crossfade between 12 rotating backgrounds (idle-prefetched)
-- **Title**: GSAP SplitText char-level 3D entrance (lazy-loaded, fires once)
+- **Hero**: an apricot branch drawn on canvas in plain JavaScript, growing along a path and breaking into blossom from a fixed seed, with petals the pointer can blow aside
+- **No loading screen on the home page**: the first screen starts in the HTML with inline CSS, before the site's own stylesheet is there, and React continues the same animations mid-movement (Web Animations `startTime`)
 - **Sections**: Spring-eased scroll reveals (`cubic-bezier(0.16, 1, 0.3, 1)`) via custom `useScrollReveal` hook
 - **Headings**: Word-level GSAP reveal on scroll via `useSplitTextReveal` hook
 - **Interactions**: CSS shimmer sweep on image hover, tactile button press feedback

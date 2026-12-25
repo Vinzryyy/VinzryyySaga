@@ -1,0 +1,144 @@
+/* The frame of the home page's first screen: where the arch, Eli and the title
+   stand, and how they arrive. Used twice: by ApricotHero.jsx, and by the splash
+   in index.html, where vite.config.js writes this file into the page itself.
+   "Fraunces Title" is the splash's own copy of the font, there before the site's. */
+.apricot {
+  --maroon: #6d1f2c;
+  --start: 0s;
+  --margin: clamp(20px, 3.6vw, 72px);
+  --arch: min(30vw, 66svh);
+  --arch-top: 18svh;
+  --photo: max(calc(var(--arch) * 1.34), 69svh); /* 69svh: always down to the bottom edge */
+  --photo-top: 11.5svh;
+  --arch-left: max(9.5vw, calc(var(--photo) * 0.58 - var(--arch) * 0.5 + 10px));
+  --below: 0px; /* under the arch: room for the text on upright screens */
+  --text-left: calc(var(--arch-left) + var(--arch) * 1.44);
+  --text-top: max(15.5svh, 104px);
+  --column: calc(100vw - var(--text-left) - var(--margin));
+  --title: clamp(26px, min(var(--column) * 0.136, 12.6svh), 128px);
+}
+.apricot-stage {
+  position: relative;
+  display: grid;
+  align-items: start;
+  height: 100svh;
+  min-height: 540px;
+  overflow: hidden;
+  background: #fdf6e3;
+}
+.apricot-arch {
+  position: absolute;
+  z-index: 1;
+  top: var(--arch-top);
+  bottom: var(--below);
+  left: var(--arch-left);
+  width: var(--arch);
+  overflow: hidden;
+}
+.apricot-arch > * {
+  height: 100%;
+  border-radius: var(--arch) var(--arch) 0 0;
+  background: linear-gradient(#ffcf9f, #ffab74 70%, #ff9a62);
+}
+.apricot-photo {
+  position: absolute;
+  z-index: 3;
+  inset: 0 0 var(--below);
+  overflow: hidden;
+}
+.apricot-eli {
+  position: absolute;
+  top: var(--photo-top);
+  left: calc(var(--arch-left) + var(--arch) * 0.5 - var(--photo) * 0.58);
+  width: var(--photo);
+  max-width: none;
+  aspect-ratio: 1138 / 1494;
+}
+.apricot-text {
+  z-index: 5;
+  width: var(--column);
+  margin: var(--text-top) 0 0 var(--text-left);
+  color: var(--maroon);
+}
+.apricot-title {
+  margin: 0;
+  font: 520 var(--title) / 1 "Fraunces Title", "Fraunces Variable", Georgia, serif;
+  letter-spacing: -0.035em;
+}
+.apricot-title span {
+  display: block;
+}
+@media (min-width: 1600px) and (min-height: 860px) and (min-aspect-ratio: 1/1) {
+  .apricot { --text-top: 20svh; }
+}
+/* a phone held sideways */
+@media (min-aspect-ratio: 1/1) and (max-height: 500px) {
+  .apricot { --text-top: 74px; }
+  .apricot-stage { min-height: 320px; }
+}
+/* upright: the arch above, the text in the room below it */
+@media (max-aspect-ratio: 1/1) {
+  .apricot {
+    --gap: 13px;
+    --bottom: max(2.6svh, 20px);
+    --mermaid: clamp(84px, 14.4svh, 128px); /* of the Wrapped button */
+    --title: min(8.9vw, 5.2svh);
+    --below: calc(var(--bottom) + 163px + var(--mermaid) * 0.99 + var(--title) * 2);
+    --arch: min(65vw, calc((100svh - var(--below) - 92px) / 1.523));
+    --arch-top: calc(100svh - var(--below) - var(--arch) * 1.4);
+    --arch-left: calc(52vw - var(--arch) * 0.5);
+    --photo: calc(var(--arch) * 1.34);
+    --photo-top: calc(var(--arch-top) - 34px);
+    --text-left: var(--margin);
+    --text-top: calc(100svh - var(--below) + 12px);
+  }
+  .apricot-arch { border-radius: 0 0 22px 22px; }
+  .apricot-photo { border-radius: 0 0 0 22px; }
+  .apricot-title span { display: inline-block; }
+}
+@media (max-aspect-ratio: 1/1) and (max-height: 700px) {
+  .apricot {
+    --gap: 10px;
+    --mermaid: clamp(66px, 11.4svh, 80px);
+    --below: calc(var(--bottom) + 156px + var(--mermaid) * 0.99 + var(--title) * 2);
+  }
+}
+/* a tablet's "Jeda animasi" button is wide: the last row stays above it */
+@media (max-aspect-ratio: 1/1) and (min-width: 640px) {
+  .apricot { --bottom: 84px; }
+}
+
+.apricot-arch > *,
+.apricot-eli,
+.apricot-title span {
+  opacity: 0;
+}
+.is-on .apricot-arch > *,
+.is-on .apricot-title span,
+.has-photo .apricot-eli {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .is-on .apricot-arch > * {
+    animation: apricot-grow 0.95s cubic-bezier(0.16, 1, 0.3, 1) var(--start) backwards;
+  }
+  .has-photo .apricot-eli {
+    animation: apricot-rise 1s cubic-bezier(0.16, 1, 0.3, 1) calc(var(--start) + 0.16s) backwards;
+  }
+  .is-on .apricot-title span {
+    animation: apricot-up 0.85s cubic-bezier(0.16, 1, 0.3, 1) calc(var(--start) + 0.62s) backwards;
+  }
+  .is-on .apricot-title span:last-child {
+    animation-delay: calc(var(--start) + 0.72s);
+  }
+}
+@keyframes apricot-grow {
+  from { transform: translateY(100%); }
+}
+@keyframes apricot-rise {
+  from { transform: translateY(16%); opacity: 0; }
+  45% { opacity: 1; }
+}
+@keyframes apricot-up {
+  from { transform: translateY(26px); opacity: 0; }
+}

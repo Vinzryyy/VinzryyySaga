@@ -58,7 +58,8 @@ describe('injectMeta', () => {
     expect(titleOf(html)).toBe('Jadwal Eli · Armeniaca');
     expect(afterHead(html)).toBe(afterHead(TEMPLATE));
     expect(tag(injectMeta(TEMPLATE, PAGES.schedule), 'name', 'robots')).toBeUndefined();
-    expect(tag(injectMeta(TEMPLATE, PAGES.lemari), 'name', 'robots')).toBe('noindex, nofollow');
+    expect(tag(injectMeta(TEMPLATE, PAGES.irama), 'name', 'robots')).toBe('noindex, nofollow');
+    expect(tag(injectMeta(TEMPLATE, PAGES.lemari), 'name', 'robots')).toBeUndefined();
   });
 
   it('keeps the default description when a page has none', () => {

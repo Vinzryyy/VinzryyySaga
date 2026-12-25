@@ -29,7 +29,7 @@
 import React, { Suspense, createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { Link } from 'react-router-dom';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { OrbitControls, Stats, Text } from '@react-three/drei';
+import { OrbitControls, Stats } from '@react-three/drei';
 import {
   Bloom,
   EffectComposer,
@@ -46,6 +46,8 @@ import { useIsTouchDevice } from '../hooks/useMediaQuery';
 import { KEBAIKAN_ENTRIES } from '../data/galeriKebaikan';
 import '../components/taman/look/townShaders';
 import '../components/taman/kit/register';
+import RacikDulu from '../components/taman/kit/RacikDulu';
+import TulisanDatar from '../components/taman/kit/TulisanDatar';
 import RoomShadows from '../components/taman/kit/RoomShadows';
 import { BakedShell, ModelBoundary } from '../components/taman/peta/BakedModel';
 import AulaWarga from '../components/taman/kit/WargaBicara';
@@ -197,11 +199,8 @@ const SideWall = ({ side }) => {
 // Multi-color per-word — match hand-drawn pop-art design.
 // ============================================================
 
-// Satu Text per baris dengan colorRanges (warna per kata), jadi jarak
-// antar kata mengikuti lebar huruf asli. Dulu tiap kata Text terpisah
-// dengan lebar ditebak dari jumlah huruf, sehingga kata saling tumpang
-// ("SUDAHKAMULAKUKAN?"). troika memakai warna glyph apa adanya sebagai
-// nilai linear, jadi hex sRGB dikonversi dulu lewat THREE.Color.
+// Satu tulisan per baris dengan warna per kata, jadi jarak antar kata
+// mengikuti lebar huruf asli.
 const HEADING_LINES = [
   {
     y: 0.25,
@@ -221,46 +220,13 @@ const HEADING_LINES = [
   },
 ];
 
-const linearColorInt = (hex) => {
-  const c = new THREE.Color(hex);
-  return (Math.round(c.r * 255) << 16) | (Math.round(c.g * 255) << 8) | Math.round(c.b * 255);
-};
-
-const HeadingText = () => {
-  const z = BACK_WALL_Z + PAVILION.wallThickness / 2 + 0.02;
-  const lines = useMemo(
-    () =>
-      HEADING_LINES.map(({ y, words }) => {
-        let text = '';
-        const colorRanges = {};
-        words.forEach(([word, color], i) => {
-          if (i) text += ' ';
-          colorRanges[text.length] = linearColorInt(color);
-          text += word;
-        });
-        return { y, text, colorRanges };
-      }),
-    [],
-  );
-  return (
-    <group position={[0, 5.1, z]}>
-      {lines.map((line) => (
-        <Text
-          key={line.y}
-          position={[0, line.y, 0]}
-          fontSize={0.36}
-          anchorX="center"
-          anchorY="middle"
-          letterSpacing={0.02}
-          fontWeight={700}
-          colorRanges={line.colorRanges}
-        >
-          {line.text}
-        </Text>
-      ))}
-    </group>
-  );
-};
+const HeadingText = () => (
+  <group position={[0, 5.1, BACK_WALL_Z + PAVILION.wallThickness / 2 + 0.02]}>
+    {HEADING_LINES.map(({ y, words }) => (
+      <TulisanDatar key={y} position={[0, y, 0]} teks={words} ukuran={0.36} tebal={700} px={96} />
+    ))}
+  </group>
+);
 
 // ============================================================
 // Sticky note grid — 7×5 pastel notes, empty (decorative)
@@ -362,18 +328,7 @@ const Certificate = ({ position, rotation, entry, index }) => {
         </>
       )}
       {/* Minimal center label (tetap di kode juga saat bingkai Blender tampil) */}
-      <Text
-        position={[0, 0, 0.002]}
-        fontSize={0.08}
-        color="#3a2818"
-        anchorX="center"
-        anchorY="middle"
-        maxWidth={w - 0.2}
-        textAlign="center"
-        lineHeight={1.15}
-      >
-        DONASIKAN{'\n'}KEKUATAN
-      </Text>
+      <TulisanDatar position={[0, 0, 0.002]} teks={'DONASIKAN\nKEKUATAN'} warna="#3a2818" ukuran={0.08} />
     </group>
   );
 };
@@ -1122,6 +1077,7 @@ const TamanAulaPage = () => {
               gl.toneMappingExposure = 1.25;
             }}
           >
+            <RacikDulu teks="Memuat aula..." kelas="bg-[#1f1a18]" />
             {/* Revamp: bayangan lembut otomatis (desktop). */}
             {!isMobile && <RoomShadows intensity={0.5} maxCasterSize={3} />}
             <Scene isMobile={isMobile} notes={notesState.notes} onNote={onNote} onCert={onCert} />

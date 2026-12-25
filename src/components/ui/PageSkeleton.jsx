@@ -9,10 +9,11 @@
  *   .sk-light  — CSS vars for cream/parchment backgrounds
  *   .sk-dark   — CSS vars for dark (--retro-brown-dark) backgrounds
  *
- * Skeletons: Home · Gallery · Profile · News · Schedule · Generic
+ * Skeletons: Home · Gallery · Profile · News · Schedule · Town · Generic
  */
 
 import { useLocation } from 'react-router-dom';
+import { isTownPath } from '../../lib/townLock';
 
 /* ── Shimmer keyframe + block class ─────────────────────────────── */
 const STYLE = `
@@ -44,19 +45,8 @@ const S = ({ className = '' }) => (
 
 const HomeSkeleton = () => (
   <>
-    {/* Hero — dark full-bleed */}
-    <div className="sk-dark relative h-[100svh] min-h-[640px] bg-[color:var(--retro-brown-dark)]">
-      <div className="absolute bottom-16 left-6 md:left-16 lg:left-24 max-w-lg space-y-4">
-        <S className="h-3 w-28 rounded-full" />
-        <S className="h-12 w-full" />
-        <S className="h-12 w-4/5" />
-        <S className="h-4 w-2/3 mt-2" />
-        <div className="flex gap-3 mt-5">
-          <S className="h-12 w-36 rounded-full" />
-          <S className="h-12 w-28 rounded-full" />
-        </div>
-      </div>
-    </div>
+    {/* First screen — plain cream: ApricotHero makes its own entrance */}
+    <div className="h-[100svh] min-h-[540px] bg-[color:var(--retro-bg-primary)]" />
 
     {/* Stats strip */}
     <div className="sk-dark bg-[color:var(--retro-brown-dark)] py-12">
@@ -237,6 +227,13 @@ const ScheduleSkeleton = () => (
   </>
 );
 
+/* Full-screen 3D on black, with the loading line its pages use themselves (SceneFallback). */
+const TownSkeleton = () => (
+  <div className="grid h-[100dvh] place-items-center bg-black text-white/50 text-sm">
+    Memuat kota...
+  </div>
+);
+
 const GenericSkeleton = () => (
   <>
     {/* Hero */}
@@ -273,6 +270,7 @@ const PageSkeleton = () => {
     if (pathname === '/profile')                  return <ProfileSkeleton />;
     if (pathname.startsWith('/news'))             return <NewsSkeleton />;
     if (pathname === '/schedule')                 return <ScheduleSkeleton />;
+    if (isTownPath(pathname))                     return <TownSkeleton />;
     return <GenericSkeleton />;
   })();
 

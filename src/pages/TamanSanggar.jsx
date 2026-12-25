@@ -19,6 +19,7 @@ import AmbientAudio from '../components/taman/AmbientAudio';
 import TownPageFade from '../components/taman/TownPageFade';
 import useRoomScrollLock from '../components/taman/useRoomScrollLock';
 import HitungKelopak from '../components/taman/kit/HitungKelopak';
+import RacikDulu from '../components/taman/kit/RacikDulu';
 import { NADA_KELOPAK, ambilKelopak, jumlahKelopak, kabarKelopakBaru, totalKelopak } from '../components/taman/kit/kelopakRuang';
 import { titikAwal } from '../components/taman/kit/KameraTitik';
 import { useIsTouchDevice } from '../components/taman/r4/utils';
@@ -202,7 +203,8 @@ export default function TamanSanggarPage() {
       <div ref={rootRef} className="relative h-[100dvh] w-full select-none overflow-hidden bg-[#1a110c]">
         <style>{'@keyframes sanggarMuncul{from{opacity:0}to{opacity:1}}'}</style>
         <Suspense fallback={<div className="absolute inset-0 grid place-items-center text-sm text-white/60">Membuka pintu sanggar...</div>}>
-          <Canvas shadows camera={{ fov: 62, near: 0.05, far: 50, position: [0, 1.45, 3.4] }} dpr={isMobile ? [1, 1.5] : [1, 2]} gl={{ antialias: false, powerPreference: 'high-performance' }}>
+          <Canvas shadows="percentage" camera={{ fov: 62, near: 0.05, far: 50, position: [0, 1.45, 3.4] }} dpr={isMobile ? [1, 1.5] : [1, 2]} gl={{ antialias: false, powerPreference: 'high-performance' }}>
+            <RacikDulu teks="Membuka pintu sanggar..." kelas="bg-[#1a110c]" />
             <SanggarScene isMobile={isMobile} waktu={waktu} titikRef={titikRef} viewMode={isMobile && berjalan ? 'fpv' : 'look'} joystickRef={joystickRef} lookRef={lookRef} onTeks={setTeks} onSelesai={selesai} sentuh={{ aktif: berjalan, sentuhRef, onHover: setHover, onKelopak }} />
             <EffectComposer multisampling={4}>
               {!isMobile && <N8AO halfRes aoRadius={0.5} distanceFalloff={1} intensity={1.5} color="#24120a" />}

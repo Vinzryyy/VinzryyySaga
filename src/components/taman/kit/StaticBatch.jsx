@@ -45,10 +45,9 @@
 import React, { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame, useThree } from '@react-three/fiber';
+import { TOWN_DEFAULTS, TOWN_KEYS, townDefines } from '../look/townShaders';
+import { racikKe, sentuhSemua } from './racik';
 
-// Harus sama dengan default di look/townShaders.js.
-const TOWN_KEYS = ['TOWN_AMP', 'TOWN_DIRT', 'TOWN_SCALE', 'TOWN_GRIME'];
-const TOWN_DEFAULTS = [0.085, 0.2, 1, 0];
 const KNOWN_DEFINES = new Set(['STANDARD', ...TOWN_KEYS, 'TOWN_LOOK_OFF']);
 const TEX_KEYS = [
   'map', 'alphaMap', 'normalMap', 'bumpMap', 'roughnessMap', 'metalnessMap', 'emissiveMap',
@@ -323,6 +322,7 @@ function attached(o, root) {
 }
 
 function townParams(m) {
+  if (m.town) return m.town.toArray();
   const d = m.defines || {};
   return TOWN_KEYS.map((k, i) => (d[k] !== undefined ? Number(d[k]) : TOWN_DEFAULTS[i]));
 }
@@ -604,7 +604,7 @@ function buildGroup(anchor, sources) {
 
   const mat = m0.clone();
   // clone() Standard mereset defines: salin manual (TOWN_*, dll).
-  mat.defines = { ...(m0.defines || {}) };
+  mat.defines = townDefines(m0);
   mat.color.setRGB(1, 1, 1);
   mat.vertexColors = true;
   if (std) {
@@ -812,7 +812,7 @@ function buildPool(list) {
   if (town) geo.setAttribute('batchTown', town);
 
   const mat = m0.clone();
-  mat.defines = { ...(m0.defines || {}) };
+  mat.defines = townDefines(m0);
   mat.color.setRGB(1, 1, 1);
   mat.opacity = 1;
   if (opacity) mat.defines.BATCH_OPACITY = '';
@@ -1378,7 +1378,7 @@ export default function StaticBatch({
     if (s.tasks.length) return;
 
     // Tahap 3: kompilasi shader di latar (KHR_parallel_shader_compile),
-    // ke render target yang sama dengan render utama supaya programnya
+    // ke layar atau ke penyangga seperti render utama supaya programnya
     // persis yang nanti dipakai.
     // Sekali panggil: dicicil per irisan justru lebih lama tersendat
     // (driver tetap mengompilasi di tiap frame).
@@ -1388,14 +1388,12 @@ export default function StaticBatch({
     const done = () => {
       s.compiled = true;
     };
-    const prevTarget = gl.getRenderTarget();
     try {
-      gl.setRenderTarget(s.lastTarget ?? null);
-      gl.compileAsync(s.holding, camera, scene).then(done, done);
+      racikKe(gl, !s.lastTarget, () => gl.compileAsync(s.holding, camera, scene))
+        .then(() => sentuhSemua(gl))
+        .then(done, done);
     } catch {
       done();
-    } finally {
-      gl.setRenderTarget(prevTarget);
     }
   }
 

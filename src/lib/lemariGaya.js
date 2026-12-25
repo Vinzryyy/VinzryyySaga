@@ -17,7 +17,7 @@ export const TEMA = [
   { id: 'manis', label: 'Manis', icon: 'ri-heart-3-line', kata: 'Pita, renda, dan warna permen', tags: ['manis', 'seitansai', 'mermaid'], latar: ['manis', 'seitansai'] },
   { id: 'panggung', label: 'Panggung', icon: 'ri-mic-line', kata: 'Kostum untuk lampu sorot', tags: ['panggung', 'konser', 'formal'], latar: ['panggung', 'konser'] },
   { id: 'harian', label: 'Harian', icon: 'ri-sun-line', kata: 'Santai, bisa dipakai jalan', tags: ['santai'], latar: ['santai', 'festival'] },
-  { id: 'gelap', label: 'Gelap', icon: 'ri-moon-line', kata: 'Hitam, navy, dan burgundy', gelap: true, latar: ['panggung', 'konser'] },
+  { id: 'gelap', label: 'Gelap', icon: 'ri-moon-line', kata: 'Hitam, navy, dan burgundy', gelap: true, latar: ['gelap', 'panggung', 'konser'] },
 ];
 
 /** Kelompok yang bisa dikunci saat mengacak. */
@@ -58,10 +58,12 @@ export const acakGaya = ({ outfit = defaultOutfit(), tema = 'bebas', kunci = [],
   const satu = (list) => list[Math.floor(rng() * list.length)];
   const cocokTag = (item, tags) => !tags || item.tags?.some((x) => tags.includes(x));
   const pakai = []; // warna yang sudah dipakai
+  // Tema Gelap hanya menarik dari yang punya warna gelap, sebanyak apa pun baju terang di lemari.
+  const adaGelap = (item) => [null, ...coloursOf(item).filter((c) => !c.filter).map((c) => c.id)].some((c) => warnaDari(item, c)[2] < 50);
 
   const calon = (slot, only) => {
     const semua = open.filter((i) => i.slot === slot && (!only || only.includes(i.id)));
-    const pas = semua.filter((i) => cocokTag(i, slot === 'bg' ? t.latar : t.tags));
+    const pas = semua.filter((i) => cocokTag(i, slot === 'bg' ? t.latar : t.tags) && (slot === 'bg' || !t.gelap || adaGelap(i)));
     return pas.length ? pas : semua;
   };
   /** Satu item dan warnanya: yang terbaik dari beberapa tarikan. */

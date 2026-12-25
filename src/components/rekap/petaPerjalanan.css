@@ -1,0 +1,318 @@
+/* Peta perjalanan di Rekap 2026. Di HP petanya menempel di atas daftarnya, di layar lebar di sampingnya. */
+.pj {
+  --rute: var(--retro-burgundy);
+  --mutiara: radial-gradient(circle at 50% 50%, var(--rute) 0 1.6px, transparent 2.1px) center top / 6px 8px repeat-y;
+}
+
+.pj-tempel {
+  position: sticky;
+  top: 76px;
+  z-index: 2;
+}
+
+/* selama menempel, daftar yang sudah lewat tidak muncul lagi di sela menu dan peta */
+.pj[data-menempel] .pj-tempel::before {
+  content: '';
+  position: absolute;
+  inset: auto -4px 100%;
+  height: 80px;
+  background: var(--retro-bg-primary);
+}
+
+.pj-tempel::after {
+  content: '';
+  position: absolute;
+  inset: 100% 0 auto;
+  height: 18px;
+  background: linear-gradient(var(--retro-bg-primary), transparent);
+  pointer-events: none;
+}
+
+.pj-kartu {
+  /* petanya paling tinggi separuh layar, supaya daftarnya tetap kelihatan */
+  max-width: calc((52svh - 44px) * 1.53);
+  margin: 0 auto;
+  overflow: hidden;
+  container: kartu / inline-size;
+  border: 1px solid color-mix(in srgb, var(--retro-brown-dark) 30%, transparent);
+  border-radius: 16px;
+  background: #fffaf0;
+}
+
+.pj-peta {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 1140 / 745;
+  container-type: inline-size;
+  background: #a9cfc8;
+}
+
+.pj-peta img,
+.pj-peta svg {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.pj-peta canvas {
+  position: absolute;
+  left: 0;
+  top: 0;
+  max-width: none;
+  pointer-events: none;
+}
+
+.pj-peta path {
+  fill: none;
+  stroke: var(--rute);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-dasharray: 0.01 7;
+  vector-effect: non-scaling-stroke;
+}
+
+.pj-peta .pj-semua {
+  stroke-width: 2;
+  opacity: 0.28;
+}
+
+.pj-kota {
+  position: absolute;
+  width: 32px;
+  height: 32px;
+  margin: -16px 0 0 -16px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.pj-kota::before {
+  content: '';
+  position: absolute;
+  inset: 11px;
+  border: 2px solid var(--rute);
+  border-radius: 50%;
+  background: var(--retro-cream);
+  box-shadow: 0 0 0 1.5px var(--retro-cream);
+}
+
+.pj-kota[data-sudah]::before {
+  background: var(--rute);
+}
+
+.pj-kota span {
+  position: absolute;
+  color: var(--retro-text-primary);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 14px;
+  white-space: nowrap;
+  text-shadow: 0 0 3px #fdf6e3, 0 0 3px #fdf6e3, 0 0 3px #fdf6e3, 0 0 6px #fdf6e3;
+  transition: translate 0.3s;
+}
+
+.pj-kota[data-sisi='bawah'] span { left: 50%; top: 23px; translate: -50% 0; }
+.pj-kota[data-sisi='bawah-kanan'] span { left: 4px; top: 23px; }
+.pj-kota[data-sisi='atas'] span { left: 50%; bottom: 23px; translate: -50% 0; }
+.pj-kota[data-sisi='kanan'] span { left: 25px; top: 9px; }
+/* memberi tempat untuk gelembungnya (jari-jarinya sama dengan di PetaPerjalanan.jsx), dan tidak tertutup ekornya */
+.pj-kota[data-di] span { --geser: calc(clamp(17px, 7cqw, 34px) - 4px); z-index: 1; }
+.pj-kota[data-di][data-sisi='bawah'] span { translate: -50% var(--geser); }
+.pj-kota[data-di][data-sisi='bawah-kanan'] span { translate: 0 var(--geser); }
+.pj-kota[data-di][data-sisi='atas'] span { translate: -50% calc(0px - var(--geser)); }
+.pj-kota[data-di][data-sisi='kanan'] span { translate: var(--geser) 0; }
+
+.pj-kota[data-menempel]:not([data-di]) { visibility: hidden; }
+.pj-peta:has(.pj-kota[data-menempel][data-di]) .pj-kota[data-sisi='bawah']:not([data-di]):first-of-type span { visibility: hidden; }
+
+.pj-kota:focus-visible {
+  outline: 2px solid var(--retro-gold);
+  outline-offset: -4px;
+  border-radius: 50%;
+}
+
+.pj-hitung {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0;
+  padding: 9px 14px 10px;
+  color: var(--retro-text-secondary);
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.pj-hitung > span:first-child {
+  overflow: hidden;
+  color: var(--retro-text-primary);
+  font-weight: 700;
+  text-overflow: ellipsis;
+}
+
+.pj-hitung b {
+  color: var(--rute);
+  font-size: 17px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* di kartu yang sempit nama kotanya didahulukan; jumlah semuanya sudah ada di atas petanya */
+@container kartu (max-width: 320px) {
+  .pj-dari {
+    display: none;
+  }
+}
+
+.pj-daftar,
+.pj-daftar ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pj-daftar {
+  margin-top: 18px;
+}
+
+/* jarak antarkotanya: makin jauh, makin panjang */
+.pj-ruas {
+  display: flex;
+  align-items: center;
+  height: calc(26px + var(--km) * 0.036px);
+  margin: 3px 0;
+  padding-left: 30px;
+  background: var(--mutiara);
+  background-position: 5px 0;
+  color: var(--retro-text-muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.pj-singgah {
+  position: relative;
+  padding-left: 30px;
+}
+
+.pj-singgah::before {
+  content: '';
+  position: absolute;
+  left: 2px;
+  top: 9px;
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--rute);
+  border-radius: 50%;
+  background: var(--retro-cream);
+}
+
+.pj-daftar > li[data-sudah] > .pj-singgah::before {
+  background: var(--rute);
+}
+
+.pj-kepala {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 10px;
+}
+
+.pj-kepala h3 {
+  margin: 0;
+  color: var(--retro-text-primary);
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 30px;
+}
+
+.pj-daftar > li[data-di] h3 {
+  color: var(--rute);
+}
+
+.pj-kepala p {
+  margin: 0;
+  color: var(--retro-text-muted);
+  font-size: 13px;
+}
+
+.pj-show {
+  margin: 0;
+  color: var(--retro-text-primary);
+  font-size: 14px;
+  line-height: 22px;
+}
+
+.pj-singgah li {
+  display: flex;
+  gap: 10px;
+  padding: 2px 0;
+  color: var(--retro-text-primary);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.pj-tgl {
+  flex: 0 0 46px;
+  color: var(--retro-text-muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.pj-singgah em {
+  display: inline-block;
+  margin-left: 2px;
+  padding: 0 7px;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--rute) 11%, transparent);
+  color: var(--rute);
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 700;
+  line-height: 17px;
+}
+
+.pj-singgah small {
+  display: block;
+  color: var(--retro-text-muted);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+@media (min-width: 768px), (min-width: 560px) and (orientation: landscape) {
+  .pj {
+    display: grid;
+    grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+    align-items: start;
+    gap: 32px;
+  }
+
+  .pj-tempel {
+    top: max(84px, calc(50vh - 200px));
+  }
+
+  .pj-kartu {
+    max-width: calc((100svh - 140px) * 1.53);
+  }
+
+  .pj-tempel::after {
+    display: none;
+  }
+
+  .pj-daftar {
+    margin-top: 0;
+  }
+}
+
+/* HP yang dimiringkan: tombol jeda situsnya menutupi pojok kiri bawah, jadi tulisannya ringkas dan di kanan */
+@media (max-height: 460px) and (orientation: landscape) {
+  .pj-hitung {
+    justify-content: flex-end;
+  }
+
+  .pj-asal,
+  .pj-dari {
+    display: none;
+  }
+}

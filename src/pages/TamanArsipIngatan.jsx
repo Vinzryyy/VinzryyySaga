@@ -49,6 +49,7 @@ import PerpustakaanMusic from '../components/taman/r2/PerpustakaanMusic';
 import { BakedShell, ModelBoundary } from '../components/taman/peta/BakedModel';
 import '../components/taman/look/townShaders';
 import '../components/taman/kit/register';
+import RacikDulu from '../components/taman/kit/RacikDulu';
 import RoomShadows from '../components/taman/kit/RoomShadows';
 import { BakedPropsProvider } from '../components/taman/kit/BakedProps';
 import { BakedBook, BakedStackBase } from '../components/taman/r2/BakedBook';
@@ -3700,6 +3701,7 @@ const TamanArsipIngatanPage = () => {
             }}
             shadows={isMobile ? false : 'percentage'}
           >
+            <RacikDulu teks="Memuat perpustakaan..." kelas="bg-[#1a0e08]" />
             {/* Revamp: bayangan lembut otomatis (desktop). */}
             {!isMobile && <RoomShadows intensity={0.55} maxCasterSize={3.5} />}
             <ArsipScene

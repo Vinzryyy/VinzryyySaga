@@ -84,6 +84,39 @@ const vercelApiDev = (envFromVite) => ({
   },
 });
 
+// The splash in index.html. The frame of the home page's first screen is one
+// file for the splash and for the component that takes over from it; here it is
+// written into the page, where `@apricot-frame;` stands.
+const FRAME = "src/components/home/apricotHero/frame.css";
+const splashFrame = () => ({
+  name: "armeniaca-splash-frame",
+  transformIndexHtml: {
+    order: "pre",
+    handler: (html) => {
+      const css = fs.readFileSync(path.resolve(import.meta.dirname, FRAME), "utf8");
+      return html.replace("@apricot-frame;", () => css.replace(/\/\*[\s\S]*?\*\//g, ""));
+    },
+  },
+});
+
+// Build only: lets that splash paint with the HTML, instead of after the
+// site's CSS, which takes seconds on a slow phone. Browsers don't hold the page
+// back for a stylesheet meant for print; src/lib/siteStyles.js turns it on
+// before the app renders. It keeps its place in the <head>, so the CSS of a
+// lazy page still comes after it and wins.
+const splashBeforeStyles = () => ({
+  name: "armeniaca-splash-before-styles",
+  apply: "build",
+  transformIndexHtml: {
+    order: "post",
+    handler: (html) =>
+      html.replace(
+        /<link rel="stylesheet"([^>]*)>/g,
+        '<link rel="preload" as="style"$1>\n    <link rel="stylesheet"$1 media="print">',
+      ),
+  },
+});
+
 export default defineConfig(({ mode }) => {
   // Load all env (no prefix filter) so process.env can pick up
   // FIREBASE_SERVICE_ACCOUNT and other server-side secrets for api/ handlers
@@ -94,6 +127,8 @@ export default defineConfig(({ mode }) => {
       react(),
       tailwindcss(),
       vercelApiDev(env),
+      splashFrame(),
+      splashBeforeStyles(),
       process.env.ANALYZE && visualizer({
         filename: "dist/stats.html",
         gzipSize: true,

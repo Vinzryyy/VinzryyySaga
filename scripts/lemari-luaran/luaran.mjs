@@ -85,10 +85,14 @@ function hiasManset(j, c, manset, a, b, naik) {
 function depan(j, c, id) {
   const h = j.panjang;
   const samping = [[104, 440], [107, 500], [106, 560], [j.pinggang ?? 104, 622]];
-  if (h > 690) samping.push([117, 690]);
-  if (h > 780) samping.push([146, 780]);
-  if (h > 880) samping.push([162, 866]);
-  const ujung = [samping.at(-1)[0] + (h - samping.at(-1)[1]) * 0.12 + 2, h - 4];
+  // Yang panjang melebar ke bawah, supaya kelimannya jatuh di luar celana dan rok
+  // yang lebar (celana pendek, kargo); kalau lebih sempit, jaketnya tampak di belakang.
+  const panjang = h > 740;
+  if (h > 690) samping.push([panjang ? 122 : 117, 690]);
+  if (panjang) samping.push([146, 742]);
+  if (h > 800) samping.push([165, 786], [182, 826]);
+  if (h > 880) samping.push([194, 866]);
+  const ujung = [samping.at(-1)[0] + (h - samping.at(-1)[1]) * (panjang ? 0.32 : 0.12) + 2, h - 4];
   samping.push(ujung);
   const buka = j.buka; // garis bukaan dari leher ke keliman
   const bentuk = `M${buka[0][0]} ${buka[0][1]}Q80 366 118 383Q104 410 ${samping[0].join(' ')}${lewat(samping, 'L')}Q${n((ujung[0] + buka.at(-1)[0]) / 2)} ${h + 7} ${buka.at(-1)[0]} ${h}${lewat([...buka].reverse(), 'L')}Z`;
@@ -117,10 +121,10 @@ const rusuk = (pts, w, warna, c, jarak = 7) => {
   return `<path d="${lewat(pts)}${lewat([...luar].reverse(), 'L')}Z" fill="${warna}" stroke="${c.garis}" stroke-width="1.4" stroke-linejoin="round"/><path d="${s}" stroke="${ubah(warna, -0.25)}" stroke-width=".9" opacity=".75"/>`;
 };
 /** Keliman rib di bawah jaket pendek. */
-const pinggangRib = (h, uDalam, uLuar, t, warna, c, setrip) => {
+const pinggangRib = (h, uDalam, uLuar, t, warna, c, setrip, mekar = -2) => {
   let s = '';
-  for (let u = uDalam + 5; u < uLuar - 1; u += 5.5) s += `M${n(u)} ${n(h - t + 4)}L${n(u - 0.5)} ${h}`;
-  const d = `M${uDalam} ${h - t}Q${(uDalam + uLuar) / 2} ${h - t + 7} ${uLuar + 2} ${h - t - 4}L${uLuar - 2} ${h - 4}Q${(uDalam + uLuar) / 2} ${h + 7} ${uDalam} ${h}Z`;
+  for (let u = uDalam + 5; u < uLuar - 3; u += 5.5) s += `M${n(u)} ${n(h - t + 4)}L${n(u - 0.5)} ${h - 3}`;
+  const d = `M${uDalam} ${h - t}Q${(uDalam + uLuar) / 2} ${h - t + 7} ${uLuar - mekar} ${h - t - 4}L${uLuar + mekar} ${h - 4}Q${(uDalam + uLuar) / 2} ${h + 7} ${uDalam} ${h}Z`;
   const st = (setrip ? [0.36, 0.64] : []).map((k) => `<path d="M${uDalam + 1} ${n(h - t * k)}Q${(uDalam + uLuar) / 2} ${n(h - t * k + 7)} ${uLuar - 1} ${n(h - t * k - 4)}" stroke="${setrip}" stroke-width="3.2" fill="none"/>`).join('');
   return `${bidang(d, warna, c)}<path d="${s}" stroke="${ubah(warna, -0.25)}" stroke-width=".9" opacity=".7"/>${st}`;
 };
@@ -153,7 +157,7 @@ ${bidang('M34 351Q52 356 72 366L92 400Q70 420 56 424Q44 392 34 351Z', c.dasar, c
         // Rajut kabel: deretan "V" kecil, dan dua saku tempel.
         let v = '';
         for (const u of [82, 104, 126]) for (let y = 400; y < h - 30; y += 9) v += `M${u - 4 + (y - 400) * 0.03} ${y}l4 5l4 -5`;
-        return `<path d="${v}" fill="none" stroke="${c.dalam}" stroke-width="1.1" opacity=".45"/>${bidang('M80 742Q106 748 134 738L139 806Q110 816 83 811Z', c.dasar, c, 1.3)}<path d="M80 742Q106 748 134 738L135 751Q108 760 81 754Z" fill="${c.terang}" stroke="${c.garis}" stroke-width="1.1"/>`;
+        return `<path d="${v}" fill="none" stroke="${c.dalam}" stroke-width="1.1" opacity=".45"/>${bidang('M84 742Q112 748 142 738L150 806Q118 816 87 811Z', c.dasar, c, 1.3)}<path d="M84 742Q112 748 142 738L143.500 751Q114 760 85 754Z" fill="${c.terang}" stroke="${c.garis}" stroke-width="1.1"/>`;
       },
       lenganHias: (c) => {
         let v = '';
@@ -164,7 +168,7 @@ ${bidang('M34 351Q52 356 72 366L92 400Q70 420 56 424Q44 392 34 351Z', c.dasar, c
         }
         return `<path d="${v}" fill="none" stroke="${c.dalam}" stroke-width="1.1" opacity=".45"/>`;
       },
-      depanHias: (c, h) => `${rusuk([[34, 352], [44, 408], [52, 500], [56, 620], [60, 760], [64, h + 1]], 15, c.terang, c)}${pinggangRib(h + 2, 78, 161, 20, c.terang, c)}${[540, 610, 680, 750, 820].map((y) => kancing(61.5 + (y - 540) * 0.026, y, '#a9764c', c, 4)).join('')}`,
+      depanHias: (c, h) => `${rusuk([[34, 352], [44, 408], [52, 500], [56, 620], [60, 760], [64, h + 1]], 15, c.terang, c)}${pinggangRib(h + 2, 78, 196, 20, c.terang, c, null, 4)}${[540, 610, 680, 750, 820].map((y) => kancing(61.5 + (y - 540) * 0.026, y, '#a9764c', c, 4)).join('')}`,
     }),
   },
   blazer: {
@@ -201,7 +205,7 @@ ${bidang('M30 344Q56 340 88 356Q112 368 118 384Q104 404 82 416Q62 426 47 432Q36 
     warna: { kuning: '#f4cb52', 'biru-muda': '#8fc3ea', pink: '#f2a6b9' },
     buat: (hex) => ({
       panjang: 846, longgar: 18, sela: 'M120 696L124 710L129.500 725', manset: 20, buka: [[36, 354], [46, 410], [54, 500], [57, 620], [60, 740], [63, 846]],
-      isi: (c, h) => `<path d="M74 430Q80 620 86 ${h}L96 ${h}Q88 620 80 430Z" fill="#fff" opacity=".42"/>${bidang('M80 700Q106 706 134 696L140 772Q110 784 83 778Z', c.dasar, c, 1.3)}${bidang('M78 696Q106 702 136 691L138 712Q108 724 80 718Z', c.terang, c, 1.2)}${kancing(108, 711, '#fffaf0', c, 3)}<path d="M50 ${h - 12}Q110 ${h - 2} 170 ${h - 18}" stroke="${c.garis}" stroke-width="1" fill="none" opacity=".6"/>`,
+      isi: (c, h) => `<path d="M74 430Q80 620 86 ${h}L96 ${h}Q88 620 80 430Z" fill="#fff" opacity=".42"/>${bidang('M80 700Q106 706 134 696L140 772Q110 784 83 778Z', c.dasar, c, 1.3)}${bidang('M78 696Q106 702 136 691L138 712Q108 724 80 718Z', c.terang, c, 1.2)}${kancing(108, 711, '#fffaf0', c, 3)}<path d="M50 ${h - 12}Q120 ${h - 2} 192 ${h - 18}" stroke="${c.garis}" stroke-width="1" fill="none" opacity=".6"/>`,
       lenganHias: () => '<path d="M142 420Q150 500 162 580L170 580Q158 500 151 424Z" fill="#fff" opacity=".45"/><path d="M190 684Q200 720 208 762L213 760Q207 720 198 682Z" fill="#fff" opacity=".45"/>',
       depanHias: (c, h) => `${garis(`M66 430Q71 620 77 ${h}`, c, 1.1)}${[470, 548, 626, 704, 782].map((y) => kancing(61 + (y - 470) * 0.024, y, '#fffaf0', c, 4.4)).join('')}
 ${bidang('M30 344Q58 340 90 357Q114 369 121 386Q106 410 82 422Q62 432 48 440Q36 396 30 344Z', c.dasar, c)}<path d="M36 352Q44 394 52 430Q58 396 80 374Q58 357 36 352Z" fill="${c.dalam}"/><path d="M98 367Q92 394 64 420Q88 412 111 390Q108 377 98 367Z" fill="${c.teduh}"/>${garis('M80 374Q58 393 52 430M96 365Q90 392 66 418', c, 1.1)}<path d="M84 364Q80 380 66 396" stroke="#fff" stroke-width="3" opacity=".6" fill="none" stroke-linecap="round"/>`,
@@ -209,6 +213,10 @@ ${bidang('M30 344Q58 340 90 357Q114 369 121 386Q106 410 82 422Q62 432 48 440Q36 
   },
 };
 
+export { AX, bidang, cat, garis, jahit, lengan, lewat, lipat, n, ubah };
+
+// Dijalankan langsung: tulis luarannya. Diimpor (atasan.mjs): hanya alat gambarnya.
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
 mkdirSync(OUT, { recursive: true });
 for (const [id, l] of Object.entries(LUARAN)) {
   Object.entries(l.warna).forEach(([w, hex], i) => {
@@ -226,3 +234,4 @@ for (const [id, l] of Object.entries(LUARAN)) {
   });
 }
 console.log(`${Object.values(LUARAN).reduce((a, l) => a + Object.keys(l.warna).length, 0)} berkas di ${OUT}`);
+}

@@ -24,6 +24,7 @@ import { STIKER_MAX, tambahStiker } from '../lib/lemariStiker';
 import Stage from '../components/lemari/Stage';
 import Suasana from '../components/lemari/Suasana';
 import Wajah from '../components/lemari/Wajah';
+import { useKunciFokus } from '../hooks/useKunciFokus';
 import { countPlay } from '../lib/playCounter';
 import { claimGameBuah } from '../lib/gameRewards';
 import { KELOMPOK, LACI, kelompokDari } from '../lib/lemariKelompok';
@@ -81,7 +82,7 @@ import {
   tulisUkuran,
   tulisWajah,
 } from '../lib/lemariGaya';
-import { EKSPRESI, EKSPRESI_SET, JEDA_ELUS, bagianWajah, goyangLagu, wajahColek } from '../data/lemariWajah';
+import { EKSPRESI, EKSPRESI_SET, JEDA_ELUS, bagianWajah, goyangLagu, wajahColek, wajahNyanyi } from '../data/lemariWajah';
 import { KENANGAN } from '../data/lemariKenangan';
 import { bacaKenangan, gayaHari, kenanganBerikut, kenanganDi, muatShow, tanggalHari, tulisKenangan } from '../lib/lemariKenangan';
 import { readSoundOn, writeSoundOn } from '../lib/gameSfx';
@@ -108,7 +109,7 @@ const initialOutfit = (params) => {
 
 /** Round glass buttons in the dressing room's header. */
 const ICON_LOOK =
-  'h-9 w-9 sm:h-10 sm:w-10 flex-shrink-0 items-center justify-center rounded-full border border-white/15 bg-black/30 text-[#f6ece2] backdrop-blur transition-colors hover:border-[#e3bd6a]/60 hover:text-[#f0cf83] disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:border-white/15 disabled:hover:text-[#f6ece2]';
+  'relative before:absolute before:-inset-x-[3px] before:-inset-y-[5px] before:content-[\'\'] h-9 w-9 sm:h-10 sm:w-10 flex-shrink-0 items-center justify-center rounded-full border border-white/15 bg-black/30 text-[#f6ece2] backdrop-blur transition-colors hover:border-[#e3bd6a]/60 hover:text-[#f0cf83] disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:border-white/15 disabled:hover:text-[#f6ece2]';
 const ICON_BTN = `inline-flex ${ICON_LOOK}`;
 /** Only from 640px up (phones get these in the card sheet). */
 const ICON_BTN_SM = `hidden sm:inline-flex ${ICON_LOOK}`;
@@ -308,16 +309,19 @@ const SongPreview = ({ listen, onLagu }) => {
 };
 
 const YT = 'https://www.youtube-nocookie.com';
-/**
- * A fan upload of the song on YouTube (songs with no official release):
- * the youtube-nocookie player opens on tap, from the start to `end`.
- */
-const VideoClip = ({ listen, onLagu }) => {
-  const [open, setOpen] = useState(false);
+/** Pemutar YouTube yang terbuka sekarang: hanya satu, di panggung atau di cerita kostum. */
+let tutupPemutar = null;
+const bukaPemutar = (tutup) => {
+  playingPreview?.pause();
+  if (tutupPemutar !== tutup) tutupPemutar?.();
+  tutupPemutar = tutup;
+};
+
+/** Video YouTube-nya, langsung diputar begitu terpasang. */
+const PemutarYouTube = ({ listen, onLagu }) => {
   const frameRef = useRef(null);
   // Pemutar YouTube mengabari statusnya lewat postMessage (enablejsapi), tanpa skrip tambahan.
   useEffect(() => {
-    if (!open) return undefined;
     const dengar = (e) => {
       if (e.origin !== YT || e.source !== frameRef.current?.contentWindow) return;
       let info;
@@ -336,17 +340,124 @@ const VideoClip = ({ listen, onLagu }) => {
       window.removeEventListener('message', dengar);
       onLagu(null);
     };
-  }, [open, onLagu]);
-  const watch = `https://www.youtube.com/watch?v=${listen.youtube}`;
+  }, [onLagu]);
   const src = `${YT}/embed/${listen.youtube}?enablejsapi=1&origin=${encodeURIComponent(window.location.origin)}&autoplay=1&rel=0&modestbranding=1&playsinline=1&start=${listen.start || 0}${listen.end ? `&end=${listen.end}` : ''}`;
+  return (
+    <div className="aspect-video overflow-hidden rounded-lg bg-black">
+      <iframe
+        ref={frameRef}
+        onLoad={() => frameRef.current?.contentWindow?.postMessage('{"event":"listening"}', YT)}
+        src={src}
+        title={`${listen.title} (YouTube)`}
+        className="h-full w-full"
+        allow="autoplay; encrypted-media; picture-in-picture"
+        allowFullScreen
+        referrerPolicy="strict-origin-when-cross-origin"
+      />
+    </div>
+  );
+};
+
+/**
+ * Tombol "Lagu" di panggung: cuplikan resmi lagu kostum yang dipakai, tanpa
+ * membuka ceritanya. Lagu yang hanya ada di YouTube diputar di layar kecil di
+ * panggung (videonya harus kelihatan, aturan YouTube).
+ */
+const TombolLagu = ({ listen, onLagu }) => {
+  const audioRef = useRef(null);
+  const [state, setState] = useState('idle'); // idle | loading | playing | error
+  const [video, setVideo] = useState(false);
+  const tutupVideo = useCallback(() => setVideo(false), []);
+  useEffect(() => {
+    const audio = audioRef.current;
+    if (!audio) return undefined;
+    return () => {
+      if (!audio.paused) onLagu(null);
+      audio.pause();
+    };
+  }, [onLagu]);
+  const main = video || state === 'playing' || state === 'loading';
+  const tekan = async () => {
+    const audio = audioRef.current;
+    if (!audio) {
+      if (!video) bukaPemutar(tutupVideo);
+      setVideo(!video);
+      return;
+    }
+    if (!audio.paused) {
+      audio.pause();
+      return;
+    }
+    if (playingPreview && playingPreview !== audio) playingPreview.pause();
+    playingPreview = audio;
+    setState('loading');
+    try {
+      await audio.play();
+    } catch (e) {
+      setState(e?.name === 'AbortError' ? 'idle' : 'error');
+    }
+  };
+  return (
+    <>
+      <button
+        type="button"
+        onClick={tekan}
+        aria-label={video ? `Tutup cuplikan ${listen.title}` : main ? `Jeda cuplikan ${listen.title}` : `Putar cuplikan ${listen.title}`}
+        title={state === 'error' ? 'Cuplikan tidak bisa diputar, coba lagi' : listen.title}
+        className={`absolute left-12 top-[6.75rem] z-20 flex w-10 flex-col items-center rounded-full border py-1.5 text-white/90 transition-colors sm:left-[calc(min(11vw,170px)+0.5rem)] sm:top-16 ${main ? 'border-[#e3bd6a] bg-[#7c2d34]' : 'border-white/15 bg-black/45'}`}
+      >
+        <i className={`${state === 'loading' ? 'ri-loader-4-line animate-spin' : video ? 'ri-close-line' : main ? 'ri-pause-fill' : state === 'error' ? 'ri-error-warning-line' : 'ri-music-2-line'} text-xl leading-6`} aria-hidden="true" />
+        <span className="text-[9px] font-bold leading-3">Lagu</span>
+      </button>
+      {video && (
+        <div data-pemutar className="absolute bottom-3 left-1/2 z-30 w-[min(17rem,80%)] -translate-x-1/2 rounded-xl border border-[#e3bd6a]/60 bg-[#2b1016]/90 p-1.5 shadow-xl sm:bottom-auto sm:left-[calc(min(11vw,170px)+3.5rem)] sm:top-16 sm:translate-x-0">
+          <PemutarYouTube listen={listen} onLagu={onLagu} />
+          <p className="truncate px-1 pt-1 text-[10px] text-white/85">
+            {listen.title} · unggahan penggemar ({listen.channel})
+          </p>
+        </div>
+      )}
+      {listen.preview && (
+        <audio
+          ref={audioRef}
+          data-lagu-panggung
+          src={listen.preview}
+          preload="none"
+          onPlaying={() => {
+            setState('playing');
+            onLagu('main');
+          }}
+          onPause={(e) => {
+            setState('idle');
+            if (!e.currentTarget.ended) onLagu(null);
+          }}
+          onEnded={() => {
+            setState('idle');
+            onLagu('usai');
+          }}
+          onError={() => setState('error')}
+        />
+      )}
+    </>
+  );
+};
+
+/**
+ * A fan upload of the song on YouTube (songs with no official release):
+ * the youtube-nocookie player opens on tap, from the start to `end`.
+ */
+const VideoClip = ({ listen, onLagu }) => {
+  const [open, setOpen] = useState(false);
+  const tutup = useCallback(() => setOpen(false), []);
+  const watch = `https://www.youtube.com/watch?v=${listen.youtube}`;
   return (
     <div data-pemutar className="mt-3 rounded-xl border border-[#d4a574]/40 bg-white/70 p-2">
       <div className="flex items-center gap-3 pr-1">
         <button
           type="button"
           onClick={() => {
-            playingPreview?.pause();
-            setOpen((o) => !o);
+            if (!open) bukaPemutar(tutup);
+            setOpen(!open);
           }}
           aria-expanded={open}
           aria-label={open ? 'Tutup cuplikan' : `Putar cuplikan ${listen.title}`}
@@ -365,17 +476,8 @@ const VideoClip = ({ listen, onLagu }) => {
         </div>
       </div>
       {open && (
-        <div className="mt-2 aspect-video overflow-hidden rounded-lg bg-black">
-          <iframe
-            ref={frameRef}
-            onLoad={() => frameRef.current?.contentWindow?.postMessage('{"event":"listening"}', YT)}
-            src={src}
-            title={`${listen.title} (YouTube)`}
-            className="h-full w-full"
-            allow="autoplay; encrypted-media; picture-in-picture"
-            allowFullScreen
-            referrerPolicy="strict-origin-when-cross-origin"
-          />
+        <div className="mt-2">
+          <PemutarYouTube listen={listen} onLagu={onLagu} />
         </div>
       )}
     </div>
@@ -678,6 +780,7 @@ const Lemari = () => {
     return () => ro.disconnect();
   }, []);
 
+  useKunciFokus(lembarRef, sheet);
   // Esc closes the open sheet.
   useEffect(() => {
     if (!sheet) return undefined;
@@ -1176,14 +1279,27 @@ const Lemari = () => {
     </>
   );
   // Di ponsel, lembar cerita mengecil selama lagu diputar supaya Eli terlihat bergoyang.
+  // Selama cuplikan diputar Eli bernyanyi, berselang dengan ekspresi lagunya (kecuali pemain memilih muka sendiri).
+  const [bernyanyi, setBernyanyi] = useState(false);
+  const ikutNyanyi = lagu === 'main' && Boolean(match) && !wajahPilihan && !motionOff;
+  useEffect(() => {
+    if (!ikutNyanyi) return undefined;
+    setBernyanyi(true);
+    const id = setInterval(() => setBernyanyi((b) => !b), 1900);
+    return () => {
+      clearInterval(id);
+      setBernyanyi(false);
+    };
+  }, [ikutNyanyi]);
   const intip = sheet === 'info' && Boolean(lagu);
   useEffect(() => {
     if (intip) lembarRef.current?.querySelector('[data-pemutar]')?.scrollIntoView({ block: 'center' });
   }, [intip]);
   const activeTab = tab === 'acak' ? ACAK : LACI.find((t) => t.key === tab);
-  const suasana = (match?.set.bg === outfit.bg && match.set.suasana) || itemById.get(outfit.bg)?.suasana || null;
+  // Suasana lagunya berlaku di tempat lagu itu dan di panggung teater.
+  const suasana = ([match?.set.bg, 'bg-teater'].includes(outfit.bg) && match?.set.suasana) || itemById.get(outfit.bg)?.suasana || null;
   // Bunyi suasana; berhenti bersama "Jeda animasi", seperti gambarnya.
-  const tampil = colek ? wajahColek(colek.bagian, colek.ke) : lagu === 'salam' ? 'tenang' : lagu === 'senyum' ? 'ceria' : !motionOff && kilas && !(kilas === 'ceria' && ekspresi !== 'senyum') ? kilas : ekspresi;
+  const tampil = colek ? wajahColek(colek.bagian, colek.ke) : lagu === 'salam' ? 'tenang' : lagu === 'senyum' ? 'ceria' : ikutNyanyi && bernyanyi ? wajahNyanyi(match.set.id) : !motionOff && kilas && !(kilas === 'ceria' && ekspresi !== 'senyum') ? kilas : ekspresi;
   const gerak = colek ? tampil : lagu === 'salam' ? 'salam' : lagu === 'main' && match ? goyangLagu(match.set.id) : tampil;
   const suasanaBunyi = motionOff ? null : suasana;
   useEffect(() => (suasanaBunyi ? putarSuasana(suasanaBunyi, adaLagu) : undefined), [suasanaBunyi]);
@@ -1267,7 +1383,7 @@ const Lemari = () => {
           <button
             type="button"
             onClick={() => setSheet('card')}
-            className="ml-0.5 inline-flex h-9 flex-shrink-0 items-center gap-1.5 rounded-full sm:h-10 bg-gradient-to-b from-[#f0cf83] to-[#c8952a] px-3 text-xs font-black text-[#2a1416] shadow-[0_4px_18px_rgba(227,189,106,0.35)] transition-transform hover:-translate-y-px active:scale-95 sm:px-4"
+            className="relative before:absolute before:-inset-x-0.5 before:-inset-y-1 before:content-[''] ml-0.5 inline-flex h-9 flex-shrink-0 items-center gap-1.5 rounded-full sm:h-10 bg-gradient-to-b from-[#f0cf83] to-[#c8952a] px-3 text-xs font-black text-[#2a1416] shadow-[0_4px_18px_rgba(227,189,106,0.35)] transition-transform hover:-translate-y-px active:scale-95 sm:px-4"
             aria-label="Simpan kartu"
           >
             <i className="ri-image-add-line text-base" aria-hidden="true" />
@@ -1283,6 +1399,7 @@ const Lemari = () => {
           <>
             <img
               src={wideSrc(bgFile)}
+              fetchPriority="high"
               alt=""
               aria-hidden="true"
               draggable="false"
@@ -1372,7 +1489,7 @@ const Lemari = () => {
         )}
         {/* Tombol suara di ponsel: header sudah penuh. */}
         {tombolSuara('absolute left-12 top-2 z-20 flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-black/45 text-white/90 sm:hidden')}
-        {/* Jalan pintas ke 25 muka Eli. */}
+        {/* Jalan pintas ke muka-muka Eli. */}
         <button
           type="button"
           onClick={() => setTab('wajah')}
@@ -1382,6 +1499,13 @@ const Lemari = () => {
           <i className="ri-emotion-laugh-line text-xl leading-6" aria-hidden="true" />
           <span className="text-[9px] font-bold leading-3">Muka</span>
         </button>
+        {match?.set.listen && (
+          <TombolLagu
+            key={match.set.id}
+            listen={match.set.listen}
+            onLagu={onLagu}
+          />
+        )}
         {/* Pesan singkat (rak, luaran). */}
         <div role="status" aria-live="polite" className="pointer-events-none absolute inset-x-0 bottom-0.5 z-20 flex justify-center px-3 lg:bottom-1">
           {pesan && (
@@ -1452,7 +1576,7 @@ const Lemari = () => {
                     tabIndex={on ? 0 : -1}
                     onClick={() => setTab(t.key)}
                     onKeyDown={(e) => onTabKey(e, idx)}
-                    className={`relative h-8 flex-shrink-0 whitespace-nowrap rounded-full px-2 text-[11px] font-bold transition-colors sm:px-3.5 sm:text-xs ${
+                    className={`relative before:absolute before:inset-x-0 before:-top-2 before:bottom-0 before:content-[''] h-8 flex-shrink-0 whitespace-nowrap rounded-full px-2 text-[11px] font-bold transition-colors sm:px-3.5 sm:text-xs ${
                       on ? 'bg-[#e3bd6a]/20 text-[#f6d98f] ring-1 ring-inset ring-[#e3bd6a]/60' : 'text-white/70 hover:bg-white/10 hover:text-white'
                     }`}
                   >
@@ -1495,7 +1619,7 @@ const Lemari = () => {
             {tab === 'gayaku' && <p className="flex-shrink-0 text-[11px] text-white/65">{rak.length} dari {GAYA_MAX} · tersimpan di browser ini</p>}
             {tab === 'harian' && <p className="flex-shrink-0 text-[11px] text-white/65">{selesaiHari === today ? 'Sudah jadi kartu hari ini. Boleh bikin versi lain.' : 'Satu ajakan baru setiap hari, tanpa nilai.'}</p>}
             {tab === 'sets' && (
-              <label className="inline-flex flex-shrink-0 cursor-pointer items-center gap-2 text-[11px] text-white/70">
+              <label className="-mt-1 inline-flex h-9 flex-shrink-0 cursor-pointer items-center gap-2 pt-1 text-[11px] text-white/70">
                 <input
                   type="checkbox"
                   role="switch"
@@ -1513,7 +1637,7 @@ const Lemari = () => {
               </label>
             )}
             {tab === 'sets' && cutscenePref && (
-              <label className="inline-flex flex-shrink-0 cursor-pointer items-center gap-2 text-[11px] text-white/70" title="Cuplikan resmi lagu set diputar saat tirai menutup (set yang lagunya hanya ada di YouTube tetap tanpa lagu)">
+              <label className="-mt-1 inline-flex h-9 flex-shrink-0 cursor-pointer items-center gap-2 pt-1 text-[11px] text-white/70" title="Cuplikan resmi lagu set diputar saat tirai menutup (set yang lagunya hanya ada di YouTube tetap tanpa lagu)">
                 <input
                   type="checkbox"
                   role="switch"
@@ -1784,7 +1908,7 @@ const Lemari = () => {
               <p className={`text-[10px] font-black uppercase tracking-[0.28em] ${sheet === 'card' ? 'text-[color:var(--retro-burgundy)]' : 'text-[#e3bd6a]'}`}>
                 {JUDUL_LEMBAR[sheet]}
               </p>
-              <button type="button" autoFocus onClick={() => setSheet(null)} aria-label="Tutup" className="flex h-8 w-8 items-center justify-center rounded-full hover:bg-black/10">
+              <button type="button" onClick={() => setSheet(null)} aria-label="Tutup" className="-my-1.5 -mr-1.5 flex h-11 w-11 items-center justify-center rounded-full hover:bg-black/10">
                 <i className="ri-close-line text-lg" aria-hidden="true" />
               </button>
             </div>

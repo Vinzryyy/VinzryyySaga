@@ -3,6 +3,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { cwd } from 'node:process';
 import { describe, expect, it } from 'vitest';
+import { SKRIP_AWAL } from '../lemariAwal';
 
 // The site's Content-Security-Policy (vercel.json) runs scripts from the
 // site only, plus each inline script allowed by its hash, and lets no page
@@ -71,8 +72,12 @@ describe('Content-Security-Policy in vercel.json', () => {
     }
   });
 
+  it("allows the script the build adds to Lemari Eli's page (lib/lemariAwal.js)", () => {
+    expect(policyFor('/mini-games/lemari')['script-src'], `put ${hashOf(SKRIP_AWAL)} in the script-src`).toContain(hashOf(SKRIP_AWAL));
+  });
+
   it('lists no hash that no inline script has', () => {
-    const used = new Set(pages.flatMap(([file]) => inlineScripts(read(file)).map(hashOf)));
+    const used = new Set([...pages.flatMap(([file]) => inlineScripts(read(file)).map(hashOf)), hashOf(SKRIP_AWAL)]);
     const listed = JSON.parse(read('vercel.json'))
       .headers.flatMap((rule) => rule.headers)
       .filter((h) => h.key === 'Content-Security-Policy')
@@ -88,6 +93,15 @@ describe('Content-Security-Policy in vercel.json', () => {
     }
     expect(policyFor('/')['frame-ancestors']).toEqual(["'none'"]);
     expect(headersFor('/').find((h) => h.key === 'X-Frame-Options')?.value).toBe('DENY');
+  });
+
+  it('has no 3D text that needs a blob worker and a font CDN', () => {
+    // drei's <Text> (troika) needs both and this policy blocks both, without an
+    // error to catch: the Aula in ArmeniacaTown then stayed on "Memuat aula...".
+    const users = [...filesUnder('src', '.jsx'), ...filesUnder('src', '.js')].filter((file) =>
+      /import\s*\{[^}]*\bText\b[^}]*\}\s*from\s*['"]@react-three\/drei['"]|from\s*['"]troika-three-text['"]/.test(read(file)),
+    );
+    expect(users, 'use components/taman/kit/TulisanDatar').toEqual([]);
   });
 
   it('lets the realtime database connect over WebSocket', () => {
