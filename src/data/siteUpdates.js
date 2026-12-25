@@ -32,7 +32,7 @@ export const revoiceUpdate = (projects = ELI_PROJECTS) => {
 
 const WRITTEN = [
   {
-    date: '2026-12-24',
+    date: '2026-12-25',
     title: 'HP Gyaru Eli',
     text: 'HP lipat berpita macan yang didandani seperti outfit Eli di Jogja, dengan satu permata untuk tiap show teaternya. Tulis sesuatu untuk Eli di balik tutup baterainya, lalu simpan gambarnya.',
     to: '/mini-games/hp-gyaru',
