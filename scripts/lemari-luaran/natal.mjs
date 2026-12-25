@@ -6,7 +6,8 @@
  *   npm run build-lemari
  *
  * Gaun Santa, Sweater Natal, Topi Santa, Bando Rusa, Syal Natal, dan Kaus Kaki
- * Permen. Satu fungsi per barang; warnanya di daftar NATAL paling bawah.
+ * Permen, Kostum Sinterklas (dengan janggut), Kostum Rusa, dan Boots Bulu.
+ * Satu fungsi per barang; warnanya di daftar NATAL paling bawah.
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -143,6 +144,63 @@ const kausKaki = ([hex, dua]) => {
   return svg(cermin((k) => `<clipPath id="q${k}"><path d="${d}"/></clipPath><path d="${d}" fill="${c.dasar}"/><g clip-path="url(#q${k})">${g}<path d="${lewat(KAKI.map(([y, a]) => [a + 11, y]))}L0 1660V1160Z" fill="${c.garis}" opacity=".17"/><path d="${lewat(KAKI.map(([y, , b]) => [b - 7, y]))}L160 1660V1160Z" fill="${c.garis}" opacity=".12"/><path d="M0 1160H150V1192Q74 1204 0 1192Z" fill="${dua}"/><path d="M0 1192Q74 1204 150 1192" stroke="${c.garis}" stroke-width="1.200" fill="none"/></g><path d="${d}" fill="none" stroke="${c.garis}" stroke-width="1.700" stroke-linejoin="round"/>${pita(70, 1189, 0.62, hex, c.garis)}`));
 };
 
+/** Kostum Sinterklas: mantel merah berpinggir bulu, sabuk hitam, celana longgar. */
+const sinterklas = (hex) => {
+  const c = cat(hex);
+  const b = tepiBulu(c.garis);
+  const h = cat('#46414d');
+  const LUAR = [[812, 150], [880, 160], [960, 158], [1040, 147], [1120, 130], [1190, 123], [1236, 118.5], [1290, 119.500], [1350, 116], [1400, 107], [1446, 98], [1492, 95]];
+  const DALAM = [[812, 0], [880, 0], [925, 0], [950, 7], [1040, 10], [1120, 14], [1190, 22], [1236, 28.500], [1290, 32], [1350, 38], [1400, 46], [1446, 51], [1492, 50]];
+  const celana = `${lewat(LUAR.map(([y, u]) => [u, y]))}${lewat([...DALAM].reverse().map(([y, u]) => [u, y]), 'L')}Z`;
+  const kaki = (k) => `<clipPath id="c${k}"><path d="${celana}"/></clipPath><path d="${celana}" fill="${c.dasar}"/><g clip-path="url(#c${k})"><path d="${lewat(DALAM.map(([y, u]) => [u + 15, y]))}L0 1480V800Z" fill="${c.teduh}"/><path d="${lewat(LUAR.map(([y, u]) => [u - 12, y]))}L190 1480V800Z" fill="${c.teduh}" opacity=".7"/><path d="${lipat(20, 1090, 60, 1110, 100, 1098, 9)}${lipat(130, 1140, 96, 1162, 60, 1156, 9)}${lipat(24, 1200, 60, 1222, 96, 1212, 8)}${lipat(132, 1330, 100, 1362, 66, 1356, 9)}${lipat(26, 1390, 60, 1416, 96, 1404, 9)}${lipat(80, 900, 74, 960, 82, 1040, 8)}" fill="${c.teduh}"/><path d="M58 930Q56 1010 60 1080" stroke="${c.terang}" stroke-width="8" fill="none" stroke-linecap="round" opacity=".5"/></g>${garis('M126 1144Q108 1160 88 1158M28 1204Q50 1218 72 1216M114 1340Q102 1354 86 1356', c, 1.1)}<path d="${celana}" fill="none" stroke="${c.garis}" stroke-width="1.700" stroke-linejoin="round"/>${garis('M53 1478Q73 1487 93 1478', c, 1.1)}`;
+  const mantel = 'M112 383C106 420 108 480 107 540Q100 590 101 632Q120 720 158 796Q168 818 172 838Q86 860 0 862Q-86 860 -172 838Q-168 818 -158 796Q-120 720 -101 632Q-100 590 -107 540C-108 480 -106 420 -112 383Q-84 362 -48 354Q-34 384 0 396Q34 384 48 354Q84 362 112 383Z';
+  const krh = [[40, 344], [30, 374], [0, 392], [-30, 374], [-40, 344], [-70, 352], [-60, 398], [0, 428], [60, 398], [70, 352]];
+  const manset = [[212, 762], [226, 782], [228, 806], [206, 819], [184, 812], [172, 792], [167, 768], [192, 776]];
+  return svg(`${cermin(kaki)}<clipPath id="m"><path d="${mantel}"/></clipPath><path d="${mantel}" fill="${c.dasar}"/><g clip-path="url(#m)"><path d="M130 400L92 420Q90 520 90 600L84 640Q104 740 138 870H200V400ZM-130 400L-92 420Q-90 520 -90 600L-84 640Q-104 740 -138 870H-200V400Z" fill="${c.teduh}"/><path d="${[1, -1].map((s) => lipat(s * 66, 668, s * 82, 750, s * 96, 850, 12 * s) + lipat(s * 36, 672, s * 42, 760, s * 48, 856, 9 * s) + lipat(s * 80, 612, s * 64, 570, s * 70, 520, 8 * s) + lipat(s * 104, 470, s * 80, 492, s * 52, 486, 8 * s)).join('')}" fill="${c.teduh}"/></g><path d="${mantel}" fill="none" stroke="${c.garis}" stroke-width="1.700" stroke-linejoin="round"/>
+${bulu([[-15, 410], [15, 410], [15, 520], [15, 630], [16, 740], [18, 850], [-18, 850], [-16, 740], [-15, 630], [-15, 520]], 86, b, 'dp')}${bulu([[-174, 822], [-90, 840], [0, 846], [90, 840], [174, 822], [180, 852], [90, 872], [0, 878], [-90, 872], [-180, 852]], 74, b, 'km')}
+${bidang('M-104 614Q0 634 104 614L107 652Q0 674 -107 652Z', h.dasar, c, 1.600)}<path d="M-102 621Q0 641 102 621" stroke="${h.terang}" stroke-width="2.200" fill="none" opacity=".7"/>${bidang('M-27 618H27V672H-27Z', EMAS, c, 1.600)}<path d="M-16 629H16V661H-16Z" fill="${h.dasar}" stroke="${c.garis}" stroke-width="1.200"/><path d="M-22 623V667" stroke="#fff3cf" stroke-width="2.600"/><path d="M-20 645H4" stroke="${EMAS}" stroke-width="5"/>
+${cermin((k) => `${lengan({ longgar: 14, manset: 0 }, c, `s${k}`)}${bulu(manset, 18, b, `m${k}`)}`)}${bulu(krh, 48, b, 'kr')}`);
+};
+
+/** Kostum Rusa: gaun plush cokelat berperut krem, kalung lonceng, ujung lengan seperti kuku. */
+const rusa = ([hex, perut, kalung]) => {
+  const c = cat(hex);
+  const p = { ...cat(perut), garis: c.garis };
+  const kuku = cat(ubah(hex, -0.45));
+  const LEHER = 'Q-84 362 -48 354Q-34 384 0 396Q34 384 48 354Q84 362 112 383';
+  const tutul = [[-0.42, 0.84, 7], [0.42, 0.84, 7], [-0.7, 0.5, 9], [-0.9, 0.62, 7], [-0.72, 0.78, 8], [0.7, 0.5, 9], [0.9, 0.62, 7], [0.72, 0.78, 8]].map(([t, v, r]) => { const [x, y] = titik(t, v); return `<ellipse cx="${n(x)}" cy="${n(y)}" rx="${r}" ry="${r * 0.86}" fill="${perut}"/>`; }).join('');
+  const oval = 'M0 438C40 436 62 474 64 530C66 580 58 622 76 690C90 740 78 822 0 832C-78 822 -90 740 -76 690C-58 622 -66 580 -64 530C-62 474 -40 436 0 438Z';
+  const krh = [[42, 348], [30, 376], [0, 392], [-30, 376], [-42, 348], [-62, 356], [-50, 394], [0, 418], [50, 394], [62, 356]];
+  let ikal = '';
+  for (let i = 0; i < 22; i++) { const u = ((i * 37) % 100) - 50; const y = 470 + ((i * 53) % 350); ikal += `M${u} ${y}q4 5 9 0`; }
+  const ujung = (k) => `<clipPath id="u${k}"><path d="M150 776L240 742V840H150Z"/></clipPath><g clip-path="url(#u${k})">${lengan({ longgar: 13, manset: 0 }, { ...kuku, garis: c.garis }, `v${k}`)}</g>${bulu([[168, 764], [192, 758], [218, 742], [223, 762], [196, 780], [172, 786]], 15, p, `m${k}`)}${garis('M207 780Q205 792 207 806', c, 1.4)}`;
+  return svg(`${rok(c, {})}${tutul}${bulu([...datar(0.94, -1.02, 1.02, 16), ...datar(1.04, -1.03, 1.03, 16).reverse()], 96, p, 'kb')}
+<clipPath id="g"><path d="${badan(LEHER)}"/></clipPath><path d="${badan(LEHER)}" fill="${c.dasar}"/><g clip-path="url(#g)"><path d="M130 400L92 420Q92 500 94 556L78 640H140ZM-130 400L-92 420Q-92 500 -94 556L-78 640H-140Z" fill="${c.teduh}"/></g><path d="${badan(LEHER)}" fill="none" stroke="${c.garis}" stroke-width="1.700" stroke-linejoin="round"/>
+<path d="${oval}" fill="${perut}" stroke="${c.garis}" stroke-width="1.500"/><path d="${ikal}" stroke="${p.dalam}" stroke-width="1.700" fill="none" stroke-linecap="round" opacity=".7"/>
+${cermin((k) => `${lengan({ longgar: 13, manset: 0, lenganHias: () => `<g fill="${perut}"><ellipse cx="142" cy="450" rx="7" ry="6"/><ellipse cx="128" cy="496" rx="6" ry="5"/><ellipse cx="152" cy="530" rx="7" ry="6"/><ellipse cx="136" cy="576" rx="6" ry="5"/><ellipse cx="164" cy="610" rx="6" ry="5"/></g>` }, c, `s${k}`)}${ujung(k)}`)}
+${bulu(krh, 40, p, 'kr')}<path d="M-58 388Q0 436 58 388L60 400Q0 450 -60 400Z" fill="${kalung}" stroke="${c.garis}" stroke-width="1.500" stroke-linejoin="round"/>${pita(0, 426, 1.05, kalung, c.garis)}${lonceng(0, 434, 2, c.garis)}`);
+};
+
+/** Janggut dan kumis Sinterklas; mulutnya mengintip sedikit di bawah kumis. */
+const janggut = () => {
+  const b = { ...cat('#fffdf8'), garis: '#8a7f8e' };
+  const isi = [[-76, 250], [-66, 268], [-52, 288], [-26, 300], [0, 292], [26, 300], [52, 288], [66, 268], [76, 250], [80, 280], [74, 330], [58, 382], [32, 420], [0, 440], [-32, 420], [-58, 382], [-74, 330], [-80, 280]];
+  const kumis = 'M0 281C14 268 40 270 52 284C60 292 70 290 76 282C74 302 52 310 34 304C18 300 8 296 0 290C-8 296 -18 300 -34 304C-52 310 -74 302 -76 282C-70 290 -60 292 -52 284C-40 270 -14 268 0 281Z';
+  let helai = '';
+  for (const [u, y] of [[-56, 320], [-36, 330], [-14, 336], [12, 336], [34, 330], [56, 320], [-42, 368], [-18, 382], [8, 384], [32, 370], [-14, 414], [12, 412]]) helai += `M${u} ${y}q${u < 0 ? 5 : -5} 14 ${u < 0 ? 1 : -1} 28`;
+  return svg(`${bulu(isi, 62, b, 'jg')}<path d="${helai}" stroke="${b.dalam}" stroke-width="1.800" fill="none" stroke-linecap="round" opacity=".7"/><path d="${kumis}" fill="${b.dasar}" stroke="${b.garis}" stroke-width="1.600" stroke-linejoin="round"/>${garis('M10 287Q30 280 46 290M-10 287Q-30 280 -46 290M14 294Q30 292 40 298M-14 294Q-30 292 -40 298', b, 1)}`);
+};
+
+/** Boots pendek dengan mulut bulu. */
+const bootsBulu = (hex) => {
+  const c = cat(hex);
+  const b = tepiBulu(c.garis);
+  const sol = cat(hex === '#fbf4ea' ? '#c9b49c' : ubah(hex, -0.4));
+  const d = `${lewat([[110, 1392], [110, 1440], [107, 1490], [109, 1530], [116, 1572], [125, 1612], [127, 1644]])}L28 1644${lewat([[28, 1644], [31, 1606], [38, 1566], [41, 1526], [42, 1484], [41, 1440], [41, 1392]], 'L')}Z`;
+  const satu = (k) => `<path d="M26 1640H129Q131 1664 122 1668Q78 1676 32 1668Q24 1662 26 1640Z" fill="${sol.dasar}" stroke="${c.garis}" stroke-width="1.500" stroke-linejoin="round"/><clipPath id="z${k}"><path d="${d}"/></clipPath><path d="${d}" fill="${c.dasar}"/><g clip-path="url(#z${k})"><path d="${lewat([[53, 1390], [54, 1450], [54, 1520], [49, 1590], [42, 1650]])}L0 1650V1390Z" fill="${c.teduh}"/><path d="${lipat(110, 1500, 80, 1522, 46, 1512, 9)}${lipat(40, 1536, 74, 1554, 110, 1542, 8)}${lipat(112, 1456, 90, 1470, 62, 1466, 7)}" fill="${c.dalam}" opacity=".7"/><path d="M97 1424Q99 1460 95 1490M108 1580Q116 1604 116 1624" stroke="${c.terang}" stroke-width="6" fill="none" stroke-linecap="round" opacity=".7"/><path d="M34 1606Q78 1572 122 1606" stroke="${c.garis}" stroke-width="1.200" fill="none" opacity=".7"/></g><path d="${d}" fill="none" stroke="${c.garis}" stroke-width="1.700" stroke-linejoin="round"/>${bulu([[40, 1374], [76, 1381], [112, 1374], [114, 1408], [76, 1417], [38, 1408]], 23, b, `y${k}`)}`;
+  return svg(cermin(satu));
+};
+
 /** berkas: [warna → isi, gambar]; warna pertama tanpa akhiran. */
 const M = WARNA.merah;
 const HJ = WARNA['hijau-tua'];
@@ -152,6 +210,10 @@ const NATAL = {
   'acc-head_topi-santa': [WARNA, topiSanta],
   'acc-head_bando-rusa': [{ asli: null }, bandoRusa],
   'acc-neck_syal-natal': [{ merah: [M, PUTIH], 'hijau-tua': [HJ, PUTIH], pink: ['#f3a5ba', PUTIH] }, syal],
+  'dress_kostum-sinterklas': [{ merah: M, 'hijau-tua': HJ }, sinterklas],
+  'dress_kostum-rusa': [{ cokelat: ['#b98558', '#fbead2', M], putih: ['#e9dccb', '#fffaf2', M], pink: ['#f0aebb', '#fff3ee', '#d45563'] }, rusa],
+  'acc-neck_janggut-sinterklas': [{ asli: null }, janggut],
+  'shoes_boots-bulu': [{ hitam: '#4a4551', cokelat: '#9a6a47', merah: M, putih: WARNA.putih }, bootsBulu],
   'legs_kaus-kaki-permen': [{ merah: [PUTIH, M], 'hijau-tua': [PUTIH, HJ], pink: [PUTIH, '#f3a5ba'] }, kausKaki],
 };
 mkdirSync(OUT, { recursive: true });

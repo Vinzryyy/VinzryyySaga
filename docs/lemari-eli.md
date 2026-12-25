@@ -403,7 +403,8 @@ old share links still work. The two dresses no longer bring their own socks.
 **Korean-style set, 25 December 2026**, vectors too: Jaket Tweed, Jaket Bulu and
 Jaket Bomber (`luaran.mjs`), Rok Tweed (`rok.mjs`), Hanbok Aprikot (`gaun.mjs`)
 and Leg Warmer (`kaki.mjs`). **Christmas set**, same day (`natal.mjs`): Gaun
-Santa, Sweater Natal, Topi Santa, Bando Rusa, Syal Natal, Kaus Kaki Permen.
+Santa, Sweater Natal, Topi Santa, Bando Rusa, Syal Natal, Kaus Kaki Permen, Kostum Sinterklas with
+Janggut Sinterklas, Kostum Rusa, Boots Bulu.
 
 **Kardigan Pita** (24 December 2026) is our own drawing, a vector from
 `scripts/lemari-luaran/atasan.mjs` like Hoodie Es Krim: cable knit, striped rib,

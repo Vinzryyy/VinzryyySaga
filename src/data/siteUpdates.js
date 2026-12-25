@@ -34,7 +34,7 @@ const WRITTEN = [
   {
     date: '2026-12-25',
     title: 'Natal di Lemari Eli',
-    text: 'Gaun Santa, sweater rajut, topi Santa, dan bando rusa. Ada juga gaya Korea: setelan tweed, jaket bulu, bomber, leg warmer, dan hanbok bunga aprikot.',
+    text: 'Gaun Santa, kostum rusa, dan kostum Sinterklas lengkap dengan janggutnya. Ada juga gaya Korea: setelan tweed, jaket bulu, bomber, leg warmer, dan hanbok bunga aprikot.',
     to: '/mini-games/lemari',
     icon: 'ri-t-shirt-line',
   },

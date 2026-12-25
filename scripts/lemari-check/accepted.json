@@ -15,6 +15,10 @@
     "status": "ok",
     "why": "Celah di antara tali dan lengan jaket: memang desainnya."
   },
+  "cracks:dress-kostum-sinterklas": {
+    "status": "ok",
+    "why": "Ruang wajar antara lengan dan pinggang jaket, bukan sambungan bocor; dilihat 25 Des 2026."
+  },
   "cracks:shoes-sandal-hak-hitam": {
     "status": "ok",
     "why": "Celah di antara dua tali pergelangan: memang desainnya."
@@ -82,6 +86,16 @@
     "status": "ok",
     "why": "Kerah lebar di bahu, leher dan dada atas terbuka",
     "hash": "3b6b433779df"
+  },
+  "neck:dress-kostum-rusa": {
+    "status": "ok",
+    "why": "Kerah bulu dan kalung lonceng di pangkal leher, leher tetap kelihatan; dilihat 25 Des 2026.",
+    "hash": "c77f55b050a1"
+  },
+  "neck:dress-kostum-sinterklas": {
+    "status": "ok",
+    "why": "Kerah bulu di pangkal leher, leher tetap kelihatan; dilihat dari dekat 25 Des 2026.",
+    "hash": "a6e1e28808ab"
   },
   "neck:dress-kotak-navy": {
     "status": "ok",
@@ -325,6 +339,10 @@
   "skirt:dress-blue-rose+shoes-boots-tali-putih": {
     "status": "ok",
     "why": "Yang di belakang bot adalah sisi dalam jubah yang terbuka, jadi botnya memang di depannya."
+  },
+  "skirt:dress-kostum-sinterklas+*": {
+    "status": "ok",
+    "why": "Ini celana, bukan rok: celananya memang masuk ke dalam sepatu bot; dilihat 25 Des 2026."
   },
   "sleeve:dress-off-shoulder+outer-bolero-renda": {
     "status": "ok",
