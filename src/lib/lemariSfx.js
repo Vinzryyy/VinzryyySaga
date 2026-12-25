@@ -181,6 +181,26 @@ export const SUASANA = {
   },
   salju: { alas: (c, out) => angin(c, out, 420, 0.05), titik: (c, out) => nada(c, out, { hz: PENTA[5 + Math.floor(Math.random() * 4)] * 2, lama: 1.4, keras: 0.007 }), jeda: [2200, 5200] },
   kelopak: { alas: (c, out) => angin(c, out, 700, 0.03), titik: (c, out) => nada(c, out, { hz: PENTA[4 + Math.floor(Math.random() * 5)] * 2, lama: 1.1, keras: 0.009 }), jeda: [1600, 4200] },
+  /** Angin sore dan daun kering yang berdesir. */
+  daun: { alas: (c, out) => angin(c, out, 560, 0.04), titik: (c, out) => desir(c, out, { lama: 0.35 + Math.random() * 0.4, keras: 0.02, dari: 2600, ke: 4200, naik: 0.4 }), jeda: [1400, 4200] },
+  gelembung: {
+    alas: (c, out) => { const l = lapisan(c, out, { jenis: 'lowpass', hz: 260, keras: 0.08 }); return [l, ayun(c, l.g.gain, 0.12, 0.03)]; },
+    titik: (c, out) => { const hz = 380 + Math.random() * 520; nada(c, out, { hz, ke: hz * 1.8, lama: 0.09, keras: 0.014 }); },
+    jeda: [260, 1500],
+  },
+  /** Jangkrik jauh. */
+  kunang: { alas: (c, out) => angin(c, out, 340, 0.025), titik: (c, out) => [0, 0.07, 0.14].forEach((mulai) => nada(c, out, { hz: 4300, mulai, lama: 0.045, keras: 0.0045 })), jeda: [900, 2600] },
+  /** Letusan jauh: dentum rendah lalu gemeresik. */
+  kembangapi: {
+    alas: (c, out) => angin(c, out, 300, 0.02),
+    titik: (c, out) => {
+      nada(c, out, { hz: 95, ke: 45, lama: 0.5, keras: 0.05 });
+      desir(c, out, { mulai: 0.12, lama: 0.7, keras: 0.025, dari: 5200, ke: 2400 });
+    },
+    jeda: [1700, 4200],
+  },
+  /** Laut: derau rendah yang datang dan pergi. */
+  ombak: { alas: (c, out) => { const l = lapisan(c, out, { jenis: 'lowpass', hz: 620, keras: 0.06 }); return [l, ayun(c, l.g.gain, 0.12, 0.045), ayun(c, l.f.frequency, 0.12, 260)]; }, titik: (c, out) => desir(c, out, { lama: 1.8, keras: 0.02, dari: 1200, ke: 3000, naik: 0.5 }), jeda: [4200, 8000] },
 };
 
 /**

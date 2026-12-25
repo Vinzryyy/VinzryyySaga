@@ -445,14 +445,13 @@ export const SITE_CONFIG = {
     //
     // Update protocol: bump `theater` + `asOfDate` saat TSV diperbarui.
     careerStats: {
-      // Source: #JumlahShowJKT48 Week-46 recap (2026-11-15). The TSV
-      // per-show log still ends at #399 (2026-07-17); shows #400-#417
-      // need date/setlist rows before they appear in setlist counts.
-      asOfDate: '2026-11-15',
+      // Source: #JumlahShowJKT48 Week-46 recap (417 on 2026-11-15) plus the
+      // shows of 3, 5 and 8 December. Same count as the TSV per-show log.
+      asOfDate: '2026-12-08',
       // Lifetime theater shows (SHOW + in-theater EVENT). Includes
       // regular stages, Sousenkyo concerts, anniversary nights,
       // dedicated theater sessions. Excludes Video Calls, M&G, off-site.
-      theater: 417,
+      theater: 420,
     },
   },
 
@@ -461,31 +460,24 @@ export const SITE_CONFIG = {
     // "Terkini" quick-action cards right under the status hero.
     // `hint: 'nextEvent'` swaps the subtitle for the next scheduled
     // event date (from eli-schedule.json) when there is one.
+    // The first screen (components/home/apricotHero). index.html shows the
+    // photo and the title before any script has loaded, so a change to either
+    // goes there too (its test compares them).
     hero: {
-      eyebrow: 'Arsip Visual Independen',
-      title: 'Selamat Datang di Armeniaca',
-      subtitle: 'Arsip Visual Helisma Putri — Eli JKT48',
-      lead:
-        'Arsip visual independen untuk Helisma Putri (Eli JKT48) — member aktif Generasi 7 dari Bandung, kini di Team Dream untuk Fight 2026. Kami rawat panggung-panggungnya satu per satu, dari perayaan ulang tahun ke-26 hingga momen-momen yang belum datang.',
-      backgrounds: [
-        '/archive/img-002.webp',
-        '/archive/img-044.webp',
-        '/archive/img-046.webp',
-        '/archive/img-083.webp',
-        '/archive/img-084.webp',
-        '/archive/img-087.webp',
-        '/archive/img-088.webp',
-        '/archive/img-094.webp',
-        '/archive/img-128.webp',
-        '/archive/img-192.webp',
-        '/archive/img-205.webp',
-      ],
-      backgroundIntervalMs: 18000,
+      titleLines: ['Selamat datang', 'di Armeniaca'],
+      subtitle: 'Arsip Visual Helisma Putri, Eli JKT48.',
+      // Eli cut out of archive photo img-402 (CFD Jakarta, 7 June 2026).
+      photo: {
+        src: '/pembuka/eli-aprikot.webp',
+        alt: 'Eli tertawa sambil memegang mik, memakai seragam pelaut biru',
+        width: 1138,
+        height: 1494,
+      },
       primaryCta: { label: 'Jelajahi Memoria', hash: 'gallery', icon: 'ri-arrow-right-up-line' },
-      secondaryCta: { label: 'Mengenal Armeniaca', hash: 'about', icon: 'ri-information-line' },
+      secondaryCta: { label: 'Mengenal Armeniaca', hash: 'about' },
       // The invitation to Eli 2026 Wrapped on the first screen
-      // (components/home/WrappedInvite.jsx). After this date the hero is as
-      // it was before; the page itself stays in the navbar.
+      // (components/home/WrappedInvite.jsx). After this date the first screen
+      // goes on without it; the page itself stays in the navbar.
       wrapped: {
         label: 'Eli 2026 Wrapped',
         line: 'Setahun Eli dari dasar laut',

@@ -148,12 +148,12 @@ export default function KartuKenangan() {
     });
   };
   return (
-    <section className="mt-6">
+    <section>
       <h3 className="text-lg font-semibold" style={{ fontFamily: SERIF }}>
         Kartu kenangan
       </h3>
       {jadi ? (
-        <div className="mt-2 flex flex-col items-start gap-4 sm:flex-row sm:items-end">
+        <div className="mt-2 flex flex-col items-start gap-3">
           <canvas ref={ref} width={W} height={H} role="img" aria-label={`Kartu kenangan: ${tamat.length} cerita tamat, ${lubang.length} lubang karcis`} className="w-56 max-w-full rounded-md shadow-lg" />
           <div className="max-w-xs text-sm">
             <p className="opacity-80">Dibuat dari perjalananmu sendiri. Isinya bertambah tiap kali ada cerita yang tamat.</p>

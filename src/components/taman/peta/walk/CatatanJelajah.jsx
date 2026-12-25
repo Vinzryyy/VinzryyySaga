@@ -1,4 +1,4 @@
-/** Catatan jelajah di buku cap: yang sudah ketemu, dan kabar tentang sisanya. */
+/** Catatan jelajah di Buku Perjalanan: yang sudah ketemu, dan kabar tentang sisanya. */
 import React, { useSyncExternalStore } from 'react';
 import { KEJUTAN, TEMPAT, aktif, getJelajah, subscribeJelajah } from './jelajah';
 import BungaKelopak from '../../kit/BungaKelopak';
@@ -17,7 +17,7 @@ export default function CatatanJelajah() {
   const judul = 'text-lg font-semibold';
   const huruf = { fontFamily: '"Fraunces Variable", Georgia, serif' };
   return (
-    <section className="relative mt-6 rounded-lg bg-[#f8eed8] p-4 md:p-5">
+    <section className="relative">
       <h3 className={judul} style={huruf}>
         Tempat yang sudah didatangi
       </h3>

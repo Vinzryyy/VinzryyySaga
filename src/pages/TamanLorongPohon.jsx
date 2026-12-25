@@ -58,6 +58,7 @@ import {
   PerfHUD,
 } from '../components/taman/r1/perf';
 import '../components/taman/look/townShaders';
+import RacikDulu from '../components/taman/kit/RacikDulu';
 import RoomShadows from '../components/taman/kit/RoomShadows';
 import LorongScene from '../components/taman/lorong/LorongScene';
 import { STAND } from '../components/taman/lorong/layout';
@@ -271,6 +272,7 @@ const TamanLorongPohonPage = () => {
             }}
             shadows={isMobile ? false : 'percentage'}
           >
+            <RacikDulu teks="Menyusun konstelasi..." kelas="bg-[linear-gradient(180deg,#0a0d18_0%,#1f2335_40%,#2a1f2a_70%,#3a2820_100%)]" />
             <ClockSync clockRef={clockRef} />
             {/* Bayangan bulan lembut (desktop), kamera bayangan dipaskan otomatis. */}
             {!isMobile && <RoomShadows intensity={0.55} minCasterSize={0.12} />}

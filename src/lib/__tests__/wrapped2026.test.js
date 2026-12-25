@@ -1,7 +1,8 @@
 // @vitest-environment node
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { dataWrapped, liveWrapped, namaSetlist, showWrapped } from '../wrapped2026';
+import { dataWrapped, jamLive, liveWrapped, logTerkini, namaSetlist, sebutanShow, showWrapped } from '../wrapped2026';
+import { buildShowRecap } from '../rekap';
 import { LIVE_2026, LIVE_SAMPAI, SHOW_CADANGAN } from '../../data/wrapped2026';
 
 const jam = (iso) => Date.parse(`${iso}+07:00`);
@@ -53,6 +54,43 @@ describe('showWrapped', () => {
     const { show: s, lagi } = showWrapped(LOG, jadwal, jam('2027-02-01T12:00:00'));
     expect(s).toHaveLength(2);
     expect(lagi).toBeNull();
+  });
+});
+
+describe('show Ramadan', () => {
+  const specials = [{ id: 'R9', date: '2025-03-08', title: 'Lama' }, { id: 'R1', date: '2026-02-21', title: 'Z vs Alpha' }, { id: 'R2', date: '2026-03-05', title: 'The Challengers' }];
+
+  it('ikut dihitung menurut tanggal, tanpa menggeser nomor show lain', () => {
+    const { show: s, lagi } = showWrapped({ ...LOG, specials }, [show('2026-12-28')], jam('2026-12-23T12:00:00'));
+    expect(s.map((x) => [x.no, x.setlist])).toEqual([[371, 'Pertaruhan Cinta'], [-1, 'Z vs Alpha'], [-2, 'The Challengers'], [372, 'Dream Bakudan']]);
+    expect(lagi.no).toBe(373);
+    expect(s.map(sebutanShow)).toEqual(['Show ke-371', 'Show Ramadan', 'Show Ramadan', 'Show ke-372']);
+  });
+});
+
+describe('Rekap 2026 dan Wrapped', () => {
+  const asli = JSON.parse(readFileSync('public/data/eli-show-log.json', 'utf8'));
+
+  it.each(['2026-12-24T12:00:00', '2026-12-28T22:00:00', '2026-12-29T06:00:00'])('jumlah show dan setlistnya sama pada %s', (iso) => {
+    const kini = jam(iso);
+    const { show: s } = showWrapped(asli, SHOW_CADANGAN, kini);
+    const rekap = buildShowRecap(logTerkini(asli, SHOW_CADANGAN, kini), 2026);
+    expect(rekap.count).toBe(s.length);
+    expect(rekap.perMonth).toEqual(Array.from({ length: 12 }, (_, i) => s.filter((x) => +x.tgl.slice(5, 7) === i + 1).length));
+    const resmi = s.filter((x) => x.no > 0);
+    expect(rekap.setlists.map((x) => x.setlist).sort()).toEqual([...new Set(resmi.map((x) => x.setlist))].sort());
+    expect(rekap.last).toEqual({ no: resmi.at(-1).no, date: resmi.at(-1).tgl, setlist: resmi.at(-1).setlist });
+    expect(rekap.asOfDate).toBe(resmi.at(-1).tgl);
+  });
+
+  it('log tanpa isi tidak dikarang', () => {
+    expect(logTerkini(null, [], jam('2026-12-24T12:00:00')).shows).toEqual([]);
+  });
+});
+
+describe('jamLive', () => {
+  it('membulatkan ke bawah dan melewati yang lamanya tidak tercatat', () => {
+    expect(jamLive([{ lama: 50 }, { lama: null }, { lama: 129 }])).toBe(2);
   });
 });
 

@@ -38,6 +38,14 @@ describe('liveTheaterTotal', () => {
     expect(r.lastShow.date).toBe('2026-11-27T14:00:00+07:00');
   });
 
+  it('does not count the baseline day’s own evening show twice', () => {
+    const showLog = { totalShows: 420, asOfDate: '2026-12-08' };
+    const events = [show('2026-12-08T19:00:00+07:00'), show('2026-12-28T19:00:00+07:00')];
+    const total = (day) => liveTheaterTotal({ events, careerStats, showLog, nowMs: new Date(`${day}T00:00:00+07:00`).getTime() }).total;
+    expect(total('2026-12-24')).toBe(420);
+    expect(total('2026-12-29')).toBe(421);
+  });
+
   it('works with no events', () => {
     expect(liveTheaterTotal({ events: undefined, careerStats, showLog: null, nowMs }).total).toBe(417);
   });

@@ -773,17 +773,17 @@ export const ARME_DIALOGS = [
     label: 'Cap stasiun pertama tercetak',
     trigger: { type: 'event', event: 'cap-pertama', once: true },
     lines: [
-      'Dug! Itu cap stasiun pertamamu.',
-      'Tiap stasiun punya capnya sendiri. Bukunya ada di kiri atas, atau tekan B, buka kapan aja.',
+      'Dug! Cap pertamamu sudah ada di dalamnya.',
+      'Tiap pulau punya capnya sendiri. Bukunya ada di kiri atas, atau tekan B, buka kapan aja.',
     ],
   },
   {
     id: 'cap-lengkap',
     category: 'jalan',
-    label: 'Keenam cap stasiun lengkap',
+    label: 'Semua cap stasiun lengkap',
     trigger: { type: 'event', event: 'cap-lengkap', once: true },
     lines: [
-      'Enam cap. Kamu sudah singgah di semua stasiun, dari Kota sampai Senja.',
+      'Tujuh cap. Kamu sudah singgah di semua stasiun, dari Kota sampai Senja.',
       'Bukan hadiah apa-apa, sih. Cuma bukti kamu sudah menempuh seluruh perjalanannya.',
     ],
   },

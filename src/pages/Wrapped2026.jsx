@@ -11,13 +11,15 @@
  * halaman, dan itu membuat position: fixed mengikuti pembungkusnya.
  */
 
-import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import Seo from '../components/Seo';
 import { useMotionOff } from '../components/ui/MotionToggle';
 import { GAMBAR } from '../components/wrapped/gambar';
 import { buatMusik } from '../components/wrapped/musik';
+import { ID_PEMBUKA, isiPembuka } from '../components/wrapped/pembuka';
+import '../components/wrapped/pembuka.css';
 import '../components/wrapped/wrapped.css';
 import { LIVE_2026, LIVE_SAMPAI, LIVE_SUMBER, OBROLAN, SHOW_CADANGAN } from '../data/wrapped2026';
 import { loadLiveRecaps } from '../hooks/useLiveRecaps';
@@ -25,10 +27,11 @@ import { setMotionOff } from '../lib/motionPref';
 import { PAGES } from '../lib/pageMeta';
 import { loadSchedule } from '../lib/scheduleSource';
 import { dataWrapped } from '../lib/wrapped2026';
+import { rememberWelcome } from '../lib/wrappedInvite';
+import { orNull } from '../utils/patience';
 
 /** Jadwal dan Rekap Live hanya menambah log show, jadi keduanya tidak boleh menahan halaman. */
 const SABAR = 5000;
-const palingLama = (janji) => Promise.race([janji, new Promise((beres) => setTimeout(beres, SABAR, null))]).catch(() => null);
 
 const muatLog = async () => {
   const r = await fetch('/data/eli-show-log.json', { cache: 'no-cache' });
@@ -40,8 +43,8 @@ const muatSemua = async () => {
   const [mesin, log, jadwal, recaps] = await Promise.all([
     import('../components/wrapped/mesin'),
     muatLog(),
-    palingLama(loadSchedule()),
-    palingLama(loadLiveRecaps()),
+    orNull(loadSchedule(), SABAR),
+    orNull(loadLiveRecaps(), SABAR),
   ]);
   const data = dataWrapped({
     log,
@@ -56,8 +59,21 @@ const muatSemua = async () => {
   return { bukaWrapped: mesin.bukaWrapped, data };
 };
 
-/** Layar pembuka situs atau tirai kelopaknya menutup sekitar satu detik pertama. Pembukaan Wrapped mulai sesudahnya. */
+/** Tirai kelopaknya menutup sekitar satu detik pertama. Pembukaan Wrapped mulai sesudahnya. */
 const TIRAI = 1000;
+
+const pembukaTampil = () => document.getElementById(ID_PEMBUKA);
+
+/** Layar pembukanya, untuk yang datang dari halaman lain. Paling depan di <body>, di bawah halaman ini. */
+const pasangPembuka = () => {
+  const el = document.createElement('div');
+  el.id = ID_PEMBUKA;
+  el.setAttribute('role', 'status');
+  el.setAttribute('aria-label', 'Memuat Eli 2026 Wrapped');
+  el.innerHTML = isiPembuka(GAMBAR.pembuka);
+  document.body.prepend(el);
+  return el;
+};
 
 /** Kartu grafis yang dilepas browser dua kali dalam semenit: jangan dicoba lagi, pakai versi tanpa 3D. */
 const SEMENIT = 60_000;
@@ -69,13 +85,24 @@ const Wrapped2026 = () => {
   const [isi, setIsi] = useState(null);
   const [gagal, setGagal] = useState(false);
   const [mulai, setMulai] = useState({ ke: 0, rata: false });
-  const [mulaiPada] = useState(() => performance.now() + TIRAI);
+  const { key, state } = useLocation();
+  // yang menyelam dari beranda, atau yang membuka tautannya langsung, tidak lewat tirai
+  const [mulaiPada] = useState(() => performance.now() + (state?.dive || pembukaTampil() ? 0 : TIRAI));
   const [musik] = useState(buatMusik);
   const menyala = useSyncExternalStore(musik.dengar, () => musik.menyala);
   const diam = useMotionOff();
   const [sistemDiam] = useState(() => !diam && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-  const { key } = useLocation();
   const navigate = useNavigate();
+
+  // Tautan yang dibuka langsung sudah membawa layar pembukanya di HTML-nya. Yang menyelam dari beranda tidak perlu: airnya sudah penuh.
+  useLayoutEffect(() => {
+    const el = pembukaTampil() ?? (state?.dive ? null : pasangPembuka());
+    return () => el?.remove();
+  }, [state]);
+
+  useEffect(() => {
+    if (gagal) pembukaTampil()?.remove();
+  }, [gagal]);
 
   useEffect(() => {
     let batal = false;
@@ -87,6 +114,16 @@ const Wrapped2026 = () => {
   }, []);
 
   useEffect(() => () => musik.tutup(), [musik]);
+
+  // sebelum huruf ikonnya terunduh, gambar di tombolnya cuma kotak kosong
+  useEffect(() => {
+    const el = akar.current;
+    const ada = () => { el.dataset.ikon = 1; };
+    (document.fonts?.load('20px remixicon') ?? Promise.resolve()).then(ada, ada);
+  }, []);
+
+  // yang sudah ke sini tidak perlu diajak lagi waktu membuka beranda
+  useEffect(rememberWelcome, []);
 
   // Halaman di belakangnya kosong; jangan ikut tergulir.
   useEffect(() => {
@@ -112,6 +149,7 @@ const Wrapped2026 = () => {
       mulaiDari: babak.current,
       mulaiPada,
       rata: mulai.rata,
+      pembuka: pembukaTampil(),
       // di latar belakang kartu grafisnya belum bisa diminta lagi: tunggu halamannya dilihat
       saatHilang: () => (document.hidden ? document.addEventListener('visibilitychange', ulang, { once: true }) : ulang()),
       saatGagal: () => setMulai((m) => ({ ke: m.ke + 1, rata: true })),

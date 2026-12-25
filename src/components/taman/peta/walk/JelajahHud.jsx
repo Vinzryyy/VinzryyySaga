@@ -4,12 +4,15 @@
  */
 import React, { useEffect, useState, useSyncExternalStore } from 'react';
 import { useAdaTeks } from '../linimasa/adaTeks';
+import { punyaBuku } from '../linimasa/buku';
+import { linimasaActive } from '../linimasa/layout';
 import { getKisah } from '../linimasa/kisahBandung';
 import { getKisahRead, subscribeKisahRead } from '../linimasa/kisahRead';
 import { CAHAYA, jumlahCahaya } from '../linimasa/konser';
 import HitungKelopak from '../../kit/HitungKelopak';
 import { getJelajah, kabari, subscribeJelajah } from './jelajah';
 import { pill } from './hudStyle';
+import PapanSkor from './PapanSkor';
 
 const KENAL_KEY = 'armeniaca.anginKenal';
 const kenal = () => {
@@ -55,6 +58,10 @@ export default function JelajahHud({ bus, isMobile, live }) {
       tiup();
     };
     window.addEventListener('keydown', onKey);
+        // Belum membawa Buku Perjalanan: tunjukkan di mana ia menunggu.
+    const tb = setTimeout(() => {
+      if (!punyaBuku() && linimasaActive() && !bus.jalan?.ride) kabari('Ada buku untukmu', 'Di mimbar kayu dekat Pohon Terakhir.');
+    }, 3500);
     const t = kenal()
       ? 0
       : setTimeout(() => {
@@ -63,6 +70,7 @@ export default function JelajahHud({ bus, isMobile, live }) {
     return () => {
       window.removeEventListener('keydown', onKey);
       clearTimeout(t);
+      clearTimeout(tb);
     };
   }, [live, bus, isMobile]);
 
@@ -122,6 +130,8 @@ export default function JelajahHud({ bus, isMobile, live }) {
           </span>
         </div>
       )}
+
+      {live && <PapanSkor isMobile={isMobile} />}
 
       {live && no > lewat && !tunggu && (
         <div

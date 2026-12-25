@@ -14,16 +14,17 @@
  * Data comes from public/data/, so every EliRecorder publish (which triggers
  * a deploy) gets previews for its new notes and recaps.
  *
- * It also gives dist/index.html, the home page, a preload of the first hero
- * slide (src/lib/homeHero.js explains why); the per-page copies go without.
- * dist/index.html also answers the URLs that have no file of their own
- * (pages missing from PAGES, admin pages, 404s), so those get the preload
- * too until they are added to PAGES.
+ * /wrapped-2026 also gets its own opening screen in place of the site's splash
+ * (src/lib/wrappedOpening.js explains why). If that can't be made, the page
+ * keeps the splash and the build goes on.
+ * /mini-games/lemari gets its opening pictures and scripts named in <head>
+ * (src/lib/lemariAwal.js), with the same fallback.
  *
  * Usage: node scripts/prerender-meta.js [buildDir], buildDir defaulting to
  * dist/ (pass another one to try it on a scratch build).
  */
 
+import { readFileSync } from 'node:fs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -31,8 +32,9 @@ import { publishedNotes } from '../src/lib/eliNotes.js';
 import { publicRecaps } from '../src/lib/liveRecaps.js';
 import { mergeEnrichments } from '../src/lib/galleryEnrichments.js';
 import { injectMeta, prerenderRoutes, routeFile } from '../src/lib/prerender.js';
-import { homeHeroSlides, injectHeroPreload, stripHeroPreload } from '../src/lib/homeHero.js';
-import { SITE_CONFIG } from '../src/config/siteConfig.js';
+import { injectWrappedOpening } from '../src/lib/wrappedOpening.js';
+import { injectLemariAwal } from '../src/lib/lemariAwal.js';
+import { PAGES } from '../src/lib/pageMeta.js';
 import { GALLERY_IMAGES } from '../src/data/galleryData.js';
 import NEWS_ARTICLES from '../src/data/newsArticles.js';
 
@@ -50,10 +52,29 @@ const readData = async (file) => {
 };
 const exists = (p) => fs.access(p).then(() => true, () => false);
 
+const withOpening = async (html) => {
+  try {
+    const [css, files] = await Promise.all([fs.readFile(path.join(root, 'src/components/wrapped/pembuka.css'), 'utf8'), fs.readdir(path.join(dist, 'assets'))]);
+    return injectWrappedOpening(html, { css, files });
+  } catch (e) {
+    console.warn(`prerender-meta: ${PAGES.wrapped2026.path} keeps the site's splash: ${e.message}`);
+    return html;
+  }
+};
+
+const withLemariAwal = async (html) => {
+  try {
+    const assets = path.join(dist, 'assets');
+    return injectLemariAwal(html, { files: await fs.readdir(assets), read: (f) => readFileSync(path.join(assets, f), 'utf8') });
+  } catch (e) {
+    console.warn(`prerender-meta: ${PAGES.lemari.path} loads its pictures late: ${e.message}`);
+    return html;
+  }
+};
+const OWN_HEAD = { [PAGES.wrapped2026.path]: withOpening, [PAGES.lemari.path]: withLemariAwal };
+
 try {
-  // Stripped so a second run on the same build doesn't copy the home page's
-  // own preload into every page.
-  const template = stripHeroPreload(await fs.readFile(path.join(dist, 'index.html'), 'utf8'));
+  const template = await fs.readFile(path.join(dist, 'index.html'), 'utf8');
   const [notes, recaps, enrichments] = await Promise.all(['eli-notes.json', 'live-recaps.json', 'gallery-enrichments.json'].map(readData));
   const { routes, skipped } = prerenderRoutes({
     notes: publishedNotes(notes),
@@ -72,19 +93,12 @@ try {
     }
     const out = path.join(dist, file);
     await fs.mkdir(path.dirname(out), { recursive: true });
-    await fs.writeFile(out, injectMeta(template, route.meta));
+    const html = injectMeta(template, route.meta);
+    await fs.writeFile(out, (await OWN_HEAD[route.path]?.(html)) ?? html);
     written += 1;
   }
   for (const s of skipped) console.warn(`prerender-meta: skipped ${s.path}: ${s.reason}`);
   console.log(`prerender-meta: wrote ${written} pages with their own link preview`);
-
-  const [hero] = homeHeroSlides({ hero: SITE_CONFIG.home?.hero, eli: SITE_CONFIG.eli });
-  if (hero && (await exists(path.join(publicDir, hero)))) {
-    await fs.writeFile(path.join(dist, 'index.html'), injectHeroPreload(template, hero));
-    console.log(`prerender-meta: the home page preloads its first hero slide ${hero}`);
-  } else {
-    console.warn(`prerender-meta: first hero slide ${hero} is not a file in public/, so the home page gets no preload`);
-  }
 } catch (e) {
   console.error(`prerender-meta: ${e.message}`);
   process.exit(1);

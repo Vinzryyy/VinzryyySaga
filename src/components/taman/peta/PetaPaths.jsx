@@ -44,9 +44,9 @@ const PLAZA_FEATHER = 0.5;
 // Tepi halaman bergelombang pelan, seperti alun-alun.
 const halamanR = (H, i, th) => H.r + 0.12 * Math.sin(3 * th + 0.6 + i) + 0.07 * Math.sin(7 * th + 1.9);
 
-const C_EDGE = new THREE.Color('#b79f74');
-const C_MID = new THREE.Color('#cdb489');
-const C_WORN = new THREE.Color('#dcc69e');
+const C_EDGE = new THREE.Color('#94805a');
+const C_MID = new THREE.Color('#ab946c');
+const C_WORN = new THREE.Color('#bda67f');
 
 // Penampang jalan: kiri → kanan.
 const CROSS_K = [-1, -0.52, 0, 0.52, 1];
@@ -283,7 +283,7 @@ const TANPA_BATU = [
   [KAMPUNG.x, KAMPUNG.z, 0.66],
   [0, 0, 1.35],
 ];
-const NADA = ['#e9ddc4', '#dccdb0', '#e2d6c2', '#d2c4aa', '#ece4d2', '#d9cdbb'].map((h) => new THREE.Color(h));
+const NADA = ['#b9ad97', '#a89b84', '#b3a894', '#9d917d', '#c2b8a4', '#aa9f8d'].map((h) => new THREE.Color(h));
 const BATU_JALAN = { noCast: true, walkIgnore: true };
 
 /**

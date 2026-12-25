@@ -1,85 +1,8 @@
 {
   "source": "https://jkt48connect.com",
   "sourceNote": "Eli (Helisma Putri): theater shows and M&G / 2-Shot / Video Call sessions from the last 30 days and upcoming, plus older shows not in eli-show-log.json yet. closedProducts: sales over, not read again.",
-  "eventCount": 10,
+  "eventCount": 9,
   "events": [
-    {
-      "kind": "SHOW",
-      "code": "SHB149",
-      "title": "Sambil Menggandeng Erat Tanganku",
-      "set_list": "Sambil Menggandeng Erat Tanganku",
-      "date": "2026-11-12T19:00:00+07:00",
-      "start_time": "19:00",
-      "end_time": "21:00",
-      "team": "DREAM",
-      "venue": "JKT48 Theater",
-      "members": [
-        {
-          "name": "Delynn",
-          "member_id": "2",
-          "url_key": "adeline-wijaya"
-        },
-        {
-          "name": "Olla",
-          "member_id": "88",
-          "url_key": "febriola-sinambela"
-        },
-        {
-          "name": "Ella",
-          "member_id": "97",
-          "url_key": "gabriela-abigail"
-        },
-        {
-          "name": "Gita",
-          "member_id": "104",
-          "url_key": "gita-sekar-andarini"
-        },
-        {
-          "name": "Greesel",
-          "member_id": "107",
-          "url_key": "greesella-adhalia"
-        },
-        {
-          "name": "Eli",
-          "member_id": "112",
-          "url_key": "helisma-putri"
-        },
-        {
-          "name": "Ekin",
-          "member_id": "120",
-          "url_key": "jacqueline-immanuela"
-        },
-        {
-          "name": "Marsha",
-          "member_id": "152",
-          "url_key": "marsha-lenathea"
-        },
-        {
-          "name": "Mikaela",
-          "member_id": "162",
-          "url_key": "mikaela-kusjanto"
-        },
-        {
-          "name": "Nachia",
-          "member_id": "178",
-          "url_key": "nina-tutachia"
-        },
-        {
-          "name": "Oline",
-          "member_id": "185",
-          "url_key": "oline-manuel"
-        },
-        {
-          "name": "Nala",
-          "member_id": "221",
-          "url_key": "shabilqis-naila"
-        }
-      ],
-      "is_birthday_show": true,
-      "is_video_call": false,
-      "url": "https://jkt48.com/theater/schedule",
-      "source": "jkt48connect"
-    },
     {
       "kind": "SHOW",
       "code": "SH3911",
@@ -535,5 +458,5 @@
     "EXDB2E",
     "EXEA33"
   ],
-  "fetchedAt": "2026-12-23T06:12:02.051Z"
+  "fetchedAt": "2026-12-24T14:06:47.089Z"
 }

@@ -49,6 +49,16 @@
     "lufs": -20,
     "judul": "Singgah di kota"
   },
+  "samudra": {
+    "bpm": 66,
+    "ketuk": 4,
+    "bar": 8,
+    "lama": 29.09090702947846,
+    "awal": 0.25,
+    "nada": "E mayor",
+    "lufs": -20,
+    "judul": "Menyeberang laut"
+  },
   "koper": {
     "bpm": 84,
     "ketuk": 4,

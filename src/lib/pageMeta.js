@@ -49,13 +49,13 @@ export const PAGES = {
   rekap2026: {
     path: '/rekap-2026',
     title: 'Rekap 2026',
-    description: 'Rekap 2026 Eli JKT48 dari arsip Armeniaca: panggung teater, setlist, unit song, momen favorit penggemar, dan foto sepanjang tahun.',
+    description: 'Rekap 2026 Eli JKT48 dari arsip Armeniaca: panggung teater, kota tempat Eli tampil, setlist, unit song, momen favorit penggemar, dan foto sepanjang tahun.',
   },
   wrapped2026: {
     path: '/wrapped-2026',
     title: 'Eli 2026 Wrapped',
     description: 'Setahun Eli JKT48 dari dasar laut: satu sisik duyung untuk tiap show teater, satu mutiara untuk tiap live, dan musik di tiap bagian. Tandai show yang kamu tonton, lalu simpan gambarnya.',
-    image: `${SITE_URL}/og/wrapped-2026.jpg`,
+    image: `${SITE_URL}/og/eli-2026-wrapped.jpg`,
   },
   happyHelismaDay26: {
     path: '/happy-helisma-day-26',

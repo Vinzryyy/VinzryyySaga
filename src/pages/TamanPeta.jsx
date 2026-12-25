@@ -55,6 +55,7 @@ import { gsap } from 'gsap';
 import { playSfx } from '../lib/townSfx';
 import { omikujiStatus } from '../lib/omikuji';
 import { BAB, KISAH, LINIMASA, STORY } from '../components/taman/peta/linimasa/layout';
+import { lakukanMain } from '../components/taman/peta/linimasa/mainPulau';
 import { lakukanTunas } from '../components/taman/peta/linimasa/tunasSibuk';
 import { PAPAN_STORY, SANGGAR_ID, SANGGAR_STORY, JPO_STORY, SATE_STORY, TARI_STORY } from '../components/taman/peta/linimasa/bandung';
 import { markKisahRead } from '../components/taman/peta/linimasa/kisahRead';
@@ -64,9 +65,10 @@ import LenteraForm from '../components/taman/peta/linimasa/LenteraForm';
 import { CAPS, capForPrompt, getCaps, stampCap } from '../components/taman/peta/linimasa/capStasiun';
 import { NYALA_ID, ambilCahaya, kabarCahaya, kartuKonser, nyalakanPanggung } from '../components/taman/peta/linimasa/konser';
 import { kabarKelopak } from '../components/taman/kit/kelopakRuang';
-import { getJelajah, kabari } from '../components/taman/peta/walk/jelajah';
+import { TEMPAT, kabari, setJelajah } from '../components/taman/peta/walk/jelajah';
 import { lakukan } from '../components/taman/peta/acara';
 import { useAdaTeks } from '../components/taman/peta/linimasa/adaTeks';
+import { BUKU_LANDMARK, ambilBuku, punyaBuku } from '../components/taman/peta/linimasa/buku';
 import CapBook from '../components/taman/peta/linimasa/CapBook';
 
 // Momen Jalan Linimasa per id (termasuk kelulusan di teras).
@@ -187,12 +189,13 @@ const TamanPetaPage = () => {
   const [dprPilihan, setDpr] = useState(() => tingkatDpr(isMobile ? 1.5 : 2).at(-1));
   const dpr = Math.min(dprPilihan, tingkatDpr(dprMaks).at(-1));
   const [walkPrompt, setWalkPrompt] = useState(null);
-  // Buku cap stasiun terbuka: menjeda mode jalan seperti kartu lain.
+  // Buku Perjalanan terbuka: menjeda mode jalan seperti kartu lain.
   const [capBookOpen, setCapBookOpen] = useState(false);
   const openCapBook = useCallback(() => {
-    if (Object.keys(getCaps()).length || getJelajah().ketemu.size) setCapBookOpen(true);
+    if (punyaBuku()) setCapBookOpen(true);
+    else kabari('Bukunya belum kamu ambil', 'Ada di mimbar kayu dekat Pohon Terakhir.');
   }, []);
-  const closeCapBook = useCallback(() => setCapBookOpen(false), []);
+  const bukuBaru = useRef(false);
   // Daftar tujuan kereta terbuka: menjeda mode jalan juga.
   const [pindahOpen, setPindahOpen] = useState(false);
   const openPindah = useCallback(() => setPindahOpen(true), []);
@@ -235,6 +238,21 @@ const TamanPetaPage = () => {
   const [walkDragLook, setWalkDragLook] = useState(false);
   const [walkReady, setWalkReady] = useState(false);
   const [walkBus] = useState(createWalkBus);
+  // Buku yang baru diambil: begitu ditutup, angin menunjukkan jalan ke stasiun.
+  const closeCapBook = useCallback(() => {
+    setCapBookOpen(false);
+    if (!bukuBaru.current) return;
+    bukuBaru.current = false;
+    window.dispatchEvent(new CustomEvent('arme:trigger', { detail: 'cap-pertama' }));
+    setJelajah({ tujuan: { ...TEMPAT.find((t) => t.id === 'st-kota'), jenis: 'tempat' } });
+    walkBus.tiup?.();
+    kabari('Singgahi enam pulau', 'Mulai dari Pulau Bandung. Kelopaknya menunjukkan jalan ke Stasiun Kota.');
+  }, [walkBus]);
+  const naikDariBuku = useCallback((id) => {
+    bukuBaru.current = false;
+    setCapBookOpen(false);
+    walkBus.pergi?.(id);
+  }, [walkBus]);
   const walkNearSeen = useRef(new Set());
   const compassRotateRef = useRef(null);
   // Hidden discoveries — 8 easter egg objek tersembunyi di sudut peta,
@@ -771,11 +789,10 @@ const TamanPetaPage = () => {
     setWalkPrompt(id);
     // Tiba di stasiun Kereta Kenangan → cap tintanya tercetak ke buku.
     const cap = capForPrompt(id);
-    if (cap && stampCap(cap)) {
+    if (cap && (cap !== 'kota' || punyaBuku()) && stampCap(cap)) {
       playSfx('stamp');
       const n = Object.keys(getCaps()).length;
-      const ev = n === CAPS.length ? 'cap-lengkap' : n === 1 ? 'cap-pertama' : null;
-      if (ev) window.dispatchEvent(new CustomEvent('arme:trigger', { detail: ev }));
+      if (n === CAPS.length) window.dispatchEvent(new CustomEvent('arme:trigger', { detail: 'cap-lengkap' }));
     }
     if (id && !walkNearSeen.current.has(id)) {
       walkNearSeen.current.add(id);
@@ -787,6 +804,12 @@ const TamanPetaPage = () => {
       // Di peron: pilih tujuannya dulu.
       if (id === 'kereta-turun') walkBus.kereta?.(id);
       else openStasiun(id.slice('kereta-'.length));
+      return;
+    }
+    if (id === BUKU_LANDMARK.id) {
+      bukuBaru.current = ambilBuku();
+      playSfx('stamp');
+      openCapBook();
       return;
     }
     if (id === 'senja-lepas') {
@@ -805,8 +828,8 @@ const TamanPetaPage = () => {
       playSfx('paperSlide');
       return;
     }
-    if (id.startsWith('tunas-')) {
-      const pesan = lakukanTunas(id);
+    if (id.startsWith('tunas-') || id.startsWith('main-')) {
+      const pesan = id.startsWith('main-') ? lakukanMain(id) : lakukanTunas(id);
       if (pesan) kabari(...pesan);
       return;
     }
@@ -883,6 +906,7 @@ const TamanPetaPage = () => {
     if (id.startsWith('konser-') || id.startsWith('kota-')) {
       const k = kartuKonser(id);
       if (!k) return;
+      markKisahRead(id); // tercatat di Buku Perjalanan
       playSfx('paperSlide');
       setPetakPreview({ id, ...k, statusOnly: true });
       return;
@@ -987,7 +1011,7 @@ const TamanPetaPage = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [walkPhase, walkPaused]);
 
-  // Tombol B di mode jalan: buka buku cap (tutupnya diurus CapBook sendiri).
+  // Tombol B di mode jalan: buka Buku Perjalanan (tutupnya diurus CapBook sendiri).
   useEffect(() => {
     if (walkPhase !== 'on' || walkPaused) return undefined;
     const onKey = (e) => {
@@ -1249,7 +1273,7 @@ const TamanPetaPage = () => {
             </div>
           )}
           {walkPhase === 'on' && (!walkPaused || capBookOpen) && (
-            <CapBook isMobile={isMobile} open={capBookOpen} onOpen={openCapBook} onClose={closeCapBook} />
+            <CapBook isMobile={isMobile} open={capBookOpen} onOpen={openCapBook} onClose={closeCapBook} onNaik={naikDariBuku} />
           )}
           {walkPhase === 'on' && walkReady && (!walkPaused || pindahOpen) && (
             <PindahPulau

@@ -38,7 +38,7 @@ export function useBakedPiece(name) {
   return null;
 }
 
-function Loader({ name, tex, normal, roughness, relief, terang, freeOld, onReady }) {
+function Loader({ name, tex, normal, roughness, relief, terang, freeOld, olah, onReady }) {
   const { geo, map } = useBakedModel(name, tex || name);
   // Tanpa relief: pinjam URL tekstur warna (sudah di cache) supaya hook tetap
   // satu dan pergantian normal ↔ tanpa-normal tidak memasang ulang Loader.
@@ -64,12 +64,13 @@ function Loader({ name, tex, normal, roughness, relief, terang, freeOld, onReady
       normalMap,
       normalScale: normalMap ? new THREE.Vector2(relief, -relief) : new THREE.Vector2(1, 1),
     });
+    olah?.(material);
     onReady({ geo, material });
     return () => {
       onReady(null);
       material.dispose();
     };
-  }, [geo, map, normalMap, roughness, relief, terang, onReady]);
+  }, [geo, map, normalMap, roughness, relief, terang, olah, onReady]);
   return null;
 }
 
@@ -92,6 +93,7 @@ export function BakedPropsProvider({
   normal = true,
   enabled = true,
   freeOld = false,
+  olah, // fungsi (material) => …, dipasang sebelum materialnya dipakai; harus tetap
   children,
 }) {
   const [value, setValue] = useState(null);
@@ -118,6 +120,7 @@ export function BakedPropsProvider({
               relief={relief}
               terang={terang}
               freeOld={freeOld}
+              olah={olah}
               onReady={setValue}
             />
           </Suspense>

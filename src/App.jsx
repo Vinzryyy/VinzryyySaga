@@ -297,7 +297,10 @@ function AppShell() {
             <Route path="/photostrip/bareng" element={<PhotostripBarengPage />} />
             <Route path="/vivo" element={<VivoPage />} />
             <Route path="/denyut" element={<DenyutPage />} />
-            <Route path="/armeniacaTown" element={<TamanPage />} />
+            {/* The way into the town fetches three.js. With a Suspense of its own the
+                curtain and the town's gate answer the press at once; without it the
+                old page would just stand there until that download is in. */}
+            <Route path="/armeniacaTown" element={<Suspense fallback={<PageSkeleton />}><TamanPage /></Suspense>} />
             <Route path="/armeniacaTown/peta" element={<TamanPetaPage />} />
             <Route path="/armeniacaTown/r1" element={<TamanLorongPohonPage />} />
             <Route path="/armeniacaTown/r2" element={<TamanArsipIngatanPage />} />

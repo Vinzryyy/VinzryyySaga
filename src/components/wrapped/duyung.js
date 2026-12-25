@@ -47,10 +47,10 @@ const BAHAN = /* glsl */`uniform vec3 uKam, uAtas, uTengah, uDasar, uSurya, uL; 
   vec3 pelangi(float x) { return .5+.5*cos(6.28318*(x+vec3(0., .33, .67))); }
   vec3 layar(vec3 c) { c = max(c, 0.); return c/(c+.155)*1.019; }`;
 
-const LETAK_SISIK = /* glsl */`attribute vec4 aI, aS, aK; uniform vec4 uKawanan[2];
+const LETAK_SISIK = /* glsl */`attribute vec4 aI, aS, aK; uniform vec4 uKawanan[2]; uniform float uIsi;
   vec3 diKulit(vec2 q) {
-    vec3 P, M, K; float bs = aK.w > 1.5 ? 1.32 : 1., th = aI.y+bs*q.x*${HW.toFixed(5)}, s = aI.x+(q.y-.3)*2.15*aI.z*bs, r, h; kerangka(s, P, M, K); r = uW*jari(s);
-    float riak = .05*pow(max(0., sin(aI.x*15.-uT*1.6+aS.x)), 3.)+.03*(aS.y-.5); h = r*(.03+(.125+riak+.5*aK.y+.12*(bs-1.)/.32)*q.y+.05*(1.-q.x*q.x)*sin(3.1416*min(1., q.y*1.08)));
+    vec3 P, M, K; float bs = aK.w > 1.5 ? max(uIsi, .01) : 1., th = aI.y+bs*q.x*${HW.toFixed(5)}, s = aI.x+(q.y-.3)*2.15*aI.z*bs, r, h; kerangka(s, P, M, K); r = uW*jari(s);
+    float riak = .05*pow(max(0., sin(aI.x*15.-uT*1.6+aS.x)), 3.)+.03*(aS.y-.5); h = r*(.03+(.125+riak+.5*aK.y)*q.y+.05*(1.-q.x*q.x)*sin(3.1416*min(1., q.y*1.08)));
     return P+M*cos(th)*(r*.82+h)+K*sin(th)*(r+h);
   }
   vec3 pusat(float t) { float a = 6.28318*(aS.x*.62+aS.w*.04)+t*(.13+.03*aS.y); return uKawanan[0].xyz+vec3(cos(a)*uKawanan[1].x*(.8+.4*aS.z), sin(a)*uKawanan[1].y+(aS.y-.5)*uKawanan[0].w+.3*sin(t*.6+aS.w*20.), sin(a+.9)*uKawanan[1].z*(.7+.6*aS.w)); }
@@ -60,7 +60,7 @@ const LETAK_SISIK = /* glsl */`attribute vec4 aI, aS, aK; uniform vec4 uKawanan[
   }
   vec3 letak(vec2 q) { float e = aK.x*aK.x*(3.-2.*aK.x); if (e >= 1.) return diKulit(q); vec3 b = bebas(q); if (e <= 0.) return b; vec3 k = diKulit(q); return mix(b, k, e)+vec3(sin(aS.x*50.), cos(aS.y*50.), .8)*sin(3.1416*e)*(1.-e)*.9; }`;
 
-/** Sisiknya. aK: lekat, sorot, warna (2 ke atas: show tahun ini), istimewa (1 mutiara, 2 tempat kosong). */
+/** Sisiknya. aK: lekat, sorot, warna (2 ke atas: show tahun ini), istimewa (1 mutiara, 2 show berikutnya: pucat, tepinya berdenyut, dan baru tumbuh waktu ekornya lengkap). */
 const sisikV = /* glsl */`${TULANG} ${LETAK_SISIK} varying vec3 vX, vY, vQ; flat varying vec4 vS, vI; varying vec4 vK;
   void main() { vec3 a = letak(position.xy), b = letak(position.xy+vec2(.05, 0.)), c = letak(position.xy+vec2(0., .035)); vX = normalize(b-a); vY = normalize(c-a); vN = normalize(cross(b-a, c-a)); vQ = position; vS = aS; vI = aI; vK = aK; tempat(a); }`;
 const sisikF = /* glsl */`${BAHAN} varying vec3 vX, vY, vQ; flat varying vec4 vS, vI; varying vec4 vK;
@@ -69,12 +69,12 @@ const sisikF = /* glsl */`${BAHAN} varying vec3 vX, vY, vQ; flat varying vec4 vS
     vec2 q = vec2(vQ.x*.8, (vQ.y-.10)*1.35); float rho = length(q)+1e-4, ph = atan(q.x, q.y+.08), w = fwidth(rho*74.), jl = smoothstep(2.6, .5, w); vec2 g = q/rho; vec3 N0 = N;
     float gel = cos(rho*74.+vS.x*6.+1.5*sin(ph*3.))*.06+cos(rho*17.+vS.y*9.)*.07; N = normalize(N+jl*gel*(vX*g.x+vY*g.y)+jl*.07*cos(ph*30.)*smoothstep(.85, .2, rho)*(vX*g.y-vY*g.x)+(vX*(vS.z-.5)+vY*(vS.w-.5))*.20);
     float kos = step(1.5, vK.w), mut = vK.w*(1.-kos), baru = step(1.5, vK.z), nada = vK.z-2.*baru, tepi = max(smoothstep(.80, 1., abs(vQ.z))*smoothstep(.15, .45, vQ.y), smoothstep(.90, 1., vQ.y)), nv = max(dot(N, V), 0.), gl0 = smoothstep(.10, .70, vQ.y), ao = mix(1., mix(.07, 1., gl0*gl0)*mix(1., .55, smoothstep(.45, 1., abs(vQ.x))*(1.-smoothstep(.45, .95, vQ.y))), vK.x);
-    vec3 alb = mix(vec3(.002, .10, .125), vec3(.010, .40, .375), smoothstep(.15, .9, vQ.y)); alb = mix(alb, vec3(.008, .23, .42), nada*.8); alb = mix(alb, mix(vec3(.30, .018, .14), vec3(.92, .13, .36), smoothstep(.1, .85, vQ.y)), baru); alb *= .72+.62*vS.x; alb = mix(alb, mix(vec3(.30, .95, .80), vec3(1.2, .62, .74), baru), tepi*.32); alb = mix(alb, vec3(.95, .74, .58), mut*.9);
-    vec3 pl = pelangi(nv*1.45+vS.x*.30+vI.x*1.1+rho*.40+uT*.02), f0 = mix(mix(vec3(.05, .24, .23), vec3(.30, .10, .17), baru), pl*vec3(.85, .72, .85), .55); f0 = mix(f0, vec3(.85, .74, .62)*mix(vec3(1.), pl, .4), mut*.8);
+    vec3 alb = mix(vec3(.002, .10, .125), vec3(.010, .40, .375), smoothstep(.15, .9, vQ.y)); alb = mix(alb, vec3(.008, .23, .42), nada*.8); alb = mix(alb, mix(vec3(.30, .018, .14), vec3(.92, .13, .36), smoothstep(.1, .85, vQ.y)), baru); alb *= .72+.62*vS.x; alb = mix(alb, mix(vec3(.30, .95, .80), vec3(1.2, .62, .74), baru), tepi*.32); alb = mix(alb, vec3(.95, .74, .58), mut*.9); alb = mix(alb, mix(vec3(.30, .05, .13), vec3(.86, .27, .43), smoothstep(.05, .8, vQ.y)), kos);
+    vec3 pl = pelangi(nv*1.45+vS.x*.30+vI.x*1.1+rho*.40+uT*.02), f0 = mix(mix(vec3(.05, .24, .23), vec3(.30, .10, .17), baru), pl*vec3(.85, .72, .85), .55); f0 = mix(f0, vec3(.85, .74, .62)*mix(vec3(1.), pl, .4), mut*.8); f0 = mix(f0, vec3(.62, .24, .36)*mix(vec3(1.), pl, .3), kos*.7);
     vec3 L = normalize(uL), Hh = normalize(L+V), R = reflect(-V, N), ch = uSurya*.42, sek = putihkan(langitD(), baru*.75); float ks = .52+.55*kaus(vD), nl = dot(N, L), nh = max(dot(N, Hh), 0.), a2 = .010, D = a2/(3.1416*pow(nh*nh*(a2-1.)+1., 2.)), F = pow(1.-nv, 5.);
     vec3 amb = mix(putihkan(uDasar, baru*.75)*1.3, sek*.62, smoothstep(-.95, 1., N.y))*mix(.55, 1., smoothstep(0., .8, dot(N0, V))), c = alb*(amb*ao+ch*ks*ao*(max(nl, 0.)*1.5+.35*max(-nl, 0.)*tepi)); vec3 sp = f0+(1.-f0)*F*.8;
     c += pantul(R)*sp*ao*.80+ch*ks*sp*min(D*.30, 14.)*smoothstep(-.1, .5, nl)*ao; c += mix(mix(langitD(), vec3(.2, .9, .8), .5), vec3(1., .45, .62), baru*.7)*pow(1.-max(dot(N0, V), 0.), 3.5)*.40*ao; c = mix(c, c*vec3(.30, .45, .5), blk*.7*vK.x);
-    c += (1.-vK.x)*(alb*langitD()*(1.1+.9*vQ.y)+langitD()*(.05+.35*tepi)+pl*pantul(R)*.26); c += vK.y*(mix(vec3(.45, 1.15, .98), vec3(1.25, .55, .8), baru)*(.22+.9*tepi)+pl*.25); c = mix(c, mix(uDasar*.8, uTengah*.5, vQ.y)+pantul(R)*(.05+.9*F)+(uSurya*.9+pl*.6)*(tepi*(.95+.35*sin(uT*2.1))+(.05+.04*sin(uT*2.1))*vQ.y), kos); c *= mix(1., .25, uRedup*(1.-min(1., vK.y*2.6))*(1.-kos)); gl_FragColor = vec4(layar(c), 1.);
+    c += (1.-vK.x)*(alb*langitD()*(1.1+.9*vQ.y)+langitD()*(.05+.35*tepi)+pl*pantul(R)*.26); c += vK.y*(mix(vec3(.45, 1.15, .98), vec3(1.25, .55, .8), baru)*(.22+.9*tepi)+pl*.25); c += kos*vec3(1., .50, .66)*(tepi*(.42+.30*sin(uT*2.1))+(.05+.05*sin(uT*2.1))*vQ.y); c *= mix(1., .25, uRedup*(1.-min(1., vK.y*2.6))); gl_FragColor = vec4(layar(c), 1.);
   }`;
 
 /** Badan kaca di bawah sisik: ekornya sudah berbentuk sebelum sisiknya lengkap. uv.x: putaran. */
@@ -92,13 +92,13 @@ const kainF = /* glsl */`${BAHAN} varying vec2 vQ; uniform float uIsi;
   float n1(float x) { float i = floor(x), f = fract(x); f = f*f*(3.-2.*f); return mix(h11(i), h11(i+1.), f); }
   void main() {
     vec3 N = normalize(vN), V = normalize(uKam-vP); if (dot(N, V) < 0.) N = -N; float v = vQ.y, u = vQ.x;
-    float gigi = .055*n1(u*46.+3.)+.035*n1(u*120.); if (v > 1.-gigi) discard;
+    float ujung = 1.-.045*n1(u*5.+3.)-.012*n1(u*17.+.5), potong = smoothstep(ujung, ujung-max(2.2*fwidth(v), .012), v); if (potong <= 0.) discard;
     float w1 = max(fwidth(u*17.), .02), j1 = smoothstep(.30+w1, .10, abs(fract(u*17.)-.5)), j2 = smoothstep(.24+w1, .08, abs(fract(u*17.+.5)-.5))*smoothstep(.22, .5, v), j3 = smoothstep(.22+w1*2., .06, abs(fract(u*34.+.25)-.5))*smoothstep(.55, .8, v)*.7, jr = max(j1, max(j2, j3))*(1.-.45*v), hl = pow(.5+.5*sin(u*150.), 4.)*.22*smoothstep(.1, .5, v)*smoothstep(.09, .03, w1);
     vec3 L = normalize(uL); float nl = dot(N, L), nv = max(dot(N, V), 0.), ks = .55+.50*kaus(vD), F = pow(1.-nv, 3.);
-    vec3 warna = mix(vec3(.01, .34, .36), vec3(.03, .72, .66), smoothstep(0., .45, v)); warna = mix(warna, vec3(.42, .50, .92), smoothstep(.40, .80, v)*.55); warna = mix(warna, vec3(1.45, .30, .50), smoothstep(.58, 1., v)*.95); vec3 pl = pelangi(nv*.9+v*.8+u*.3+uT*.02);
+    vec3 warna = mix(vec3(.01, .34, .36), vec3(.03, .72, .66), smoothstep(0., .45, v)); warna = mix(warna, vec3(.42, .50, .92), smoothstep(.40, .80, v)*.55); warna = mix(warna, vec3(1.75, .34, .62), smoothstep(.55, .92, v)*.97); vec3 pl = pelangi(nv*.9+v*.8+u*.3+uT*.02);
     float pk = smoothstep(.45, .95, v)*.85; vec3 c = warna*(putihkan(mix(uDasar, langitD(), .5+.5*N.y), pk)*.60+uSurya*.62*ks*(max(nl, 0.)*.8+max(-nl, 0.)*1.05+.16)); c *= 1.-.45*jr*(1.-.5*v); c += warna*hl; vec3 R = reflect(-V, N); c += pantul(R)*(mix(vec3(.10), pl*.45, .6)*(.35+F))*.8+uSurya*ks*pow(max(dot(N, normalize(L+V)), 0.), 60.)*pl*.9;
-    float a = mix(.92, .52, smoothstep(.05, .75, v)); a = mix(a, .68, smoothstep(.55, .95, v)); a = clamp(a+jr*.32+F*.28+hl*.3, 0., .97);
-    vec3 kc = pantul(R)*(.2+.8*F)+langitD()*(.14+.45*jr); float ka = .15+.55*F+.24*jr*(1.-.4*v)+.30*smoothstep(.90, 1.-gigi, v), isi = smoothstep(0., .25, uIsi*1.25-v); c = mix(kc, c, isi); a = mix(ka, a, isi); c *= mix(1., .3, uRedup); gl_FragColor = vec4(layar(c)*a, a);
+    float a = mix(.92, .52, smoothstep(.05, .75, v)); a = mix(a, .68, smoothstep(.55, .95, v)); a = clamp(a+jr*.32+F*.28+hl*.3, 0., .97); a *= mix(1., .58, smoothstep(.62, ujung, v)); // makin ke ujung makin tembus, seperti sutra
+    vec3 kc = pantul(R)*(.2+.8*F)+langitD()*(.14+.45*jr); float ka = .15+.55*F+.24*jr*(1.-.4*v)+.30*smoothstep(ujung-.09, ujung, v), isi = smoothstep(0., .25, uIsi*1.25-v); c = mix(kc, c, isi); a = mix(ka, a, isi)*potong; c *= mix(1., .3, uRedup); gl_FragColor = vec4(layar(c)*min(1., a*(1.+.45*smoothstep(.55, .9, v)*isi)), a);
   }`;
 const LETAK_SIRIP = /* glsl */`attribute vec4 aT; uniform float uBuka, uFase, uBesar;
   vec3 kSirip(vec2 uv, vec2 b, vec2 t) {
@@ -269,6 +269,7 @@ export function buatDuyung({ show, lagi, tahun, cat, tenang }) {
   });
   if (lagi) {
     lekat[N * 4] = 1;
+    lekat[N * 4 + 2] = 2;
     lekat[N * 4 + 3] = 2;
   }
   const lebar = y => {

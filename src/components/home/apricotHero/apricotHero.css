@@ -1,0 +1,326 @@
+/* The home page's first screen, everything besides frame.css. */
+
+.apricot {
+  position: relative;
+  z-index: 5; /* petals and branch lie over the top of the next section */
+  -webkit-tap-highlight-color: transparent;
+}
+
+.apricot a:focus-visible {
+  outline: 3px solid var(--maroon);
+  outline-offset: 3px;
+}
+
+/* ---------- drawings ---------- */
+.apricot canvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.apricot-branch,
+.apricot-petals,
+.apricot-edge {
+  pointer-events: none;
+}
+
+/* The canvases are only as wide as the branch reaches: up to the text, and in
+   front of Eli no further than the sleeve. */
+.apricot-branch {
+  position: absolute;
+  z-index: 2;
+  inset: 0 auto 0 0;
+  width: var(--text-left);
+  transform-origin: 2vw 100%;
+}
+
+.apricot-branch.is-front {
+  z-index: 4;
+}
+
+.apricot-branch.is-front canvas {
+  width: calc(var(--arch-left) + var(--arch) * 0.1 + 60px);
+}
+
+.apricot canvas.apricot-petals {
+  z-index: 0;
+  height: calc(100% + 42svh);
+}
+
+.apricot-edge {
+  position: absolute;
+  z-index: 4;
+  top: 100%;
+  left: 0;
+  width: 200px;
+}
+
+/* ---------- text ---------- */
+.apricot-text {
+  display: flex;
+  flex-direction: column;
+}
+
+.apricot-line {
+  max-width: 24ch;
+  margin: 22px 0 0;
+  font-size: clamp(18px, 1.5vw, 24px);
+  font-weight: 600;
+  line-height: 1.32;
+  letter-spacing: -0.012em;
+  text-wrap: balance;
+}
+
+.apricot-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.apricot-links a {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 48px;
+  padding: 0 22px;
+  border-radius: 999px;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  user-select: none;
+  touch-action: manipulation;
+  transition: transform 0.14s ease-out, background-color 0.18s, color 0.18s;
+}
+
+.apricot-links a:first-child {
+  background: var(--maroon);
+  color: #fff6e6;
+}
+
+.apricot-links a:last-child {
+  box-shadow: inset 0 0 0 1.5px rgb(109 31 44 / 0.45);
+}
+
+.apricot-links i {
+  font-size: 1.2em;
+  font-weight: 400;
+  transition: transform 0.18s ease-out;
+}
+
+.apricot-links a:active {
+  transform: scale(0.97);
+}
+
+.apricot-show {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  width: fit-content;
+  /* a long title ends before the Wrapped button at the bottom right */
+  max-width: max(240px, 100% + var(--margin) - 88px - max(var(--fig, 0px), 290px) - 16px);
+  min-height: 32px;
+  margin-top: 18px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.apricot-show i {
+  flex: none;
+  font-size: 1.2em;
+  font-weight: 400;
+}
+
+.apricot-show span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.apricot-show strong {
+  flex: none;
+  font-weight: 800;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .apricot-links a:first-child:hover i {
+    transform: translate(2px, -2px);
+  }
+
+  .apricot-links a:last-child:hover {
+    background: var(--maroon);
+    color: #fff6e6;
+  }
+
+  .apricot-show:hover {
+    text-decoration: underline;
+    text-underline-offset: 5px;
+  }
+}
+
+/* ---------- entrance ---------- */
+.apricot-line,
+.apricot-links,
+.apricot-show {
+  opacity: 0;
+}
+
+.is-open :is(.apricot-line, .apricot-links, .apricot-show) {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* --elapsed: how long the splash has been at it; arriving late, they come at once */
+  .is-open :is(.apricot-line, .apricot-links, .apricot-show) {
+    animation: apricot-up 0.8s cubic-bezier(0.16, 1, 0.3, 1) max(0s, calc(var(--start) + 0.86s - var(--elapsed, 0s))) backwards;
+  }
+
+  .apricot[data-grown] .apricot-branch {
+    animation: apricot-sway 7s ease-in-out infinite alternate;
+  }
+
+  .apricot[data-away] .apricot-branch {
+    animation-play-state: paused;
+  }
+}
+
+@keyframes apricot-sway {
+  to {
+    transform: rotate(0.7deg);
+  }
+}
+
+/* ---------- upright screens: the text under the arch ---------- */
+@media (max-aspect-ratio: 1/1) {
+  .apricot-branch {
+    width: 100%;
+    transform-origin: 0 60%;
+  }
+
+  .apricot-edge {
+    display: none;
+  }
+
+  /* from the title down to the bottom edge; the show at the very end */
+  .apricot-text {
+    gap: var(--gap);
+    height: calc(var(--below) - var(--bottom) - 12px);
+  }
+
+  .apricot-line {
+    max-width: none;
+    margin: calc(10px - var(--gap)) 0 0;
+    font-size: 17px;
+  }
+
+  .apricot-links {
+    flex-wrap: nowrap;
+    gap: 8px;
+    max-width: 420px;
+    margin: 0;
+  }
+
+  .apricot-links a {
+    flex: 1;
+    justify-content: center;
+    padding: 0 10px;
+    font-size: 14.5px;
+    white-space: nowrap;
+  }
+
+  .apricot-links i {
+    display: none;
+  }
+
+  .apricot-show {
+    max-width: 100%;
+    margin: auto 0 0;
+  }
+
+  /* after Wrapped's date the two links take its room */
+  .without-wrapped .apricot-links {
+    flex-direction: column;
+    gap: 12px;
+    margin-block: auto;
+  }
+
+  .without-wrapped .apricot-links a {
+    flex: none;
+    min-height: 54px;
+    font-size: 17px;
+  }
+
+  /* without a last row they still end above the round buttons in the corners */
+  .without-wrapped .apricot-text:not(:has(.apricot-show)) {
+    padding-bottom: 46px;
+  }
+}
+
+/* a short phone: the links stay above the round buttons in the two corners */
+@media (max-aspect-ratio: 1/1) and (max-height: 700px) {
+  .apricot-links a {
+    min-height: 44px;
+  }
+}
+
+/* phones: the last row lies between those two buttons */
+@media (max-aspect-ratio: 1/1) and (max-width: 639px) {
+  .apricot-show {
+    align-self: center;
+    max-width: calc(100vw - 148px);
+    font-size: 14px;
+  }
+}
+
+/* tablets */
+@media (max-aspect-ratio: 1/1) and (min-width: 640px) {
+  .apricot-line {
+    font-size: 21px;
+  }
+
+  .apricot-links a {
+    font-size: 16px;
+  }
+
+  .apricot-show {
+    margin: 0;
+    font-size: 17px;
+  }
+}
+
+/* a low laptop screen: stacked, the links leave the right side to the mermaid */
+@media (min-aspect-ratio: 1/1) and (min-width: 1200px) and (max-height: 740px) {
+  .apricot:not(.without-wrapped) .apricot-links {
+    flex-direction: column;
+    width: fit-content;
+  }
+}
+
+/* a phone held sideways: the show is one section further down */
+@media (min-aspect-ratio: 1/1) and (max-height: 500px) {
+  .apricot-line {
+    max-width: none;
+    margin-top: 8px;
+    font-size: 16px;
+  }
+
+  .apricot-links {
+    flex-wrap: nowrap;
+    gap: 8px;
+    margin-top: 10px;
+  }
+
+  .apricot-links a {
+    min-height: 42px;
+    padding: 0 clamp(8px, 1.9vw, 16px);
+    font-size: clamp(12.5px, 1.65vw, 14px);
+    white-space: nowrap;
+  }
+
+  .apricot-links i,
+  .apricot-show {
+    display: none;
+  }
+}

@@ -115,7 +115,20 @@ export function setJelajah(next) {
 
 let nomor = 0;
 /** bawah: tampil di bawah layar, karena balon obrolan sedang di atas. */
-export const kabari = (judul, teks = '', bawah = false) => setJelajah({ pesan: { no: ++nomor, judul, teks, bawah } });
+export const kabari = (judul, teks = '', bawah = false) => {
+  const pesan = { no: ++nomor, judul, teks, bawah };
+  if (tahan) tahan.pesan = pesan;
+  else setJelajah({ pesan });
+};
+let tahan = null;
+/** Selama pertunjukan kabar lain menunggu; yang terakhir muncul sesudahnya. */
+export function tahanKabar(on) {
+  const sisa = tahan?.pesan;
+  tahan = on ? { pesan: sisa ?? null } : null;
+  if (!on && sisa) setJelajah({ pesan: sisa });
+}
+/** Kabar dari pertunjukan itu sendiri. */
+export const kabariLangsung = (judul, teks = '') => setJelajah({ pesan: { no: ++nomor, judul, teks, bawah: false } });
 
 /** Tandai sudah ditemukan; true bila baru. */
 export function tandai(id) {

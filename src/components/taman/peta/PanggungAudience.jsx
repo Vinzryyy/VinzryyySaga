@@ -37,6 +37,7 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { STAGE } from '../kit/stageKit';
 import { B, createFigure, disposeFigure, figureMaterial } from '../kit/figureKit';
+import { manusia } from '../kit/manusia';
 import {
   poseBounce,
   poseBreath,
@@ -522,7 +523,7 @@ function holdMatrix(m) {
 function buildCrowd(isMobile, material) {
   const list = isMobile ? CROWD.filter((c) => c.mobile) : CROWD;
   const people = list.map((c, idx) => {
-    const fig = createFigure(c.spec, material);
+    const fig = createFigure(manusia(c.spec), material);
     const m = fig.m;
     const p = placeOf(c.at);
     const rnd = makeRng(9100 + idx * 131 + c.spec.seed * 7);

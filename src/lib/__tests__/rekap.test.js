@@ -30,6 +30,15 @@ describe('buildShowRecap', () => {
     expect(r.last).toEqual({ no: 151, date: '2026-11-01', setlist: 'Pertaruhan' });
   });
 
+  it('adds special shows outside the official numbering to the year only', () => {
+    const specials = [{ id: 'R1', date: '2026-02-21', title: 'Z vs Alpha' }, { id: 'R0', date: '2025-03-01', title: 'Lama' }];
+    const withSpecials = buildShowRecap({ ...LOG, specials }, 2026);
+    expect(withSpecials.count).toBe(6);
+    expect(withSpecials.perMonth[1]).toBe(1);
+    expect(withSpecials.specials).toEqual([{ date: '2026-02-21', title: 'Z vs Alpha' }]);
+    expect(withSpecials.last).toEqual(r.last);
+  });
+
   it('builds 12 monthly buckets', () => {
     expect(r.perMonth).toHaveLength(12);
     expect(r.perMonth).toEqual([2, 0, 2, 0, 0, 0, 0, 0, 0, 0, 1, 0]);

@@ -12,6 +12,7 @@
  *    turun. Default-nya sengaja halus untuk ruangan lama; kit revamp
  *    menaikkan per material lewat defines (lihat kit/materials.js).
  *    Opt-out per material: defines.TOWN_LOOK_OFF.
+ *    Angkanya sampai ke shader lewat uniform, lihat "Angka look" di bawah.
  *
  * 2. PointsMaterial tanpa map digambar bulat, bukan kotak. Titik kecil
  *    (debu) tepinya tegas, titik besar (kabut) lembut penuh, ditentukan
@@ -23,6 +24,10 @@
 import * as THREE from 'three';
 
 const TAG = '// town-look r1';
+
+/* Angka look: urutannya = isi uniform uTown. */
+export const TOWN_KEYS = ['TOWN_AMP', 'TOWN_DIRT', 'TOWN_SCALE', 'TOWN_GRIME'];
+export const TOWN_DEFAULTS = [0.085, 0.2, 1, 0];
 
 const STD_VERT_PARS = /* glsl */ `
 ${TAG}
@@ -53,17 +58,18 @@ ${TAG}
 	#define TOWN_LOOK
 #endif
 #ifdef TOWN_LOOK
+	uniform vec4 uTown;
 	#ifndef TOWN_AMP
-		#define TOWN_AMP 0.085
+		#define TOWN_AMP uTown.x
 	#endif
 	#ifndef TOWN_DIRT
-		#define TOWN_DIRT 0.2
+		#define TOWN_DIRT uTown.y
 	#endif
 	#ifndef TOWN_SCALE
-		#define TOWN_SCALE 1.0
+		#define TOWN_SCALE uTown.z
 	#endif
 	#ifndef TOWN_GRIME
-		#define TOWN_GRIME 0.0
+		#define TOWN_GRIME uTown.w
 	#endif
 	varying vec3 vTownWp;
 	float townHash( vec3 p ) {
@@ -132,6 +138,50 @@ function applyAll(source, steps, label) {
   return out;
 }
 
+/**
+ * Angka look per material lewat uniform, bukan #define. Sebagai define, tiap
+ * kombinasi angka jadi program sendiri dengan isi yang sama: puluhan program
+ * di Gerbang, ratusan di Peta, dan masing-masing menahan halaman saat diracik
+ * (Safari, kunjungan pertama: lebih dari 10 detik).
+ *
+ * Materialnya tetap ditulis dengan defines. Tepat sebelum three menghitung
+ * kunci programnya, angkanya dipindah ke material.town; onBeforeCompile bawaan
+ * lalu mengisikannya ke uTown. Material dengan onBeforeCompile sendiri dan
+ * angka yang bukan angka (StaticBatch: 'vBatchTown.x') tetap memakai define.
+ */
+function installTownNumbers() {
+  const proto = THREE.Material.prototype;
+  const baseKey = proto.customProgramCacheKey;
+
+  function setTownNumbers(shader) {
+    // `this` kosong kalau pengaitnya dipanggil berantai sebagai fungsi biasa
+    if (this?.town && shader.uniforms.uTown) shader.uniforms.uTown.value = this.town;
+  }
+  proto.onBeforeCompile = setTownNumbers;
+
+  proto.customProgramCacheKey = function townProgramKey() {
+    const d = this.defines;
+    if (d && this.onBeforeCompile === setTownNumbers && TOWN_KEYS.some((k) => k in d)) {
+      const old = this.town ? this.town.toArray() : TOWN_DEFAULTS;
+      const numbers = TOWN_KEYS.map((k, i) => (k in d ? Number(d[k]) : old[i]));
+      if (!numbers.some(Number.isNaN)) {
+        // Vektornya tetap satu per material: angka yang diganti belakangan
+        // langsung terpakai, tanpa program baru.
+        this.town = (this.town ?? new THREE.Vector4()).fromArray(numbers);
+        for (const k of TOWN_KEYS) delete d[k];
+      }
+    }
+    return baseKey.call(this);
+  };
+}
+
+/** Defines material lengkap dengan angka look-nya, di mana pun angkanya sekarang. */
+export function townDefines(material) {
+  const d = { ...(material.defines || {}) };
+  if (material.town) TOWN_KEYS.forEach((k, i) => { d[k] = material.town.getComponent(i).toFixed(4); });
+  return d;
+}
+
 export function installTownLook() {
   const lib = THREE.ShaderLib;
 
@@ -158,6 +208,7 @@ export function installTownLook() {
     if (vert && frag) {
       shader.vertexShader = vert;
       shader.fragmentShader = frag;
+      shader.uniforms.uTown = { value: new THREE.Vector4(...TOWN_DEFAULTS) };
     }
   }
 
@@ -191,4 +242,7 @@ const lookOff =
   import.meta.env.DEV &&
   typeof window !== 'undefined' &&
   new URLSearchParams(window.location.search).get('look') === '0';
-if (!lookOff) installTownLook();
+if (!lookOff) {
+  installTownLook();
+  installTownNumbers();
+}

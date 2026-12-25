@@ -4,6 +4,7 @@
  * bus dan bajaj, dan hujan sorenya. Modul murni; digambar TunasHidup.jsx.
  */
 import { townHour } from '../dayClock';
+import { TANTANGAN, bulat, catat, kataHasil, polaAcak, setPapan, tingkatOf } from './tantangan';
 import { AULA, GEROBAK, HALTE_KOTA, MOTOR, diMuka } from './tunasTata';
 
 /** Titik di bingkai model GedungAula (skala dan geseran sama dengan PulauTunas.jsx) → dunia. */
@@ -78,7 +79,7 @@ export const TUNAS_LANDMARKS = [
   ...MOTOR.map((m, i) => spot(`tunas-motor-${i}`, 'Bunyikan klakson motor', m.x, m.z, 0.72)),
   spot('tunas-kipas', 'Tekan sakelar kipas', KX, KZ, 0.42, () => Boolean(state.cermin)),
   spot('tunas-jadwal', 'Baca jadwal latihan', JX, JZ, 0.36, () => Boolean(state.cermin)),
-  spot('tunas-cermin', 'Latihan di depan cermin', CX, CZ, 0.62, () => Boolean(state.cermin)),
+  { ...spot('tunas-cermin', '', CX, CZ, 0.62), get label() { return `Latihan di depan cermin (${TANTANGAN.cermin.tingkat[tingkatOf('cermin')]})`; }, get mati() { return Boolean(state.cermin); } },
   spot('tunas-henti', 'Berhenti latihan', CX, CZ, 1.4, () => !state.cermin),
   {
     ...spot('tunas-kotak', '', BX, BZ, 0.7),
@@ -108,11 +109,10 @@ export function lakukanTunas(id) {
   if (apa === 'jadwal') return ['Jadwal latihan', 'Senin pemanasan dan vokal, Rabu gerak dasar, Jumat formasi. Sabtu ditulis merah: ulang dari awal.'];
   if (apa === 'cermin') {
     mulaiCermin();
-    return ['Ikuti pelatih', 'Injak silang yang menyala di cermin.'];
+    return ['Ikuti pelatih', ['Injak silang yang menyala di cermin.', 'Lebih cepat, dan urutannya berubah.', 'Silangnya cuma berkedip. Lihat gerak pelatih.'][state.cermin.t]];
   }
   if (apa === 'henti') {
-    abaCermin.pad = -1;
-    setSibuk({ cermin: null });
+    hentiCermin();
     return ['Istirahat dulu', 'Tanda silangnya masih di sana kalau mau mengulang.'];
   }
   if (apa === 'kotak') {
@@ -131,12 +131,22 @@ export function lakukanTunas(id) {
 /** Empat tanda silang di lantai Aula: 0 1 dekat cermin, 2 3 dekat pintu (bingkai model). */
 export const TANDA = [[-0.25, -0.1], [0.25, -0.1], [-0.25, 0.2], [0.25, 0.2]];
 export const HITUNGAN = [2, 3, 1, 0, 2, 1, 3, 0];
-export const KETUK = 1500;
+/** Tiap tingkat: jarak ketukan (ms), banyak hitungan, dan lama silangnya menyala. */
+export const TINGKAT_CERMIN = [{ ketuk: 1500, n: 8, kedip: 1450 }, { ketuk: 1150, n: 10, kedip: 1100 }, { ketuk: 950, n: 12, kedip: 330 }];
 /** Tunggu sampai pesan pembuka hilang: di HP ia menutupi cermin. */
 const ANCANG = 5200;
 export const abaCermin = { pad: -1, at: -1e9, contoh: false, girang: -1e9, lama: 1250 };
 function mulaiCermin(now = performance.now()) {
-  setSibuk({ cermin: { mulai: now + ANCANG, ke: -1, tepat: 0 } });
+  const t = tingkatOf('cermin');
+  const { ketuk, n } = TINGKAT_CERMIN[t];
+  abaCermin.lama = ketuk - 200;
+  // Tingkat pertama memakai pola tetap supaya bisa dihafal.
+  setSibuk({ cermin: { t, pola: t ? polaAcak(n) : HITUNGAN, mulai: now + ANCANG, ke: -1, tepat: 0 } });
+}
+export function hentiCermin() {
+  abaCermin.pad = -1;
+  setSibuk({ cermin: null });
+  setPapan(null);
 }
 /** Tanda silang tempat pengunjung berdiri di (x, z), atau null. */
 export function tandaDi(x, z) {
@@ -157,33 +167,42 @@ const kena = { ke: -1, ya: false };
 export function langkahCermin(tanda, now = performance.now()) {
   const C = state.cermin;
   if (!C) return null;
-  const ke = Math.floor((now - C.mulai) / KETUK);
+  const { ketuk } = TINGKAT_CERMIN[C.t];
+  const n = C.pola.length;
+  const ke = Math.floor((now - C.mulai) / ketuk);
   if (ke < 0) return null;
-  if (ke >= HITUNGAN.length) {
+  if (ke >= n) {
     abaCermin.girang = now;
     setSibuk({ cermin: null });
+    setPapan(null);
     kena.ke = -1;
     return 'selesai';
   }
+  setPapan({ id: 'cermin', tingkat: C.t, teks: `${C.tepat} tepat, hitungan ${ke + 1} dari ${n}`, sisa: bulat(1 - (now - C.mulai) / (ketuk * n)) });
   if (ke !== C.ke) {
     C.ke = ke;
     kena.ke = ke;
     kena.ya = false;
-    Object.assign(abaCermin, { pad: HITUNGAN[ke], at: now, contoh: false });
+    Object.assign(abaCermin, { pad: C.pola[ke], at: now, contoh: false });
     return 'ketuk';
   }
-  if (!kena.ya && tanda === HITUNGAN[ke]) {
+  if (!kena.ya && tanda === C.pola[ke]) {
     kena.ya = true;
     C.tepat += 1;
     return 'tepat';
   }
   return null;
 }
-export const nilaiCermin = (tepat) => {
-  if (tepat === HITUNGAN.length) return ['Delapan dari delapan', 'Pelatih tidak berkata apa-apa. Cuma tersenyum.'];
-  if (tepat >= 5) return [`${tepat} dari ${HITUNGAN.length} hitungan tepat`, 'Tinggal sedikit lagi. Sekali lagi, ya?'];
-  return [`${tepat} dari ${HITUNGAN.length} hitungan tepat`, 'Hari pertama memang begitu. Ulang dari awal, pelan-pelan.'];
+/** Silang mana yang menyala sekarang, atau -1. Di tingkat Gladi cuma berkedip. */
+export const silangMenyala = (now = performance.now()) => {
+  const C = state.cermin;
+  return C && C.ke >= 0 && now - abaCermin.at < TINGKAT_CERMIN[C.t].kedip ? abaCermin.pad : -1;
 };
+/** Kabar penutup, sekaligus mencatat rekor dan tingkat berikutnya. */
+export function nilaiCermin({ tepat, t, pola }) {
+  const h = catat('cermin', t, tepat / pola.length, tepat);
+  return [`${tepat} dari ${pola.length} hitungan tepat`, kataHasil('cermin', h, t)];
+}
 
 // ------------------------------------------------------------ bus dan bajaj
 

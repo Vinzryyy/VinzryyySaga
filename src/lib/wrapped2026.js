@@ -6,6 +6,7 @@
  */
 
 import { dayKeyWIB } from '../utils/calendar.js';
+import { susunPerjalanan } from './perjalanan.js';
 import { isTheaterEntry } from './showMilestone.js';
 
 export const TAHUN = '2026';
@@ -30,7 +31,12 @@ export const namaSetlist = (judul) => {
 /**
  * Show teater Eli di 2026: isi log show, ditambah show di jadwal sesudah log itu
  * berakhir. Sama seperti hitungan di beranda, sebuah show baru dihitung
- * sehari setelah tampil. `semua`: seluruh show Eli sejak 2018, untuk sisik duyungnya.
+ * sehari setelah tampil. `semua`: seluruh show Eli sejak 2018 menurut hitungan
+ * resmi JKT48, untuk sisik duyungnya.
+ *
+ * Show Ramadan (`specials` di log) ikut di `show` saja: JKT48 tidak memasukkannya
+ * ke hitungan resmi. Nomornya negatif (-1, -2, ...) supaya nomor show lain tidak
+ * bergeser; tulisannya lewat sebutanShow.
  * → { show: [{ no, tgl, setlist }], semua: [sama], lagi: { no, tgl, jam, setlist } | null }
  */
 export const showWrapped = (log, events, kini = Date.now()) => {
@@ -45,8 +51,32 @@ export const showWrapped = (log, events, kini = Date.now()) => {
   let no = semua.at(-1)?.no ?? 0;
   for (const e of sisa) if (e.tgl < hariIni) semua.push({ no: ++no, tgl: e.tgl, setlist: e.setlist });
   const depan = sisa.find((e) => e.tgl >= hariIni);
-  return { show: semua.filter((s) => s.tgl.startsWith(TAHUN)), semua, lagi: depan ? { no: no + 1, ...depan } : null };
+  const show = semua.filter((s) => s.tgl.startsWith(TAHUN));
+  (log?.specials ?? [])
+    .filter((s) => s?.date?.startsWith(TAHUN))
+    .forEach((s, i) => show.push({ no: -(i + 1), tgl: s.date, setlist: namaSetlist(s.title) }));
+  show.sort((a, b) => a.tgl.localeCompare(b.tgl)); // yang setanggal tetap menurut urutan log
+  return { show, semua, lagi: depan ? { no: no + 1, ...depan } : null };
 };
+
+/**
+ * Log show sampai kemarin, untuk Rekap 2026: isi log ditambah show di jadwal
+ * yang tampil sesudah log itu berakhir, dengan nama setlist yang sama. Yang
+ * menghitung showWrapped, jadi angka Rekap dan Wrapped tidak bisa berbeda.
+ */
+export const logTerkini = (log, events, kini) => {
+  const isi = (log?.shows ?? []).filter((s) => s?.date);
+  const baru = showWrapped(log, events, kini).semua.slice(isi.length).map((s) => ({ no: s.no, date: s.tgl, setlist: s.setlist }));
+  return {
+    ...log,
+    shows: [...isi.map((s) => ({ ...s, setlist: namaSetlist(s.setlist) })), ...baru],
+    totalShows: baru.at(-1)?.no ?? log?.totalShows,
+    asOfDate: baru.at(-1)?.date ?? log?.asOfDate,
+  };
+};
+
+/** 'Show ke-400', atau 'Show Ramadan' untuk yang di luar hitungan resmi. */
+export const sebutanShow = ({ no }) => (no > 0 ? `Show ke-${no}` : 'Show Ramadan');
 
 const MENIT = 60_000;
 const JEDA = 30 * MENIT; // live yang putus lalu disambung dalam 30 menit dihitung satu
@@ -80,6 +110,9 @@ export const liveWrapped = (daftar, recaps) => {
   return { live, tambahan };
 };
 
+/** Lama semua live dalam jam, dibulatkan ke bawah. Live yang lamanya tidak tercatat tidak ikut. */
+export const jamLive = (live) => Math.floor(live.reduce((a, x) => a + (x.lama ?? 0), 0) / 60);
+
 /** Semua yang dibutuhkan isi Wrapped. `events` kosong berarti jadwalnya gagal dimuat. */
 export const dataWrapped = ({ log, events, recaps, daftarLive, liveSampai, liveSumber, cadangan, obrolan, kini = Date.now() }) => {
   const { show, semua, lagi } = showWrapped(log, events ?? cadangan, kini);
@@ -94,6 +127,7 @@ export const dataWrapped = ({ log, events, recaps, daftarLive, liveSampai, liveS
     liveTambahan: tambahan,
     liveSampai: [liveSampai, live.at(-1)?.tgl ?? ''].sort().at(-1),
     hariIni: hariIni > `${TAHUN}-12-31` ? `${TAHUN}-12-31` : hariIni,
+    perjalanan: susunPerjalanan(logTerkini(log, events ?? cadangan, kini)),
     obrolan,
   };
 };

@@ -54,7 +54,8 @@ const Lightbox = () => {
   if (!image) return null;
 
   const showNav = images.length > 1;
-  const dateLabel = formatDate(image.date);
+  // The day it happened, not the day it was posted; those often differ.
+  const dateLabel = formatDate(image.eventDate || image.date);
 
   const onTouchStart = (e) => {
     touchStartX.current = e.touches[0].clientX;
@@ -158,7 +159,7 @@ const Lightbox = () => {
                 <span>{image.location}</span>
               </>
             )}
-            {image.era && (
+            {!dateLabel && image.era && (
               <>
                 <span className="text-[color:var(--retro-cream)]/30">·</span>
                 <span>{image.era}</span>

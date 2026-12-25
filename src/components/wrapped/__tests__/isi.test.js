@@ -2,7 +2,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { GAMBAR } from '../gambar';
-import { FOTO_GELEMBUNG, HARI_PENGUMUMAN, KOPER, KUNCI, LAGU, asalLagu, buatIsi, catatan, lamanya } from '../isi';
+import { FOTO_GELEMBUNG, HARI_PENGUMUMAN, KOPER, KUNCI, LAGU, asalLagu, buatIsi, catatan, ketKota, ketRuas, lamanya } from '../isi';
 import { TEMPAT } from '../koper';
 import DAFTAR from '../../../assets/wrapped/musik/musik.json';
 import { ELI_PROJECTS, ELI_TIMELINE } from '../../../data/eliProfile';
@@ -23,19 +23,51 @@ describe('buatIsi', () => {
     expect(isi.babak[0].kecil).toEqual([String(n), 'show']);
     expect(bagian(isi, 'hitungMaju').h).toBe(`${n} kali naik panggung teater`);
     expect(isi.angkaKartu[0][0]).toBe(String(n));
-    expect(isi.peringkat.reduce((a, p) => a + p[1], 0)).toBe(n); // semua setlist tahun ini punya warna
+    const ramadan = isi.show.filter((s) => s.no < 0);
+    expect(ramadan.map((s) => s.tgl)).toEqual(['2026-02-21', '2026-02-22', '2026-02-28', '2026-03-05']);
+    expect(isi.peringkat.reduce((a, p) => a + p[1], 0)).toBe(n - ramadan.length); // semua setlist tahun ini punya warna
+    expect([n, isi.total]).toEqual([54, 55]);
+    expect(bagian(isi, 'hitungMaju').t).toContain('termasuk 4 show Ramadan');
+    expect(isi.ajakan).toMatch(new RegExp(`^${n} show teater, ${isi.live.length} live, .* ${isi.semua.length} sisik`));
+  });
+
+  it('tiap bagian ringkas: paling banyak tiga kalimat pendek', () => {
+    const kalimat = (t) => t.replace(/<[^>]+>/g, '').replace(/\]\([^)]+\)/g, '').split(/(?<=[.!?])\s+(?=[A-Z“])/);
+    for (const { t, h } of pada('2026-12-23T20:00:00').babak) {
+      if (!t) continue;
+      expect(kalimat(t).length, h).toBeLessThanOrEqual(3);
+      expect(t.replace(/<span class="tetikus">.*?<\/span>/, '').replace(/<[^>]+>/g, '').replace(/\]\([^)]+\)/g, '').length, h).toBeLessThanOrEqual(150);
+    }
+  });
+
+  it('laut: jumlah kilometernya jumlah semua perpindahan kotanya, dan petanya ada gambarnya', () => {
+    const isi = pada('2026-12-24T20:00:00');
+    const b = bagian(isi, 'samudra');
+    expect(isi.babak.indexOf(b)).toBe(isi.babak.findIndex((x) => x.kota) + 1); // tepat sesudah show di luar kota
+    expect(b.h).toBe(`Kalau berenang, ${isi.perjalanan.ruas.reduce((a, r) => a + r.km, 0).toLocaleString('id-ID')} km`);
+    expect(b.t).toContain('jarak lurus');
+    expect(b.t).toContain(`${isi.perjalanan.terjauh.km.toLocaleString('id-ID')} km dari Jakarta`);
+    expect(b.kredit).toContain('[Rekap 2026](/rekap-2026)');
+    expect(isi.angkaKartu[3]).toEqual(['8', ['kota, 9.174 km', 'kalau berenang']]);
+    expect(Object.values(GAMBAR.peta).filter(Boolean)).toHaveLength(4);
+    const nama = Object.fromEntries(isi.perjalanan.kota.map((k) => [k.id, k.nama]));
+    expect(ketRuas(isi.perjalanan.ruas[0], nama)).toEqual(['Jakarta ke Belitung', '26 April, Spectaphoria']);
+    expect(ketRuas(isi.perjalanan.ruas[1], nama)).toEqual(['Belitung ke Jakarta', '10 Mei, kembali ke teater']);
+    expect(ketKota(isi.perjalanan.kota[0])).toEqual(['48 show teater, 14 acara lain']);
+    expect(ketKota(isi.perjalanan.kota.find((k) => k.id === 'manado'))).toEqual(['2.179 km dari Jakarta', '14 November, mini tour Ayo Senyumlah']);
   });
 
   it('berubah sendiri setelah show 28 Desember lewat', () => {
     const [sebelum, sesudah] = [pada('2026-12-28T22:00:00'), pada('2026-12-29T06:00:00')];
     expect(sebelum.lagi.tgl).toBe('2026-12-28');
-    expect(bagian(sebelum, 'hitungMaju').t).toContain('28 Desember');
+    expect(bagian(sebelum, 'ekor').t).toContain('yang pucat menunggu 28 Desember');
+    expect(bagian(sebelum, 'kartu').t).toContain('28 Desember');
     expect(sebelum.cerita[11].judul).toBe('Desember belum selesai');
     expect(sesudah.show).toHaveLength(sebelum.show.length + 1);
     expect(sesudah.lagi).toBeNull();
-    expect(bagian(sesudah, 'hitungMaju').t).not.toContain('bening');
+    expect(bagian(sesudah, 'ekor').t).not.toContain('pucat');
     expect(sesudah.cerita[11].momen.at(-1)).toEqual([28, 'Pertaruhan Cinta, show terakhir tahun ini']);
-    expect(bagian(sesudah, 'kartu').t).not.toContain('belum terhitung');
+    expect(bagian(sesudah, 'kartu').t).toBe('Terima kasih sudah melihat sampai akhir.');
   });
 
   it('live: satu yang emas, dan yang hitam hanya jam sahur di bulan Ramadan', () => {

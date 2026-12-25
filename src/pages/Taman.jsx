@@ -61,6 +61,7 @@ import {
 } from '@react-three/postprocessing';
 import { ToneMappingMode } from 'postprocessing';
 import '../components/taman/look/townShaders';
+import RacikDulu from '../components/taman/kit/RacikDulu';
 import GerbangScene from '../components/taman/gerbang/GerbangScene';
 import { SKY_PALETTE } from '../components/taman/gerbang/layout';
 import Seo from '../components/Seo';
@@ -582,6 +583,7 @@ const MuseumPage = () => {
             }}
             shadows="percentage"
           >
+            <RacikDulu teks="Memuat ruang museum..." />
             <GerbangScene
               stage={stage}
               progressRef={progressRef}

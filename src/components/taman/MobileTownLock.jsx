@@ -24,7 +24,6 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { _roots } from '@react-three/fiber';
 import { isTouchDevice, isTownLockDevice, isTownPath, setTownLockActive } from '../../lib/townLock';
 import { writeDuckFactor } from '../../lib/townAudioBus';
 
@@ -67,11 +66,17 @@ async function leaveLandscape() {
   }
 }
 
+// Daftar kanvas milik R3F (_roots). Komponen ini ikut di semua halaman (App.jsx)
+// tapi three.js tidak boleh ikut, jadi R3F baru diambil saat kota dibuka. Selama
+// daftar ini belum ada, memang belum ada kanvas yang bisa dihentikan.
+let roots = null;
+
 /** Hentikan / lanjutkan semua kanvas R3F yang sedang terpasang. */
 const frozen = new Map();
 function freezeCanvases(on) {
+  if (!roots) return;
   if (on) {
-    _roots.forEach((root, canvas) => {
+    roots.forEach((root, canvas) => {
       if (frozen.has(canvas)) return;
       const st = root.store?.getState?.();
       if (!st) return;
@@ -80,7 +85,7 @@ function freezeCanvases(on) {
     });
   } else {
     frozen.forEach((loop, canvas) => {
-      const st = _roots.get(canvas)?.store?.getState?.();
+      const st = roots.get(canvas)?.store?.getState?.();
       if (st) {
         st.setFrameloop(loop || 'always');
         st.clock?.getDelta?.();
@@ -129,6 +134,12 @@ export default function MobileTownLock() {
   useEffect(() => {
     if (!inTown) lastOutside = `${pathname}${search}`;
   }, [inTown, pathname, search]);
+
+  useEffect(() => {
+    if (!enabled || roots) return;
+    // Gagal dimuat: halaman kotanya butuh berkas yang sama dan melaporkannya sendiri.
+    import('@react-three/fiber').then((r3f) => { roots = r3f._roots; }, () => {});
+  }, [enabled]);
 
   useEffect(() => {
     const onResize = () => {

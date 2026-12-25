@@ -29,7 +29,7 @@ const FIGURE_W = 24;
 // cakrawala (seperti jalur bulan), jadi titiknya ditaruh di permukaan air
 // searah letusannya, pada sudut turun yang lebih landai dari cermin rata.
 // Letaknya di air sungguhan, jadi pulau dan peron tetap menutupinya.
-const PROJECT = `
+export const PROJECT = `
   uniform float uScale;
   uniform float uMirror;
   uniform float uTime;

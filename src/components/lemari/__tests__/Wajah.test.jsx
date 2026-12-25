@@ -65,6 +65,6 @@ describe('Suara', () => {
     const dipakai = [...kode.matchAll(/bunyi\('(\w+)'/g)].map((m) => m[1]);
     expect(dipakai.length).toBeGreaterThan(5);
     for (const n of [...dipakai, 'putar', 'sepatu', 'kain', 'latar']) expect(RESEP[n], n).toBeTypeOf('function');
-    expect(Object.keys(SUASANA)).toEqual(['hujan', 'salju', 'kelopak']);
+    expect(Object.keys(SUASANA)).toEqual(['hujan', 'salju', 'kelopak', 'daun', 'gelembung', 'kunang', 'kembangapi', 'ombak']);
   });
 });

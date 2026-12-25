@@ -125,6 +125,36 @@ const RECIPES = {
   door: (ctx, d, l) => {
     burst(ctx, d, ctx.currentTime, 0.4, 0.018 * l, 'bandpass', 380, 1.1, 0.04);
   },
+  // Hanabi naik: siulan bergetar yang meninggi lalu habis (note = lama naiknya).
+  hyuu: (ctx, d, l, lama = 1.6) => {
+    const t = ctx.currentTime;
+    const o = ctx.createOscillator();
+    const getar = ctx.createOscillator();
+    const lebar = ctx.createGain();
+    const g = ctx.createGain();
+    o.frequency.setValueAtTime(620, t);
+    o.frequency.exponentialRampToValueAtTime(1750, t + lama * 0.95);
+    getar.frequency.value = 17;
+    lebar.gain.value = 45;
+    getar.connect(lebar).connect(o.frequency);
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(0.012 * l, t + lama * 0.35);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + lama);
+    o.connect(g).connect(d);
+    for (const n of [o, getar]) {
+      n.start(t);
+      n.stop(t + lama + 0.05);
+    }
+  },
+  // Hanabi besar pecah: dentum dalam, gemanya di teluk, lalu gemeretak (note 1 = panjang).
+  dor: (ctx, d, l, panjang = 0) => {
+    const t = ctx.currentTime;
+    tone(ctx, d, t, 44, 0.1 * l, 0.008, 1, 'sine', 2.2);
+    burst(ctx, d, t, 1.1, 0.1 * l, 'lowpass', 190, 0.6, 0.006);
+    burst(ctx, d, t, 0.12, 0.02 * l, 'bandpass', 900, 0.6, 0.002);
+    burst(ctx, d, t + 0.42, 1.4, 0.026 * l, 'lowpass', 140, 0.6, 0.08);
+    for (let i = 0; i < (panjang ? 26 : 9); i++) burst(ctx, d, t + 0.5 + Math.random() * (panjang ? 2.6 : 1.2), 0.05, 0.007 * l, 'highpass', 2600 + Math.random() * 1800, 0.5, 0.002);
+  },
   // Kembang api jauh di atas laut: dentum rendah lalu gemeretak halus.
   boom: (ctx, d, l) => {
     const t = ctx.currentTime;

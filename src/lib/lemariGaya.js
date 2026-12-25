@@ -17,7 +17,7 @@ export const TEMA = [
   { id: 'manis', label: 'Manis', icon: 'ri-heart-3-line', kata: 'Pita, renda, dan warna permen', tags: ['manis', 'seitansai', 'mermaid'], latar: ['manis', 'seitansai'] },
   { id: 'panggung', label: 'Panggung', icon: 'ri-mic-line', kata: 'Kostum untuk lampu sorot', tags: ['panggung', 'konser', 'formal'], latar: ['panggung', 'konser'] },
   { id: 'harian', label: 'Harian', icon: 'ri-sun-line', kata: 'Santai, bisa dipakai jalan', tags: ['santai'], latar: ['santai', 'festival'] },
-  { id: 'gelap', label: 'Gelap', icon: 'ri-moon-line', kata: 'Hitam, navy, dan burgundy', gelap: true, latar: ['panggung', 'konser'] },
+  { id: 'gelap', label: 'Gelap', icon: 'ri-moon-line', kata: 'Hitam, navy, dan burgundy', gelap: true, latar: ['gelap', 'panggung', 'konser'] },
 ];
 
 /** Kelompok yang bisa dikunci saat mengacak. */

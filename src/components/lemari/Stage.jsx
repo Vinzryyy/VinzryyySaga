@@ -14,6 +14,7 @@ const Stage = ({ outfit, className = '', animate = true, skip = null, src = full
         <img
           src={src(file)}
           alt=""
+          fetchPriority={animate ? 'high' : undefined}
           draggable="false"
           style={filter ? { filter } : undefined}
           className={`absolute inset-0 h-full w-full select-none object-contain transition-[filter] duration-300 ${animate ? 'motion-safe:animate-[lemari-in_220ms_ease-out]' : ''}`}

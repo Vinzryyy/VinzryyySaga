@@ -36,6 +36,8 @@
  *   shoesUnder? true = a dress whose skirt falls over tall boots: shoes are
  *            drawn under it, not over it (see LAYER_ORDER)
  */
+import { LEMARI_VERSI } from './lemariVersi.js';
+
 
 /**
  * Show the game card on /mini-games. On since 24 December 2026. To make the
@@ -45,14 +47,14 @@
 export const LEMARI_IN_HUB = true;
 
 export const ASSET_BASE = '/minigames/lemari';
-export const fullSrc = (file) => `${ASSET_BASE}/full/${file}.webp`;
-export const thumbSrc = (file) => `${ASSET_BASE}/thumb/${file}.webp`;
+export const fullSrc = (file) => `${ASSET_BASE}/full/${file}.webp?v=${LEMARI_VERSI}`;
+export const thumbSrc = (file) => `${ASSET_BASE}/thumb/${file}.webp?v=${LEMARI_VERSI}`;
 /**
  * A background's wide version for the dressing room (`wide: true` on the
  * item): as tall as the canvas and centred on it, so drawn at the figure's
  * height and centre its floor meets the feet (scripts/lemari-wide/).
  */
-export const wideSrc = (file) => `${ASSET_BASE}/wide/${file}.webp`;
+export const wideSrc = (file) => `${ASSET_BASE}/wide/${file}.webp?v=${LEMARI_VERSI}`;
 
 /** Width / height of the shared canvas (manifest.json `canvas`; a test checks they agree). */
 export const CANVAS_ASPECT = 1240 / 1754;
@@ -153,7 +155,7 @@ export const DEFAULT_BG = 'bg-studio';
 export const OUTER_PARTNERS = { top: 'top-kamisol-putih', bottom: 'bottom-jins-cutbray' };
 
 /** A small whole-canvas copy of every layer, for the looks on the "Gayaku" shelf. */
-export const miniSrc = (file) => `${ASSET_BASE}/mini/${file}.webp`;
+export const miniSrc = (file) => `${ASSET_BASE}/mini/${file}.webp?v=${LEMARI_VERSI}`;
 
 /**
  * The Set Panggung a first visit opens with, and Reset goes back to:
@@ -215,6 +217,31 @@ export const LEMARI_ITEMS = [
   { id: 'bg-seitansai', slot: 'bg', name: 'Seitansai', file: 'bg_seitansai', credit: 'Armeniaca', tags: ['seitansai', 'manis'], unlock: null, draft: false, wide: true, suasana: 'kelopak', note: 'Show ulang tahun di teater. Seitansai Eli terbaru digelar 21 Juni 2026.' },
   { id: 'bg-meet-greet', slot: 'bg', name: 'Meet & Greet', file: 'bg_meet-greet', credit: 'Armeniaca', tags: ['manis'], unlock: null, draft: false, wide: true, suasana: 'hati', note: 'Meet & Greet, tempat penggemar bertemu Eli langsung.' },
   { id: 'bg-kamar-live', slot: 'bg', name: 'Kamar Live', file: 'bg_kamar-live', credit: 'Armeniaca', tags: ['santai'], unlock: null, draft: false, wide: true, suasana: 'bintang', note: 'Sudut kamar saat live, seperti cermin pink di live Eli 25 November 2026.' },
+  // Sepuluh tempat khayalan (bukan dari arsip Eli), dipilih supaya cocok dengan baju yang ada.
+  { id: 'bg-bunga-matahari', slot: 'bg', name: 'Ladang Bunga Matahari', file: 'bg_bunga-matahari', credit: 'Armeniaca', tags: ['santai', 'manis'], unlock: null, draft: false, wide: true, suasana: 'serbuk', added: '2026-12-24', note: 'Tempat khayalan. Cocok dengan topi jerami dan gaun musim panas.' },
+  { id: 'bg-pantai-senja', slot: 'bg', name: 'Pantai Senja', file: 'bg_pantai-senja', credit: 'Armeniaca', tags: ['santai', 'mermaid'], unlock: null, draft: false, wide: true, suasana: 'ombak', added: '2026-12-24', note: 'Tempat khayalan. Cocok dengan jepit kerang dan bintang laut.' },
+  { id: 'bg-stasiun-gugur', slot: 'bg', name: 'Stasiun Musim Gugur', file: 'bg_stasiun-gugur', credit: 'Armeniaca', tags: ['santai', 'formal'], unlock: null, draft: false, wide: true, suasana: 'daun', added: '2026-12-24', note: 'Tempat khayalan yang terinspirasi judul lagu Kareha no Station, stasiun daun gugur.' },
+  { id: 'bg-kafe-manis', slot: 'bg', name: 'Kafe Manis', file: 'bg_kafe-manis', credit: 'Armeniaca', tags: ['manis', 'santai'], unlock: null, draft: false, wide: true, suasana: 'hati', added: '2026-12-24', note: 'Tempat khayalan. Cocok dengan gaun berenda dan pita.' },
+  { id: 'bg-kembang-api', slot: 'bg', name: 'Festival Kembang Api', file: 'bg_kembang-api', credit: 'Armeniaca', tags: ['festival', 'gelap'], unlock: null, draft: false, wide: true, suasana: 'kembangapi', added: '2026-12-24', note: 'Tempat khayalan. Cocok dengan yukata.' },
+  { id: 'bg-kota-bersalju', slot: 'bg', name: 'Kota Bersalju', file: 'bg_kota-bersalju', credit: 'Armeniaca', tags: ['santai'], unlock: null, draft: false, wide: true, suasana: 'salju', added: '2026-12-24', note: 'Tempat khayalan. Cocok dengan sweter rajut dan kardigan.' },
+  { id: 'bg-negeri-awan', slot: 'bg', name: 'Negeri Awan', file: 'bg_negeri-awan', credit: 'Armeniaca', tags: ['manis', 'seitansai'], unlock: null, draft: false, wide: true, suasana: 'bintang', added: '2026-12-24', note: 'Tempat khayalan. Cocok dengan warna permen.' },
+  { id: 'bg-bawah-laut', slot: 'bg', name: 'Bawah Laut', file: 'bg_bawah-laut', credit: 'Armeniaca', tags: ['mermaid', 'manis'], unlock: null, draft: false, wide: true, suasana: 'gelembung', added: '2026-12-24', note: 'Tempat khayalan. Cocok dengan kostum putri duyung dan mutiara.' },
+  { id: 'bg-taman-mawar', slot: 'bg', name: 'Taman Mawar Malam', file: 'bg_taman-mawar', credit: 'Armeniaca', tags: ['gelap', 'formal'], unlock: null, draft: false, wide: true, suasana: 'kunang', added: '2026-12-24', note: 'Tempat khayalan. Cocok dengan gaun hitam dan burgundy.' },
+  { id: 'bg-kelas-sore', slot: 'bg', name: 'Kelas Sore', file: 'bg_kelas-sore', credit: 'Armeniaca', tags: ['santai', 'formal'], unlock: null, draft: false, wide: true, suasana: 'serbuk', added: '2026-12-24', note: 'Tempat khayalan. Cocok dengan seragam dan dasi.' },
+  // Satu tempat untuk tiap lagu: digambar dari isi atau arti judulnya, dan dipakai `bg` di LEMARI_SETS.
+  { id: 'bg-piano-hujan', slot: 'bg', name: 'Piano di Tengah Hujan', file: 'bg_piano-hujan', credit: 'Armeniaca', tags: ['panggung', 'formal', 'gelap'], unlock: null, draft: false, wide: true, suasana: 'hujan', added: '2026-12-24', note: 'Tempat khayalan dari lagu Ame no Pianist.' },
+  { id: 'bg-halte-hujan', slot: 'bg', name: 'Halte Hujan', file: 'bg_halte-hujan', credit: 'Armeniaca', tags: ['santai'], unlock: null, draft: false, wide: true, suasana: 'hujan', added: '2026-12-24', note: 'Tempat khayalan dari lagu Manazashi Sayonara.' },
+  { id: 'bg-danau-sunyi', slot: 'bg', name: 'Danau Sunyi', file: 'bg_danau-sunyi', credit: 'Armeniaca', tags: ['manis', 'formal'], unlock: null, draft: false, wide: true, suasana: 'kunang', added: '2026-12-24', note: 'Tempat khayalan dari lagu Kinjirareta Futari.' },
+  { id: 'bg-teras-mawar-natal', slot: 'bg', name: 'Teras Mawar Natal', file: 'bg_teras-mawar-natal', credit: 'Armeniaca', tags: ['manis'], unlock: null, draft: false, wide: true, suasana: 'salju', added: '2026-12-24', note: 'Tempat khayalan dari lagu Manatsu no Christmas Rose.' },
+  { id: 'bg-sabana-unta', slot: 'bg', name: 'Sabana Burung Unta', file: 'bg_sabana-unta', credit: 'Armeniaca', tags: ['santai'], unlock: null, draft: false, wide: true, suasana: 'serbuk', added: '2026-12-24', note: 'Tempat khayalan dari lagu Usotsuki na Dachou.' },
+  { id: 'bg-lapangan-tenis', slot: 'bg', name: 'Lapangan Tenis Rumput', file: 'bg_lapangan-tenis', credit: 'Armeniaca', tags: ['santai'], unlock: null, draft: false, wide: true, suasana: 'serbuk', added: '2026-12-24', note: 'Tempat khayalan dari lagu Wimbledon e Tsureteitte.' },
+  { id: 'bg-gang-rahasia', slot: 'bg', name: 'Gang Rahasia', file: 'bg_gang-rahasia', credit: 'Armeniaca', tags: ['gelap'], unlock: null, draft: false, wide: true, suasana: 'cahaya', added: '2026-12-24', note: 'Tempat khayalan dari lagu Renai Kinshi Jourei.' },
+  { id: 'bg-taman-dua-jalan', slot: 'bg', name: 'Taman Dua Jalan', file: 'bg_taman-dua-jalan', credit: 'Armeniaca', tags: ['manis', 'santai'], unlock: null, draft: false, wide: true, suasana: 'kelopak', added: '2026-12-24', note: 'Tempat khayalan dari lagu Sahabat atau Cinta.' },
+  { id: 'bg-bukit-perjalanan', slot: 'bg', name: 'Bukit Perjalanan', file: 'bg_bukit-perjalanan', credit: 'Armeniaca', tags: ['santai'], unlock: null, draft: false, wide: true, suasana: 'serbuk', added: '2026-12-24', note: 'Tempat khayalan dari lagu Nice To Meet You.' },
+  { id: 'bg-rumah-mawar-biru', slot: 'bg', name: 'Rumah Kaca Mawar Biru', file: 'bg_rumah-mawar-biru', credit: 'Armeniaca', tags: ['gelap', 'formal'], unlock: null, draft: false, wide: true, suasana: 'kunang', added: '2026-12-24', note: 'Tempat khayalan dari lagu Blue Rose.' },
+  { id: 'bg-aula-kaca-patri', slot: 'bg', name: 'Aula Kaca Patri', file: 'bg_aula-kaca-patri', credit: 'Armeniaca', tags: ['formal'], unlock: null, draft: false, wide: true, suasana: 'serbuk', added: '2026-12-24', note: 'Tempat khayalan dari lagu Junjou Shugi.' },
+  { id: 'bg-tenda-peramal', slot: 'bg', name: 'Tenda Peramal', file: 'bg_tenda-peramal', credit: 'Armeniaca', tags: ['gelap', 'festival'], unlock: null, draft: false, wide: true, suasana: 'bintang', added: '2026-12-24', note: 'Tempat khayalan dari lagu Onna no Ko no Dairokkan.' },
+  { id: 'bg-studio-lukis', slot: 'bg', name: 'Studio Warna Cinta', file: 'bg_studio-lukis', credit: 'Armeniaca', tags: ['manis', 'santai'], unlock: null, draft: false, wide: true, suasana: 'hati', added: '2026-12-24', note: 'Tempat khayalan dari lagu Ai no Iro.' },
 
   // Stage costumes. The illustrator drew each look as one file; it was split
   // into its dress and its shoes (scripts/split-lemari-look.mjs).
@@ -449,7 +476,7 @@ export const LEMARI_SETS = [
     id: 'himawari',
     name: 'Himawari',
     items: ['dress-himawari', 'shoes-flat-putih', 'acc-topi-himawari'],
-    bg: 'bg-teater',
+    bg: 'bg-bunga-matahari',
     listen: {
       title: 'Himawari',
       album: 'Matahari Milikku',
@@ -466,7 +493,7 @@ export const LEMARI_SETS = [
     id: 'junjou-shugi',
     name: 'Junjou Shugi',
     items: ['dress-junjou-shugi', 'shoes-boots-tali-hitam'],
-    bg: 'bg-teater',
+    bg: 'bg-aula-kaca-patri',
     listen: {
       title: 'Prinsip Kesucian Hati',
       album: 'Pajama Drive',
@@ -483,7 +510,7 @@ export const LEMARI_SETS = [
     id: 'blue-rose',
     name: 'Blue Rose',
     items: ['dress-blue-rose', 'shoes-boots-paha-hitam'],
-    bg: 'bg-teater',
+    bg: 'bg-rumah-mawar-biru',
     listen: {
       title: 'Blue Rose',
       album: 'Seishun Girls - Gadis Gadis Remaja',
@@ -500,7 +527,7 @@ export const LEMARI_SETS = [
     id: 'onna-no-ko',
     name: 'Onna no Ko no Dairokkan',
     items: ['dress-onna-no-ko', 'shoes-ankle-boots-putih', 'acc-topi-mini-emas', 'acc-kalung-mutiara-panggung'],
-    bg: 'bg-teater',
+    bg: 'bg-tenda-peramal',
     listen: {
       title: 'Onna no Ko no Dairokkan',
       by: 'versi asli SKE48',
@@ -518,7 +545,7 @@ export const LEMARI_SETS = [
     id: 'kareha',
     name: 'Kareha no Station',
     items: ['dress-kareha', 'shoes-boots-tali-hitam-tinggi'],
-    bg: 'bg-teater',
+    bg: 'bg-stasiun-gugur',
     listen: {
       title: 'Kareha no Station',
       by: 'versi asli SKE48',
@@ -536,7 +563,7 @@ export const LEMARI_SETS = [
     id: 'ai-no-iro',
     name: 'Ai no Iro',
     items: ['dress-ai-no-iro', 'shoes-flat-putih'],
-    bg: 'bg-teater',
+    bg: 'bg-studio-lukis',
     listen: {
       title: 'Warna Cinta',
       album: 'Back Hip Circle (Saka Agari)',
@@ -554,7 +581,7 @@ export const LEMARI_SETS = [
     id: 'ntmu-isshou',
     name: 'Nice To Meet You',
     items: ['dress-ntmu-isshou', 'shoes-boots-hitam'],
-    bg: 'bg-teater',
+    bg: 'bg-bukit-perjalanan',
     about: 'Rasa syukur bertemu sahabat terbaik, teman seperjalanan yang menguatkan di saat sulit.',
     listen: {
       title: 'Nice to meet you !',
@@ -572,7 +599,7 @@ export const LEMARI_SETS = [
     id: 'ame-no-pianist',
     name: 'Ame no Pianist',
     items: ['dress-ame-no-pianist', 'shoes-boots-tali-hitam'],
-    bg: 'bg-teater',
+    bg: 'bg-piano-hujan',
     suasana: 'hujan',
     about: 'Patah hati pertama: diputus halus oleh pacar yang lebih dewasa, ditemani rintik hujan.',
     listen: {
@@ -590,7 +617,7 @@ export const LEMARI_SETS = [
     id: 'kinjirareta',
     name: 'Kinjirareta Futari',
     items: ['dress-kinjirareta', 'shoes-flat-putih'],
-    bg: 'bg-teater',
+    bg: 'bg-danau-sunyi',
     about: 'Cinta terlarang yang tak direstui dunia; berdua mereka pergi ke danau yang sunyi.',
     listen: {
       title: 'Dua Orang yang Terlarang',
@@ -608,7 +635,7 @@ export const LEMARI_SETS = [
     id: 'manatsu',
     name: 'Manatsu no Christmas Rose',
     items: ['dress-manatsu', 'shoes-boots-tali-hitam-lancip'],
-    bg: 'bg-teater',
+    bg: 'bg-teras-mawar-natal',
     suasana: 'salju',
     about: 'Mawar Natal di musim panas membuatnya teringat ciuman pertama dan cinta yang kandas.',
     listen: {
@@ -626,7 +653,7 @@ export const LEMARI_SETS = [
     id: 'manazashi-sayonara',
     name: 'Manazashi Sayonara',
     items: ['dress-manazashi-sayonara', 'shoes-sandal-hak-hitam'],
-    bg: 'bg-teater',
+    bg: 'bg-halte-hujan',
     suasana: 'hujan',
     about: 'Putus di tengah hujan: ia memilih melepas kekasihnya supaya tak makin melukainya.',
     listen: { title: 'Menatapmu, Sayonara', youtube: 'WL28NFtXS0I', channel: 'Bread Talking', end: 90 },
@@ -639,7 +666,7 @@ export const LEMARI_SETS = [
     id: 'rkj',
     name: 'Renai Kinshi Jourei',
     items: ['dress-rkj', 'shoes-boots-tali-hitam-lancip'],
-    bg: 'bg-teater',
+    bg: 'bg-gang-rahasia',
     about: 'Diam-diam pacaran di geng yang melarang cinta, dan larangan itu justru menyulut asmara.',
     listen: {
       title: 'Aturan Anti Cinta',
@@ -657,7 +684,7 @@ export const LEMARI_SETS = [
     id: 'sahabat-atau-cinta',
     name: 'Sahabat atau Cinta',
     items: ['dress-sahabat-atau-cinta', 'shoes-sandal-t-strap'],
-    bg: 'bg-teater',
+    bg: 'bg-taman-dua-jalan',
     about: 'Dua sahabat jatuh hati pada orang yang sama, lalu harus memilih: persahabatan atau cinta.',
     listen: {
       title: 'Sahabat atau Cinta',
@@ -675,7 +702,7 @@ export const LEMARI_SETS = [
     id: 'usotsuki-na-dachou',
     name: 'Usotsuki na Dachou',
     items: ['dress-usotsuki-na-dachou', 'shoes-ankle-boots-putih'],
-    bg: 'bg-teater',
+    bg: 'bg-sabana-unta',
     about: 'Ia tahu cowok yang ditaksirnya cuma pura-pura polos dan ramah ke semua, demi lari dari cinta.',
     listen: { title: 'Burung Unta si Pembohong', youtube: 'O0Ub8Jv1gPg', channel: 'Bread Talking', end: 90 },
     moment: {
@@ -687,7 +714,7 @@ export const LEMARI_SETS = [
     id: 'wimbledon',
     name: 'Wimbledon e Tsureteitte',
     items: ['dress-wimbledon', 'shoes-boots-tali-putih'],
-    bg: 'bg-teater',
+    bg: 'bg-lapangan-tenis',
     about: 'Diam-diam naksir cowok petenis di kereta ke sekolah, ia bermimpi diajak ke Wimbledon.',
     listen: {
       title: 'Ajak Aku Pergi Menuju ke Wimbledon',

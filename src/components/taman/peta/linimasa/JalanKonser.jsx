@@ -27,7 +27,7 @@ const WARNA = ['#ff5d8f', '#ff9ec0', '#fff0d8', '#ffb35c'];
 const REDUP = new THREE.Color('#6a6058');
 
 /** Bidang tulisan: `gambar()` dipanggil setelah huruf siap. */
-function Tinta({ gambar, w, h, position, rotation }) {
+export function Tinta({ gambar, w, h, position, rotation }) {
   const [tex, setTex] = useState(null);
   useEffect(() => {
     let live = true;

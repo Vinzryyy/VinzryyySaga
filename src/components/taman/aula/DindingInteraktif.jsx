@@ -7,7 +7,7 @@
  * TamanAula.jsx (dan aula_isi.py).
  */
 import { useEffect, useState } from 'react';
-import { Text } from '@react-three/drei';
+import TulisanDatar from '../kit/TulisanDatar';
 import { NOTE_CELLS } from './aulaKebaikan';
 
 const WALL_Z = -5 + 0.06 + 0.015;
@@ -66,19 +66,7 @@ function Kertas({ i, note, onPick }) {
         <meshBasicMaterial color="#fffaf0" transparent opacity={hover ? 0.32 : 0} depthWrite={false} toneMapped={false} />
       </mesh>
       {note && (
-        <Text
-          position={[0, 0.01, 0.014]}
-          fontSize={0.031}
-          lineHeight={1.15}
-          maxWidth={SIZE - 0.07}
-          textAlign="center"
-          anchorX="center"
-          anchorY="middle"
-          overflowWrap="break-word"
-          color="#3a2a2e"
-        >
-          {note.text}
-        </Text>
+        <TulisanDatar position={[0, 0.01, 0.014]} teks={note.text} warna="#3a2a2e" ukuran={0.031} lebarMaks={SIZE - 0.07} />
       )}
     </group>
   );

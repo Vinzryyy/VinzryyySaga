@@ -20,6 +20,7 @@ import TownPageFade from '../components/taman/TownPageFade';
 import useRoomScrollLock from '../components/taman/useRoomScrollLock';
 import { useIsTouchDevice } from '../components/taman/r4/utils';
 import HitungKelopak from '../components/taman/kit/HitungKelopak';
+import RacikDulu from '../components/taman/kit/RacikDulu';
 import { NADA_KELOPAK, ambilKelopak, jumlahKelopak, kabarKelopakBaru, totalKelopak } from '../components/taman/kit/kelopakRuang';
 import { titikAwal } from '../components/taman/kit/KameraTitik';
 import { MobileFPVControls } from '../components/taman/r1/ui';
@@ -166,6 +167,7 @@ export default function TamanTeaterPage() {
       <div ref={rootRef} className="relative h-[100dvh] w-full select-none overflow-hidden bg-[#0d090b]">
         <Suspense fallback={<div className="absolute inset-0 grid place-items-center text-sm text-white/50">Membuka pintu teater...</div>}>
           <Canvas camera={{ fov: 60, near: 0.05, far: 60, position: [0, 2.5, 8.1] }} dpr={isMobile ? [1, 1.5] : [1, 2]} gl={{ antialias: false, powerPreference: 'high-performance' }}>
+            <RacikDulu teks="Membuka pintu teater..." kelas="bg-[#0d090b]" />
             <TeaterScene
               isMobile={isMobile}
               mode={mode}

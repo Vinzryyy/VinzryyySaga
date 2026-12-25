@@ -33,6 +33,13 @@ export const revoiceUpdate = (projects = ELI_PROJECTS) => {
 const WRITTEN = [
   {
     date: '2026-12-24',
+    title: 'Ke mana saja Eli di 2026',
+    text: 'Delapan kota, semua show dan acaranya, dan jarak antarkotanya di satu peta. Gulir daftarnya, duyungnya ikut berenang. Di Eli 2026 Wrapped, petanya jadi laut tiga dimensi.',
+    to: '/rekap-2026',
+    icon: 'ri-map-2-line',
+  },
+  {
+    date: '2026-12-24',
     title: 'Lemari Eli makin lucu',
     text: 'Enam kostum panggung baru, 47 muka Eli, colek pipi Eli, dan stiker. Simpan gayamu sebagai photobooth.',
     to: '/mini-games/lemari',

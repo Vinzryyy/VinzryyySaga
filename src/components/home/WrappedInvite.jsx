@@ -1,10 +1,10 @@
 /**
  * WrappedInvite — the invitation to Eli 2026 Wrapped on the home page's first
  * screen: the mermaid from its opening page, rising behind the button. On wide
- * screens it stands at the right of the hero, on phones it follows the title.
+ * screens it stands at the bottom right, on phones it follows the title.
  *
- * Shown until SITE_CONFIG.home.hero.wrapped.availableUntilIso; Home.jsx asks
- * isWrappedInviteOpen() because the text beside it makes room meanwhile.
+ * Shown until the date in lib/wrappedInvite.js; ApricotHero asks there, because
+ * its text makes room meanwhile.
  *
  * The picture is a still of the mermaid drawn by components/wrapped/duyung.js.
  */
@@ -14,36 +14,23 @@ import { Link } from 'react-router-dom';
 import duyungKecil from '../../assets/wrapped/undangan-420.webp';
 import duyungBesar from '../../assets/wrapped/undangan-760.webp';
 import { SITE_CONFIG } from '../../config/siteConfig';
+import { warmWrapped } from '../../lib/wrappedInvite';
 import './wrappedInvite.css';
 
-/** True while the invitation should be on the home page. */
-export const isWrappedInviteOpen = (now = Date.now()) =>
-  now < new Date(SITE_CONFIG.home.hero.wrapped.availableUntilIso).getTime();
-
-/** The page's code starts downloading at the first sign of interest, so it opens sooner. */
-let warmed = false;
-const warm = () => {
-  if (warmed) return;
-  warmed = true;
-  Promise.all([import('../../pages/Wrapped2026'), import('../wrapped/mesin')]).catch(() => {
-    warmed = false;
-  });
-};
-
-const WrappedInvite = ({ visible = true }) => (
+const WrappedInvite = () => (
   <Link
     to="/wrapped-2026"
-    className={`wrapped-invite${visible ? ' is-visible' : ''}`}
-    onPointerEnter={warm}
-    onTouchStart={warm}
-    onFocus={warm}
+    className="wrapped-invite"
+    onPointerEnter={warmWrapped}
+    onTouchStart={warmWrapped}
+    onFocus={warmWrapped}
   >
     <img
       src={duyungBesar}
       srcSet={`${duyungKecil} 420w, ${duyungBesar} 760w`}
-      sizes="(min-width: 1024px) 24vw, 190px"
+      sizes="(min-aspect-ratio: 1/1) 20vw, 128px"
       width="760"
-      height="752"
+      height="762"
       alt=""
     />
     <span className="wrapped-invite-button">

@@ -12,6 +12,7 @@ import { useAdaTeks } from '../linimasa/adaTeks';
 import { KarcisDisodorkan } from '../linimasa/KartuKarcis';
 import { JUDUL_BANDUNG, getKisah, subscribeKisah } from '../linimasa/kisahBandung';
 import { CERITA_PULAU } from '../linimasa/ceritaPulau';
+import { getMalam, subscribeMalam } from '../linimasa/malamKota';
 import { LAMA_TEKS } from '../linimasa/jejak';
 import { KALIMAT, NAMA_ELI } from '../linimasa/namaStasiun';
 import { WALK_LANDMARKS } from './config';
@@ -261,10 +262,10 @@ function Kalimat({ r, isMobile }) {
 }
 
 const langgananPadam = (fn) => {
-  const lepas = CERITA_PULAU.map((C) => C.langganan(fn));
+  const lepas = [...CERITA_PULAU.map((C) => C.langganan(fn)), subscribeMalam(fn)];
   return () => lepas.forEach((f) => f());
 };
-const adaPadam = () => CERITA_PULAU.some((C) => Boolean(C.baca().padam));
+const adaPadam = () => getMalam().padam || CERITA_PULAU.some((C) => Boolean(C.baca().padam));
 /** Lampu padam sejenak sebelum suasana sebuah cerita berganti, dan saat naik turun mercusuar. */
 function LampuPadam() {
   const padam = useSyncExternalStore(langgananPadam, adaPadam);
@@ -333,6 +334,7 @@ export default function PetaWalkHud({
   const adaTeks = useAdaTeks();
   // Label ajakan di titik pandang berganti mengikuti arah pandang.
   useSyncExternalStore(subscribeJelajah, () => getJelajah().bidik);
+  useSyncExternalStore(subscribeMalam, getMalam); // label lentera berganti selagi tombolnya tampil
   const prompt = promptId ? WALK_LANDMARKS.find((l) => l.id === promptId) : null;
   // Petunjuk singkat setelah kursor terkunci / pindah ke mode seret /
   // di awal sesi HP.

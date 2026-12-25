@@ -22,7 +22,7 @@ import { HIDDEN_DISCOVERY_DEFS } from './HiddenDiscoveries';
 import { buildWalkGrid, createWalkGrid, sampleSdf } from './walk/walkGrid';
 import { ISLAND_PATH, islandPathDist, stationFloorY, linimasaActive } from './linimasa/layout';
 
-const MEADOW_GREENS = ['#7fae48', '#8fba50', '#6fa046', '#9cc25a', '#669644', '#a8c464'];
+const MEADOW_GREENS = ['#667d3a', '#728641', '#5b7038', '#7f8b48', '#546a34', '#8c9350'];
 const PUSAT = [0, 0];
 const START_DELAY = 3.5;
 const BUDGET_MS = 4;
@@ -102,7 +102,7 @@ function Meadow({ isMobile = false, golden = 0 }) {
   return (
     <group userData={{ walkIgnore: true }}>
       <GrassField
-        count={isMobile ? 10000 : 32000}
+        count={isMobile ? 12000 : 46000}
         sample={field.sample}
         heightAt={islandGroundY}
         colors={MEADOW_GREENS}

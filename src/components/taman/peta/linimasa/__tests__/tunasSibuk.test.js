@@ -3,13 +3,15 @@ import { linimasaGroundY, linimasaSdf, linimasaStand, railDist, setLinimasaActiv
 import { ANTRE_DEBUT, MURID_CERMIN, PETEDUH } from '../daftarWargaPulau';
 import { BUNGA_DEBUT, BUNGA_PAPAN, GEROBAK, MOTOR, PENGERAS, diJalur } from '../tunasTata';
 import { telapakTunas } from '../jejakTunas';
+import { muatUlang, rekorOf, tingkatOf } from '../tantangan';
 import {
-  BARANG, HITUNGAN, KETUK, SIKLUS_BUS, TANDA, TUNAS_LANDMARKS, bajajPada, barangLengkap, busPada, diAula, getSibuk, hujanSore, lakukanTunas, langkahCermin, nilaiCermin, setSibuk, tandaDi,
+  BARANG, SIKLUS_BUS, TANDA, TINGKAT_CERMIN, TUNAS_LANDMARKS, bajajPada, barangLengkap, busPada, diAula, getSibuk, hujanSore, lakukanTunas, langkahCermin, nilaiCermin, setSibuk, silangMenyala, tandaDi,
 } from '../tunasSibuk';
 
 describe('kesibukan Pulau Tunas', () => {
   beforeEach(() => {
     localStorage.clear();
+    muatUlang();
     setSibuk({ kipas: false, bakso: 'kosong', cermin: null, bawa: [], kembali: [] });
   });
 
@@ -27,21 +29,29 @@ describe('kesibukan Pulau Tunas', () => {
     expect(TUNAS_LANDMARKS.filter((l) => l.id.startsWith('tunas-ambil')).every((l) => l.mati)).toBe(true);
   });
 
-  it('latihan cermin: delapan hitungan, dinilai, tidak pernah gagal', () => {
-    lakukanTunas('tunas-cermin');
-    const { mulai } = getSibuk().cermin;
-    expect(langkahCermin(2, mulai - 10)).toBeNull();
-    HITUNGAN.forEach((p, k) => {
-      expect(langkahCermin(null, mulai + k * KETUK + 5)).toBe('ketuk');
-      expect(langkahCermin((p + 1) % 4, mulai + k * KETUK + 200)).toBeNull();
-      expect(langkahCermin(p, mulai + k * KETUK + 600)).toBe('tepat');
-      expect(langkahCermin(p, mulai + k * KETUK + 700)).toBeNull();
-    });
-    expect(getSibuk().cermin.tepat).toBe(8);
-    expect(langkahCermin(null, mulai + 8 * KETUK + 1)).toBe('selesai');
-    expect(getSibuk().cermin).toBeNull();
-    for (let i = 1; i < HITUNGAN.length; i++) expect(HITUNGAN[i]).not.toBe(HITUNGAN[i - 1]);
-    for (let i = 0; i <= 8; i++) expect(nilaiCermin(i)).toHaveLength(2);
+  it('latihan cermin: tiga tingkat, naik kalau bagus, turun kalau jauh, dan rekornya diingat', () => {
+    for (const [t, L] of TINGKAT_CERMIN.entries()) {
+      lakukanTunas('tunas-cermin');
+      const { mulai, pola } = getSibuk().cermin;
+      expect(pola).toHaveLength(L.n);
+      expect(langkahCermin(2, mulai - 10)).toBeNull();
+      pola.forEach((p, k) => {
+        if (k) expect(p).not.toBe(pola[k - 1]);
+        expect(langkahCermin(null, mulai + k * L.ketuk + 5)).toBe('ketuk');
+        expect(silangMenyala(mulai + k * L.ketuk + 100)).toBe(p);
+        expect(langkahCermin((p + 1) % 4, mulai + k * L.ketuk + 200)).toBeNull();
+        expect(langkahCermin(p, mulai + k * L.ketuk + 600)).toBe('tepat');
+        expect(langkahCermin(p, mulai + k * L.ketuk + 700)).toBeNull();
+      });
+      const C = getSibuk().cermin;
+      expect(langkahCermin(null, mulai + L.n * L.ketuk + 1)).toBe('selesai');
+      expect(getSibuk().cermin).toBeNull();
+      expect(nilaiCermin(C)[1]).toContain('Rekor baru');
+      expect(tingkatOf('cermin')).toBe(Math.min(2, t + 1));
+    }
+    nilaiCermin({ tepat: 1, t: 2, pola: Array(12) });
+    expect(tingkatOf('cermin')).toBe(1);
+    expect(rekorOf('cermin', 2)).toBe(12);
     TANDA.forEach((q, i) => expect(tandaDi(...diAula(...q))).toBe(i));
   });
 
