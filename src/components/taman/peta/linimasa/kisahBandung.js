@@ -146,7 +146,7 @@ export function ceritaDari(warga) {
 
 function tambahLembar(K) {
   const n = jumlahLembar();
-  kabari(`Lembar baru: ${K.judul}`, lengkap() ? 'Bukunya lengkap. Datanglah ke air mancur Gedung Sate.' : `${n} dari ${KISAH_BANDUNG.length} kisah ada di buku capmu.`, true);
+  kabari(`Lembar baru: ${K.judul}`, lengkap() ? 'Bukunya lengkap. Datanglah ke air mancur Gedung Sate.' : `${n} dari ${KISAH_BANDUNG.length} kisah ada di bukumu.`, true);
 }
 /** Kalimat `kata` baru saja ditampilkan. Kalimat penutup bagian memajukan ceritanya. */
 export function dengar(warga, kata) {

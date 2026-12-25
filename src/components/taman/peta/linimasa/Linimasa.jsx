@@ -42,6 +42,7 @@ import { diKota } from './tunasTata';
 import JejakKecil from './JejakKecil';
 import KembangApi from './KembangApi';
 import LenteraKota from './LenteraKota';
+import MimbarBuku from './MimbarBuku';
 import PulauBandung from './PulauBandung';
 import TamanPulau from './TamanPulau';
 import TanahBaru from './TanahBaru';
@@ -1867,6 +1868,7 @@ export default function Linimasa({ isMobile = false }) {
         <CeritaSenja />
         <TamanMain />
         <LenteraKota lite={lite} />
+        <MimbarBuku />
         <TamanPulau lite={lite} />
         <KembangApi lite={lite} />
         <IslandLoadDriver />
