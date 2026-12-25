@@ -143,6 +143,8 @@
 a.omk-tag { min-height: 44px; }
 .omk-tag i { font-size: 17px; color: var(--omk-red); }
 @keyframes omk-tag { from { opacity: 0; transform: translateY(9px) scale(0.9); } }
+/* once the slip is folded the camera is still on its way back to the table */
+.omk-track.is-left .omk-tag:not(.is-cat), .omk-tag.is-late { animation-delay: 0.8s; animation-fill-mode: backwards; }
 @media (min-aspect-ratio: 4/5) {
   .omk-eli { width: calc(0.08 * var(--m)); top: calc(50svh - 0.041 * var(--m) + 0.05556 * var(--cx)); height: calc(0.222 * var(--m)); }
   .omk-tag { --at: calc(50cqw - var(--cx) + 0.1057 * var(--m)); bottom: calc(50svh + 0.047 * var(--m) - 0.05556 * var(--cx)); }

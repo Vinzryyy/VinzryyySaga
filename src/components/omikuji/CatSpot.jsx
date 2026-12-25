@@ -10,13 +10,14 @@ const CatSpot = ({ stage, lines, back = false }) => {
   const [line, setLine] = useState(null);
   const strokes = useRef(0);
   const timer = useRef(0);
-  const say = useCallback((words) => {
+  const say = useCallback((words, ms = 3800) => {
     clearTimeout(timer.current);
     setLine(words);
-    timer.current = setTimeout(setLine, 3800, null);
+    timer.current = setTimeout(setLine, ms, null);
   }, []);
   useEffect(() => {
-    say(back ? lines.stays : lines.comes);
+    if (back) say(lines.stays, 4600); // is-late: it waits for the camera
+    else say(lines.comes);
     return () => clearTimeout(timer.current);
   }, [say, lines, back]);
   return (
@@ -30,7 +31,7 @@ const CatSpot = ({ stage, lines, back = false }) => {
           say(lines.strokes[strokes.current++ % lines.strokes.length]);
         }}
       />
-      <div role="status">{line && <p key={line} className="omk-tag is-cat">{line}</p>}</div>
+      <div role="status">{line && <p key={line} className={`omk-tag is-cat${line === lines.stays ? ' is-late' : ''}`}>{line}</p>}</div>
     </>
   );
 };
