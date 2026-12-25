@@ -35,7 +35,6 @@ const SANS = '"Plus Jakarta Sans Variable", "Plus Jakarta Sans", system-ui, sans
 const KANJI = '"Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", "Noto Serif CJK JP", serif';
 const INK = '#2a1b1d';
 const SOFT = '#6d5148';
-const PLUM = '#4b2150';
 const RED = '#a82f20';
 const TOP = 150;
 const FOOT = 1606;
@@ -204,8 +203,21 @@ const paintPaper = (x, w, h, { line, grain, folds, mermaid = false }) => {
   x.strokeRect(26, 26, w - 52, h - 52);
 };
 
+/** How much of a picture is empty above what it shows, from 0 to 1. */
+const airAbove = (img) => {
+  const n = 100;
+  const c = document.createElement('canvas');
+  c.width = n;
+  c.height = n;
+  const x = c.getContext('2d', { willReadFrequently: true });
+  x.drawImage(img, 0, 0, n, n);
+  const { data } = x.getImageData(0, 0, n, n);
+  for (let i = 3; i < data.length; i += 4) if (data[i] > 128) return Math.floor(i / 4 / n) / n;
+  return 0;
+};
+
 /** Lays the slip out at width `w`; `paint` draws it with its top left corner at 0, 0. */
-export const makeSlip = (x, r, pics, w, { wide, first }) => {
+const makeSlip = (x, r, pics, w, { wide, first }) => {
   const mermaid = r.slip.special === 'mermaid';
   const line = mermaid ? '#17786f' : RED;
   const pad = 56;
@@ -276,19 +288,20 @@ export const makeSlip = (x, r, pics, w, { wide, first }) => {
     y += before;
     rules.push(y);
   };
-  rule(22);
-  put(text(x, 'Kata Arme', { font: `600 30px ${SANS}`, colour: line, max: inner, lead: 40 }), pad, 22);
-  put(text(x, r.slip.arme, { font: `580 ${wide ? 54 : 49}px ${SERIF}`, colour: INK, max: inner - (wide ? 236 : 0), lead: wide ? 62 : 59, even: true }), pad, 6);
-  if (!wide) {
-    rule(20);
-    y += 18;
-    [['Lagu', r.song.title], ['Benda', r.item.name], ['Jam live', `${r.hour.late ? 'Lewat tengah malam' : `${r.hour.h}.00-an`}, ${r.hour.n} kali`]].forEach(([label, value]) => {
-      const v = text(x, value, { font: `500 29px ${SANS}`, colour: INK, max: inner - 134, lead: 39 });
-      parts.push([text(x, label, { font: `700 29px ${SANS}`, colour: PLUM, max: 130, lead: 39 }), pad, y]);
-      put(v, pad + 134);
-      y += 6;
-    });
-  }
+  // The superstition of the day: the same for everyone who compares, but each with its own ending.
+  rule(20);
+  const { sign, belief, end } = r.omen;
+  const figure = wide ? 214 : 250;
+  const side = wide ? pad + figure + 18 : pad;
+  const max = wide ? 408 : inner; // Arme sits in the corner of the wide one
+  put(text(x, 'Takhayul hari ini', { font: `600 30px ${SANS}`, colour: line, max: inner, lead: 40 }), side, 20);
+  const omen = { h: figure, paint: (left, t) => pics.omen && x.drawImage(pics.omen, left, t, figure, figure) };
+  if (wide) parts.push([omen, pad - 10, y + 6]);
+  else put(omen, pad + (inner - figure) / 2, pics.omen ? 16 - airAbove(pics.omen) * figure : 0); // a gecko is flat, a broom is not
+  put(text(x, sign, { font: `640 ${wide ? 42 : 40}px ${SERIF}`, colour: INK, max, lead: 47, even: true }), side, wide ? 4 : 2);
+  put(text(x, `${belief}.`, { font: `500 28px ${SANS}`, colour: SOFT, max, lead: 37, even: true }), side, 3);
+  put(text(x, 'Kata Arme', { font: `600 28px ${SANS}`, colour: line, max, lead: 38 }), side, 12);
+  put(text(x, `“${end}”`, { font: `580 ${wide ? 42 : 43}px ${SERIF}`, colour: INK, max, lead: 50, even: true }), side);
   const h = Math.round(y + pad - 8);
 
   return {
@@ -361,12 +374,13 @@ const signOff = (x, boxImg, name, url) => {
 
 /** → a JPEG Blob for a draw result (lib/omikuji drawFor): a PNG of a photo is ten times as heavy. `first`: this visitor's first slip of the year. */
 export const drawOmikujiCard = async (r, url, { first = false } = {}) => {
-  const [table, paper, strokes, boxImg, arme, photo] = await Promise.all([
+  const [table, paper, strokes, boxImg, arme, omen, photo] = await Promise.all([
     loadImage(r.edition?.hour === 'dawn' ? dawn : dusk),
     loadImage(washi),
     loadImage(glyphs),
     loadImage(box),
     loadImage(`/omikuji/arme/still/${r.tier.sticker}.webp`),
+    loadImage(OMEN_PICTURES[r.omen.id]),
     loadPhoto(r.no),
     ...[`640 60px ${SERIF}`, `500 40px ${SANS}`, `700 40px ${SANS}`].map((f) => document.fonts?.load(f).catch(() => {})),
   ]);
@@ -374,7 +388,7 @@ export const drawOmikujiCard = async (r, url, { first = false } = {}) => {
   c.width = STORY_W;
   c.height = STORY_H;
   const x = c.getContext('2d');
-  const pics = { washi: paper, glyphs: strokes };
+  const pics = { washi: paper, glyphs: strokes, omen };
   paintTable(x, table);
   const sticker = (left, top, size) => arme && x.drawImage(arme, left, top, size, size);
 
@@ -487,7 +501,7 @@ const makeYearSlip = (x, r, pics, w, print) => {
   const words = [
     [`${star.name}, ${BLOOM_NAMES[star.bloom]}`, `700 29px ${SANS}`, RED, 40, 0],
     [star.sign, `640 44px ${SERIF}`, INK, 49, 0],
-    [star.belief, `500 28px ${SANS}`, SOFT, 37, 4, false],
+    [`${star.belief}.`, `500 28px ${SANS}`, SOFT, 37, 4, false],
     ['Kata Arme', `600 28px ${SANS}`, RED, 38, 16],
     [`“${star.end}”`, `580 ${beneath ? 41 : 44}px ${SERIF}`, INK, beneath ? 49 : 52, 0],
   ].map(([t, font, colour, lead, gap, even = true]) => [text(x, t, { font, colour, max: column, lead, even }), gap]);

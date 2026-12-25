@@ -2,6 +2,7 @@ import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
+import { OMENS } from '../../../data/omikujiOmens';
 import OmikujiInvite from '../OmikujiInvite';
 
 const at = (iso) => vi.setSystemTime(new Date(iso));
@@ -35,6 +36,7 @@ describe('OmikujiInvite', () => {
     expect(screen.getByRole('heading').textContent).toBe('Ambil Omikuji hari ini');
     expect(screen.getByRole('link').getAttribute('href')).toBe('/mini-games/omikuji');
     expect(screen.queryByText(/Edisi/)).toBeNull();
+    expect(screen.getByText('Takhayul hari ini: potong kuku malam-malam. Mujur atau apes?')).toBeTruthy();
   });
 
   it('announces the New Year edition from midnight WIB on 31 December', () => {
@@ -51,7 +53,7 @@ describe('OmikujiInvite', () => {
     openSlip('2026-12-22', 6);
     show();
     expect(screen.getByRole('heading').textContent).toBe('Kertasmu hari ini: 末吉');
-    expect(screen.getByText(/Keberuntunganmu lagi antre/)).toBeTruthy();
+    expect(screen.getByText(`Takhayul hari ini: potong kuku malam-malam. Kata Arme, “${OMENS.clippers.ends[0]}”`)).toBeTruthy();
     at('2026-12-23T00:01:00+07:00');
     act(() => { fireEvent.focus(window); });
     expect(screen.getByRole('heading').textContent).toBe('Ambil Omikuji hari ini');

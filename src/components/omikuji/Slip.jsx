@@ -1,12 +1,14 @@
 /**
- * The paper itself: rank, Arme's line, the three fan-life lines, the pantun
- * and the three finds, on washi with a double vermilion border. All text is
- * real text. Also the small slip used by "Tarik bareng" and by the book.
+ * The paper itself: rank, the day's superstition with its ending, Arme's
+ * line, the three fan-life lines, the pantun and the three finds, on washi
+ * with a double vermilion border. All text is real text. Also the small slip
+ * used by "Tarik bareng" and by the book.
  */
 
 import React, { useState } from 'react';
 import { sfx } from '../../lib/gameSfx';
 import Kanji from './Kanji';
+import { OMEN_PICTURES } from './omenPictures';
 import { LADDER, LINE_LABELS, LIVE_HOURS_TOTAL, TIERS } from '../../data/omikuji';
 
 const LINE_KEYS = ['tiket', 'nonton', 'oshi'];
@@ -44,8 +46,17 @@ export const Ladder = ({ tier }) => (
   </p>
 );
 
-/** `photo`: the drawer's photo of Eli, lying on the paper (small screens and the book; on a wide screen it lies beside it). */
-export const Slip = ({ ref, r, ribbon = false, unfold = false, leaving = null, firstOfYear = false, photo = null }) => {
+/** What happens, what people say about it, and Arme's answer a beat later. */
+export const Omen = ({ id, sign, belief, end }) => (
+  <div className="omk-omen">
+    <img src={OMEN_PICTURES[id]} alt="" width="400" height="400" />
+    <p><b>{sign}</b>{belief}.</p>
+    <p className="omk-end"><span>Kata Arme,</span> “{end}”</p>
+  </div>
+);
+
+/** `photo`: the drawer's photo of Eli, lying on the paper (small screens and the book; on a wide screen it lies beside it). `old`: a paper of another day, from the book. */
+export const Slip = ({ ref, r, ribbon = false, unfold = false, leaving = null, firstOfYear = false, photo = null, old = false }) => {
   const [cakep, setCakep] = useState(false);
   const mermaid = r.slip.special === 'mermaid';
   const { edition, tier } = r;
@@ -71,9 +82,13 @@ export const Slip = ({ ref, r, ribbon = false, unfold = false, leaving = null, f
         {edition && <p className="omk-remark">{edition.note.replace(' · ', '. ')}</p>}
       </div>
       {photo && <div className="omk-band">{photo}</div>}
+      <div className="omk-band omk-daily">
+        <h3>Takhayul hari {old ? 'itu' : 'ini'}</h3>
+        <Omen {...r.omen} />
+      </div>
       <div className="omk-band">
         <div className="omk-arme">
-          <p><span>Kata Arme</span>{r.slip.arme}</p>
+          <p><span>Kata Arme{old ? '' : ' soal hari ini'}</span>{r.slip.arme}</p>
           <img src={`/omikuji/arme/${tier.sticker}.webp`} alt="" width="78" height="78" />
         </div>
         <dl className="omk-lines">

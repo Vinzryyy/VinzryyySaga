@@ -125,7 +125,7 @@ const WRITTEN = [
   {
     date: '2026-12-24',
     title: 'Omikuji Lembayung, meja baru',
-    text: 'Kocok kotak kayunya sampai tongkatmu keluar, lalu buka laci nomormu. Di dalamnya ada kertas dari Arme dan satu foto Eli. Eli juga menunggu di mejanya, memakai baju pilihanmu di Lemari Eli.',
+    text: 'Tiap hari satu takhayul datang ke meja Arme. Kocok kotaknya, buka laci nomormu, dan kertasnya bilang kamu mujur atau apes. Patungnya lalu masuk ke rakmu, dan tiap laci menyimpan satu foto Eli.',
     to: '/mini-games/omikuji',
     icon: 'ri-file-paper-2-line',
   },

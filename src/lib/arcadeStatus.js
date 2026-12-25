@@ -89,7 +89,7 @@ export const todayList = ({ armepack, quiz, memory, tebak = null, kapan = null, 
     ? [{
       id: 'omikuji',
       label: 'Omikuji Lembayung',
-      detail: omikuji.done ? `Kertas No. ${omikuji.no} · ${omikuji.kanji}` : 'Satu kertas dari Arme untuk hari ini',
+      detail: omikuji.done ? `Kertas No. ${omikuji.no} · ${omikuji.kanji}` : `Takhayul hari ini: ${omikuji.omen.inline}`,
       done: Boolean(omikuji.done),
       to: '/mini-games/omikuji',
     }]

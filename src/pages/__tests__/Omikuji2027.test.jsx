@@ -56,7 +56,7 @@ describe('Keberuntungan 2027', () => {
     const reads = (i) => {
       expect(picked()).toEqual(Array.from({ length: 12 }, (_, m) => m === i));
       expect(screen.getByText(r.months[i].sign)).toBeTruthy();
-      expect(screen.getByText(r.months[i].belief)).toBeTruthy();
+      expect(screen.getByText(`${r.months[i].belief}.`)).toBeTruthy();
       expect(screen.getByText(`“${r.months[i].end}”`, { exact: false })).toBeTruthy();
     };
     fireEvent.click(months()[5]);

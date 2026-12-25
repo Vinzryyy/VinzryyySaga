@@ -24,7 +24,7 @@ import {
 } from './layout.js';
 import { image, meshes, picture } from './assets.js';
 import { drawn, pageTexture, printTexture, stickTexture, stripTexture } from './draw.js';
-import { makeCat } from './cat.js';
+import { makeGuest } from './guest.js';
 import {
   bakedMaterial, branchMaterial, cordMaterial, eliMaterial, frontMaterial, glowMaterial, makeShared, paperMaterial, petalMaterial, plateMaterial, skyMaterial,
   stickerMaterial, tableMaterial, tasselMaterial, tieMaterial,
@@ -92,7 +92,7 @@ const quads = (list) => {
   return g;
 };
 
-export async function createStage({ canvas, width, height, no = null, ribbon = false, tied = 0, found = [], photos = [], hour = 'dusk', cat = false, at = 'rest', calm = false, on = {}, signal = null }) {
+export async function createStage({ canvas, width, height, no = null, ribbon = false, tied = 0, found = [], photos = [], hour = 'dusk', guest: visitor = null, at = 'rest', calm = false, on = {}, signal = null }) {
   let W = width;
   let H = height;
   let still = calm;
@@ -575,7 +575,7 @@ export async function createStage({ canvas, width, height, no = null, ribbon = f
 
   // ── The two acrylic stands rattle when something lands on the table ──
   const rock = { eli: 0, ve: 0, arme: 0, va: 0, side: 1 };
-  let guest = null; // the cat, once it is there
+  let guest = null; // the figure that came by, once it is there
   const rattle = (k) => {
     if (still) return;
     guest?.startle(k);
@@ -988,9 +988,9 @@ export async function createStage({ canvas, width, height, no = null, ribbon = f
       say('knock', 0.24);
       express(SMILE, 1.7);
     },
-    /** A stroke for the cat. */
-    pet() {
-      guest?.pet();
+    /** A tap on the figure that came by. */
+    tapGuest() {
+      guest?.tap();
     },
     /** Jump to a state without playing it. */
     async settle(state) {
@@ -1126,15 +1126,15 @@ export async function createStage({ canvas, width, height, no = null, ribbon = f
     const p = await addPrint(photo, i).catch(() => null); // a photo that does not arrive leaves its place empty
     if (p) peg(p);
   }));
-  // the cat comes by a moment after everything else, unless the visitor is already reading
-  if (cat) {
-    Promise.all([pic('cat', A), at === 'rest' && !still ? wait(1.1) : null]).then(([picture]) => {
+  // its figure comes by a moment after everything else, unless the visitor is already reading
+  if (visitor) {
+    Promise.all([pic(`figure/${visitor}`, A), at === 'rest' && !still ? wait(1.1) : null]).then(([picture]) => {
       if (gone) return;
-      guest = makeCat({ S, put, picture, size: () => [W, H], say, there: () => on.cat?.() });
+      guest = makeGuest({ S, put, id: visitor, picture, size: () => [W, H], say, there: () => on.guest?.() });
       if (at === 'rest' && awake && !still) guest.come();
-      else on.cat?.();
+      else on.guest?.();
       dirty = true;
-    }).catch(() => {}); // no cat, no bad luck
+    }).catch(() => {}); // the table does without
   }
   if (at !== 'rest') {
     // a visitor who left with the slip open: the scene is its backdrop, one frame is enough

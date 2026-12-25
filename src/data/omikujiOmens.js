@@ -1,14 +1,16 @@
 /**
- * The superstitions of the 2027 paper (data/omikujiTahun.js): one per month.
- * What happens, who says what about it, and how it ends, by how far that
- * month's blossom is open: [bud, half open, full bloom].
+ * The superstitions: one a day at the omikuji table (lib/omikuji.js), and one
+ * a month on the paper for 2027 (data/omikujiTahun.js). What happens, who
+ * says what about it, and how it ends: [badly, so-so, well]. The rank of the
+ * day's paper decides which, or how far that month's blossom is open.
  *
  * DRAFT COPY by Claude for the site owner to read and edit. The beliefs are
  * real and well known: "dulu" from Indonesia, "jepang" from Japan, "orang"
  * from all over. The three "wota" ones are the fans' own joke, made up here.
  * The endings are Arme's, never Eli's. Nothing about death, faith or romance.
  *
- * Each has a ceramic figure in assets/omikuji/omen/<id>.webp.
+ * Each has a ceramic figure: assets/omikuji/omen/<id>.webp on paper, and
+ * assets/omikuji/figure/<id>.webp in the light of the table and the shelf.
  */
 
 /** Who says so. */
@@ -125,7 +127,7 @@ export const OMENS = {
   },
   mirror: {
     name: 'Cermin pecah', by: 'orang', says: 'sial tujuh tahun',
-    ends: ['Kakimu aman. Cerminnya nggak.', 'Cuma retak. Selfie-nya jadi dua.', 'Ditawar, jadi tujuh detik.'],
+    ends: ['Kakimu aman. Cerminnya nggak.', 'Cuma retak. Selfie jadi dua.', 'Ditawar, jadi tujuh detik.'],
   },
   fox: {
     name: 'Hujan tapi cerah', by: 'jepang', says: 'ada rubah lagi nikahan',
@@ -137,11 +139,24 @@ export const OMENS = {
   },
 };
 
-/** The black cat on the table: when it comes by, when you are back from reading, and one more for every stroke. */
+/**
+ * Which one comes to the daily table, from the launch day on, then all over
+ * again: everyone gets the same one on the same day. The first round is laid
+ * out by the calendar: a favourite song on 28 December (a show day), a wish
+ * on New Year's Eve, a lucky cup of tea on 1 January, sleeping in the day
+ * after, thirteen on the 13th.
+ */
+export const OMEN_DAYS = [
+  'rabbit', 'coin', 'fox', 'socks', 'bird', 'clippers', 'teru', 'bag', 'butterfly', 'gecko',
+  'umbrella', 'song', 'cat', 'palm', 'star', 'tea', 'rooster', 'cow', 'clover', 'whistle',
+  'chili', 'pillow', 'frog', 'ticket', 'lash', 'rice', 'mirror', 'thirteen', 'broom', 'sandal',
+];
+
+/** The black cat on the 2027 table: when it comes by, when you are back from reading, and one more for every stroke. */
 export const CAT_LINES = {
-  comes: 'Kucing hitam lewat',
-  stays: 'Dia masih di sini',
-  strokes: ['Katanya, kamu yang lewat', 'Dia cuma bawa lonceng', 'Elus lagi, dia nggak keberatan', 'Sudah, nanti dia ketagihan'],
+  comes: { t: 'Kucing hitam lewat' },
+  stays: { t: 'Dia masih di sini' },
+  taps: ['Katanya, kamu yang lewat', 'Dia cuma bawa lonceng', 'Elus lagi, dia nggak keberatan', 'Sudah, nanti dia ketagihan'].map((t) => ({ t })),
 };
 
 /** These three tell tomorrow's weather: one is enough on a paper. */

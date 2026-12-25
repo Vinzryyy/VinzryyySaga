@@ -46,6 +46,9 @@ const firstMonth = (r) => {
   return r.best ?? (today.startsWith(String(YEAR)) ? Number(today.slice(5, 7)) - 1 : 0);
 };
 
+/** A black cat passes by. Bad luck, they say. */
+const CAT = { id: 'cat', name: 'Elus kucing hitamnya', lines: CAT_LINES };
+
 const Compare = ({ friend, mine }) => (
   <section className="omk-compare" aria-label="Kertasmu dan kertas temanmu">
     <MiniSlip label="Temanmu" no={friend.no} tier={friend.tier} arme={branchWords(friend, 'nya')[0]} />
@@ -106,7 +109,7 @@ const Omikuji2027 = () => {
         hour="dawn"
         title={`Keberuntungan ${YEAR}`}
         line={line}
-        cat={CAT_LINES}
+        guest={CAT}
         onTake={take}
         ahead={<BranchAhead omen={r.months[month].omen} />}
         left={(

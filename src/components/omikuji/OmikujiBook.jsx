@@ -10,6 +10,7 @@ import front from '../../assets/omikuji/front-s.webp';
 import { drawerAt, DRAWER, FRONT } from './stage/layout';
 import { factText, MiniSlip, Slip } from './Slip';
 import DrawerPhoto from './DrawerPhoto';
+import { pressWord } from './useShaking';
 import { TIER_COLOURS } from './tierColours';
 
 const FACTS = Object.fromEntries([...ITEMS, ...Object.values(ITEM_SPECIAL)].map((f) => [f.id, f]));
@@ -47,7 +48,7 @@ const OmikujiBook = ({ stats, id }) => {
       <p className="omk-book-count">
         {stats.book === 0
           ? 'Tiap nomor yang kamu dapat menyala di sini, lengkap dengan kertas dan satu foto Eli.'
-          : `${stats.book} dari 100 laci sudah kamu buka${stats.tied > 0 ? `, ${stats.tied} kertasnya terikat di tali` : ''}. Ketuk yang menyala untuk membaca kertasnya lagi.`}
+          : `${stats.book} dari 100 laci sudah kamu buka${stats.tied > 0 ? `, ${stats.tied} kertasnya terikat di tali` : ''}. ${pressWord()} yang menyala untuk membaca kertasnya lagi.`}
       </p>
       <div className="omk-cabinet" role="list" aria-label="Laci 1 sampai 100" style={{ backgroundImage: `url(${front})`, aspectRatio: `${W} / ${H}` }}>
         {CELLS.map(({ no, style, lit }) => {
@@ -76,6 +77,7 @@ const OmikujiBook = ({ stats, id }) => {
                   key={open.no}
                   r={{ ...composeSlip(open.no, id, open.date), day: dayNumber(open.date), edition: editionFor(open.date) }}
                   photo={<DrawerPhoto no={open.no} />}
+                  old
                 />
               </>
             ) : (

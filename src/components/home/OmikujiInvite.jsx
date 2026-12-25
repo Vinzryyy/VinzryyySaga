@@ -1,8 +1,9 @@
 /**
  * OmikujiInvite — the home page's one daily invitation: "Ambil Omikuji hari
- * ini". Before today's slip is opened it invites; afterwards it shows that
- * slip's rank and Arme's line, so it never asks for something already done.
- * During a dated edition (data/omikuji EDITIONS) it says so. Around New Year
+ * ini", with the day's superstition and its ceramic figure. Before today's
+ * slip is opened it invites; afterwards it shows that slip's rank and how the
+ * superstition ended, so it never asks for something already done. During a
+ * dated edition (data/omikuji EDITIONS) it says so. Around New Year
  * the paper for 2027 comes first, until this visitor has opened it.
  *
  * Home loads this lazily: lib/omikuji brings the slip texts and the
@@ -12,8 +13,8 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import OmikujiBox from '../omikuji/OmikujiBox';
-import { SLIPS } from '../../data/omikuji';
-import { editionFor, tierOfNo, todayState } from '../../lib/omikuji';
+import { FIGURE_PICTURES } from '../omikuji/omenPictures';
+import { editionFor, omenOf, tierOfNo, todayState } from '../../lib/omikuji';
 import { YEAR, YEAR_PATH } from '../../data/omikujiTahun';
 import { yearInvites } from '../../lib/omikujiTahun';
 import cat from '../../assets/omikuji/omen/cat.webp';
@@ -39,18 +40,18 @@ const OmikujiInvite = () => {
   if (!live) return null;
   const edition = editionFor(date);
   const tier = no ? tierOfNo(no) : null;
-  const arme = tier && SLIPS.find((s) => s.no === no)?.arme;
+  const omen = omenOf(date, tier);
   let words = {
     label: `Omikuji Lembayung${edition ? `, ${edition.name}` : ''}`,
     title: 'Ambil Omikuji hari ini',
-    text: edition ? edition.greeting : 'Buka lacimu: ada kertas dari Arme dan foto Eli.',
+    text: edition ? edition.greeting : `Takhayul hari ini: ${omen.inline}. Mujur atau apes?`,
     cta: 'Ambil kertas',
   };
   if (tier) {
     words = {
       ...words,
       title: <>Kertasmu hari ini: <span lang="ja" className="whitespace-nowrap">{tier.kanji}</span></>,
-      text: `Kata Arme: “${arme}”`,
+      text: `Takhayul hari ini: ${omen.inline}. Kata Arme, “${omen.end}”`,
       cta: 'Lihat kertasmu',
     };
   }
@@ -76,7 +77,10 @@ const OmikujiInvite = () => {
             <img src={cat} alt="" width="400" height="400" decoding="async" className="absolute left-1/2 bottom-3 w-[5.9rem] sm:w-[7.4rem] max-w-none -translate-x-1/2" />
           </span>
         ) : (
-          <OmikujiBox className="h-32 sm:h-40 -my-2 sm:-my-4 -ml-1 w-auto shrink-0 drop-shadow-lg motion-safe:transition-transform motion-safe:group-hover:-rotate-6" />
+          <span className="relative -my-2 sm:-my-4 -ml-1 shrink-0" aria-hidden="true">
+            <OmikujiBox className="h-32 sm:h-40 w-auto drop-shadow-lg motion-safe:transition-transform motion-safe:group-hover:-rotate-6" />
+            <img src={FIGURE_PICTURES[omen.id]} alt="" decoding="async" className="absolute -right-3 bottom-0 h-11 sm:h-14 drop-shadow-lg" />
+          </span>
         )}
         <div className="min-w-0 flex-1 flex flex-col items-start sm:flex-row sm:items-center sm:justify-between gap-4 sm:gap-8">
           <div>

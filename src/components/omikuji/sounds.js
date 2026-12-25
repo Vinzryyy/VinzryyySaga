@@ -94,6 +94,13 @@ const PHRASES = {
 /** The branch of 2027: one string per month, up to the middle of the year and home again. Any choice of them sounds together. */
 const MONTHS = [G4, A4, B4, D5, E5, G5, A5, G5, E5, D5, B4, G4];
 
+/** A small ceramic figure put down on wood, `k` times as loud as beside the string of a blossom. */
+const putDown = (c, o, at, k) => {
+  tock(c, o, { at, freq: 1840, to: 1780, dur: 0.075, gain: 0.014 * k });
+  tock(c, o, { at, freq: 3110, to: 3060, dur: 0.045, gain: 0.006 * k });
+  breath(c, o, { at, type: 'lowpass', freq: 640, to: 240, points: [[0.002, 0.035 * k], [0.05, 0]] });
+};
+
 const SOUNDS = {
   // bamboo sticks turning over in the box
   knock: (c, o, v = 0.6) => {
@@ -136,13 +143,12 @@ const SOUNDS = {
     breath(c, o, { type: 'lowpass', freq: 1700, to: 500, points: [[0.004, 0.045], [0.07, 0]] });
   },
   phrase: (c, o, tier) => (PHRASES[tier] || PHRASES.kichi).forEach((f, i) => pluck(c, o, f, 0.02 + i * 0.125, 0.15)),
-  // one month: a bud is silent paper, the further open the clearer the string; then its ceramic figure is put down (omikuji.css omk-put)
+  china: (c, o, at = 0) => putDown(c, o, at, 1.9),
+  // one month: a bud is silent paper, the further open the clearer the string; then its figure is put down (omikuji.css omk-put)
   bloom: (c, o, [month, bloom]) => {
     if (bloom) pluck(c, o, MONTHS[month], 0, bloom > 1 ? 0.13 : 0.06);
     else SOUNDS.paper(c, o, 0.4);
-    tock(c, o, { at: 0.17, freq: 1840, to: 1780, dur: 0.075, gain: 0.014 });
-    tock(c, o, { at: 0.17, freq: 3110, to: 3060, dur: 0.045, gain: 0.006 });
-    breath(c, o, { at: 0.17, type: 'lowpass', freq: 640, to: 240, points: [[0.002, 0.035], [0.05, 0]] });
+    putDown(c, o, 0.17, 1);
   },
   // the bell on the cat's collar
   bell: (c, o) => [0, 0.07, 0.17].forEach((at, i) => {

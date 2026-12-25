@@ -69,7 +69,7 @@ export const yearSlip = (no) => {
   const omens = omensFor(rng);
   const months = blooms.map((bloom, m) => {
     const { name: sign, by, says, ends } = OMENS[omens[m]];
-    return { name: MONTHS[m], bloom, omen: omens[m], sign, belief: `${SAYERS[by]}, ${says}.`, end: ends[bloom], date: MONTH_DATES[m] || null };
+    return { name: MONTHS[m], bloom, omen: omens[m], sign, belief: `${SAYERS[by]}, ${says}`, end: ends[bloom], date: MONTH_DATES[m] || null };
   });
   const arme = pick(YEAR_ARME[tier.id]);
   // no tip repeats a telling word of Arme's line or of the other tip

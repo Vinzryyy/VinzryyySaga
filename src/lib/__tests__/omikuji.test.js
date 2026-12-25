@@ -2,10 +2,11 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import {
   BADGES, EDITIONS, ITEMS, ITEM_SPECIAL, LADDER, LINES, LIVE_HOURS, OMIKUJI_LAUNCH, PANTUN, PANTUN_SPECIAL, SLIPS, SONGS, TIERS,
 } from '../../data/omikuji';
+import { OMENS, OMEN_DAYS } from '../../data/omikujiOmens';
 import { OMIKUJI_RANKS, PAGES } from '../pageMeta';
 import {
-  badgeStatus, bookEntries, bookStats, composeSlip, dayIndex, dayNumber, drawFor, editionFor, hasRibbon, isFirstOfYear, isLive,
-  kanjiNumber, keyWords, msToNextSlip, omikujiStatus, parseFriend, recordAction, recordOpened, shareLine, shareUrl, slipNoFor,
+  badgeStatus, bookEntries, bookStats, composeSlip, dayIndex, dayNumber, drawFor, editionFor, endFor, hasRibbon, isFirstOfYear, isLive,
+  kanjiNumber, keyWords, msToNextSlip, omenOf, omenOn, omenShelf, omikujiStatus, parseFriend, recordAction, recordOpened, shareLine, shareUrl, slipNoFor,
   slipOrder, tierBySlug, todayState, visitorId, yesterdaySlip,
 } from '../omikuji';
 import { bannedIn } from './omikujiBanned';
@@ -154,6 +155,76 @@ describe('the draw', () => {
   });
 });
 
+describe('the superstition of the day', () => {
+  const KEY = 'armeniaca_omikuji_v1';
+  const stored = () => JSON.parse(localStorage.getItem(KEY));
+
+  it('is a different one on each of thirty days, then the same round again', () => {
+    expect([...OMEN_DAYS].sort()).toEqual(Object.keys(OMENS).sort());
+    const round = Array.from({ length: 30 }, (_, i) => omenOn(addDays('2027-03-08', i)));
+    expect(new Set(round).size).toBe(30);
+    expect(omenOn(addDays('2027-03-08', 30))).toBe(round[0]);
+    expect(omenOn('2026-12-01')).toBeTruthy(); // before the launch: only for the preview
+  });
+
+  it('fits the calendar the first time round', () => {
+    const on = { '2026-12-17': 'rabbit', '2026-12-28': 'song', '2026-12-31': 'star', '2027-01-01': 'tea', '2027-01-02': 'rooster', '2027-01-13': 'thirteen' };
+    for (const [day, id] of Object.entries(on)) expect(omenOn(day), day).toBe(id);
+  });
+
+  it('ends by the rank of the paper, and is told without one', () => {
+    expect(Object.fromEntries(Object.values(TIERS).map((t) => [t.id, endFor(t)]))).toEqual({ daidai: 2, dai: 2, kichi: 2, chu: 1, sho: 1, sue: 0, mibun: 1 });
+    expect(omenOf('2026-12-26', TIERS.sue)).toEqual({
+      id: 'gecko', sign: 'Kejatuhan cicak', inline: 'kejatuhan cicak', belief: 'Kata orang dulu, bakal kena sial', end: OMENS.gecko.ends[0],
+    });
+    expect(omenOf('2026-12-26').end).toBeUndefined();
+    const r = drawFor('somebody', '2027-01-08');
+    expect(r.omen).toEqual(omenOf('2027-01-08', r.tier));
+  });
+
+  it('moves to the shelf with the opened slip, in the order they came', () => {
+    expect(omenShelf()).toEqual([]);
+    const id = visitorId();
+    const days = ['2026-12-20', '2026-12-26', '2027-01-03'];
+    days.forEach((d) => { recordOpened(drawFor(id, d)); recordOpened(drawFor(id, d)); });
+    expect(omenShelf().map((o) => [o.id, o.date, o.ends.length])).toEqual([['socks', days[0], 1], ['gecko', days[1], 1], ['cow', days[2], 1]]);
+    expect(omenShelf()[1].ends).toEqual([{ text: drawFor(id, days[1]).omen.end, date: days[1] }]);
+  });
+
+  it('collects every ending once, with the day it came first', () => {
+    // three rounds of the gecko: well, badly, well again
+    for (const [d, no] of [['2026-12-26', 37], ['2027-01-25', 6], ['2027-02-24', 12]]) recordOpened(composeSlip(no, 'x', d));
+    expect(omenShelf()).toEqual([{
+      id: 'gecko', sign: 'Kejatuhan cicak', inline: 'kejatuhan cicak', belief: 'Kata orang dulu, bakal kena sial', date: '2026-12-26',
+      ends: [{ text: OMENS.gecko.ends[0], date: '2027-01-25' }, { text: OMENS.gecko.ends[2], date: '2026-12-26' }],
+    }]);
+  });
+
+  it('stays full when the days themselves are forgotten', () => {
+    const id = visitorId();
+    for (let i = 0; i < 150; i++) recordOpened(drawFor(id, addDays(OMIKUJI_LAUNCH, i)));
+    expect(Object.keys(stored().days)).toHaveLength(120);
+    const shelf = omenShelf();
+    expect(shelf.map((o) => o.id)).toEqual(OMEN_DAYS);
+    expect(shelf[0].date).toBe(OMIKUJI_LAUNCH);
+  });
+
+  it('takes in the papers opened before there was a shelf', () => {
+    localStorage.setItem(KEY, JSON.stringify({ id: 'old', days: { '2026-12-17': { no: 37, action: 'tied' }, '2026-12-19': { no: 6, action: null } }, book: [37, 6], facts: [], tied: 1 }));
+    expect(omenShelf().map((o) => [o.id, o.ends[0].text])).toEqual([['rabbit', OMENS.rabbit.ends[2]], ['fox', OMENS.fox.ends[0]]]);
+    recordOpened(composeSlip(13, 'old', '2026-12-20'));
+    expect(stored().omens).toEqual({ rabbit: { 2: '2026-12-17' }, fox: { 0: '2026-12-19' }, socks: { 1: '2026-12-20' } });
+    expect(stored().days['2026-12-17']).toEqual({ no: 37, action: 'tied' });
+  });
+
+  it('survives storage that makes no sense', () => {
+    for (const omens of ['x', 5, [], { dragon: { 0: '2026-12-20' } }, { cat: null }, { cat: { 9: '2026-12-20', 1: 'yesterday' } }]) {
+      localStorage.setItem(KEY, JSON.stringify({ id: 'odd', days: { '2026-12-18': null, 'soon': { no: 4 }, '2026-12-19': { no: 400 } }, omens }));
+      expect(omenShelf()).toEqual([]);
+    }
+  });
+});
+
 describe('today, the book and the rope', () => {
   it('remembers the opened slip, the book and one action a day', () => {
     const id = visitorId();
@@ -164,14 +235,14 @@ describe('today, the book and the rope', () => {
     expect(recordOpened(r)).toEqual({ book: 1, facts: 1 });
     expect(recordOpened(r)).toEqual({ book: 1, facts: 1 });
     expect(todayState(at(day))).toMatchObject({ opened: true, no: r.no, action: null });
-    expect(omikujiStatus(at(day))).toEqual({ live: true, done: true, no: r.no, kanji: r.tier.kanji });
+    expect(omikujiStatus(at(day))).toEqual({ live: true, done: true, no: r.no, kanji: r.tier.kanji, omen: omenOf(day) });
     expect(recordAction(day, 'tied')).toBe(true);
     expect(recordAction(day, 'kept')).toBe(false);
     expect(bookStats()).toEqual({ book: 1, facts: 1, factIds: [r.item.id], tied: 1 });
   });
 
   it('is not live before the launch', () => {
-    expect(omikujiStatus(at('2026-12-10'))).toEqual({ live: false, done: false, no: null, kanji: null });
+    expect(omikujiStatus(at('2026-12-10'))).toMatchObject({ live: false, done: false, no: null, kanji: null });
   });
 
   it('ties a ribbon on the day after a tied 末吉, and only then', () => {
@@ -229,11 +300,29 @@ describe('today, the book and the rope', () => {
     const text = shareLine(r, url);
     expect(text.startsWith('Omikuji Lembayung #1 · Edisi 15 Tahun · ')).toBe(true);
     expect(text).toContain(`No. ${r.no}`);
-    expect(text).toContain(r.slip.arme);
+    expect(text).toContain(`Takhayul hari ini: kuping berdenging. Kata Arme, “${r.omen.end}”`);
     expect(text.endsWith(url)).toBe(true);
     expect(text).not.toContain('share');
     const plain = drawFor('share', '2026-12-25');
     expect(shareLine(plain, 'u').startsWith(`Omikuji Lembayung #9 · No. ${plain.no}`)).toBe(true);
+  });
+
+  it('stays within one post on X, whatever the day and the paper', () => {
+    for (let i = 0; i < 40; i++) {
+      for (const s of SLIPS) {
+        const date = addDays('2026-12-27', i);
+        const r = { ...composeSlip(s.no, 'x', date), edition: editionFor(date) };
+        // X counts a link as 23 and a kanji or an emoji as 2
+        const text = shareLine(r, 'x'.repeat(23));
+        expect(text.length + (text.match(/[^\n -\u10ff\u2010-\u201f]/gu)?.length || 0), text).toBeLessThanOrEqual(280);
+      }
+    }
+  });
+
+  it('puts two endings of one superstition side by side when a friend drew on the same day', () => {
+    const [mine, theirs] = [composeSlip(37, 'a', '2026-12-26'), parseFriend('2026-12-26.6')];
+    expect(mine.omen).toMatchObject({ sign: 'Kejatuhan cicak', end: OMENS.gecko.ends[2] });
+    expect(theirs.omen).toMatchObject({ sign: 'Kejatuhan cicak', end: OMENS.gecko.ends[0] });
   });
 
   it('reads a friend\'s link and refuses anything else', () => {

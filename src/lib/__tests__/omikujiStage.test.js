@@ -1,8 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
-  CABINET, CAT, catAt, CORD, cordY, drawerAt, EYE, FACES, FIGURE, printArea, printBox, PRINTS, shapeOf, TIES, toScreen, WINDOWS, windowFor,
+  CABINET, CORD, cordY, drawerAt, EYE, FACES, FIGURE, GUEST_Z, guestAt, printArea, printBox, PRINTS, shapeOf, TIES, toScreen, WINDOWS, windowFor,
 } from '../../components/omikuji/stage/layout';
+import { FIGURES } from '../../components/omikuji/figures';
 import { EKSPRESI } from '../../data/lemariWajah';
 import { startingOutfit, writeSaved } from '../lemari';
 
@@ -47,17 +48,18 @@ describe('omikuji stage layout', () => {
     }
   });
 
-  it('seats the black cat of 2027 whole on every screen, beside the button', () => {
+  it('seats every figure whole on every screen, beside the button', () => {
     for (const [w, h] of SCREENS) {
-      const x = catAt(w, h) * (EYE[2] - CAT.z);
-      const half = (CAT.h * CAT.ratio) / 2;
-      const [left, top] = toScreen([x - half, CAT.h, CAT.z], w, h);
-      const [right, feet] = toScreen([x + half, 0, CAT.z], w, h);
-      expect(right, `${w} x ${h}`).toBeLessThan(w);
-      expect(feet, `${w} x ${h}`).toBeLessThan(h);
-      expect(top, `${w} x ${h}`).toBeGreaterThan(h * 0.55);
-      // the button is 198 px wide, in the middle of the box
-      expect(left - toScreen([0, 0.1, 0], w, h)[0], `${w} x ${h}`).toBeGreaterThan(90);
+      for (const [id, [wide, tall]] of Object.entries(FIGURES)) {
+        const x = guestAt(w, h, wide) * (EYE[2] - GUEST_Z);
+        const [left, top] = toScreen([x - wide / 2, tall, GUEST_Z], w, h);
+        const [right, feet] = toScreen([x + wide / 2, 0, GUEST_Z], w, h);
+        expect(right, `${id}, ${w} x ${h}`).toBeLessThan(w);
+        expect(feet, `${id}, ${w} x ${h}`).toBeLessThan(h);
+        expect(top, `${id}, ${w} x ${h}`).toBeGreaterThan(h * 0.55);
+        // the button is 198 px wide, in the middle of the box
+        expect(left - toScreen([0, 0.1, 0], w, h)[0], `${id}, ${w} x ${h}`).toBeGreaterThan(100);
+      }
     }
   });
 

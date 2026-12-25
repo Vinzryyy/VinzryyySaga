@@ -30,22 +30,22 @@ const worthLoading = () => !navigator.connection?.saveData && typeof WebGL2Rende
 
 /** The steps the page can ask for, and how long it waits before carrying on without them. */
 const STEPS = { pour: 4200, toDrawer: 6500, takePaper: 3600, tie: 6000, keep: 6500, home: 2600, revisit: 4000, settle: 6000 };
-const CALLS = ['hold', 'release', 'tap', 'grab', 'drag', 'jolt', 'nudge', 'look', 'hurry', 'sleep', 'mood', 'markFound', 'cheer', 'poke', 'pet', 'hang', 'room'];
+const CALLS = ['hold', 'release', 'tap', 'grab', 'drag', 'jolt', 'nudge', 'look', 'hurry', 'sleep', 'mood', 'markFound', 'cheer', 'poke', 'tapGuest', 'hang', 'room'];
 
-/** cat: the black cat of 2027 comes by; onCat: it is there. onLive: which arrangement the scene has (layout.js shapeOf) once it is there, null without it. */
-const OmikujiStage = ({ ref, no = null, ribbon = false, tied = 0, found, photos, hour = 'dusk', cat = false, at = 'rest', onEffort, onDressed, onLive, onCat }) => {
+/** guest: the ceramic figure that comes by (figures.js), onGuest: it is there. onLive: which arrangement the scene has (layout.js shapeOf) once it is there, null without it. */
+const OmikujiStage = ({ ref, no = null, ribbon = false, tied = 0, found, photos, hour = 'dusk', guest = null, at = 'rest', onEffort, onDressed, onLive, onGuest }) => {
   const holder = useRef(null);
   const stage = useRef(null);
   const [live, setLive] = useState(false);
   const [shape, setShape] = useState(null);
   const effort = useRef(onEffort);
   const dressed = useRef(onDressed);
-  const arrived = useRef(onCat);
-  const first = useRef({ no, ribbon, tied, found, photos, hour, cat, at });
+  const arrived = useRef(onGuest);
+  const first = useRef({ no, ribbon, tied, found, photos, hour, guest, at });
   useEffect(() => {
     effort.current = onEffort;
     dressed.current = onDressed;
-    arrived.current = onCat;
+    arrived.current = onGuest;
   });
 
   useEffect(() => {
@@ -83,7 +83,7 @@ const OmikujiStage = ({ ref, no = null, ribbon = false, tied = 0, found, photos,
     import('./stage/stage.js')
       .then(({ createStage }) => createStage({
         canvas, width: el.clientWidth, height: el.clientHeight, calm: isCalm(), signal: gone.signal, ...first.current,
-        on: { sound: play, effort: (p) => effort.current?.(p), shown: () => !gone.signal.aborted && setLive(true), cat: () => arrived.current?.(), lost: drop },
+        on: { sound: play, effort: (p) => effort.current?.(p), shown: () => !gone.signal.aborted && setLive(true), guest: () => arrived.current?.(), lost: drop },
       }))
       .then((made) => {
         if (!made) return;

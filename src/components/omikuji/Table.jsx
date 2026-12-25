@@ -8,8 +8,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { readSoundOn, subscribeSound, writeSoundOn } from '../../lib/gameSfx';
 import { DrawerPicture } from './DrawerPhoto';
-import CatSpot from './CatSpot';
 import EliSpot from './EliSpot';
+import GuestSpot from './GuestSpot';
 import OmikujiStage from './OmikujiStage';
 import PrintSpots from './PrintSpots';
 import { canShakePhone } from './phoneShake';
@@ -111,17 +111,17 @@ const ShakeDock = ({ button, holding, words, phone, press, letGo, tap, askPhone 
 
 /**
  * no: the number that will come out. tied, found: what the visitor did here
- * before. hour: 'dusk' or 'dawn'. line: the words under the title. cat: what
- * the black cat has to say, if it comes by. ahead: pictures to fetch while the
- * drawer opens.
+ * before. hour: 'dusk' or 'dawn'. line: the words under the title. guest: the
+ * figure that comes by and what it has to say (GuestSpot.jsx). ahead: pictures
+ * to fetch while the drawer opens.
  */
-const Table = ({ stage, table, no, ribbon = false, tied = 0, found, hour, title, line, cat = null, onTake, ahead = null, left, children }) => {
+const Table = ({ stage, table, no, ribbon = false, tied = 0, found, hour, title, line, guest = null, onTake, ahead = null, left, children }) => {
   const { phase, named, hung, photos, shake } = table;
   const next = useRef(null);
   const [at] = useState(phase === 'open' ? 'open' : 'rest');
   const [keys, setKeys] = useState(false); // moving through the page with the keyboard
   const [dressed, setDressed] = useState(false); // Eli on the table wears what the visitor chose at Lemari Eli
-  const [guest, setGuest] = useState(false); // the cat sits on the table
+  const [here, setHere] = useState(false); // the figure stands on the table
   const [cord, setCord] = useState(null); // how the 3D table hangs its cord, once it is there
 
   useEffect(() => {
@@ -142,7 +142,7 @@ const Table = ({ stage, table, no, ribbon = false, tied = 0, found, hour, title,
   const atDrawer = phase === 'drawer' || (phase === 'stick' && named);
   return (
     <div className={`omk-track is-${phase}${keys ? ' by-keys' : ''}`} onPointerDown={table.hurry}>
-      <OmikujiStage ref={stage} no={no} ribbon={ribbon} tied={tied} found={found} photos={photos} hour={hour} cat={Boolean(cat)} at={at} onEffort={shake.effort} onDressed={() => setDressed(true)} onLive={setCord} onCat={() => setGuest(true)} />
+      <OmikujiStage ref={stage} no={no} ribbon={ribbon} tied={tied} found={found} photos={photos} hour={hour} guest={guest?.id} at={at} onEffort={shake.effort} onDressed={() => setDressed(true)} onLive={setCord} onGuest={() => setHere(true)} />
       <div className="omk-front">
         {phase !== 'open' && phase !== 'away' && (
           <>
@@ -153,7 +153,7 @@ const Table = ({ stage, table, no, ribbon = false, tied = 0, found, hour, title,
 
         {quiet && cord && <PrintSpots stage={stage} list={hung} shape={cord} line={line} />}
         {quiet && <EliSpot stage={stage} dressed={dressed} stay={phase === 'left'} />}
-        {quiet && cord && guest && <CatSpot stage={stage} lines={cat} back={phase === 'left'} />}
+        {quiet && cord && here && <GuestSpot stage={stage} {...guest} back={phase === 'left'} />}
         {(phase === 'stick' || phase === 'drawer') && <div className="omk-ahead" aria-hidden="true"><DrawerPicture no={no} />{ahead}</div>}
 
         {phase === 'ready' && (

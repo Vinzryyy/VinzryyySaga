@@ -37,6 +37,7 @@ import { yearCard } from '../lib/omikujiTahun';
 import { YEAR, YEAR_PATH } from '../data/omikujiTahun';
 import omikujiTable from '../assets/omikuji/table-card.webp';
 import yearTable from '../assets/omikuji/table-card-2027.webp';
+import { FIGURE_PICTURES } from '../components/omikuji/omenPictures';
 import { QUIZ_MIN_NOTES, quizPool } from '../lib/eliNotes';
 import { LEMARI_IN_HUB, LEMARI_ITEMS } from '../data/lemari';
 import { EKSPRESI } from '../data/lemariWajah';
@@ -325,13 +326,16 @@ const MiniGames = () => {
           )}
           <GameCard
             to="/mini-games/omikuji"
-            label="Kertas harian dari Arme"
+            label="Satu hari satu takhayul"
             title="Omikuji Lembayung"
             cta="Tarik"
-            text="Kocok kotaknya, lalu buka laci nomormu. Tiap laci berisi satu kertas, satu fakta Eli dari live-nya, dan satu foto Eli."
-            status={omikuji.done ? <>Hari ini <b>No. {omikuji.no} · <span lang="ja">{omikuji.kanji}</span></b></> : omikuji.live ? 'Kertas hari ini menunggu' : 'Mulai 17 Desember'}
+            text="Mujur atau apes? Kocok kotaknya, lalu buka laci nomormu. Di dalamnya ada kertas dari Arme dan satu foto Eli."
+            status={omikuji.done ? <>Hari ini <b>No. {omikuji.no} · <span lang="ja">{omikuji.kanji}</span></b></> : omikuji.live ? <>Hari ini <b>{omikuji.omen.inline}</b></> : 'Mulai 17 Desember'}
             art={
-              <img src={omikujiTable} alt="" width="820" height="394" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover" />
+              <>
+                <img src={omikujiTable} alt="" width="820" height="394" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover" />
+                <img src={FIGURE_PICTURES[omikuji.omen.id]} alt="" loading="lazy" decoding="async" className="absolute bottom-[3%] left-[71%] h-[24%]" />
+              </>
             }
           />
           <GameCard

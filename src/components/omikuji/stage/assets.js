@@ -6,7 +6,7 @@
 
 import { BufferAttribute, BufferGeometry, LinearFilter, LinearMipmapLinearFilter, NoColorSpace, Texture } from 'three';
 
-const FILES = import.meta.glob('../../../assets/omikuji/*.{webp,bin}', { eager: true, query: '?url', import: 'default' });
+const FILES = import.meta.glob(['../../../assets/omikuji/*.{webp,bin}', '../../../assets/omikuji/figure/*.webp'], { eager: true, query: '?url', import: 'default' });
 export const urlOf = (name) => FILES[`../../../assets/omikuji/${name}`];
 
 const TRIES = 2;

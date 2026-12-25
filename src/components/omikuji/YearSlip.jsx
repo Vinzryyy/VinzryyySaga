@@ -9,7 +9,7 @@ import Branch from './Branch';
 import Kanji from './Kanji';
 import { isCalm } from './OmikujiStage';
 import { OMEN_PICTURES } from './omenPictures';
-import { Ladder, Stamp } from './Slip';
+import { Ladder, Omen, Stamp } from './Slip';
 import { play } from './sounds';
 import { pressWord } from './useShaking';
 import { BLOOM_NAMES, TIP_LABELS, YEAR } from '../../data/omikujiTahun';
@@ -22,8 +22,8 @@ const howTo = ({ best, months }) => {
 };
 const STAMP = { stamp: String(YEAR), stampSub: 'Setahun' };
 
-/** One month at a time: its figure, what people say, and Arme's answer a beat later. */
-const Omen = ({ ref, months, picked, onPick }) => {
+/** One month at a time: its superstition, and a date to remember if it has one. */
+const Month = ({ ref, months, picked, onPick }) => {
   const m = months[picked];
   const turn = (step, icon) => {
     const to = (picked + step) % 12;
@@ -35,12 +35,8 @@ const Omen = ({ ref, months, picked, onPick }) => {
       {turn(1, 'ri-arrow-right-s-line')}
       <div aria-live="polite">
         <p className="omk-when">{m.name}, {BLOOM_NAMES[m.bloom]}</p>
-        <div key={picked} className="omk-omen">
-          <img src={OMEN_PICTURES[m.omen]} alt="" width="400" height="400" />
-          <p><b>{m.sign}</b>{m.belief}</p>
-          <p className="omk-end"><span>Kata Arme,</span> “{m.end}”</p>
-          {m.date && <p className="omk-date"><i className="ri-calendar-event-line" aria-hidden="true" />{m.date}</p>}
-        </div>
+        <Omen key={picked} id={m.omen} {...m} />
+        {m.date && <p className="omk-date"><i className="ri-calendar-event-line" aria-hidden="true" />{m.date}</p>}
       </div>
     </div>
   );
@@ -96,7 +92,7 @@ export const YearSlip = ({ ref, r, month, unfold = false, leaving = false, photo
           opening={unfold}
           onPick={pick}
         />
-        <Omen ref={said} months={months} picked={picked} onPick={pick} />
+        <Month ref={said} months={months} picked={picked} onPick={pick} />
       </div>
       {photo && <div className="omk-band">{photo}</div>}
       <div className="omk-band">

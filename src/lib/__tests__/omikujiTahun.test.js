@@ -13,6 +13,7 @@ import {
   branchWords, parseYearFriend, recordYearOpened, recordYearTied, together, yearCard, yearInvites, yearNoFor, yearShareLine, yearShareUrl,
   yearSlip, yearState,
 } from '../omikujiTahun';
+import { FIGURES } from '../../components/omikuji/figures';
 import { bannedIn } from './omikujiBanned';
 
 const papers = Array.from({ length: 100 }, (_, i) => yearSlip(i + 1));
@@ -27,7 +28,7 @@ describe('the words of the 2027 paper', () => {
   it('stay short enough for the paper and carry no banned word', () => {
     const lengths = [
       [Object.values(YEAR_ARME).flat(), 50], [Object.values(MONTH_DATES), 60], [Object.values(TIPS).flat(), 36],
-      [omens.map((o) => o.name), 30], [omens.map((o) => o.says), 38], [omens.flatMap((o) => o.ends), 36], [[CAT_LINES.comes, CAT_LINES.stays, ...CAT_LINES.strokes], 30],
+      [omens.map((o) => o.name), 30], [omens.map((o) => o.says), 38], [omens.flatMap((o) => o.ends), 36], [[CAT_LINES.comes, CAT_LINES.stays, ...CAT_LINES.taps].map((l) => l.t), 30],
     ];
     // a rooster pecks it away, a broom at night sweeps it out: two sayings everybody knows
     const known = ['rezekinya dipatok ayam', 'rezekinya ikut kesapu'];
@@ -41,13 +42,14 @@ describe('the words of the 2027 paper', () => {
     expect(Object.keys(YEAR_ARME).sort()).toEqual(Object.keys(TIERS).sort());
   });
 
-  it('say of every superstition whose it is and how it ends, bud, half open and in bloom, and show its figure', () => {
+  it('say of every superstition whose it is and how it ends, bud, half open and in bloom, and show its figure on paper and on the table', () => {
     for (const [id, o] of Object.entries(OMENS)) {
       expect(SAYERS[o.by], id).toBeTruthy();
       expect(o.ends, id).toHaveLength(3);
-      expect(existsSync(`src/assets/omikuji/omen/${id}.webp`), id).toBe(true);
+      for (const place of ['omen', 'figure']) expect(existsSync(`src/assets/omikuji/${place}/${id}.webp`), id).toBe(true);
     }
-    expect(readdirSync('src/assets/omikuji/omen')).toHaveLength(omens.length);
+    for (const place of ['omen', 'figure']) expect(readdirSync(`src/assets/omikuji/${place}`)).toHaveLength(omens.length);
+    expect(Object.keys(FIGURES).sort()).toEqual(Object.keys(OMENS).sort());
   });
 
   it('are right about the only Friday the 13th of the year', () => {
@@ -103,7 +105,7 @@ describe('the hundred papers', () => {
       if (ids.includes('thirteen')) expect(ids[7], `${r.no}`).toBe('thirteen');
       for (const m of r.months) {
         expect(m.end).toBe(OMENS[m.omen].ends[m.bloom]);
-        expect(m.belief).toMatch(/^Kata (orang|orang dulu|orang Jepang|wota), .+[^.]\.$/);
+        expect(m.belief).toMatch(/^Kata (orang|orang dulu|orang Jepang|wota), .+[^.]$/);
         times[m.omen]++;
       }
       expect(photoOf(r.no), `${r.no}`).toBeTruthy();

@@ -180,7 +180,7 @@ export const PAGES = {
   omikuji: {
     path: '/mini-games/omikuji',
     title: 'Omikuji Lembayung · Mini Games',
-    description: 'Omikuji Lembayung: satu kertas semangat sehari dari Arme. Kocok kotaknya, buka laci nomormu, temukan satu fakta Eli JKT48 dari live-nya dan satu foto Eli, lalu ikat di tali atau simpan.',
+    description: 'Omikuji Lembayung: satu hari satu takhayul. Kocok kotaknya, buka laci nomormu, dan kertas dari Arme bilang kamu mujur atau apes. Tiap laci menyimpan satu foto Eli JKT48 dan satu fakta dari live-nya.',
     image: `${SITE_URL}/og/omikuji.jpg`,
   },
   omikuji2027: {
