@@ -68,7 +68,7 @@ Tab **Kenangan** adalah garis waktu semua show di `public/data/eli-show-log.json
 
 ## Luaran
 
-Enam jaket vektor dari `scripts/lemari-luaran/luaran.mjs` (`node scripts/lemari-luaran/luaran.mjs`, lalu `npm run build-lemari`). Semuanya terbuka di depan. Baju berlengan lebar ditandai `noOuter: true` dan tidak pernah dipakai bersama luaran: yang terakhir dipasang menang, dan `wearOuter` memasang pasangan sederhana (`OUTER_PARTNERS`) sebagai gantinya. `check-lemari` memeriksa setiap pasangan yang boleh (`sleeve:<baju>+<luaran>`).
+Sembilan luaran vektor dari `scripts/lemari-luaran/luaran.mjs` (`node scripts/lemari-luaran/luaran.mjs`, lalu `npm run build-lemari`). Semuanya terbuka di depan. Baju berlengan lebar ditandai `noOuter: true` dan tidak pernah dipakai bersama luaran: yang terakhir dipasang menang, dan `wearOuter` memasang pasangan sederhana (`OUTER_PARTNERS`) sebagai gantinya. `check-lemari` memeriksa setiap pasangan yang boleh (`sleeve:<baju>+<luaran>`).
 
 ## Cutscene "Masuk Panggung"
 
@@ -393,6 +393,12 @@ embroidery over the fabric shading of a free texture by BLUE & GREY
 (booth.pm/ja/items/6208458), without its lettering. Both allow changes and
 commercial use and need no credit, but forbid sharing the files again: the
 downloads and textures stay out of this repo. VRoid's own 3D models are not used.
+
+**Our own drawings of 25 December 2026**, all vectors: Kardigan Rimpel, Bolero
+Renda and Jaket Pelaut (`luaran.mjs`), Gaun Maid and Gaun Lolita Kue
+(`gaun.mjs`), Pita Satin Besar, Dasi Panjang Bergaris and Choker Renda Mawar
+(`leher.mjs`). The last five replace earlier pictures under the same ids, so
+old share links still work. The two dresses no longer bring their own socks.
 
 **Kardigan Pita** (24 December 2026) is our own drawing, a vector from
 `scripts/lemari-luaran/atasan.mjs` like Hoodie Es Krim: cable knit, striped rib,

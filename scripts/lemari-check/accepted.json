@@ -85,13 +85,13 @@
   },
   "neck:dress-lolita-kue": {
     "status": "ok",
-    "why": "Depan blus dengan pita dan kancing; leher bebas.",
-    "hash": "5d031fd68dad"
+    "why": "Kerah dan bahunya di sisi leher saja; leher bebas (dilihat dekat 25 Des 2026).",
+    "hash": "4bca163a97d7"
   },
   "neck:dress-maid": {
     "status": "ok",
-    "why": "Kerah renda dan pita di depan leher.",
-    "hash": "39de6bbf6967"
+    "why": "Kerah dan bahunya di sisi leher saja; leher bebas (dilihat dekat 25 Des 2026).",
+    "hash": "6656326d0c18"
   },
   "neck:dress-manazashi-sayonara": {
     "status": "ok",
@@ -147,6 +147,11 @@
     "status": "ok",
     "why": "Sisi depan kerah jaket yang terbuka, di kiri dan kanan leher. Bagian dalam kerah belakang tidak digambar."
   },
+  "neck:outer-bolero-renda": {
+    "status": "ok",
+    "why": "Kerah dan bahunya di sisi leher saja; leher bebas (dilihat dekat 25 Des 2026).",
+    "hash": "994270bec2f2"
+  },
   "neck:outer-hoodie": {
     "status": "ok",
     "why": "Sisi depan kerah jaket yang terbuka, di kiri dan kanan leher. Bagian dalam kerah belakang tidak digambar."
@@ -154,6 +159,11 @@
   "neck:outer-jaket-denim": {
     "status": "ok",
     "why": "Sisi depan kerah jaket yang terbuka, di kiri dan kanan leher. Bagian dalam kerah belakang tidak digambar."
+  },
+  "neck:outer-jaket-pelaut": {
+    "status": "ok",
+    "why": "Kerah dan bahunya di sisi leher saja; leher bebas (dilihat dekat 25 Des 2026).",
+    "hash": "48e0b5f59b57"
   },
   "neck:outer-jas-hujan": {
     "status": "ok",
@@ -167,6 +177,11 @@
   "neck:outer-kardigan-rajut": {
     "status": "ok",
     "why": "Sisi depan kerah jaket yang terbuka, di kiri dan kanan leher. Bagian dalam kerah belakang tidak digambar."
+  },
+  "neck:outer-kardigan-rimpel": {
+    "status": "ok",
+    "why": "Kerah dan bahunya di sisi leher saja; leher bebas (dilihat dekat 25 Des 2026).",
+    "hash": "67fd1162f61e"
   },
   "neck:outer-varsity": {
     "status": "ok",
@@ -280,6 +295,14 @@
   "skirt:dress-blue-rose+shoes-boots-tali-putih": {
     "status": "ok",
     "why": "Yang di belakang bot adalah sisi dalam jubah yang terbuka, jadi botnya memang di depannya."
+  },
+  "sleeve:dress-off-shoulder+outer-bolero-renda": {
+    "status": "ok",
+    "why": "Yang terbaca sisi pinggang gaun di bawah bolero pendek, bukan lengannya (dilihat 25 Des 2026)."
+  },
+  "sleeve:dress-pesta-bordir+outer-bolero-renda": {
+    "status": "ok",
+    "why": "Yang terbaca sisi pinggang gaun di bawah bolero pendek, bukan lengannya (dilihat 25 Des 2026)."
   },
   "socks:legs-kaus-kaki-kerut": {
     "status": "ok",

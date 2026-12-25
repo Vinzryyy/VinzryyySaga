@@ -262,12 +262,12 @@ export const LEMARI_ITEMS = [
   { ...kostum2, id: 'dress-ai-no-iro', slot: 'dress', name: 'Dress Ai no Iro', file: 'dress_ai-no-iro', setId: 'ai-no-iro', tags: ['panggung', 'manis'], shoesUnder: true, noOuter: true },
   // VRoid dresses. Tights, stockings and socks are Eli's own legs from the
   // base, recoloured (striped for the apron dress), so they always fit her.
-  { ...vroid, id: 'dress-lolita-kue', slot: 'dress', name: 'Gaun Lolita Kue', file: 'dress_lolita-kue', tags: ['manis', 'seitansai'], colorways: PASTEL_NOT_PINK, added: '2026-11-30', noOuter: true },
+  { ...luaran, id: 'dress-lolita-kue', slot: 'dress', name: 'Gaun Lolita Kue', file: 'dress_lolita-kue', tags: ['manis', 'seitansai'], colorways: PASTEL_NOT_PINK, added: '2026-11-30', noOuter: true, tanpaIkal: true },
   { ...vroid, id: 'dress-celemek-renda', slot: 'dress', name: 'Gaun Celemek Renda', file: 'dress_celemek-renda', tags: ['manis'], colorways: PASTEL_NOT_BLUE, added: '2026-11-30', noOuter: true },
   { ...vroid, id: 'dress-pesta-bordir', slot: 'dress', name: 'Gaun Pesta Bordir', file: 'dress_pesta-bordir', tags: ['formal', 'konser'], colorways: PASTEL, added: '2026-11-30' },
   { ...vroid, id: 'dress-off-shoulder', slot: 'dress', name: 'Gaun Off-Shoulder', file: 'dress_off-shoulder', tags: ['formal', 'manis'], colorways: PASTEL_NOT_PINK, added: '2026-11-30' },
   { ...vroid, id: 'dress-gothic-kelelawar', slot: 'dress', name: 'Gaun Gothic Kelelawar', file: 'dress_gothic-kelelawar', tags: ['panggung', 'festival'], colorways: PASTEL, added: '2026-11-30', noOuter: true },
-  { ...vroid, id: 'dress-maid', slot: 'dress', name: 'Gaun Maid', file: 'dress_maid', tags: ['manis'], colorways: PASTEL_NOT_PINK, added: '2026-11-30', noOuter: true },
+  { ...luaran, id: 'dress-maid', slot: 'dress', name: 'Gaun Maid', file: 'dress_maid', tags: ['manis'], colorways: PASTEL_NOT_PINK, added: '2026-11-30', noOuter: true, tanpaIkal: true },
   { ...vroid, id: 'dress-lolita-cheongsam', slot: 'dress', name: 'Gaun Lolita Cheongsam', file: 'dress_lolita-cheongsam', tags: ['manis', 'formal'], colorways: LOLITA, added: '2026-11-30', noOuter: true },
   { ...vroid, id: 'dress-mawar-mutiara-pink', slot: 'dress', name: 'Gaun Mawar Mutiara', file: 'dress_mawar-mutiara-pink', tags: ['manis', 'formal'], added: '2026-11-30', noOuter: true },
   { ...vroid, id: 'dress-yukata-biru', slot: 'dress', name: 'Yukata Biru Muda', file: 'dress_yukata-biru', tags: ['festival', 'manis'], added: '2026-11-30', onlyShoes: ['shoes-geta-pink'], noOuter: true },
@@ -320,6 +320,9 @@ export const LEMARI_ITEMS = [
   { ...luaran, id: 'outer-varsity', slot: 'outer', name: 'Jaket Varsity E', file: 'outer_varsity', tags: ['santai', 'konser'], colorways: ['navy', 'merah', 'hitam', 'mint'], note: 'E untuk Eli.' },
   { ...luaran, id: 'outer-hoodie', slot: 'outer', name: 'Hoodie Ritsleting', file: 'outer_hoodie', tags: ['santai'], colorways: ['lavender', 'pink', 'biru-muda', 'hitam'] },
   { ...luaran, id: 'outer-jas-hujan', slot: 'outer', name: 'Jas Hujan', file: 'outer_jas-hujan', tags: ['hujan', 'santai', 'manis'], colorways: ['kuning', 'biru-muda', 'pink'] },
+  { ...luaran, id: 'outer-kardigan-rimpel', slot: 'outer', name: 'Kardigan Rimpel', file: 'outer_kardigan-rimpel', tags: ['manis', 'santai'], added: '2026-12-25', colorways: ['pink', 'putih', 'lavender', 'biru-muda', 'kuning'], note: 'Bordir kecil di dadanya bunga aprikot, asal nama Armeniaca.' },
+  { ...luaran, id: 'outer-bolero-renda', slot: 'outer', name: 'Bolero Renda', file: 'outer_bolero-renda', tags: ['manis', 'formal'], added: '2026-12-25', colorways: ['putih', 'hitam', 'pink'], note: 'Motif rendanya bunga aprikot.' },
+  { ...luaran, id: 'outer-jaket-pelaut', slot: 'outer', name: 'Jaket Pelaut', file: 'outer_jaket-pelaut', tags: ['manis', 'panggung'], added: '2026-12-25', colorways: ['navy', 'pink', 'putih'], note: 'Teman Rok Pelaut.' },
 
   // Rok lipit yang digambar Armeniaca (scripts/lemari-luaran/rok.mjs).
   { ...luaran, id: 'bottom-rok-kotak', slot: 'bottom', name: 'Rok Kotak', file: 'bottom_rok-kotak', tags: ['manis', 'santai'], added: '2026-12-24', colorways: ['pink', 'lavender', 'biru-muda'] },
@@ -418,12 +421,12 @@ export const LEMARI_ITEMS = [
   { id: 'acc-dasi-seragam', slot: 'accNeck', name: 'Dasi Pita Seragam', file: 'acc-neck_dasi-seragam', credit: 'Armeniaca', tags: ['panggung', 'manis'], unlock: null, draft: false, note: 'Pita seragam, dari setlist Tunas di Balik Seragam, tempat Eli membawakan Kareha no Station sendirian.' },
   // VRoid neck accessories, each in the original and four pastels.
   { ...vroid, id: 'acc-kalung-kristal', slot: 'accNeck', name: 'Kalung Bunga Kristal', file: 'acc-neck_kalung-kristal', tags: ['formal', 'manis'], colorways: PASTEL, added: '2026-11-30' },
-  { ...vroid, id: 'acc-choker-renda-mawar', slot: 'accNeck', name: 'Choker Renda Mawar', file: 'acc-neck_choker-renda-mawar', tags: ['formal', 'manis'], colorways: PASTEL, added: '2026-11-30' },
+  { ...luaran, id: 'acc-choker-renda-mawar', slot: 'accNeck', name: 'Choker Renda Mawar', file: 'acc-neck_choker-renda-mawar', tags: ['formal', 'manis'], colorways: PASTEL, added: '2026-11-30' },
   { ...vroid, id: 'acc-kalung-mutiara-mawar', slot: 'accNeck', name: 'Kalung Mutiara Mawar', file: 'acc-neck_kalung-mutiara-mawar', tags: ['formal', 'manis'], colorways: PASTEL, added: '2026-11-30' },
-  { ...vroid, id: 'acc-pita-satin', slot: 'accNeck', name: 'Pita Satin Besar', file: 'acc-neck_pita-satin', tags: ['manis', 'formal'], colorways: PASTEL, added: '2026-11-30' },
+  { ...luaran, id: 'acc-pita-satin', slot: 'accNeck', name: 'Pita Satin Besar', file: 'acc-neck_pita-satin', tags: ['manis', 'formal'], colorways: PASTEL, added: '2026-11-30' },
   { ...vroid, id: 'acc-pita-kotak', slot: 'accNeck', name: 'Pita Besar Kotak-kotak', file: 'acc-neck_pita-kotak', tags: ['manis'], colorways: PASTEL, added: '2026-11-30' },
   { ...vroid, id: 'acc-pita-tali', slot: 'accNeck', name: 'Pita Tali', file: 'acc-neck_pita-tali', tags: ['manis', 'santai'], colorways: PASTEL, added: '2026-11-30' },
-  { ...vroid, id: 'acc-dasi-panjang', slot: 'accNeck', name: 'Dasi Panjang Bergaris', file: 'acc-neck_dasi-panjang', tags: ['formal'], colorways: PASTEL, added: '2026-11-30' },
+  { ...luaran, id: 'acc-dasi-panjang', slot: 'accNeck', name: 'Dasi Panjang Bergaris', file: 'acc-neck_dasi-panjang', tags: ['formal'], colorways: PASTEL, added: '2026-11-30' },
   { ...vroid, id: 'acc-dasi-kotak', slot: 'accNeck', name: 'Dasi Pendek Kotak-kotak', file: 'acc-neck_dasi-kotak', tags: ['manis', 'santai'], colorways: PASTEL, added: '2026-11-30' },
   { id: 'acc-gelang-mutiara', slot: 'accHand', name: 'Gelang Mutiara', file: 'acc-hand_gelang-mutiara', credit: 'Armeniaca', tags: ['formal', 'mermaid'], unlock: null, draft: false, note: 'Mutiara, untuk Eli si mermaid.' },
   { id: 'acc-gelang-festival', slot: 'accHand', name: 'Gelang Festival', file: 'acc-hand_gelang-festival', credit: 'Armeniaca', tags: ['festival', 'santai'], unlock: null, draft: false, note: 'Gelang kain festival musik, seperti di Prambanan Jazz 2025 tempat Eli tampil.' },

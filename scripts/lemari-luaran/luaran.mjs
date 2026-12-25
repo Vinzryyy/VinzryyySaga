@@ -15,6 +15,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { bunga, pita, rimpel } from './hiasan.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const OUT = resolve(process.argv[2] || resolve(ROOT, 'assets/lemari'));
@@ -67,7 +68,7 @@ function lengan(j, c, id) {
 ${j.lenganHias ? j.lenganHias(c) : ''}</g>
 <path d="${bentuk}" fill="none" stroke="${c.garis}" stroke-width="1.7" stroke-linejoin="round"/>
 <path d="M${n(187 + e * 0.4)} 645Q165 655 140 648M${n(203 + e * 0.4)} 690Q184 695 164 688M103 480Q115 492 119 514" fill="none" stroke="${c.garis}" stroke-width="1" stroke-linecap="round" opacity=".65"/>
-${m ? hiasManset(j, c, manset, a, b, naik) : ''}</g>`;
+${m ? hiasManset(j, c, manset, a, b, naik) : ''}${j.ujungLengan ? j.ujungLengan(c, a, b) : ''}</g>`;
 }
 function hiasManset(j, c, manset, a, b, naik) {
   const t = j.trim ? cat(j.trim) : c;
@@ -84,7 +85,7 @@ function hiasManset(j, c, manset, a, b, naik) {
 /** Bagian depan: dari bahu, terbuka di tengah, sampai keliman `h`. */
 function depan(j, c, id) {
   const h = j.panjang;
-  const samping = [[104, 440], [107, 500], [106, 560], [j.pinggang ?? 104, 622]];
+  const samping = [[104, 440], [107, 500], [106, 560], [j.pinggang ?? 104, 622]].filter(([, y]) => y < h - 14); // yang pendek berhenti lebih awal
   // Yang panjang melebar ke bawah, supaya kelimannya jatuh di luar celana dan rok
   // yang lebar (celana pendek, kargo); kalau lebih sempit, jaketnya tampak di belakang.
   const panjang = h > 740;
@@ -211,9 +212,53 @@ ${bidang('M30 344Q56 340 88 356Q112 368 118 384Q104 404 82 416Q62 426 47 432Q36 
 ${bidang('M30 344Q58 340 90 357Q114 369 121 386Q106 410 82 422Q62 432 48 440Q36 396 30 344Z', c.dasar, c)}<path d="M36 352Q44 394 52 430Q58 396 80 374Q58 357 36 352Z" fill="${c.dalam}"/><path d="M98 367Q92 394 64 420Q88 412 111 390Q108 377 98 367Z" fill="${c.teduh}"/>${garis('M80 374Q58 393 52 430M96 365Q90 392 66 418', c, 1.1)}<path d="M84 364Q80 380 66 396" stroke="#fff" stroke-width="3" opacity=".6" fill="none" stroke-linecap="round"/>`,
     }),
   },
+  // Rajut tipis pendek, rimpel di sepanjang bukaan, keliman, dan ujung lengan.
+  'kardigan-rimpel': {
+    warna: { pink: '#f7bfd0', putih: '#fbf3ea', lavender: '#cdbdf0', 'biru-muda': '#b9d8f4', kuning: '#f8e2a4' },
+    buat: (hex) => {
+      const r = { ...cat(ubah(hex, 0.45)), garis: ubah(hex, -0.74) };
+      return {
+        panjang: 646, longgar: 13, manset: 13, trim: ubah(hex, 0.45), buka: [[42, 358], [50, 410], [57, 470], [62, 550], [68, 646]],
+        isi: (c) => { let g = ''; for (let u = 60; u < 130; u += 7) g += `M${u} 380V660`; return `<path d="${g}" stroke="${c.teduh}" stroke-width="1.3" fill="none" opacity=".8"/>${[[78, 446, 1.15, 8], [84, 468, 0.72, 40]].map(([x, y, k, a]) => bunga(x, y, k, a, r.dasar)).join('')}`; },
+        lenganHias: (c) => { let g = ''; for (let i = 0; i < 5; i++) g += lewat([[108 + i * 8, 384], [112 + i * 9, 520], [124 + i * 10, 620], [160 + i * 10, 700], [196 + i * 7, 810]]); return `<path d="${g}" stroke="${c.teduh}" stroke-width="1.3" fill="none" opacity=".8"/>`; },
+        ujungLengan: (c, a, b) => rimpel([[a[0] + 1, a[1] - 1], [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2 + 4], [b[0] - 1, b[1] - 1]], -18, 5, r, { mekar: 5 }),
+        depanHias: (c) => `${rimpel([[107, 642], [88, 647], [68, 646]], -17, 5, r)}${rimpel([[42, 356], [50, 410], [57, 470], [62, 550], [68, 648]], 15, 17, r)}<path d="M43 358Q55 430 62 550L68 647" stroke="${c.garis}" stroke-width="1.2" fill="none"/>`,
+        sekali: (c) => `<path d="M${AX - 50} 470Q${AX} 482 ${AX + 50} 470" stroke="${c.garis}" stroke-width="4" fill="none"/><path d="M${AX - 50} 470Q${AX} 482 ${AX + 50} 470" stroke="${r.dasar}" stroke-width="2" fill="none"/>${pita(AX, 477, 0.66, ubah(hex, -0.12), c.garis)}`,
+      };
+    },
+  },
+  // Renda tembus pandang: motif bunga di atas kain tipis, tepinya bergelombang.
+  'bolero-renda': {
+    warna: { putih: '#fffaf4', hitam: '#4b4552', pink: '#f9cfdc' },
+    buat: (hex) => {
+      const gelap = hex === '#4b4552';
+      const benang = gelap ? '#8d8398' : ubah(hex, -0.2);
+      const r = { ...cat(hex), garis: ubah(hex, -0.6) };
+      const kembang = (T) => T.map(([x, y, k, a]) => bunga(x, y, k, a, gelap ? '#6a6274' : '#ffffff', benang)).join('');
+      return {
+        panjang: 548, longgar: 9, manset: 0, tembus: 0.74, buka: [[44, 360], [56, 410], [68, 460], [80, 506], [92, 548]],
+        isi: () => kembang([[66, 382, 0.9, 0], [88, 404, 1.1, 30], [72, 428, 0.7, 10], [98, 446, 0.9, 50], [86, 476, 1, 20], [104, 506, 0.9, 0], [94, 530, 0.7, 40]]),
+        lenganHias: () => kembang([[126, 408, 1, 10], [140, 440, 0.8, 40], [112, 448, 0.9, 0], [136, 480, 1.1, 25], [114, 504, 0.8, 60], [146, 522, 0.8, 5], [128, 552, 1.1, 30], [156, 576, 0.8, 50], [134, 604, 0.8, 12], [162, 626, 1.1, 0], [142, 652, 0.8, 35], [178, 668, 0.9, 20], [160, 696, 1, 48], [196, 706, 0.9, 10], [178, 738, 1.1, 30], [208, 756, 0.8, 0], [192, 784, 0.9, 40]]),
+        ujungLengan: (c, a, b) => rimpel([[a[0] + 1, a[1] - 2], [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2 + 3], [b[0] - 1, b[1] - 2]], -14, 6, r, { renda: benang, mekar: 4 }),
+        depanHias: () => `${rimpel([[106, 544], [99, 549], [92, 549]], -11, 2, r, { renda: benang })}${rimpel([[44, 358], [56, 410], [68, 460], [80, 506], [92, 549]], 12, 14, r, { renda: benang })}`,
+      };
+    },
+  },
+  // Pasangan Rok Pelaut: kerah lebar bergaris, dua baris kancing, pita di dada.
+  'jaket-pelaut': {
+    warna: { navy: ['#46588f', '#fffaf0', '#d9566b'], pink: ['#f3a9bd', '#fffafa', '#5a6cae'], putih: ['#fbf6ee', '#46588f', '#d9566b'] },
+    buat: ([hex, strip, simpul]) => ({
+      hex, panjang: 634, longgar: 13, manset: 30, trim: strip === '#46588f' ? strip : hex, setrip: [0.34, 0.66], warnaSetrip: strip === '#46588f' ? '#fffaf0' : strip,
+      buka: [[36, 354], [40, 400], [34, 452], [30, 540], [40, 634]],
+      isi: (c) => `${garis('M84 470Q76 550 84 632', c, 1)}${bidang('M66 584Q86 590 104 582L105 596Q86 604 67 598Z', c.dasar, c, 1.2)}<path d="M28 622Q80 632 112 618" stroke="${strip}" stroke-width="3" fill="none"/>`,
+      depanHias: (c) => { const k = cat(strip === '#46588f' ? strip : hex); const g = strip === '#46588f' ? '#fffaf0' : strip; return `${[500, 536, 572].map((y) => kancing(44, y, '#d9b26a', c, 4.2)).join('')}
+${bidang('M34 350Q62 352 92 366Q116 378 124 394L114 446Q78 456 58 452Q44 404 34 350Z', k.dasar, c)}<path d="M40 354Q64 356 90 370Q110 380 116 394L107 438Q80 446 63 443" stroke="${g}" stroke-width="3" fill="none"/><path d="M44 366Q50 400 59 432" stroke="${k.dalam}" stroke-width="3" fill="none" opacity=".5"/>`; },
+      sekali: (c) => `<path d="M${AX - 58} 450Q${AX} 470 ${AX + 58} 450L${AX + 50} 440Q${AX} 458 ${AX - 50} 440Z" fill="${simpul}" stroke="${c.garis}" stroke-width="1.4" stroke-linejoin="round"/>${pita(AX, 458, 1.02, simpul, c.garis)}`,
+    }),
+  },
 };
 
-export { AX, bidang, cat, garis, jahit, lengan, lewat, lipat, n, ubah };
+export { AX, bidang, cat, garis, jahit, kancing, lengan, lewat, lipat, n, ubah };
 
 // Dijalankan langsung: tulis luarannya. Diimpor (atasan.mjs): hanya alat gambarnya.
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
@@ -221,14 +266,15 @@ mkdirSync(OUT, { recursive: true });
 for (const [id, l] of Object.entries(LUARAN)) {
   Object.entries(l.warna).forEach(([w, hex], i) => {
     const j = l.buat(hex);
-    const c = cat(hex);
+    const c = cat(j.hex || hex);
     const cl = j.lenganWarna ? { ...cat(j.lenganWarna), garis: ubah(j.lenganWarna, -0.74) } : c;
     // Garis di pangkal celah lengan dan badan, supaya latar tidak tembus setipis rambut.
     const sela = j.sela ? `<path d="${j.sela}" fill="none" stroke="${c.garis}" stroke-width="4" stroke-linecap="round"/>` : '';
     const sisi = (k) => sela + depan(j, c, `${k}`) + lengan(j, cl, `${k}`);
+    const tipis = (g) => (j.tembus ? g.replace(/(<path d="[^"]+" fill="[^"]+")(\/>)(?=<g clip-path)/g, `$1 opacity="${j.tembus}"$2`) : g);
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="2480" height="3507" viewBox="0 0 1240 1753.5">
 <!-- Dibuat oleh scripts/lemari-luaran/luaran.mjs; ubah di sana. -->
-<g transform="translate(${AX} 0)">${sisi('a')}</g><g transform="translate(${AX} 0) scale(-1 1)">${sisi('b')}</g>${j.sekali ? j.sekali(c) : ''}
+<g transform="translate(${AX} 0)">${tipis(sisi('a'))}</g><g transform="translate(${AX} 0) scale(-1 1)">${tipis(sisi('b'))}</g>${j.sekali ? j.sekali(c) : ''}
 </svg>\n`;
     writeFileSync(resolve(OUT, `outer_${id}${i ? `-${w}` : ''}.svg`), svg);
   });

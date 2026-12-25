@@ -23,10 +23,7 @@ const BLENDER = process.env.BLENDER || '/Applications/Blender.app/Contents/MacOS
 // their shape); trim: the chain and the pearls end where they turn in over the shoulder (2x px, faded over 6 px)
 const NK = {
   '01': { name: 'kalung-kristal', chest: 1.12, trim: 745 },
-  '02': { name: 'choker-renda-mawar', chest: 1.12 },
   '03': { name: 'kalung-mutiara-mawar', chest: 1.12, trim: 750 },
-  '05': { name: 'pita-satin', chest: 1 },
-  '06': { name: 'dasi-panjang', chest: 1 },
   10: { name: 'pita-tali', chest: 1 },
   13: { name: 'dasi-kotak', chest: 1 },
   14: { name: 'pita-kotak', chest: 1 },

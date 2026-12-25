@@ -22,6 +22,7 @@ const OUT = path.resolve(__dirname, '../../assets/lemari');
 const ID = { asli: 'asli', pastel: 'mint', pink: 'pink', lavender: 'lavender', biru: 'biru-muda', mint: 'mint', kuning: 'kuning', hitam: 'hitam', navy: 'navy' };
 const pick = (table) => (c) => table[c];
 
+// shoesOnly: the dress is now our own vector (scripts/lemari-luaran/gaun.mjs);
 // dress/shoes: file names; colours: VRoid colour keys, the item's own first; hide/behind: see pass.sh;
 // shoeColours false: the shoes look the same in every colour, so they come once; ids: colour key → id overrides;
 // fit: extra fit.py options for the garment passes.
@@ -32,7 +33,7 @@ const SETS = {
   ws39: { dress: 'yukata-biru', shoes: 'geta-pink', colours: ['pastel'],   // Eli's longer legs, so the hem reaches her ankles; her wider hips, so the skirt hangs from them
     fit: ['--legs=77', '--shin=0.909', '--widen=830:1,880:1.2,900:1.2,1440:1'] },
   ws45: { dress: 'kardigan-peach', shoes: 'loafer-cokelat', colours: ['pastel'], legwear: () => ({ top: 1282, curve: 6, color: '#F7F5F4' }) },
-  ws06: { dress: 'lolita-kue', shoes: 'platform-permen', colours: ['asli', 'lavender', 'biru', 'mint', 'kuning'], hide: 'Onepiece',   // candy stickers float off her legs and arms
+  ws06: { dress: 'lolita-kue', shoesOnly: true, shoes: 'platform-permen', colours: ['asli', 'lavender', 'biru', 'mint', 'kuning'], hide: 'Onepiece',   // candy stickers float off her legs and arms
     legwear: (c) => ({ top: 1450, curve: 3, color: pick({ asli: '#feb4bc', lavender: '#d1bef3', biru: '#bddbfb', mint: '#afebd5', kuning: '#ffeeb4' })(c) }) },
   ws08: { dress: 'celemek-renda', shoes: 'bot-hak-tebal', colours: ['asli', 'pink', 'lavender', 'mint', 'kuning'], hide: 'Onepiece_01', shoeColours: false,   // wrist cuffs
     legwear: (c) => { const [dark, light] = { asli: ['#262626', '#858585'], pink: ['#df95af', '#fff3f7'], lavender: ['#a792d4', '#f9f4ff'], mint: ['#7ec7ad', '#f3fcf8'], kuning: ['#e7c77b', '#fefaee'] }[c];
@@ -44,7 +45,7 @@ const SETS = {
       { side: 'L', top: 975, curve: 5, color: pick({ asli: '#4a4a4a', pink: '#de94ad', lavender: '#a691d3', biru: '#89adda', mint: '#7cc5ab' })(c) },
       { side: 'R', top: 1312, curve: 4, color: pick({ asli: '#2c2c2c', pink: '#bf728e', lavender: '#8770b5', biru: '#678ebc', mint: '#61a28c' })(c) },
     ] },
-  ws64: { dress: 'maid', shoes: 'mary-jane-hitam', colours: ['asli', 'lavender', 'biru', 'mint', 'kuning'], shoeColours: false, legwear: () => ({ top: 975, curve: 5, color: '#f4eeee' }) },
+  ws64: { dress: 'maid', shoesOnly: true, shoes: 'mary-jane-hitam', colours: ['asli', 'lavender', 'biru', 'mint', 'kuning'], shoeColours: false, legwear: () => ({ top: 975, curve: 5, color: '#f4eeee' }) },
   ws30: { dress: 'lolita-cheongsam', shoes: 'tali-bordir', colours: ['pastel', 'pink', 'lavender', 'biru', 'kuning', 'asli', 'hitam', 'navy'], ids: { asli: 'merah' },
     legwear: (c) => ({ top: 862, curve: 4, color: pick({ asli: '#5c464b', pastel: '#DDF3EA', pink: '#fff2f6', lavender: '#f8f3ff', biru: '#f2f8ff', kuning: '#fefaee', hitam: '#2c2a31', navy: '#f8f9fc' })(c) }) },
 };
@@ -85,7 +86,7 @@ const install = async () => {
   };
   for (const { ws, set, c, tag } of jobs) {
     const own = c === set.colours[0], suffix = own ? '' : `-${set.ids?.[c] || ID[c]}`;
-    await put(`${tag}_layer_dress.png`, `dress_${set.dress}${suffix}`);
+    if (!set.shoesOnly) await put(`${tag}_layer_dress.png`, `dress_${set.dress}${suffix}`);
     if (own || set.shoeColours !== false) await put(`${tag}_layer_shoes.png`, `shoes_${set.shoes}${suffix}`);
   }
 };
