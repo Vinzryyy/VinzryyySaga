@@ -17,7 +17,7 @@ export const factText = (src) => src.replace(/ · (.+)$/, ' ($1)');
 const PETAL = 'M0 -2.6 C -14 -7.8 -13 -25.4 -1.8 -25.2 Q 0 -22.9 1.8 -25.2 C 13 -25.4 14 -7.8 0 -2.6Z';
 
 /** The date in a blossom ring, like a temple's stamp. A dated edition stamps its own sign. */
-const Stamp = ({ date, edition }) => (
+export const Stamp = ({ date, edition }) => (
   <svg className="omk-stamp" viewBox="-50 -50 100 100" aria-hidden="true">
     <circle r="46" />
     {edition ? (
@@ -35,7 +35,7 @@ const Stamp = ({ date, edition }) => (
   </svg>
 );
 
-const Ladder = ({ tier }) => (
+export const Ladder = ({ tier }) => (
   <p className="omk-ladder" aria-hidden="true">
     {[...LADDER].reverse().map((id) => (
       <span key={id} lang="ja" className={id === tier.id ? 'is-on' : undefined}>{TIERS[id].kanji}</span>

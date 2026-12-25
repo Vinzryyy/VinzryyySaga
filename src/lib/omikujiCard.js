@@ -1,6 +1,6 @@
 /**
- * The 9:16 story card for Omikuji Lembayung (1080×1920), drawn on a canvas
- * before the visitor taps "Kartu Story" (mobile browsers refuse
+ * The 9:16 story cards for Omikuji Lembayung (1080×1920), the daily slip and
+ * the paper for 2027, drawn on a canvas before the visitor taps "Kartu Story" (mobile browsers refuse
  * navigator.share after an await; see lib/storyCard.js).
  *
  * The slip as the page shows it and the photo of Eli from the same drawer,
@@ -13,11 +13,18 @@
 import { canvasToBlob, STORY_H, STORY_W, wrapLines } from './storyCard';
 import { LADDER, TIERS } from '../data/omikuji';
 import { photoOf } from '../data/omikujiPhotos';
+import { FULL, PLAN_LABELS, YEAR } from '../data/omikujiTahun';
+import { SPOT, SPOTS, STEPS, stepOf } from '../components/omikuji/branchSpots';
+import { branchWords } from './omikujiTahun';
 import dusk from '../assets/omikuji/poster-tall.webp';
 import dawn from '../assets/omikuji/poster-tall-dawn.webp';
 import washi from '../assets/omikuji/washi.webp';
 import glyphs from '../assets/omikuji/kanji.webp';
 import box from '../assets/omikuji/box-tilted.webp';
+import branch from '../assets/omikuji/ranting.webp';
+import branchAvif from '../assets/omikuji/ranting.avif';
+import blossoms from '../assets/omikuji/kembang.webp';
+import blossomsAvif from '../assets/omikuji/kembang.avif';
 
 /** The characters in kanji.webp, in order: every rank is written with these eight. */
 export const RANK_GLYPHS = '大吉中小末凶未分';
@@ -28,6 +35,7 @@ const KANJI = '"Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", "Noto Serif
 const INK = '#2a1b1d';
 const SOFT = '#6d5148';
 const PLUM = '#4b2150';
+const RED = '#a82f20';
 const TOP = 150;
 const FOOT = 1606;
 const CREAM = '#fdf6e3';
@@ -43,12 +51,15 @@ const loadImage = (src) =>
     img.src = src;
   });
 
+/** The lighter AVIF, or the WebP where that is not understood. */
+const loadEither = async (avif, webp) => (await loadImage(avif)) || loadImage(webp);
+
 /** The drawer's photo, or null when it doesn't arrive in time: the card is then the slip alone. */
 const loadPhoto = async (no) => {
   const p = photoOf(no);
   if (!p) return null;
   const img = await Promise.race([
-    (async () => (p.sets && (await loadImage(p.url.replace(/webp$/, 'avif')))) || loadImage(p.url))(),
+    p.sets ? loadEither(p.url.replace(/webp$/, 'avif'), p.url) : loadImage(p.url),
     new Promise((resolve) => { setTimeout(resolve, 9000, null); }),
   ]);
   return img && { ...p, img };
@@ -158,10 +169,44 @@ const paintStamp = (x, r, colour, cx, cy, size) => {
   x.restore();
 };
 
+/** The bare paper: washi, its folds and the double border. */
+const paintPaper = (x, w, h, { line, grain, folds, mermaid = false }) => {
+  x.save();
+  shadow(x, 60, 30, 0.55);
+  x.fillStyle = mermaid ? '#c3e0da' : '#f6ecd3';
+  x.fillRect(0, 0, w, h);
+  x.restore();
+  if (grain) {
+    x.save();
+    x.beginPath();
+    x.rect(0, 0, w, h);
+    x.clip();
+    if (mermaid) x.globalCompositeOperation = 'luminosity';
+    for (let a = 0; a < h; a += 640) for (let b = 0; b < w; b += 640) x.drawImage(grain, b, a, 640, 640);
+    x.restore();
+  }
+  // Where it was folded in the drawer.
+  folds.forEach((f) => {
+    const at = h * f;
+    const g = x.createLinearGradient(0, at - 34, 0, at + 34);
+    g.addColorStop(0, 'rgba(120, 70, 30, 0)');
+    g.addColorStop(0.49, 'rgba(120, 70, 30, 0.1)');
+    g.addColorStop(0.51, 'rgba(255, 252, 240, 0.3)');
+    g.addColorStop(1, 'rgba(255, 252, 240, 0)');
+    x.fillStyle = g;
+    x.fillRect(0, at - 34, w, 68);
+  });
+  x.strokeStyle = line;
+  x.lineWidth = 4.5;
+  x.strokeRect(16, 16, w - 32, h - 32);
+  x.lineWidth = 2;
+  x.strokeRect(26, 26, w - 52, h - 52);
+};
+
 /** Lays the slip out at width `w`; `paint` draws it with its top left corner at 0, 0. */
 export const makeSlip = (x, r, pics, w, { wide, first }) => {
   const mermaid = r.slip.special === 'mermaid';
-  const line = mermaid ? '#17786f' : '#a82f20';
+  const line = mermaid ? '#17786f' : RED;
   const pad = 56;
   const inner = w - pad * 2;
   const kanji = [...r.tier.kanji];
@@ -248,36 +293,7 @@ export const makeSlip = (x, r, pics, w, { wide, first }) => {
   return {
     h,
     paint: () => {
-      x.save();
-      shadow(x, 60, 30, 0.55);
-      x.fillStyle = mermaid ? '#c3e0da' : '#f6ecd3';
-      x.fillRect(0, 0, w, h);
-      x.restore();
-      if (pics.washi) {
-        x.save();
-        x.beginPath();
-        x.rect(0, 0, w, h);
-        x.clip();
-        if (mermaid) x.globalCompositeOperation = 'luminosity';
-        for (let a = 0; a < h; a += 640) for (let b = 0; b < w; b += 640) x.drawImage(pics.washi, b, a, 640, 640);
-        x.restore();
-      }
-      // The two folds it had in the drawer.
-      [0.355, 0.69].forEach((f) => {
-        const at = h * f;
-        const g = x.createLinearGradient(0, at - 34, 0, at + 34);
-        g.addColorStop(0, 'rgba(120, 70, 30, 0)');
-        g.addColorStop(0.49, 'rgba(120, 70, 30, 0.1)');
-        g.addColorStop(0.51, 'rgba(255, 252, 240, 0.3)');
-        g.addColorStop(1, 'rgba(255, 252, 240, 0)');
-        x.fillStyle = g;
-        x.fillRect(0, at - 34, w, 68);
-      });
-      x.strokeStyle = line;
-      x.lineWidth = 4.5;
-      x.strokeRect(16, 16, w - 32, h - 32);
-      x.lineWidth = 2;
-      x.strokeRect(26, 26, w - 52, h - 52);
+      paintPaper(x, w, h, { line, grain: pics.washi, folds: [0.355, 0.69], mermaid });
       x.globalAlpha = 0.4;
       x.fillStyle = line;
       rules.forEach((t) => x.fillRect(pad, t, inner, 2));
@@ -294,9 +310,12 @@ const makePrint = (x, p, w) => {
   const edge = 16;
   const iw = w - edge * 2;
   const ih = Math.round((iw * p.h) / p.w);
-  const date = day('long', 'numeric').format(noon(p.date));
   const name = text(x, p.event || 'Eli', { font: `600 31px ${SERIF}`, colour: INK, max: iw - 8, lead: 38 });
-  const credit = text(x, `Arsip Armeniaca, ${date}`, { font: `500 25px ${SANS}`, colour: SOFT, max: iw - 8, lead: 34 });
+  // the month in full where it fits on the line
+  const [long, short] = ['long', 'short'].map((month) => text(x, `Arsip Armeniaca, ${day(month, 'numeric').format(noon(p.date))}`, {
+    font: `500 25px ${SANS}`, colour: SOFT, max: iw - 8, lead: 34,
+  }));
+  const credit = long.h > short.h ? short : long;
   const h = edge + ih + 16 + name.h + credit.h + 18;
   return {
     h,
@@ -323,6 +342,20 @@ const place = (x, thing, w, left, top, angle, scale = 1) => {
   x.translate(-w / 2, -thing.h / 2);
   thing.paint();
   x.restore();
+};
+
+/** Signed off with the box itself. */
+const signOff = (x, boxImg, name, url) => {
+  if (boxImg) x.drawImage(boxImg, 76, FOOT - 34, (170 * boxImg.width) / boxImg.height, 170);
+  x.fillStyle = CREAM;
+  x.font = `600 50px ${SERIF}`;
+  x.fillText(name, 218, FOOT + 24);
+  x.font = `700 34px ${SANS}`;
+  x.fillText(url.replace(/^https?:\/\//, ''), 218, FOOT + 74);
+  x.globalAlpha = 0.78;
+  x.font = `500 27px ${SANS}`;
+  x.fillText('Karya penggemar, bukan resmi JKT48. Bukan ramalan.', 218, FOOT + 118);
+  x.globalAlpha = 1;
 };
 
 /** → a JPEG Blob for a draw result (lib/omikuji drawFor): a PNG of a photo is ten times as heavy. `first`: this visitor's first slip of the year. */
@@ -375,16 +408,142 @@ export const drawOmikujiCard = async (r, url, { first = false } = {}) => {
     sticker(660, top + h - 270, 320);
   }
 
-  // Signed off with the box itself.
-  if (boxImg) x.drawImage(boxImg, 76, FOOT - 34, (170 * boxImg.width) / boxImg.height, 170);
-  x.fillStyle = CREAM;
-  x.font = `600 50px ${SERIF}`;
-  x.fillText('Omikuji Lembayung', 218, FOOT + 24);
-  x.font = `700 34px ${SANS}`;
-  x.fillText(url.replace(/^https?:\/\//, ''), 218, FOOT + 74);
-  x.globalAlpha = 0.78;
-  x.font = `500 27px ${SANS}`;
-  x.fillText('Karya penggemar, bukan resmi JKT48. Bukan ramalan.', 218, FOOT + 118);
-  x.globalAlpha = 1;
+  signOff(x, boxImg, 'Omikuji Lembayung', url);
+  return canvasToBlob(c, 'image/jpeg', 0.92);
+};
+
+// ── The paper for 2027 ──────────────────────────────────────────────
+
+/** The branch at width `w`, twice as wide as high, with the months written above and below it. */
+const paintBranch = (x, pics, r, left, top, w) => {
+  if (pics.branch) x.drawImage(pics.branch, left, top, w, w / 2);
+  const cell = pics.blossoms ? pics.blossoms.width / STEPS : 0;
+  const size = (w * SPOT) / 100;
+  r.months.forEach((m, i) => {
+    const [a, b] = SPOTS[i];
+    if (cell) x.drawImage(pics.blossoms, stepOf(m.bloom) * cell, i * cell, cell, cell, left + (w * a) / 100, top + (w * b) / 100, size, size);
+  });
+  x.textAlign = 'center';
+  r.months.forEach((m, i) => {
+    const at = left + (w * (SPOTS[i][0] + SPOT / 2)) / 100;
+    const name = m.name.slice(0, 3);
+    const base = i % 2 ? top + w / 2 - 6 : top + 24;
+    const best = i === r.best;
+    x.font = `${m.bloom === FULL ? 800 : 600} 32px ${SANS}`;
+    if (best) {
+      const wide = x.measureText(name).width + 28;
+      x.fillStyle = RED;
+      x.beginPath();
+      x.roundRect?.(at - wide / 2, base - 33, wide, 46, 7);
+      x.fill();
+    }
+    x.fillStyle = best && x.roundRect ? '#fff8e8' : m.bloom === FULL ? RED : SOFT;
+    x.fillText(name, at, base);
+  });
+  x.textAlign = 'left';
+};
+
+/**
+ * One big paper: the rank, the branch, and below it the print of Eli.
+ * An upright print stands in the paper's corner with Arme's words beside it,
+ * a wide one lies across the paper with Arme's words above.
+ */
+const makeYearSlip = (x, r, pics, w, print) => {
+  const pad = 56;
+  const inner = w - pad * 2;
+  const kanji = [...r.tier.kanji];
+  const size = [160, 102, 72, 56][kanji.length - 1];
+  const parts = [];
+  let y = pad;
+  const put = (block, left, gap = 0) => {
+    parts.push([block, left, y + gap]);
+    y += gap + block.h;
+  };
+  const beside = pad + size + 30;
+  const narrow = w - pad - beside - 130;
+  put(text(x, `Keberuntunganku di ${YEAR}`, { font: `700 34px ${SANS}`, colour: SOFT, max: narrow, lead: 42 }), beside, 6);
+  put(text(x, r.tier.name, { font: `640 54px ${SERIF}`, colour: INK, max: narrow + 60, lead: 58, even: true }), beside, 2);
+  put(text(x, `${r.tier.read}, kertas nomor ${r.no}`, { font: `600 30px ${SANS}`, colour: SOFT, max: narrow + 100, lead: 42 }), beside, 2);
+  const spare = Math.max(0, pad + size * kanji.length - y);
+  parts.forEach((p) => { p[2] += spare / 2; });
+  y += spare + 18;
+  const rule = y;
+  const [head] = branchWords(r, 'ku');
+  const title = text(x, head, { font: `640 58px ${SERIF}`, colour: INK, max: inner + 40, lead: 66 });
+  y += 14;
+  const titleAt = y;
+  y += title.h + 22;
+  const branchAt = y;
+  const bw = 800;
+  y += bw / 2 + 22;
+
+  const low = y;
+  const across = print && print.w > 500;
+  const column = print && !across ? inner - print.w + 34 : inner;
+  put(text(x, 'Kata Arme', { font: `600 30px ${SANS}`, colour: RED, max: column, lead: 40 }), pad, 20);
+  put(text(x, r.arme, { font: `580 ${across ? 46 : 48}px ${SERIF}`, colour: INK, max: across ? inner - 190 : column, lead: 56, even: true }), pad, 4);
+  let sticker = null;
+  if (across) {
+    sticker = [w - pad - 176, low + 8, 170];
+    y = Math.max(y, low + 162) + 12;
+  } else {
+    y += 16;
+    Object.entries(PLAN_LABELS).forEach(([k, label]) => {
+      put(text(x, label, { font: `700 29px ${SANS}`, colour: PLUM, max: column, lead: 38 }), pad, 6);
+      put(text(x, r.plans[k], { font: `500 29px ${SANS}`, colour: INK, max: column, lead: 38 }), pad);
+    });
+    // Arme sits in the room that is left beside the print
+    const room = print ? Math.min(180, low + print.h - y) : 200;
+    sticker = [pad + (column - room) / 2, y + 14, room];
+  }
+  const printAt = across ? [(w - print.w) / 2, y] : print && [w - print.w + 22, low + 26];
+  y = (across ? y : low) + (print ? print.h : 0);
+  if (!print) y = sticker[1] + sticker[2];
+  const h = Math.round(across ? y - 46 : y + 52); // a wide print hangs over the lower edge
+  return {
+    h,
+    reach: Math.max(h, y + 8),
+    paint: () => {
+      paintPaper(x, w, h, { line: RED, grain: pics.washi, folds: [(low - 6) / h] });
+      x.globalAlpha = 0.4;
+      x.fillStyle = RED;
+      x.fillRect(pad, rule, inner, 2);
+      x.globalAlpha = 1;
+      if (pics.glyphs) x.drawImage(rankGlyphs(pics.glyphs, r.tier.kanji, size, RED), pad - 6, pad);
+      parts.forEach(([block, left, t]) => block.paint(left, t));
+      x.textAlign = 'center';
+      title.paint(w / 2, titleAt);
+      x.textAlign = 'left';
+      paintBranch(x, pics, r, (w - bw) / 2, branchAt, bw);
+      paintStamp(x, { edition: { stamp: String(YEAR), stampSub: 'Setahun' } }, RED, w - 88, 88, 142);
+      if (pics.arme) x.drawImage(pics.arme, ...sticker, sticker[2]);
+      if (print) place(x, print, print.w, ...printAt, across ? 0.012 : 0.026);
+    },
+  };
+};
+
+/** → a JPEG Blob for the paper of 2027 (lib/omikujiTahun yearSlip). */
+export const drawYearCard = async (r, url) => {
+  const [table, paper, strokes, boxImg, arme, twig, sheet, photo] = await Promise.all([
+    loadImage(dawn),
+    loadImage(washi),
+    loadImage(glyphs),
+    loadImage(box),
+    loadImage(`/omikuji/arme/still/${r.tier.sticker}.webp`),
+    loadEither(branchAvif, branch),
+    loadEither(blossomsAvif, blossoms),
+    loadPhoto(r.no),
+    ...[`640 60px ${SERIF}`, `500 40px ${SANS}`, `700 40px ${SANS}`].map((f) => document.fonts?.load(f).catch(() => {})),
+  ]);
+  const c = document.createElement('canvas');
+  c.width = STORY_W;
+  c.height = STORY_H;
+  const x = c.getContext('2d');
+  paintTable(x, table);
+  const pw = photo && (photo.w > photo.h ? 720 : 420);
+  const slip = makeYearSlip(x, r, { washi: paper, glyphs: strokes, arme, branch: twig, blossoms: sheet }, 920, photo && { ...makePrint(x, photo, pw), w: pw });
+  const k = Math.min(1, (FOOT - 58 - TOP) / slip.reach);
+  place(x, slip, 920, 80 + 460 * (1 - k), Math.max(TOP, (TOP + FOOT - 58 - slip.reach * k) / 2), -0.01, k);
+  signOff(x, boxImg, `Cek keberuntunganmu di ${YEAR}`, url);
   return canvasToBlob(c, 'image/jpeg', 0.92);
 };

@@ -61,6 +61,7 @@ const IramaPage = lazy(() => import('./pages/Irama'));
 const TopLaguPage = lazy(() => import('./pages/TopLagu'));
 const KapanIniPage = lazy(() => import('./pages/KapanIni'));
 const OmikujiPage = lazy(() => import('./pages/Omikuji'));
+const Omikuji2027Page = lazy(() => import('./pages/Omikuji2027'));
 const MalamLenteraPage = lazy(() => import('./pages/MalamLentera'));
 const MomentsPage = lazy(() => import('./pages/Moments'));
 const EliNotesPage = lazy(() => import('./pages/EliNotes'));
@@ -272,6 +273,9 @@ function AppShell() {
             <Route path="/mini-games/omikuji/shokichi" element={<OmikujiPage />} />
             <Route path="/mini-games/omikuji/suekichi" element={<OmikujiPage />} />
             <Route path="/mini-games/omikuji/mibun" element={<OmikujiPage />} />
+            {/* One paper for the whole year, and the short link on its story card. */}
+            <Route path="/mini-games/omikuji/2027" element={<Omikuji2027Page />} />
+            <Route path="/2027" element={<Navigate to="/mini-games/omikuji/2027" replace />} />
             {/* Short link printed on the Omikuji story card (Stories drop links, so people type it). */}
             <Route path="/omikuji" element={<Navigate to="/mini-games/omikuji" replace />} />
             <Route path="/malam-lentera" element={<MalamLenteraPage />} />

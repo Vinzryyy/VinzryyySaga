@@ -183,6 +183,12 @@ export const PAGES = {
     description: 'Omikuji Lembayung: satu kertas semangat sehari dari Arme. Kocok kotaknya, buka laci nomormu, temukan satu fakta Eli JKT48 dari live-nya dan satu foto Eli, lalu ikat di tali atau simpan.',
     image: `${SITE_URL}/og/omikuji.jpg`,
   },
+  omikuji2027: {
+    path: '/mini-games/omikuji/2027',
+    title: 'Cek Keberuntungan 2027 · Omikuji Lembayung',
+    description: 'Kocok kotaknya, lalu lihat bulan terbaikmu di 2027: satu ranting aprikot dengan dua belas bunga, pesan dari Arme, dan satu foto Eli JKT48. Satu kertas untuk setahun, bisa dibandingkan dengan temanmu.',
+    image: `${SITE_URL}/og/omikuji-2027.jpg`,
+  },
   malamLentera: {
     path: '/malam-lentera',
     title: 'Malam Lentera',
@@ -322,6 +328,8 @@ for (const [slug, kanji, name] of OMIKUJI_RANKS) {
     noindex: true,
   };
 }
+// The short address printed on the 2027 story card: people type it into a chat, so it shows the same preview.
+PAGES.omikuji2027Short = { ...PAGES.omikuji2027, path: '/2027', noindex: true };
 
 // ── Detail pages ─────────────────────────────────────────────────────
 

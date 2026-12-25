@@ -91,6 +91,9 @@ const PHRASES = {
   mibun: [D4, E5, B4],
 };
 
+/** The branch of 2027: one string per month, up to the middle of the year and home again. Any choice of them sounds together. */
+const MONTHS = [G4, A4, B4, D5, E5, G5, A5, G5, E5, D5, B4, G4];
+
 const SOUNDS = {
   // bamboo sticks turning over in the box
   knock: (c, o, v = 0.6) => {
@@ -133,6 +136,10 @@ const SOUNDS = {
     breath(c, o, { type: 'lowpass', freq: 1700, to: 500, points: [[0.004, 0.045], [0.07, 0]] });
   },
   phrase: (c, o, tier) => (PHRASES[tier] || PHRASES.kichi).forEach((f, i) => pluck(c, o, f, 0.02 + i * 0.125, 0.15)),
+  // one month: a bud is silent paper, the further open the clearer the string
+  bloom: (c, o, [month, bloom]) => (bloom ? pluck(c, o, MONTHS[month], 0, bloom > 1 ? 0.13 : 0.06) : SOUNDS.paper(c, o, 0.4)),
+  // the whole year, in step with the blossoms opening (omikuji.css .omk-branch.is-opening)
+  branch: (c, o, blooms) => blooms.forEach((b, m) => b && pluck(c, o, MONTHS[m], 0.95 + m * 0.095, b > 1 ? 0.11 : 0.045)),
 };
 const BUZZ = { knock: 9, thud: 14, stick: [20, 40, 24], slide: 12, tie: [10, 60, 16], close: 14, phrase: 18 };
 

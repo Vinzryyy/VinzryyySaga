@@ -8,17 +8,11 @@ import {
   kanjiNumber, keyWords, msToNextSlip, omikujiStatus, parseFriend, recordAction, recordOpened, shareLine, shareUrl, slipNoFor,
   slipOrder, tierBySlug, todayState, visitorId, yesterdaySlip,
 } from '../omikuji';
+import { bannedIn } from './omikujiBanned';
 
 const at = (day) => new Date(`${day}T05:00:00Z`); // noon WIB
 const addDays = (day, n) => new Date(Date.parse(`${day}T00:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
 
-// Words a slip must never carry (gambling, amulets, disaster jokes, romance,
-// predictions, stiff -kan verbs the fans don't use, "call" instead of chant).
-const BANNED = [
-  'hoki', 'gacor', 'jackpot', 'maxwin', 'cuan', 'menang', 'kalah', 'rezeki', 'rejeki', 'tembus', 'dijamin', 'gacha',
-  'spin', 'rulet', 'taruhan', 'pasti', 'kamu akan', 'jimat', 'bencana', 'karbit', 'cinta', 'jodoh', 'pacar', 'ramalan',
-  'nasib', 'khodam', 'gaib', ' call', 'siapkan', 'hafalkan', 'istirahatkan',
-];
 const allCopy = () => [
   ...SLIPS.map((s) => s.arme),
   ...Object.values(LINES).flat().map((l) => l.t),
@@ -47,10 +41,7 @@ describe('the box', () => {
   });
 
   it('never uses a banned word', () => {
-    for (const text of allCopy()) {
-      const t = ` ${text.toLowerCase()} `;
-      for (const w of BANNED) expect(t.includes(w), `"${w}" in "${text}"`).toBe(false);
-    }
+    for (const text of allCopy()) expect(bannedIn(text), text).toEqual([]);
   });
 
   it('has no repeated Arme line', () => {

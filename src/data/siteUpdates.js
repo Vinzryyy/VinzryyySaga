@@ -103,6 +103,13 @@ const WRITTEN = [
   },
   {
     date: '2026-12-25',
+    title: 'Cek keberuntunganmu di 2027',
+    text: 'Satu kertas untuk setahun: bulan terbaikmu di ranting aprikot, pesan dari Arme untuk tiap bulan, dan satu foto Eli. Bandingkan dengan kertas temanmu.',
+    to: '/mini-games/omikuji/2027',
+    icon: 'ri-flower-line',
+  },
+  {
+    date: '2026-12-25',
     title: 'Natal di Lemari Eli',
     text: 'Gaun Santa, kostum rusa, dan kostum Sinterklas lengkap dengan janggutnya. Ada juga gaya Korea: setelan tweed, jaket bulu, bomber, leg warmer, dan hanbok bunga aprikot.',
     to: '/mini-games/lemari',

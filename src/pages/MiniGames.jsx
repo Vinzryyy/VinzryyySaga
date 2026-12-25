@@ -33,7 +33,10 @@ import TopLaguArt from '../components/minigames/TopLaguArt';
 import { readTopLaguStatus } from '../lib/songSorter';
 import { kapanStatus } from '../lib/kapanIni';
 import { omikujiStatus } from '../lib/omikuji';
+import { yearCard } from '../lib/omikujiTahun';
+import { YEAR, YEAR_PATH } from '../data/omikujiTahun';
 import omikujiTable from '../assets/omikuji/table-card.webp';
+import yearTable from '../assets/omikuji/table-card-2027.webp';
 import { QUIZ_MIN_NOTES, quizPool } from '../lib/eliNotes';
 import { LEMARI_IN_HUB, LEMARI_ITEMS } from '../data/lemari';
 import { EKSPRESI } from '../data/lemariWajah';
@@ -66,7 +69,7 @@ const useStatus = (tebakReady) => {
     // A finished item counts for the streak even when its game didn't say
     // so itself (e.g. a pluck from before the streak existed).
     if (today.some((x) => x.done)) markDayDone();
-    return { armepack, quiz, memory, today, streak: streakStatus(), buahToday: gameBuahToday(), topLagu: readTopLaguStatus(), kapan, omikuji };
+    return { armepack, quiz, memory, today, streak: streakStatus(), buahToday: gameBuahToday(), topLagu: readTopLaguStatus(), kapan, omikuji, year: yearCard() };
   }, [tebakReady]);
   const [status, setStatus] = useState(read);
   useEffect(() => {
@@ -239,7 +242,7 @@ const GameCard = ({ to, label, title, text, art, status, cta = 'Main', locked = 
 const MiniGames = () => {
   const { notes } = useEliNotes();
   const tebak = useMemo(() => quizPool(notes), [notes]);
-  const [{ armepack, memory, today, streak, buahToday, topLagu, kapan, omikuji }, refresh] = useStatus(tebak.ready);
+  const [{ armepack, memory, today, streak, buahToday, topLagu, kapan, omikuji, year }, refresh] = useStatus(tebak.ready);
 
   return (
     <div className="hub min-h-screen pb-20">
@@ -307,6 +310,19 @@ const MiniGames = () => {
               </div>
             }
           />
+          {year && (
+            <GameCard
+              to={YEAR_PATH}
+              label="Satu kertas untuk setahun"
+              title={`Keberuntungan ${YEAR}`}
+              cta={year.tier ? 'Lihat' : 'Cek'}
+              text="Kocok kotaknya, lalu lihat bulan terbaikmu di ranting aprikot. Bandingkan dengan kertas temanmu."
+              status={year.tier ? <>Kertasmu <b>No. {year.no} · <span lang="ja">{year.tier.kanji}</span></b></> : 'Kertasmu belum dibuka'}
+              art={
+                <img src={yearTable} alt="" width="820" height="394" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover" />
+              }
+            />
+          )}
           <GameCard
             to="/mini-games/omikuji"
             label="Kertas harian dari Arme"

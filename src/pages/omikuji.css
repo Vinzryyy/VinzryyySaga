@@ -168,6 +168,7 @@ a.omk-tag { min-height: 44px; }
 .omk-track.is-left .omk-dock { gap: 8px; }
 .omk-track.is-left .omk-hint { width: max-content; max-width: min(330px, 100cqw - 28px); } /* may be wider than the dock: nothing stands beside it */
 .omk-track.is-left .omk-pill { min-height: 54px; }
+.omk-track.is-left .omk-hint button { min-height: 24px; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; white-space: nowrap; text-shadow: inherit; }
 
 .omk-slip {
   --line: var(--omk-red);
@@ -214,7 +215,7 @@ a.omk-tag { min-height: 44px; }
 .omk-kanji.is-1 + div { padding-top: 54px; }
 .omk-no { font-weight: 600; line-height: 1.25; color: var(--omk-ink-soft); }
 .omk-name { font: 640 clamp(17px, 5.6cqw, 24px)/1.14 var(--omk-display); letter-spacing: -0.015em; padding: 7px 0 6px; }
-.omk-ladder { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 14px; font: 600 14px/1.5 var(--omk-kanji); color: #7c6354; }
+.omk-ladder { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 14px; font: 600 14px/1.5 var(--omk-kanji); color: #7c6354; }
 .omk-ladder .is-on { font-weight: 800; color: var(--line); border-bottom: 2px solid; }
 .omk-ladder small { font: 600 13px/1.6 var(--omk-body); color: var(--line); }
 .omk-remark { margin-top: 10px; font-size: 14px; font-weight: 700; line-height: 1.35; color: var(--line); }
@@ -251,6 +252,55 @@ a.omk-tag { min-height: 44px; }
 .omk-slip.is-mermaid { --line: var(--omk-teal); }
 .omk-slip.is-mermaid .omk-band { background-color: #c3e0da; background-blend-mode: luminosity; }
 .omk-slip.is-mermaid :is(.omk-arme, .omk-pantun) { border-color: rgba(23, 120, 111, 0.4); }
+
+/* ── The paper for 2027: a branch with a blossom per month ──
+   One sheet holds every blossom: seven steps from bud to bloom across, twelve months down. */
+.is-year .omk-kanji { font-size: min(68px, 18cqw); }
+.is-year .omk-kanji.is-1 { font-size: min(100px, 26cqw); }
+.is-year .omk-kanji.is-3 { font-size: 56px; }
+.is-year .omk-kanji.is-4 { font-size: 44px; }
+.is-year .omk-ladder { margin-top: 9px; }
+.is-year .omk-arme { margin-top: 0; border-top: 0; }
+.is-year .omk-lines { grid-template-columns: 62px 1fr; }
+.is-year .omk-note { margin-top: 14px; }
+.omk-year { padding-block: 12px 14px; text-align: center; }
+.omk-year h3 { margin: 0; font: 640 clamp(22px, 6.9cqw, 29px)/1.14 var(--omk-display); letter-spacing: -0.018em; text-wrap: balance; }
+.omk-year > h3 + p { margin-top: 5px; line-height: 1.4; color: var(--omk-ink-soft); }
+.omk-year > h3 + p span { display: inline-block; text-wrap: balance; }
+.omk-branch { position: relative; left: 50%; translate: -50% 0; width: min(100% + 26px, 560px, 100svh); container-type: inline-size; aspect-ratio: 2; margin-top: 14px; }
+.omk-twig { position: absolute; inset: 0; background: url("../assets/omikuji/ranting.webp") 0 0 / 100% 100% no-repeat; }
+.omk-bloom {
+  position: absolute; left: calc(var(--x) * 1cqw); top: calc(var(--y) * 1cqw); width: 17.6cqw; height: 17.6cqw; -webkit-tap-highlight-color: transparent;
+  background: url("../assets/omikuji/kembang.webp") 0 calc(var(--i) * 100% / 11) / 700% 1200% no-repeat;
+}
+@supports (background-image: image-set(url("a.avif") type("image/avif"))) {
+  .omk-twig { background-image: image-set(url("../assets/omikuji/ranting.avif") type("image/avif"), url("../assets/omikuji/ranting.webp") type("image/webp")); }
+  .omk-bloom { background-image: image-set(url("../assets/omikuji/kembang.avif") type("image/avif"), url("../assets/omikuji/kembang.webp") type("image/webp")); }
+}
+.omk-bloom.is-half { background-position-x: 50%; }
+.omk-bloom.is-full { background-position-x: 100%; }
+.omk-branch.is-opening .omk-bloom { animation: omk-bloom 0.42s calc(0.95s + var(--i) * 95ms) steps(6) backwards; }
+.omk-branch.is-opening .omk-bloom.is-half { animation-duration: 0.24s; animation-timing-function: steps(3); }
+.omk-branch.is-opening .omk-bloom.is-bud { animation: none; }
+@keyframes omk-bloom { from { background-position-x: 0; } }
+/* The branch opens first; a month's name turns red with its blossom, and only then the paper says which month is the best. */
+.omk-branch.is-opening .omk-bloom.is-full span { animation: omk-red 0.2s calc(1.15s + var(--i) * 95ms) backwards; }
+.omk-branch.is-opening .omk-bloom.is-best span { animation: omk-red 0.3s 2.2s backwards; }
+@keyframes omk-red { from { font-weight: 600; color: var(--omk-ink-soft); background-color: transparent; box-shadow: none; } }
+.is-unfold .omk-year :is(h3, .omk-month) { animation: omk-answer 0.45s 2.15s cubic-bezier(0.2, 0.9, 0.3, 1.2) backwards; }
+@keyframes omk-answer { from { opacity: 0; transform: scale(0.9); } }
+.omk-bloom span {
+  position: absolute; left: 50%; top: calc(var(--y) * -1cqw); translate: -50% 0; padding: 0 0.3em; font: 600 clamp(12px, 4.1cqw, 14px)/1 var(--omk-body); color: var(--omk-ink-soft);
+}
+.omk-bloom:nth-of-type(even) span { top: auto; bottom: calc((var(--y) + 17.6 - 50) * 1cqw); }
+.omk-bloom.is-full span { font-weight: 800; color: var(--line); }
+.omk-bloom.is-best span { margin-block: -3px; padding: 3px 0.42em; border-radius: 3px; color: var(--omk-cream); background: var(--line); }
+.omk-bloom[aria-pressed="true"] { z-index: 1; }
+.omk-bloom[aria-pressed="true"] span { box-shadow: 0 4px 0 -2px #f6ecd3, 0 4px 0 0 var(--line); }
+.omk-month { scroll-margin-bottom: 96px; margin-top: 12px; padding: 11px 6px 0; border-top: 1px solid rgba(168, 47, 32, 0.35); font: 560 19px/1.3 var(--omk-display); text-wrap: balance; }
+.omk-month b { display: block; margin-bottom: 3px; font: 700 14px/1.35 var(--omk-body); color: var(--line); }
+.omk-month small { display: block; margin-top: 6px; font: 600 14px/1.35 var(--omk-body); color: var(--omk-plum); }
+.omk-month i { margin-right: 6px; }
 
 /* The pita lembayung, the day after a tied 末吉. */
 .omk-ribbon {
@@ -289,6 +339,19 @@ a.omk-tag { min-height: 44px; }
 
 /* ── Under the table: the book, then the small print ── */
 .omk-below { display: grid; grid-template-columns: minmax(0, 1fr); gap: 40px; max-width: 1080px; margin: 0 auto; padding: 48px 18px 0; }
+.omk-yearlink {
+  display: grid; justify-items: center; gap: 12px; padding: 26px 24px 24px; border-radius: 3px; text-align: center; text-wrap: balance; color: var(--omk-ink);
+  background: #f6ecd3 url("../assets/omikuji/washi.webp") 0 0 / 384px; box-shadow: inset 0 0 0 7px #f6ecd3, inset 0 0 0 9px var(--omk-red), 0 14px 34px rgba(0, 0, 0, 0.34); --line: var(--omk-red);
+}
+.omk-yearlink img { width: min(100%, 280px); height: auto; }
+.omk-yearlink h2 { font: 640 25px/1.16 var(--omk-display); letter-spacing: -0.015em; }
+.omk-yearlink p { margin-top: 5px; color: var(--omk-ink-soft); }
+.omk-yearlink .omk-glyphs { display: flex; font-size: 52px; }
+.omk-yearlink .omk-pill { margin-top: 2px; color: var(--omk-cream); background: var(--omk-red); box-shadow: none; }
+@media (min-width: 700px) {
+  .omk-yearlink { grid-template-columns: auto 1fr auto; place-items: center start; gap: 28px; padding: 20px 34px 20px 30px; text-align: left; }
+  .omk-yearlink img { width: 210px; }
+}
 .omk-book { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
 .omk-below > section > h2 { font: 600 32px/1.12 var(--omk-display); letter-spacing: -0.015em; }
 .omk-book-count { max-width: 52ch; color: var(--omk-soft); }
