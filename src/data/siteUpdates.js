@@ -33,6 +33,13 @@ export const revoiceUpdate = (projects = ELI_PROJECTS) => {
 const WRITTEN = [
   {
     date: '2026-12-26',
+    title: 'Baju kasual di Lemari Eli',
+    text: 'Overall Denim, Kemeja Kotak, Jins Longgar, Jersey Basket, dan Tank Top Lucu yang gambarnya beda di tiap warna.',
+    to: '/mini-games/lemari',
+    icon: 'ri-t-shirt-line',
+  },
+  {
+    date: '2026-12-26',
     title: 'Baju tradisional Indonesia di Lemari Eli',
     text: 'Baju Bodo, Baju Kurung Minang, Kebaya Bali, Kebaya Encim, Baju Dayak, Kebaya Ulos, dan Busana Aceh, dengan Suntiang, Bunga Kamboja, dan Ikat Kepala Dayak.',
     to: '/mini-games/lemari',

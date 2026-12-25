@@ -309,6 +309,11 @@
     "why": "Kalung mutiara; leher bebas.",
     "hash": "17dd430effeb"
   },
+  "neck:dress-overall": {
+    "status": "ok",
+    "why": "Leher Eli terlihat; yang tertutup dada atas oleh badan baju (dilihat 26 Des 2026).",
+    "hash": "d3e4f54b5ed3"
+  },
   "neck:dress-pesta-bordir": {
     "status": "ok",
     "why": "Kalung; leher bebas.",
@@ -424,6 +429,11 @@
     "why": "Kerah dan bahunya di sisi leher saja; leher bebas (dilihat dekat 25 Des 2026).",
     "hash": "67fd1162f61e"
   },
+  "neck:outer-kemeja-kotak": {
+    "status": "ok",
+    "why": "Leher Eli terlihat; yang tertutup dada atas oleh badan baju (dilihat 26 Des 2026).",
+    "hash": "abc79cc3e579"
+  },
   "neck:outer-trench-coat": {
     "status": "ok",
     "why": "Kerah mantel di samping leher, bagian depannya terbuka; dilihat dari dekat 26 Des 2026.",
@@ -472,6 +482,11 @@
     "status": "ok",
     "why": "dilihat 1:1: leher dan rambut tampak wajar di dalam tudung",
     "hash": "810b1ebaa905"
+  },
+  "neck:top-jersey-basket": {
+    "status": "ok",
+    "why": "Leher Eli terlihat; yang tertutup dada atas oleh badan baju (dilihat 26 Des 2026).",
+    "hash": "e517737b58e9"
   },
   "neck:top-kaos-garis": {
     "status": "ok",
@@ -528,6 +543,11 @@
     "why": "dilihat 1:1: kerah rajut pas di leher",
     "hash": "1d06c4f2c8b0"
   },
+  "neck:top-tank-lucu": {
+    "status": "ok",
+    "why": "Leher Eli terlihat; yang tertutup dada atas oleh badan baju (dilihat 26 Des 2026).",
+    "hash": "e416e5b24b03"
+  },
   "skirt:dress-blue-rose+shoes-boots-motor": {
     "status": "ok",
     "why": "Sama seperti boots lain di gaun pendek depan ini (26 Des 2026)."
@@ -579,6 +599,10 @@
   "sleeve:top-kaos-loreng+outer-bolero-renda": {
     "status": "ok",
     "why": "Yang terbaca sisi pinggang kaos di bawah bolero pendek dan tembus pandang (dilihat 26 Des 2026)."
+  },
+  "sleeve:top-tank-lucu+outer-bolero-renda": {
+    "status": "ok",
+    "why": "Yang terbaca sisi pinggang di bawah bolero pendek, bukan lengannya (26 Des 2026)."
   },
   "socks:legs-kaus-kaki-kerut": {
     "status": "ok",

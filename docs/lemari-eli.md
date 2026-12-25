@@ -563,3 +563,8 @@ baru: `turquoise`.
 `scripts/lemari-luaran/nusantara.mjs`: tujuh baju daerah (laci Kostum) dan tiga
 hiasan kepala pasangannya. Terinspirasi busana daerahnya; digambar tanpa foto
 rujukan, jadi koreksi dari orang daerahnya didahulukan.
+
+## Baju kasual (26 Des 2026)
+
+`scripts/lemari-luaran/kasual.mjs`: Overall Denim, Kemeja Kotak, Tank Top Lucu
+(gambar beda tiap warna), Jins Longgar, Jersey Basket.

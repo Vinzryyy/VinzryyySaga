@@ -303,6 +303,7 @@ export const LEMARI_ITEMS = [
   { ...luaran, id: 'dress-busana-aceh', slot: 'dress', kostum: true, name: 'Busana Aceh', file: 'dress_busana-aceh', tags: ['festival', 'formal'], added: '2026-12-26', colorways: ['hitam', 'kuning', 'merah', 'hijau-tua'], noOuter: true, tanpaIkal: true, shoesUnder: true, note: 'Terinspirasi busana Aceh: sabuk emas dan songket di atas celana panjang.' },
   { ...luaran, id: 'dress-piyama-beruang', slot: 'dress', name: 'Piyama Beruang', file: 'dress_piyama-beruang', tags: ['manis', 'santai'], added: '2026-12-26', colorways: ['asli', 'biru-muda', 'kuning', 'lavender'], noOuter: true, tanpaIkal: true, shoesUnder: true, note: 'Coba dengan Bando Telinga Beruang.' },
   { ...luaran, id: 'dress-majalah-putri', slot: 'dress', name: 'Gaun Majalah Putri', file: 'dress_majalah-putri', tags: ['manis', 'festival'], added: '2026-12-26', colorways: ['biru-muda', 'kuning', 'lavender', 'turquoise', 'pink'], noOuter: true, tanpaIkal: true, note: 'Gaun ala majalah putri. Coba dengan Layangan.' },
+  { ...luaran, id: 'dress-overall', slot: 'dress', name: 'Overall Denim', file: 'dress_overall', tags: ['santai', 'manis'], added: '2026-12-26', colorways: ['biru-muda', 'navy', 'hitam', 'putih'], noOuter: true, tanpaIkal: true, shoesUnder: true, note: 'Sudah dengan kaos garis di dalamnya.' },
   { ...vroid, id: 'dress-lolita-cheongsam', slot: 'dress', name: 'Gaun Lolita Cheongsam', file: 'dress_lolita-cheongsam', tags: ['manis', 'formal'], colorways: LOLITA, added: '2026-11-30', noOuter: true },
   { ...vroid, id: 'dress-mawar-mutiara-pink', slot: 'dress', name: 'Gaun Mawar Mutiara', file: 'dress_mawar-mutiara-pink', tags: ['manis', 'formal'], added: '2026-11-30', noOuter: true },
   { ...vroid, id: 'dress-yukata-biru', slot: 'dress', kostum: true, name: 'Yukata Biru Muda', file: 'dress_yukata-biru', tags: ['festival', 'manis'], added: '2026-11-30', onlyShoes: ['shoes-geta-pink'], noOuter: true },
@@ -336,6 +337,8 @@ export const LEMARI_ITEMS = [
   { ...stage, id: 'top-cheongsam-aprikot', slot: 'top', name: 'Cheongsam Aprikot', file: 'top_cheongsam-aprikot', tags: ['manis', 'formal'], added: '2026-12-24', noOuter: true, colorways: ['pink', 'mint', 'merah'], note: 'Bordirnya bunga aprikot, bunga Armeniaca.' },
   { ...stage, id: 'top-kaos-stroberi', slot: 'top', name: 'Kaos Stroberi', file: 'top_kaos-stroberi', tags: ['manis', 'santai'], added: '2026-12-24', colorways: ['putih', 'pink', 'kuning'] },
   { ...luaran, id: 'top-kaos-loreng', slot: 'top', name: 'Kaos Loreng', file: 'top_kaos-loreng', tags: ['santai'], added: '2026-12-26', colorways: ['olive', 'cokelat', 'biru-muda', 'pink'] },
+  { ...luaran, id: 'top-tank-lucu', slot: 'top', name: 'Tank Top Lucu', file: 'top_tank-lucu', tags: ['santai', 'manis'], added: '2026-12-26', colorways: ['putih', 'kuning', 'biru-muda', 'mint'], note: 'Gambarnya beda di tiap warna.' },
+  { ...luaran, id: 'top-jersey-basket', slot: 'top', name: 'Jersey Basket', file: 'top_jersey-basket', tags: ['santai'], added: '2026-12-26', noOuter: true, colorways: ['navy', 'kuning', 'merah', 'hitam'], note: 'Pasangan Celana Basket.' },
   { ...stage, id: 'top-kaos-garis', slot: 'top', name: 'Kaos Garis', file: 'top_kaos-garis', tags: ['santai', 'manis'], added: '2026-12-24', colorways: ['pink', 'biru-muda', 'lavender'] },
   { ...stage, id: 'top-kaos-hati', slot: 'top', name: 'Kaos Hati', file: 'top_kaos-hati', tags: ['santai', 'manis'], added: '2026-12-24', colorways: ['putih', 'pink', 'lavender'] },
   // Digambar Armeniaca (scripts/lemari-luaran/atasan.mjs).
@@ -365,6 +368,7 @@ export const LEMARI_ITEMS = [
   { ...luaran, id: 'outer-bomber', slot: 'outer', name: 'Jaket Bomber', file: 'outer_bomber', tags: ['santai'], added: '2026-12-25', colorways: ['biru-muda', 'pink', 'putih', 'hitam'], note: 'Ranting kecil di dadanya bunga aprikot.' },
   { ...luaran, id: 'outer-trench-coat', slot: 'outer', name: 'Trench Coat', file: 'outer_trench-coat', tags: ['santai', 'hujan'], added: '2026-12-26', colorways: ['asli', 'biru-muda', 'pink', 'hitam'], note: 'Mantel panjang untuk hari berangin.' },
   { ...luaran, id: 'outer-jaket-kulit', slot: 'outer', name: 'Jaket Kulit', file: 'outer_jaket-kulit', tags: ['santai'], added: '2026-12-26', colorways: ['hitam', 'cokelat', 'navy', 'putih'], note: 'Jaket motor. Coba dengan Boots Motor.' },
+  { ...luaran, id: 'outer-kemeja-kotak', slot: 'outer', name: 'Kemeja Kotak', file: 'outer_kemeja-kotak', tags: ['santai'], added: '2026-12-26', colorways: ['biru-muda', 'kuning', 'merah', 'hijau-tua'], note: 'Coba dengan Tank Top Lucu dan Jins Longgar.' },
 
   // Rok lipit yang digambar Armeniaca (scripts/lemari-luaran/rok.mjs).
   { ...luaran, id: 'bottom-rok-kotak', slot: 'bottom', name: 'Rok Kotak', file: 'bottom_rok-kotak', tags: ['manis', 'santai'], added: '2026-12-24', colorways: ['pink', 'lavender', 'biru-muda'] },
@@ -373,6 +377,7 @@ export const LEMARI_ITEMS = [
   { ...luaran, id: 'bottom-rok-tweed', slot: 'bottom', name: 'Rok Tweed', file: 'bottom_rok-tweed', tags: ['manis', 'formal'], added: '2026-12-25', colorways: ['pink', 'putih', 'biru-muda', 'hitam'], note: 'Satu setelan dengan Jaket Tweed.' },
   { ...luaran, id: 'bottom-rok-panjang-tebal', slot: 'bottom', name: 'Rok Panjang Tebal', file: 'bottom_rok-panjang-tebal', tags: ['santai', 'formal'], added: '2026-12-26', colorways: ['cokelat', 'olive', 'hitam', 'navy'] },
   { ...luaran, id: 'bottom-celana-basket', slot: 'bottom', name: 'Celana Basket', file: 'bottom_celana-basket', tags: ['santai'], added: '2026-12-26', colorways: ['navy', 'kuning', 'merah', 'hitam'] },
+  { ...luaran, id: 'bottom-jins-longgar', slot: 'bottom', name: 'Jins Longgar', file: 'bottom_jins-longgar', tags: ['santai'], added: '2026-12-26', colorways: ['biru-muda', 'navy', 'hitam', 'putih'] },
   { ...daily, id: 'bottom-rok-lipit-hitam', slot: 'bottom', name: 'Rok Lipit Hitam', file: 'bottom_rok-lipit-hitam', tags: ['manis'] },
   { ...daily, id: 'bottom-rok-tali-lilac', slot: 'bottom', name: 'Rok Mini Lilac', file: 'bottom_rok-tali-lilac', tags: ['santai', 'manis'] },
   { ...daily, id: 'bottom-jins-cutbray', slot: 'bottom', name: 'Jins Cutbray', file: 'bottom_jins-cutbray', tags: ['santai'] },
