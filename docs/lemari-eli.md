@@ -68,7 +68,7 @@ Tab **Kenangan** adalah garis waktu semua show di `public/data/eli-show-log.json
 
 ## Luaran
 
-Sembilan luaran vektor dari `scripts/lemari-luaran/luaran.mjs` (`node scripts/lemari-luaran/luaran.mjs`, lalu `npm run build-lemari`). Semuanya terbuka di depan. Baju berlengan lebar ditandai `noOuter: true` dan tidak pernah dipakai bersama luaran: yang terakhir dipasang menang, dan `wearOuter` memasang pasangan sederhana (`OUTER_PARTNERS`) sebagai gantinya. `check-lemari` memeriksa setiap pasangan yang boleh (`sleeve:<baju>+<luaran>`).
+Dua belas luaran vektor dari `scripts/lemari-luaran/luaran.mjs` (`node scripts/lemari-luaran/luaran.mjs`, lalu `npm run build-lemari`). Semuanya terbuka di depan. Baju berlengan lebar ditandai `noOuter: true` dan tidak pernah dipakai bersama luaran: yang terakhir dipasang menang, dan `wearOuter` memasang pasangan sederhana (`OUTER_PARTNERS`) sebagai gantinya. `check-lemari` memeriksa setiap pasangan yang boleh (`sleeve:<baju>+<luaran>`).
 
 ## Cutscene "Masuk Panggung"
 
@@ -399,6 +399,11 @@ Renda and Jaket Pelaut (`luaran.mjs`), Gaun Maid and Gaun Lolita Kue
 (`gaun.mjs`), Pita Satin Besar, Dasi Panjang Bergaris and Choker Renda Mawar
 (`leher.mjs`). The last five replace earlier pictures under the same ids, so
 old share links still work. The two dresses no longer bring their own socks.
+
+**Korean-style set, 25 December 2026**, vectors too: Jaket Tweed, Jaket Bulu and
+Jaket Bomber (`luaran.mjs`), Rok Tweed (`rok.mjs`), Hanbok Aprikot (`gaun.mjs`)
+and Leg Warmer (`kaki.mjs`). **Christmas set**, same day (`natal.mjs`): Gaun
+Santa, Sweater Natal, Topi Santa, Bando Rusa, Syal Natal, Kaus Kaki Permen.
 
 **Kardigan Pita** (24 December 2026) is our own drawing, a vector from
 `scripts/lemari-luaran/atasan.mjs` like Hoodie Es Krim: cable knit, striped rib,

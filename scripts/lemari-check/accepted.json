@@ -38,6 +38,11 @@
     "why": "Kerah bulat dengan bros di depan. Bagian dalam kerahnya sudah dipotong (scripts/lemari-neck.mjs, 8 Des 2026).",
     "hash": "35654af603a1"
   },
+  "neck:dress-gaun-santa": {
+    "status": "ok",
+    "why": "Kerah dan bahunya di sisi leher saja; leher bebas (dilihat dekat 25 Des 2026).",
+    "hash": "2aac38d08e92"
+  },
   "neck:dress-gothic-kelelawar": {
     "status": "ok",
     "why": "Choker dan pita silang di depan leher; yang berubah hanya serpihan rok di luar pergelangan",
@@ -47,6 +52,11 @@
     "status": "ok",
     "why": "Kerah halter di depan; bagian dalam dan tepi belakangnya sudah dilubangi (lemari-neck)",
     "hash": "0d4b6af33100"
+  },
+  "neck:dress-hanbok-aprikot": {
+    "status": "ok",
+    "why": "Kerah dan bahunya di sisi leher saja; leher bebas (dilihat dekat 25 Des 2026).",
+    "hash": "ad12af46e6b2"
   },
   "neck:dress-jaket-lavender": {
     "status": "ok",
@@ -152,9 +162,19 @@
     "why": "Kerah dan bahunya di sisi leher saja; leher bebas (dilihat dekat 25 Des 2026).",
     "hash": "994270bec2f2"
   },
+  "neck:outer-bomber": {
+    "status": "ok",
+    "why": "Kerah dan bahunya di sisi leher saja; leher bebas (dilihat dekat 25 Des 2026).",
+    "hash": "e211713c406e"
+  },
   "neck:outer-hoodie": {
     "status": "ok",
     "why": "Sisi depan kerah jaket yang terbuka, di kiri dan kanan leher. Bagian dalam kerah belakang tidak digambar."
+  },
+  "neck:outer-jaket-bulu": {
+    "status": "ok",
+    "why": "Kerah dan bahunya di sisi leher saja; leher bebas (dilihat dekat 25 Des 2026).",
+    "hash": "5707beef93db"
   },
   "neck:outer-jaket-denim": {
     "status": "ok",
@@ -164,6 +184,11 @@
     "status": "ok",
     "why": "Kerah dan bahunya di sisi leher saja; leher bebas (dilihat dekat 25 Des 2026).",
     "hash": "48e0b5f59b57"
+  },
+  "neck:outer-jaket-tweed": {
+    "status": "ok",
+    "why": "Kerah dan bahunya di sisi leher saja; leher bebas (dilihat dekat 25 Des 2026).",
+    "hash": "36bbac6a6eac"
   },
   "neck:outer-jas-hujan": {
     "status": "ok",
@@ -267,6 +292,11 @@
     "why": "Sweater satu bahu; leher bebas.",
     "hash": "709666f473ce"
   },
+  "neck:top-sweater-natal": {
+    "status": "ok",
+    "why": "Kerah dan bahunya di sisi leher saja; leher bebas (dilihat dekat 25 Des 2026).",
+    "hash": "26faa602ef08"
+  },
   "neck:top-sweater-rajut-krem": {
     "status": "ok",
     "why": "dilihat 1:1: kerah rajut pas di leher",
@@ -300,9 +330,17 @@
     "status": "ok",
     "why": "Yang terbaca sisi pinggang gaun di bawah bolero pendek, bukan lengannya (dilihat 25 Des 2026)."
   },
+  "sleeve:dress-off-shoulder+outer-jaket-tweed": {
+    "status": "ok",
+    "why": "Yang terbaca sisi pinggang gaun di bawah jaket pendek, bukan lengannya (dilihat 25 Des 2026)."
+  },
   "sleeve:dress-pesta-bordir+outer-bolero-renda": {
     "status": "ok",
     "why": "Yang terbaca sisi pinggang gaun di bawah bolero pendek, bukan lengannya (dilihat 25 Des 2026)."
+  },
+  "sleeve:dress-pesta-bordir+outer-jaket-tweed": {
+    "status": "ok",
+    "why": "Yang terbaca sisi pinggang gaun di bawah jaket pendek, bukan lengannya (dilihat 25 Des 2026)."
   },
   "socks:legs-kaus-kaki-kerut": {
     "status": "ok",
@@ -311,5 +349,13 @@
   "socks:legs-kaus-kaki-lipat": {
     "status": "ok",
     "why": "Lipatan dan kerutannya memang lebih lebar dari kaki"
+  },
+  "socks:legs-kaus-kaki-permen": {
+    "status": "ok",
+    "why": "Lipatan pita di atas dan tebal kainnya; kaki dan jarinya tertutup (dilihat 25 Des 2026)."
+  },
+  "socks:legs-leg-warmer": {
+    "status": "ok",
+    "why": "Leg warmer memang longgar dan berkerut."
   }
 }

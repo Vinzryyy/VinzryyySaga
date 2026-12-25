@@ -15,7 +15,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { bunga, pita, rimpel } from './hiasan.mjs';
+import { bunga, pita, rimpel, sebar } from './hiasan.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const OUT = resolve(process.argv[2] || resolve(ROOT, 'assets/lemari'));
@@ -128,6 +128,40 @@ const pinggangRib = (h, uDalam, uLuar, t, warna, c, setrip, mekar = -2) => {
   const d = `M${uDalam} ${h - t}Q${(uDalam + uLuar) / 2} ${h - t + 7} ${uLuar - mekar} ${h - t - 4}L${uLuar + mekar} ${h - 4}Q${(uDalam + uLuar) / 2} ${h + 7} ${uDalam} ${h}Z`;
   const st = (setrip ? [0.36, 0.64] : []).map((k) => `<path d="M${uDalam + 1} ${n(h - t * k)}Q${(uDalam + uLuar) / 2} ${n(h - t * k + 7)} ${uLuar - 1} ${n(h - t * k - 4)}" stroke="${setrip}" stroke-width="3.2" fill="none"/>`).join('');
   return `${bidang(d, warna, c)}<path d="${s}" stroke="${ubah(warna, -0.25)}" stroke-width=".9" opacity=".7"/>${st}`;
+};
+
+/** Tenun tweed: pola benang silang; `tw` dipakai lagi oleh saku. */
+const tenun = (hex, x = 20, w = 240) => { const g = hex === '#514c5a'; return `<pattern id="tw" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(8)"><path d="M0 2.200H5M4.500 6.700H9" stroke="${ubah(hex, g ? 0.32 : 0.7)}" stroke-width="1.700"/><path d="M2.200 4V9M6.800 0V5" stroke="${ubah(hex, g ? 0.16 : -0.2)}" stroke-width="1.300"/><circle cx="7.300" cy="2.400" r="1" fill="${g ? '#e9a9bb' : '#e7b96a'}"/></pattern><rect x="${x}" y="330" width="${w}" height="640" fill="url(#tw)" opacity=".8"/>`; };
+/** Tepi kepang dengan jumbai halus. */
+const kepang = (p, w, c) => {
+  const pj = p.slice(1).reduce((a, q, i) => a + Math.hypot(q[0] - p[i][0], q[1] - p[i][1]), 0);
+  let j = '';
+  for (const [x, y, nx, ny] of sebar(p, Math.round(pj / 3.4))) j += `M${n(x - nx * 6)} ${n(y - ny * 6)}L${n(x + nx * 6)} ${n(y + ny * 6)}`;
+  const d = `M${p.map((q) => q.map(n).join(' ')).join('L')}`;
+  return `<path d="${j}" stroke="${ubah(w, w === '#4b4552' ? 0.2 : -0.22)}" stroke-width="1.200" fill="none"/><path d="${d}" fill="none" stroke="${c.garis}" stroke-width="8.400" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="${w}" stroke-width="6" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="${ubah(w, w === '#4b4552' ? 0.35 : -0.25)}" stroke-width="2" stroke-dasharray="2.600 2.200" stroke-linejoin="round"/>`;
+};
+const mutiara = (x, y, c, r) => `<circle cx="${n(x)}" cy="${n(y)}" r="${r}" fill="#fffaf2" stroke="${c.garis}" stroke-width="1"/><path d="M${n(x - r * 0.1)} ${n(y + r * 0.65)}A${r * 0.7} ${r * 0.7} 0 0 0 ${n(x + r * 0.65)} ${n(y - r * 0.1)}" stroke="#e3d3d8" stroke-width="1.200" fill="none"/><circle cx="${n(x - r * 0.35)}" cy="${n(y - r * 0.35)}" r="${n(r * 0.28)}" fill="#fff"/>`;
+/** Bidang berbulu: tepi `p` jadi gelung-gelung kecil, isinya ikal halus. `gelap` = bagian yang teduh. */
+const bulu = (p, k, c, id, gelap) => {
+  const s = sebar([...p, p[0]], k);
+  const luasP = p.reduce((a, [x, y], i) => { const [u, v] = p[(i + 1) % p.length]; return a + x * v - u * y; }, 0);
+  const arah = luasP > 0 ? -1 : 1;
+  let d = `M${n(s[0][0])} ${n(s[0][1])}`;
+  for (let i = 0; i < k; i++) {
+    const [a, b] = [s[i], s[i + 1]];
+    const r = Math.hypot(b[0] - a[0], b[1] - a[1]) * (0.56 + 0.05 * Math.sin(i * 2.4));
+    d += `A${n(r)} ${n(r)} 0 0 ${arah > 0 ? 0 : 1} ${n(b[0])} ${n(b[1])}`;
+  }
+  const [xs, ys] = [p.map((q) => q[0]), p.map((q) => q[1])];
+  let [ikal, kilau] = ['', ''];
+  let i = 0;
+  for (let y = Math.min(...ys) - 4; y < Math.max(...ys) + 8; y += 11) for (let x = Math.min(...xs) - 6 + (i % 2) * 7; x < Math.max(...xs) + 8; x += 14) {
+    i += 1;
+    const [X, Y] = [x + 4 * Math.sin(i * 1.7), y + 3 * Math.cos(i * 2.3)];
+    if (i % 3) ikal += `M${n(X - 4)} ${n(Y)}q3.500 ${i % 2 ? 6 : 5} 8 ${i % 2 ? 0 : 1}`;
+    else kilau += `M${n(X - 4)} ${n(Y)}q3.500 -5 8 0`;
+  }
+  return `<clipPath id="${id}"><path d="${d}Z"/></clipPath><path d="${d}Z" fill="${c.dasar}"/><g clip-path="url(#${id})">${gelap ? `<path d="${lewat([...gelap, gelap[0]])}Z" fill="${c.teduh}" opacity=".7"/>` : ''}<path d="${ikal}" stroke="${c.dalam}" stroke-width="1.500" fill="none" stroke-linecap="round" opacity=".6"/><path d="${kilau}" stroke="${c.terang}" stroke-width="2" fill="none" stroke-linecap="round"/></g><path d="${d}Z" fill="none" stroke="${c.garis}" stroke-width="1.500" stroke-linejoin="round"/>`;
 };
 
 const BUKA_LURUS = (h, a = 50) => [[36, 354], [44, 400], [a, 470], [a + 3, 560], [a + 5, h]];
@@ -256,9 +290,47 @@ ${bidang('M34 350Q62 352 92 366Q116 378 124 394L114 446Q78 456 58 452Q44 404 34 
       sekali: (c) => `<path d="M${AX - 58} 450Q${AX} 470 ${AX + 58} 450L${AX + 50} 440Q${AX} 458 ${AX - 50} 440Z" fill="${simpul}" stroke="${c.garis}" stroke-width="1.4" stroke-linejoin="round"/>${pita(AX, 458, 1.02, simpul, c.garis)}`,
     }),
   },
+  // Tweed pendek tanpa kerah: tenun bertitik, tepi kepang berjumbai, kancing mutiara.
+  'jaket-tweed': {
+    warna: { pink: ['#f6c3d0', '#fffaf4'], putih: ['#f8efe2', '#4b4552'], 'biru-muda': ['#bcd7f0', '#fffaf4'], hitam: ['#514c5a', '#fff6ea'] },
+    buat: ([hex, tepi]) => ({
+      hex, panjang: 628, longgar: 12, manset: 0, buka: [[44, 360], [44, 410], [38, 470], [37, 550], [38, 628]],
+      isi: (c) => `${tenun(hex)}${[[464, 'Q86 472 108 463'], [560, 'Q84 570 108 559']].map(([y, q]) => `${bidang(`M62 ${y}${q}L108 ${y + 40}Q86 ${y + 48} 63 ${y + 42}Z`, c.dasar, c, 1.2)}<path d="M62 ${y}${q}L108 ${y + 40}Q86 ${y + 48} 63 ${y + 42}Z" fill="url(#tw)"/>${kepang([[62, y + 1], [86, y + 5], [107, y]], tepi, c)}${mutiara(85, y + 17, c, 3.6)}`).join('')}`,
+      lenganHias: () => tenun(hex),
+      ujungLengan: (c, a, b) => `${kepang([[a[0] + 1, a[1] - 3], [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2 + 2], [b[0] - 1, b[1] - 3]], tepi, c)}${mutiara(a[0] - 8, a[1] - 15, c, 3)}${mutiara(a[0] - 11, a[1] - 26, c, 3)}`,
+      depanHias: (c) => `${kepang([[107, 621], [74, 629], [39, 625]], tepi, c)}${kepang([[46, 362], [46, 410], [41, 470], [40, 550], [41, 626]], tepi, c)}${[440, 484, 528, 572, 612].map((y) => mutiara(51, y, c, 4.6)).join('')}`,
+    }),
+  },
+  // Bulu pendek bergelung: tepinya awan kecil, kerahnya bundar besar.
+  'jaket-bulu': {
+    warna: { putih: '#fdf8f1', pink: '#f9ccd8', lavender: '#d6c8f2', hitam: '#57515f' },
+    buat: (hex) => ({
+      sisi: (c, k) => {
+        const L = LENGAN_LUAR.map(([u, y], i) => [u + (i ? 15 : 2), y - (i < 2 ? 5 : 0)]);
+        const D = LENGAN_DALAM.map(([u, y], i) => [u - (i < 5 ? 9 : 2), y]);
+        const badan = [[38, 356], [46, 410], [53, 470], [55, 560], [58, 642], [84, 648], [111, 640], [107, 560], [106, 480], [104, 430], [118, 384], [80, 362]];
+        const kerah = [[32, 346], [62, 341], [98, 357], [128, 386], [122, 416], [96, 438], [66, 442], [50, 414]];
+        const [a, b] = [L.at(-1), D[0]];
+        const manset = [[a[0] - 8, a[1] - 34], [a[0] + 4, a[1] - 16], [a[0] + 3, a[1] + 4], [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2 + 9], [b[0] - 3, b[1] + 2], [b[0] - 13, b[1] - 18], [b[0] - 16, b[1] - 34], [(a[0] + b[0]) / 2 - 10, (a[1] + b[1]) / 2 - 27]];
+        return `${bulu(badan, 44, c, `${k}b`, [[96, 380], [92, 650], [130, 650], [130, 380]])}${bulu([...L, ...D, [98, 410]], 74, c, `${k}l`, [...D.map(([u, y]) => [u - 12, y]), ...[...D].reverse().map(([u, y]) => [u + 15, y])])}${bulu(manset, 17, c, `${k}m`)}${bulu(kerah, 22, c, `${k}k`, [[50, 430], [96, 428], [124, 398], [140, 410], [100, 460], [60, 460]])}`;
+      },
+    }),
+  },
+  // Bomber longgar mengilap, rusuk di kerah, manset, dan keliman.
+  bomber: {
+    warna: { 'biru-muda': '#b7d6f3', pink: '#f6bccb', putih: '#f8f1e6', hitam: '#4d4955' },
+    buat: (hex) => ({
+      panjang: 676, longgar: 20, manset: 27, rib: true, sela: 'M112 648L113.500 660L115 672', buka: BUKA_LURUS(676, 47),
+      isi: (c) => `<path d="${lipat(60, 636, 72, 600, 66, 560, 9)}${lipat(84, 640, 92, 604, 86, 570, -9)}${lipat(104, 636, 104, 600, 98, 580, 6)}" fill="${c.teduh}"/><path d="M66 420Q62 480 67 540L73 540Q69 480 74 422Z" fill="#fff" opacity=".32"/>${bidang('M76 566L101 600L95 606L70 573Z', c.terang, c, 1.1)}`,
+      lenganHias: (c) => `<path d="M146 426Q155 500 168 572L176 572Q164 500 154 430Z" fill="#fff" opacity=".32"/>${bidang('M141 470L160 466L164 504L146 508Z', c.dasar, c, 1.1)}<path d="M144.500 477L161 473.500" stroke="#d9c9a0" stroke-width="2.600"/>`,
+      depanHias: (c, h) => `<path d="M44 400Q50 470 51.500 560L54 ${h - 26}" stroke="#efe9ee" stroke-width="5" fill="none"/><path d="M44 400Q50 470 51.500 560L54 ${h - 26}" stroke="${c.garis}" stroke-width="5" stroke-dasharray="1.200 2.600" fill="none" opacity=".55"/>${rusuk([[32, 350], [40, 390], [46, 428]], 15, c.dasar, c, 5)}${pinggangRib(h + 2, 54, 112, 28, c.dasar, c)}`,
+      // Ranting aprikot kecil, hanya di satu sisi.
+      sekali: () => `<g transform="translate(${AX} 0)"><path d="M60 480Q74 468 88 452" stroke="#8a6a58" stroke-width="2" fill="none" stroke-linecap="round"/>${bunga(62, 476, 1, 0, '#fff3ee')}${bunga(76, 466, 1.25, 30, '#fff3ee')}${bunga(88, 451, 0.8, 50, '#fff3ee')}</g>`,
+    }),
+  },
 };
 
-export { AX, bidang, cat, garis, jahit, kancing, lengan, lewat, lipat, n, ubah };
+export { AX, bidang, bulu, cat, garis, jahit, kancing, kepang, lengan, lewat, lipat, mutiara, n, tenun, ubah };
 
 // Dijalankan langsung: tulis luarannya. Diimpor (atasan.mjs): hanya alat gambarnya.
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
@@ -270,7 +342,7 @@ for (const [id, l] of Object.entries(LUARAN)) {
     const cl = j.lenganWarna ? { ...cat(j.lenganWarna), garis: ubah(j.lenganWarna, -0.74) } : c;
     // Garis di pangkal celah lengan dan badan, supaya latar tidak tembus setipis rambut.
     const sela = j.sela ? `<path d="${j.sela}" fill="none" stroke="${c.garis}" stroke-width="4" stroke-linecap="round"/>` : '';
-    const sisi = (k) => sela + depan(j, c, `${k}`) + lengan(j, cl, `${k}`);
+    const sisi = (k) => (j.sisi ? j.sisi(c, k) : sela + depan(j, c, `${k}`) + lengan(j, cl, `${k}`));
     const tipis = (g) => (j.tembus ? g.replace(/(<path d="[^"]+" fill="[^"]+")(\/>)(?=<g clip-path)/g, `$1 opacity="${j.tembus}"$2`) : g);
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="2480" height="3507" viewBox="0 0 1240 1753.5">
 <!-- Dibuat oleh scripts/lemari-luaran/luaran.mjs; ubah di sana. -->

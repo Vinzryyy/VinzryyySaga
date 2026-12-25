@@ -29,6 +29,8 @@
  *            it on takes the Luaran off
  *   noHead?  true = a top with its hood up: putting it on takes the head
  *            accessory off, and putting one on swaps it for a simple top
+ *   tinggi?  true = boots up the calf; noBoots? true = leg warmers, too wide
+ *            for those: whichever goes on last takes the other off
  *   suasana? on a background or a Set Panggung: the weather in the room
  *            (components/lemari/Suasana.jsx)
  *   diDalam? the trousers these tall boots go inside: with them on, only
@@ -268,6 +270,8 @@ export const LEMARI_ITEMS = [
   { ...vroid, id: 'dress-off-shoulder', slot: 'dress', name: 'Gaun Off-Shoulder', file: 'dress_off-shoulder', tags: ['formal', 'manis'], colorways: PASTEL_NOT_PINK, added: '2026-11-30' },
   { ...vroid, id: 'dress-gothic-kelelawar', slot: 'dress', name: 'Gaun Gothic Kelelawar', file: 'dress_gothic-kelelawar', tags: ['panggung', 'festival'], colorways: PASTEL, added: '2026-11-30', noOuter: true },
   { ...luaran, id: 'dress-maid', slot: 'dress', name: 'Gaun Maid', file: 'dress_maid', tags: ['manis'], colorways: PASTEL_NOT_PINK, added: '2026-11-30', noOuter: true, tanpaIkal: true },
+  { ...luaran, id: 'dress-hanbok-aprikot', slot: 'dress', name: 'Hanbok Aprikot', file: 'dress_hanbok-aprikot', tags: ['manis', 'festival'], added: '2026-12-25', colorways: ['asli', 'lavender', 'biru-muda', 'mint', 'navy'], noOuter: true, tanpaIkal: true, note: 'Hanbok modern dengan ranting bunga aprikot di roknya.' },
+  { ...luaran, id: 'dress-gaun-santa', slot: 'dress', name: 'Gaun Santa', file: 'dress_gaun-santa', tags: ['manis', 'festival'], added: '2026-12-25', colorways: ['merah', 'hijau-tua', 'pink', 'putih'], noOuter: true, tanpaIkal: true, note: 'Selamat Natal! Ada dua lonceng kecil di pitanya.' },
   { ...vroid, id: 'dress-lolita-cheongsam', slot: 'dress', name: 'Gaun Lolita Cheongsam', file: 'dress_lolita-cheongsam', tags: ['manis', 'formal'], colorways: LOLITA, added: '2026-11-30', noOuter: true },
   { ...vroid, id: 'dress-mawar-mutiara-pink', slot: 'dress', name: 'Gaun Mawar Mutiara', file: 'dress_mawar-mutiara-pink', tags: ['manis', 'formal'], added: '2026-11-30', noOuter: true },
   { ...vroid, id: 'dress-yukata-biru', slot: 'dress', name: 'Yukata Biru Muda', file: 'dress_yukata-biru', tags: ['festival', 'manis'], added: '2026-11-30', onlyShoes: ['shoes-geta-pink'], noOuter: true },
@@ -304,6 +308,7 @@ export const LEMARI_ITEMS = [
   { ...stage, id: 'top-kaos-hati', slot: 'top', name: 'Kaos Hati', file: 'top_kaos-hati', tags: ['santai', 'manis'], added: '2026-12-24', colorways: ['putih', 'pink', 'lavender'] },
   // Digambar Armeniaca (scripts/lemari-luaran/atasan.mjs).
   { ...luaran, id: 'top-hoodie-es-krim', slot: 'top', name: 'Hoodie Es Krim', file: 'top_hoodie-es-krim', tags: ['santai', 'manis'], added: '2026-12-24', noOuter: true, colorways: ['mint', 'pink', 'lavender', 'putih'] },
+  { ...luaran, id: 'top-sweater-natal', slot: 'top', name: 'Sweater Natal', file: 'top_sweater-natal', tags: ['santai', 'manis'], added: '2026-12-25', colorways: ['merah', 'hijau-tua', 'putih', 'pink'], noOuter: true, tanpaIkal: true, note: 'Rajutan salju, pohon Natal, dan hati.' },
   // Digambar ulang dari model blus ビンの工房 (scripts/lemari-luaran/atasan.mjs).
   { ...luaran, id: 'top-blus-rimpel', slot: 'top', name: 'Blus Rimpel', file: 'top_blus-rimpel', tags: ['manis', 'formal'], added: '2026-12-24', noOuter: true, colorways: ['pink', 'lavender', 'biru-muda', 'putih'], credit: 'Ilustrasi: Armeniaca, model blus: ビンの工房 (BOOTH)' },
   // Bayangan kainnya dari tekstur BLUE & GREY (scripts/lemari-luaran/hoodie-aprikot.mjs).
@@ -323,11 +328,15 @@ export const LEMARI_ITEMS = [
   { ...luaran, id: 'outer-kardigan-rimpel', slot: 'outer', name: 'Kardigan Rimpel', file: 'outer_kardigan-rimpel', tags: ['manis', 'santai'], added: '2026-12-25', colorways: ['pink', 'putih', 'lavender', 'biru-muda', 'kuning'], note: 'Bordir kecil di dadanya bunga aprikot, asal nama Armeniaca.' },
   { ...luaran, id: 'outer-bolero-renda', slot: 'outer', name: 'Bolero Renda', file: 'outer_bolero-renda', tags: ['manis', 'formal'], added: '2026-12-25', colorways: ['putih', 'hitam', 'pink'], note: 'Motif rendanya bunga aprikot.' },
   { ...luaran, id: 'outer-jaket-pelaut', slot: 'outer', name: 'Jaket Pelaut', file: 'outer_jaket-pelaut', tags: ['manis', 'panggung'], added: '2026-12-25', colorways: ['navy', 'pink', 'putih'], note: 'Teman Rok Pelaut.' },
+  { ...luaran, id: 'outer-jaket-tweed', slot: 'outer', name: 'Jaket Tweed', file: 'outer_jaket-tweed', tags: ['manis', 'formal'], added: '2026-12-25', colorways: ['pink', 'putih', 'biru-muda', 'hitam'], note: 'Satu setelan dengan Rok Tweed.' },
+  { ...luaran, id: 'outer-jaket-bulu', slot: 'outer', name: 'Jaket Bulu', file: 'outer_jaket-bulu', tags: ['manis', 'santai'], added: '2026-12-25', colorways: ['putih', 'pink', 'lavender', 'hitam'] },
+  { ...luaran, id: 'outer-bomber', slot: 'outer', name: 'Jaket Bomber', file: 'outer_bomber', tags: ['santai'], added: '2026-12-25', colorways: ['biru-muda', 'pink', 'putih', 'hitam'], note: 'Ranting kecil di dadanya bunga aprikot.' },
 
   // Rok lipit yang digambar Armeniaca (scripts/lemari-luaran/rok.mjs).
   { ...luaran, id: 'bottom-rok-kotak', slot: 'bottom', name: 'Rok Kotak', file: 'bottom_rok-kotak', tags: ['manis', 'santai'], added: '2026-12-24', colorways: ['pink', 'lavender', 'biru-muda'] },
   { ...luaran, id: 'bottom-rok-pelaut', slot: 'bottom', name: 'Rok Pelaut', file: 'bottom_rok-pelaut', tags: ['manis', 'santai'], added: '2026-12-24', colorways: ['navy', 'pink', 'lavender'] },
   { ...luaran, id: 'bottom-rok-aprikot', slot: 'bottom', name: 'Rok Aprikot', file: 'bottom_rok-aprikot', tags: ['manis', 'formal'], added: '2026-12-24', colorways: ['pink', 'mint', 'merah'], note: 'Ranting bunga aprikot di kelimannya, bunga Armeniaca.' },
+  { ...luaran, id: 'bottom-rok-tweed', slot: 'bottom', name: 'Rok Tweed', file: 'bottom_rok-tweed', tags: ['manis', 'formal'], added: '2026-12-25', colorways: ['pink', 'putih', 'biru-muda', 'hitam'], note: 'Satu setelan dengan Jaket Tweed.' },
   { ...daily, id: 'bottom-rok-lipit-hitam', slot: 'bottom', name: 'Rok Lipit Hitam', file: 'bottom_rok-lipit-hitam', tags: ['manis'] },
   { ...daily, id: 'bottom-rok-tali-lilac', slot: 'bottom', name: 'Rok Mini Lilac', file: 'bottom_rok-tali-lilac', tags: ['santai', 'manis'] },
   { ...daily, id: 'bottom-jins-cutbray', slot: 'bottom', name: 'Jins Cutbray', file: 'bottom_jins-cutbray', tags: ['santai'] },
@@ -340,6 +349,8 @@ export const LEMARI_ITEMS = [
 
   { ...daily, id: 'legs-kaus-kaki-putih', slot: 'legs', name: 'Kaus Kaki Pastel', file: 'legs_kaus-kaki-putih', tags: ['santai'], colorways: ['asli', 'pink', 'lavender', 'biru-muda', 'mint', 'kuning'] },
   { ...daily, id: 'legs-kaus-kaki-kerut', slot: 'legs', name: 'Kaus Kaki Kerut', file: 'legs_kaus-kaki-kerut', tags: ['manis', 'santai'] },
+  { ...luaran, id: 'legs-leg-warmer', slot: 'legs', name: 'Leg Warmer', file: 'legs_leg-warmer', tags: ['santai', 'manis'], added: '2026-12-25', colorways: ['putih', 'pink', 'lavender', 'hitam'], noBoots: true },
+  { ...luaran, id: 'legs-kaus-kaki-permen', slot: 'legs', name: 'Kaus Kaki Permen', file: 'legs_kaus-kaki-permen', tags: ['festival', 'manis'], added: '2026-12-25', colorways: ['merah', 'hijau-tua', 'pink'], note: 'Bergaris seperti permen tongkat Natal.' },
   { ...daily, id: 'legs-kaus-kaki-renda', slot: 'legs', name: 'Kaus Kaki Renda', file: 'legs_kaus-kaki-renda', tags: ['manis'] },
   { ...daily, id: 'legs-stoking-hitam', slot: 'legs', name: 'Stoking Hitam Tipis', file: 'legs_stoking-hitam', tags: ['formal', 'panggung'] },
   { ...komisi, id: 'legs-kaus-kaki-lipat', slot: 'legs', name: 'Kaus Kaki Lipat', file: 'legs_kaus-kaki-lipat', tags: ['manis', 'santai'] },
@@ -348,18 +359,18 @@ export const LEMARI_ITEMS = [
   { ...komisi, id: 'legs-overknee-hitam', slot: 'legs', name: 'Kaus Kaki Panjang Hitam', file: 'legs_overknee-hitam', tags: ['formal', 'manis'] },
 
   { ...stage, id: 'shoes-boots-hitam', slot: 'shoes', name: 'Ankle Boots Hitam', file: 'shoes_boots-hitam', setId: 'ntmu-isshou', tags: ['panggung', 'hujan'] },
-  { ...stage, id: 'shoes-boots-tali-hitam', slot: 'shoes', name: 'Boots Tali Hitam', file: 'shoes_boots-tali-hitam', setId: 'ame-no-pianist' },
-  { ...kostum2, id: 'shoes-boots-tali-hitam-tinggi', slot: 'shoes', name: 'Boots Tali Tinggi', file: 'shoes_boots-tali-hitam-tinggi', setId: 'kareha' },
-  { ...kostum2, id: 'shoes-boots-paha-hitam', slot: 'shoes', name: 'Boots Atas Lutut', file: 'shoes_boots-paha-hitam', setId: 'blue-rose', diDalam: ['bottom-jins-cutbray', 'bottom-jogger-abu'] },
+  { ...stage, id: 'shoes-boots-tali-hitam', slot: 'shoes', name: 'Boots Tali Hitam', file: 'shoes_boots-tali-hitam', setId: 'ame-no-pianist', tinggi: true },
+  { ...kostum2, id: 'shoes-boots-tali-hitam-tinggi', slot: 'shoes', name: 'Boots Tali Tinggi', file: 'shoes_boots-tali-hitam-tinggi', setId: 'kareha', tinggi: true },
+  { ...kostum2, id: 'shoes-boots-paha-hitam', slot: 'shoes', name: 'Boots Atas Lutut', file: 'shoes_boots-paha-hitam', setId: 'blue-rose', diDalam: ['bottom-jins-cutbray', 'bottom-jogger-abu'], tinggi: true },
   // One pair, drawn for both Manatsu and RKJ.
-  { ...stage, id: 'shoes-boots-tali-hitam-lancip', slot: 'shoes', name: 'Boots Tali Hitam Lancip', file: 'shoes_boots-tali-hitam-lancip' },
-  { ...stage, id: 'shoes-boots-tali-putih', slot: 'shoes', name: 'Boots Tali Putih', file: 'shoes_boots-tali-putih', setId: 'wimbledon' },
+  { ...stage, id: 'shoes-boots-tali-hitam-lancip', slot: 'shoes', name: 'Boots Tali Hitam Lancip', file: 'shoes_boots-tali-hitam-lancip', tinggi: true },
+  { ...stage, id: 'shoes-boots-tali-putih', slot: 'shoes', name: 'Boots Tali Putih', file: 'shoes_boots-tali-putih', setId: 'wimbledon', tinggi: true },
   { ...stage, id: 'shoes-flat-putih', slot: 'shoes', name: 'Flat Shoes Putih', file: 'shoes_flat-putih', setId: 'kinjirareta' },
   { ...stage, id: 'shoes-sandal-hak-hitam', slot: 'shoes', name: 'Sandal Hak Hitam', file: 'shoes_sandal-hak-hitam', setId: 'manazashi-sayonara' },
   { ...stage, id: 'shoes-sandal-t-strap', slot: 'shoes', name: 'Sandal T-Strap Hitam', file: 'shoes_sandal-t-strap', setId: 'sahabat-atau-cinta' },
   { ...stage, id: 'shoes-ankle-boots-putih', slot: 'shoes', name: 'Ankle Boots Putih', file: 'shoes_ankle-boots-putih', setId: 'usotsuki-na-dachou' },
   { ...vroid, id: 'shoes-platform-permen', slot: 'shoes', name: 'Sepatu Platform Permen', file: 'shoes_platform-permen', tags: ['manis', 'seitansai'], colorways: PASTEL_NOT_PINK, added: '2026-11-30' },
-  { ...vroid, id: 'shoes-bot-hak-tebal', slot: 'shoes', name: 'Bot Hak Tebal', file: 'shoes_bot-hak-tebal', tags: ['manis', 'santai'], added: '2026-11-30' },
+  { ...vroid, id: 'shoes-bot-hak-tebal', slot: 'shoes', name: 'Bot Hak Tebal', file: 'shoes_bot-hak-tebal', tags: ['manis', 'santai'], added: '2026-11-30', tinggi: true },
   { ...vroid, id: 'shoes-hak-permata', slot: 'shoes', name: 'Sepatu Hak Permata', file: 'shoes_hak-permata', tags: ['formal', 'konser'], colorways: PASTEL, added: '2026-11-30' },
   { ...vroid, id: 'shoes-hak-pita', slot: 'shoes', name: 'Sepatu Hak Pita', file: 'shoes_hak-pita', tags: ['formal', 'manis'], colorways: PASTEL_NOT_PINK, added: '2026-11-30' },
   { ...vroid, id: 'shoes-bot-gothic', slot: 'shoes', name: 'Bot Gothic', file: 'shoes_bot-gothic', tags: ['panggung', 'festival'], colorways: PASTEL, added: '2026-11-30' },
@@ -368,9 +379,9 @@ export const LEMARI_ITEMS = [
   { ...vroid, id: 'shoes-hak-mawar-pink', slot: 'shoes', name: 'Sepatu Hak Mawar', file: 'shoes_hak-mawar-pink', tags: ['manis', 'formal'], added: '2026-11-30' },
   { ...vroid, id: 'shoes-geta-pink', slot: 'shoes', name: 'Geta Tali Pink', file: 'shoes_geta-pink', tags: ['festival'], added: '2026-11-30' },
   { ...vroid, id: 'shoes-loafer-cokelat', slot: 'shoes', name: 'Loafer Cokelat', file: 'shoes_loafer-cokelat', tags: ['santai'], added: '2026-11-30' },
-  { ...vroid, id: 'shoes-bot-lavender', slot: 'shoes', name: 'Sepatu Bot Lavender', file: 'shoes_bot-lavender', tags: ['santai', 'hujan'], added: '2026-11-30' },
+  { ...vroid, id: 'shoes-bot-lavender', slot: 'shoes', name: 'Sepatu Bot Lavender', file: 'shoes_bot-lavender', tags: ['santai', 'hujan'], added: '2026-11-30', tinggi: true },
   { ...daily, id: 'shoes-sneakers-hightop', slot: 'shoes', name: 'Sneakers High-Top', file: 'shoes_sneakers-hightop', tags: ['santai', 'festival'] },
-  { ...daily, id: 'shoes-boots-selutut-hitam', slot: 'shoes', name: 'Boots Selutut Hitam', file: 'shoes_boots-selutut-hitam', tags: ['formal', 'hujan'] },
+  { ...daily, id: 'shoes-boots-selutut-hitam', slot: 'shoes', name: 'Boots Selutut Hitam', file: 'shoes_boots-selutut-hitam', tags: ['formal', 'hujan'], tinggi: true },
   { ...daily, id: 'shoes-loafer-hitam', slot: 'shoes', name: 'Loafer Hitam', file: 'shoes_loafer-hitam', tags: ['santai', 'manis'] },
   { ...daily, id: 'shoes-flat-pita-hitam', slot: 'shoes', name: 'Flat Pita Hitam', file: 'shoes_flat-pita-hitam', tags: ['manis'] },
   { ...komisi, id: 'shoes-flat-pita-pink', slot: 'shoes', name: 'Flat Pita Pink', file: 'shoes_flat-pita-pink', tags: ['manis'] },
@@ -397,6 +408,8 @@ export const LEMARI_ITEMS = [
   { id: 'acc-telinga-kelinci', slot: 'accHead', name: 'Bando Telinga Kelinci', file: 'acc-head_telinga-kelinci', credit: 'Armeniaca', tags: ['manis', 'santai'], unlock: null, draft: false },
   { id: 'acc-baret', slot: 'accHead', name: 'Baret Burgundy', file: 'acc-head_baret', credit: 'Armeniaca', tags: ['santai', 'formal'], unlock: null, draft: false, note: 'Baret burgundy, warna utama Armeniaca.' },
   { id: 'acc-topi-pesta', slot: 'accHead', name: 'Topi Pesta', file: 'acc-head_topi-pesta', credit: 'Armeniaca', tags: ['seitansai', 'manis'], unlock: null, draft: false, note: 'Topi pesta untuk seitansai Eli, 15 Juni.' },
+  { ...luaran, id: 'acc-topi-santa', slot: 'accHead', name: 'Topi Santa', file: 'acc-head_topi-santa', tags: ['festival', 'manis'], added: '2026-12-25', colorways: ['merah', 'hijau-tua', 'pink', 'putih'] },
+  { ...luaran, id: 'acc-bando-rusa', slot: 'accHead', name: 'Bando Rusa', file: 'acc-head_bando-rusa', tags: ['festival', 'manis'], added: '2026-12-25' },
   // Aksesori hewan (24 Desember 2026), digambar sendiri seperti telinga kucing.
   { id: 'acc-telinga-beruang', slot: 'accHead', name: 'Bando Telinga Beruang', file: 'acc-head_telinga-beruang', credit: 'Armeniaca', tags: ['manis', 'santai'], unlock: null, draft: false, added: '2026-12-24' },
   { id: 'acc-telinga-rubah', slot: 'accHead', name: 'Bando Telinga Rubah', file: 'acc-head_telinga-rubah', credit: 'Armeniaca', tags: ['manis', 'santai'], unlock: null, draft: false, added: '2026-12-24' },
@@ -417,6 +430,7 @@ export const LEMARI_ITEMS = [
   { id: 'acc-kalung-mutiara', slot: 'accNeck', name: 'Kalung Mutiara Laut', file: 'acc-neck_kalung-mutiara', credit: 'Armeniaca', tags: ['mermaid', 'formal'], unlock: null, draft: false, note: 'Untaian mutiara dengan kerang kecil, untuk Eli si mermaid.' },
   { id: 'acc-choker-pita', slot: 'accNeck', name: 'Choker Pita Hitam', file: 'acc-neck_choker-pita', credit: 'Armeniaca', tags: ['panggung', 'formal'], unlock: null, draft: false, note: 'Choker hitam, aksesori panggung yang juga ada di kostum Ame no Pianist.' },
   { id: 'acc-syal-handuk', slot: 'accNeck', name: 'Syal Handuk', file: 'acc-neck_syal-handuk', credit: 'Armeniaca', tags: ['konser', 'santai'], unlock: null, draft: false, note: 'Seperti handuk oshi yang dibawa penggemar ke konser.' },
+  { ...luaran, id: 'acc-syal-natal', slot: 'accNeck', name: 'Syal Natal', file: 'acc-neck_syal-natal', tags: ['festival', 'santai'], added: '2026-12-25', colorways: ['merah', 'hijau-tua', 'pink'] },
   { id: 'acc-kalung-huruf-e', slot: 'accNeck', name: 'Kalung Huruf E', file: 'acc-neck_kalung-huruf-e', credit: 'Armeniaca', tags: ['manis'], unlock: null, draft: false, note: 'E untuk Eli.' },
   { id: 'acc-dasi-seragam', slot: 'accNeck', name: 'Dasi Pita Seragam', file: 'acc-neck_dasi-seragam', credit: 'Armeniaca', tags: ['panggung', 'manis'], unlock: null, draft: false, note: 'Pita seragam, dari setlist Tunas di Balik Seragam, tempat Eli membawakan Kareha no Station sendirian.' },
   // VRoid neck accessories, each in the original and four pastels.

@@ -6,6 +6,7 @@
  *   npm run build-lemari
  *
  * Gaun Maid: kerah bulat, celemek berenda, bordir bunga aprikot.
+ * Hanbok Aprikot: hanbok modern dengan ranting bunga aprikot.
  * Gaun Lolita Kue: krim stroberi meleleh di atas kue lapis.
  * Rok berkumpul memakai titik(t, v): t dari sisi ke sisi, v dari pinggang ke
  * keliman. Lebarnya mengikuti tepi dalam lengan Eli, jadi lengannya bebas.
@@ -14,20 +15,23 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { bunga, pita, rimpel } from './hiasan.mjs';
-import { AX, bidang, cat, garis, kancing, lewat, lipat, n, ubah } from './luaran.mjs';
+import { AX, bidang, cat, garis, kancing, lengan, lewat, lipat, n, ubah } from './luaran.mjs';
 
 const OUT = resolve(process.argv[2] || resolve(dirname(fileURLToPath(import.meta.url)), '../../assets/lemari'));
-const LEBAR = [[628, 85], [650, 99], [675, 119], [700, 135], [730, 151], [760, 166], [795, 184], [830, 198], [870, 208], [910, 215], [950, 221]];
+/** Pola rok: lebar per ketinggian, lalu pinggang dan keliman. */
+const BIASA = { ATAS: 630, BAWAH: 922, LEBAR: [[628, 85], [650, 99], [675, 119], [700, 135], [730, 151], [760, 166], [795, 184], [830, 198], [870, 208], [910, 215], [950, 221]] };
+const TINGGI = { ATAS: 505, BAWAH: 926, LEBAR: [[500, 106], [560, 109], [610, 116], [660, 129], [720, 151], [780, 175], [850, 200], [900, 214], [950, 226]] };
+let pola = BIASA;
 const lebar = (y) => {
+  const { LEBAR } = pola;
   if (y <= LEBAR[0][0]) return LEBAR[0][1];
   const i = LEBAR.findIndex(([b]) => y <= b);
   if (i < 0) return LEBAR.at(-1)[1];
   const [a, b] = [LEBAR[i - 1], LEBAR[i]];
   return a[1] + ((b[1] - a[1]) * (y - a[0])) / (b[0] - a[0]);
 };
-const [ATAS, BAWAH] = [630, 922];
 const titik = (t, v) => {
-  const y = ATAS + (BAWAH - ATAS) * v;
+  const y = pola.ATAS + (pola.BAWAH - pola.ATAS) * v;
   return [t * lebar(y), y + (1 - t * t) * (6 + 14 * v)];
 };
 const datar = (v, a = -1, b = 1, k = 30) => Array.from({ length: k + 1 }, (_, i) => titik(a + ((b - a) * i) / k, typeof v === 'function' ? v(a + ((b - a) * i) / k) : v));
@@ -134,11 +138,41 @@ ${bidang('M-88 594Q0 612 88 594L88 634Q0 652 -88 634Z', c.dasar, c, 1.5)}<path d
 ${cermin(balon(k, c.dasar, r, `<path d="${setrip}" stroke="${ubah(hex, 0.15)}" stroke-width="6" fill="none"/>`))}${kerah(k, tua)}${pita(0, 410, 1.0, tua, c.garis)}${stroberi(0, 412, 0.62, 0, c.garis)}`);
 };
 
+/** Hanbok modern: jeogori pendek, pita goreum di sisi kiri layar, rok pinggang tinggi selutut lebih. */
+const hanbok = ([atas, bawah, simpul]) => {
+  pola = TINGGI;
+  const [a, b] = [cat(atas), cat(bawah)];
+  const ranting = [[-0.9, 0.74, 0.9], [-0.7, 0.8, 1.25], [-0.5, 0.75, 1], [-0.3, 0.83, 1.4], [-0.08, 0.79, 1], [0.14, 0.85, 1.3], [0.36, 0.78, 1.05], [0.56, 0.83, 1.4], [0.76, 0.75, 1], [0.91, 0.79, 0.9]];
+  const p = ranting.map(([t, v]) => titik(t, v));
+  const tipis = [[-0.62, 0.6, 0.8], [-0.2, 0.66, 0.7], [0.24, 0.62, 0.85], [0.66, 0.6, 0.75], [0.46, 0.48, 0.6], [-0.42, 0.46, 0.6]].map(([t, v, s], i) => bunga(...titik(t, v), s, i * 31, ubah(bawah, 0.55), ubah(bawah, -0.12)));
+  const badanJ = 'M112 383Q106 412 105 440L109 511Q0 538 -109 511L-105 440Q-106 412 -112 383Q-84 362 -42 350Q-26 392 -3 424Q26 392 42 350Q84 362 112 383Z';
+  const kerahKiri = 'M-42 349Q-28 388 -4 420L-13 440Q-44 402 -57 354Z';
+  const lebarKanan = 'M42 349Q28 398 -10 438Q-20 449 -27 468L-10 474Q-4 456 8 444Q46 404 58 354Z';
+  const isi = `${rok(b, {
+    bawah: rimpel(datar(0.985, -0.985, 0.985, 40), 17, 30, { dasar: '#fffaf4', teduh: ubah(bawah, 0.5), garis: b.garis }, { renda: ubah(bawah, -0.1) }),
+    isi: `<path d="${lewat(datar(0.935, -1.05, 1.05))}" stroke="#e3bd6c" stroke-width="3.200" fill="none"/><path d="${lewat(datar(0.96, -1.05, 1.05))}" stroke="#e3bd6c" stroke-width="1.400" fill="none"/>`,
+  })}${tipis.join('')}<path d="${lewat(p)}" stroke="${ubah(bawah, -0.42)}" stroke-width="2.200" fill="none"/>${p.map(([x, y], i) => bunga(x, y, ranting[i][2] * 1.15, i * 25, '#fff6ef')).join('')}}
+<clipPath id="g"><path d="${badanJ}"/></clipPath><path d="${badanJ}" fill="${a.dasar}"/><g clip-path="url(#g)"><path d="M130 400L93 420Q90 470 96 540H140ZM-130 400L-93 420Q-90 470 -96 540H-140Z" fill="${a.teduh}"/><path d="${lipat(80, 440, 66, 470, 72, 512, 7)}${lipat(-78, 440, -64, 470, -70, 512, -7)}${lipat(40, 460, 34, 486, 40, 518, 5)}" fill="${a.teduh}"/></g><path d="${badanJ}" fill="none" stroke="${a.garis}" stroke-width="1.700" stroke-linejoin="round"/>${garis('M-26 470Q-32 494 -32 522', a, 1.2)}
+${bidang(kerahKiri, simpul, a, 1.4)}${bidang(lebarKanan, simpul, a, 1.5)}<path d="M-42 349Q-28 388 -5 419L-9 427Q-36 394 -49 351ZM42 349Q28 398 -8 436L0 443Q36 406 50 351Z" fill="#fffdf8" stroke="${a.garis}" stroke-width="1"/>
+${cermin((k) => lengan({ longgar: 15, manset: 30, trim: simpul, setrip: [0.93], warnaSetrip: '#fffdf8' }, a, `h${k}`))}
+${bidang('M-22 474Q-30 540 -52 604Q-44 610 -32 611Q-16 550 -12 476Z', simpul, a, 1.4)}${bidang('M-14 474Q-10 556 -20 646Q-8 650 3 645Q8 556 -2 474Z', simpul, a, 1.4)}<path d="M-9 482Q-5 560 -13 640M-20 486Q-27 548 -45 600" stroke="${ubah(simpul, -0.25)}" stroke-width="2.200" fill="none"/>
+${bidang('M-14 464Q18 440 50 452Q58 462 50 474Q20 484 -12 476Z', simpul, a, 1.5)}<path d="M-8 469Q20 456 44 461Q46 465 43 468Q18 473 -8 472Z" fill="${ubah(simpul, -0.3)}"/>${bidang('M-24 460Q-14 455 -5 461Q-2 470 -6 480Q-15 484 -24 479Q-28 469 -24 460Z', simpul, a, 1.5)}
+<path d="M30 478V520" stroke="#e3bd6c" stroke-width="2"/>${bunga(30, 526, 1.5, 0, '#fff3ee')}<path d="M23 540H37L39 584Q30 588 21 584Z" fill="#fff3ee" stroke="${a.garis}" stroke-width="1.200" stroke-linejoin="round"/><path d="M25.500 547L24.500 583M30 547V585M34.500 547L35.500 583" stroke="#e98a6a" stroke-width="1.100"/><path d="M22.500 543H37.500" stroke="#e3bd6c" stroke-width="3.400"/>`;
+  pola = BIASA;
+  return svg(isi);
+};
+
 /** warna: [kain, aksen]; yang pertama 'asli'. */
 const GAUN = {
+  'hanbok-aprikot': [{ asli: ['#fff6ea', '#f29bb0', '#d9566f'], lavender: ['#fdf4fb', '#bba5e6', '#7f62bd'], 'biru-muda': ['#fff8ee', '#9cc4ea', '#4a72b8'], mint: ['#fff5ef', '#9ad4bf', '#e27f95'], navy: ['#f9dfe4', '#4b5a92', '#b8455c'] }, hanbok],
   maid: [{ asli: ['#f3a5ba', '#d9587c'], lavender: ['#bfa9e8', '#8465c4'], 'biru-muda': ['#a3c8ee', '#4f83c8'], mint: ['#9fd8c4', '#4a9f88'], kuning: ['#f6d684', '#dd9440'] }, maid],
   'lolita-kue': [{ asli: ['#f79db2', '#e0597a'], lavender: ['#c4aeec', '#8a6bca'], 'biru-muda': ['#a6cdf1', '#5488cc'], mint: ['#a4dcc8', '#e77d95'], kuning: ['#f9db86', '#e58a52'] }, kue],
 };
+export { badan, cermin, datar, rok, svg, titik };
+
+// Diimpor (natal.mjs): hanya alat gambarnya.
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
 mkdirSync(OUT, { recursive: true });
 for (const [id, [warna, buat]] of Object.entries(GAUN)) Object.entries(warna).forEach(([w, isi], i) => writeFileSync(resolve(OUT, `dress_${id}${i ? `-${w}` : ''}.svg`), buat(isi)));
 console.log(`${Object.keys(GAUN).length} gaun di ${OUT}`);
+}

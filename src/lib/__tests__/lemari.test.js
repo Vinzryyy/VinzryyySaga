@@ -509,6 +509,17 @@ describe('tanpaIkal', () => {
   });
 });
 
+describe('leg warmer', () => {
+  const item = (id) => LEMARI_ITEMS.find((i) => i.id === id);
+  it('bergantian dengan boots tinggi, tetap bersama sepatu biasa', () => {
+    const hangat = wearItem(defaultOutfit(), item('legs-leg-warmer'));
+    const boots = wearItem(hangat, item('shoes-boots-selutut-hitam'));
+    expect(boots.legs).toBeUndefined();
+    expect(wearItem(boots, item('legs-leg-warmer')).shoes).toBeUndefined();
+    expect(wearItem(hangat, item('shoes-sneakers-hightop')).legs).toBe('legs-leg-warmer');
+  });
+});
+
 describe('lengkapi', () => {
   const item = (id) => LEMARI_ITEMS.find((i) => i.id === id);
   it('tanpa gaun, atasan dan bawahan selalu terisi', () => {

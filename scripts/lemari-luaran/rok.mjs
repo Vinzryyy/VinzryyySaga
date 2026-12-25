@@ -12,7 +12,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { AX, cat, garis, lewat, n, ubah } from './luaran.mjs';
+import { AX, cat, garis, kepang, lewat, mutiara, n, tenun, ubah } from './luaran.mjs';
 import { bunga, pita } from './hiasan.mjs';
 
 const OUT = resolve(process.argv[2] || resolve(dirname(fileURLToPath(import.meta.url)), '../../assets/lemari'));
@@ -77,7 +77,21 @@ const renda = (c, warna) => {
   return `<path d="${d}L${titik(0.995, 0.95).map(n).join(' ')}Z" fill="${warna}" stroke="${c.garis}" stroke-width="1.2" stroke-linejoin="round"/>${lubang}`;
 };
 
+/** Rok A lurus tanpa lipatan, pasangan Jaket Tweed. */
+const rokTweed = ([hex, w]) => {
+  const c = cat(hex);
+  const H = 0.84;
+  const d = `${lewat(datar(0))}${lewat(tegak(1, 0, H), 'L')}${lewat(datar(H).reverse(), 'L')}${lewat(tegak(-1, 0, H).reverse(), 'L')}Z`;
+  const jalan = (v, a, b, k = 14) => datar(v, a, b, k);
+  const saku = [-1, 1].map((s) => { const p = jalan(0.27, s * 0.34, s * 0.74, 6); const t = `${lewat(p)}L${titik(s * 0.7, 0.37).map(n).join(' ')}${lewat(jalan(0.38, s * 0.7, s * 0.36, 6), 'L')}Z`; return `<path d="${t}" fill="${c.dasar}"/><path d="${t}" fill="url(#tw)" stroke="${c.garis}" stroke-width="1.200"/>${kepang(p, w, c)}${mutiara(...titik(s * 0.53, 0.325), c, 3.6)}`; }).join('');
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="2480" height="3507" viewBox="0 0 1240 1753.5">
+<!-- Dibuat oleh scripts/lemari-luaran/rok.mjs; ubah di sana. -->
+<g transform="translate(${AX} 0)"><clipPath id="r"><path d="${d}"/></clipPath><path d="${d}" fill="${c.dasar}"/><g clip-path="url(#r)">${tenun(hex, -260, 520)}<path d="${luas(-1.02, -0.86, -0.02, 1)}${luas(0.86, 1.02, -0.02, 1)}" fill="${c.dalam}" opacity=".4"/><path d="${luas(-0.5, -0.4, 0.45, 1)}${luas(0.42, 0.54, 0.45, 1)}" fill="${c.dalam}" opacity=".18"/></g><path d="${d}" fill="none" stroke="${c.garis}" stroke-width="1.700" stroke-linejoin="round"/>${saku}${garis(lewat(tegak(0, 0.09, H)), c, 1.1)}${kepang(jalan(0.055, -0.99, 0.99, 20), w, c)}${kepang(jalan(H - 0.015, -0.99, 0.99, 24), w, c)}${[0.17, 0.31, 0.45, 0.59].map((v) => { const [x, y] = titik(0, v); return mutiara(x, y, c, 4.4); }).join('')}</g>
+</svg>\n`;
+};
+
 const ROK = {
+  'rok-tweed': { warna: { pink: ['#f6c3d0', '#fffaf4'], putih: ['#f8efe2', '#4b4552'], 'biru-muda': ['#bcd7f0', '#fffaf4'], hitam: ['#514c5a', '#fff6ea'] }, buat: rokTweed },
   // Kotak-kotak dengan renda dan pita kecil di pinggang.
   'rok-kotak': {
     warna: { pink: ['#f6b6c8', '#e8839f'], lavender: ['#cfbff0', '#9b80d2'], 'biru-muda': ['#b5d6f4', '#719fda'] },

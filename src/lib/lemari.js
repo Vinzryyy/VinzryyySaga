@@ -115,6 +115,10 @@ export const wearItem = (outfit, item, items = LEMARI_ITEMS) => {
     for (const slot of outerClash(next, items)) next = removeSlot(next, slot);
   }
   if (item.noOuter && next.outer) next = removeSlot(next, 'outer');
+  // Leg warmer tidak muat di balik boots tinggi: yang terakhir dipasang yang dipakai.
+  const punya = (slot, tanda) => items.find((i) => i.id === next[slot])?.[tanda];
+  if (item.noBoots && punya('shoes', 'tinggi')) next = removeSlot(next, 'shoes');
+  if (item.tinggi && punya('legs', 'noBoots')) next = removeSlot(next, 'legs');
   if (item.noHead && next.accHead) next = removeSlot(next, 'accHead');
   // Hiasan kepala tidak muat di atas tudung: bajunya diganti yang sederhana.
   if (item.slot === 'accHead' && next.top && items.find((i) => i.id === next.top)?.noHead) next = { ...dropTint(next, 'top'), top: OUTER_PARTNERS.top };

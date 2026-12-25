@@ -33,6 +33,13 @@ export const revoiceUpdate = (projects = ELI_PROJECTS) => {
 const WRITTEN = [
   {
     date: '2026-12-25',
+    title: 'Natal di Lemari Eli',
+    text: 'Gaun Santa, sweater rajut, topi Santa, dan bando rusa. Ada juga gaya Korea: setelan tweed, jaket bulu, bomber, leg warmer, dan hanbok bunga aprikot.',
+    to: '/mini-games/lemari',
+    icon: 'ri-t-shirt-line',
+  },
+  {
+    date: '2026-12-25',
     title: 'HP Gyaru Eli',
     text: 'HP lipat berpita macan yang didandani seperti outfit Eli di Jogja, dengan satu permata untuk tiap show teaternya. Tulis sesuatu untuk Eli di balik tutup baterainya, lalu simpan gambarnya.',
     to: '/mini-games/hp-gyaru',
