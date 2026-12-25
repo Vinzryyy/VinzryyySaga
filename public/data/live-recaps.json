@@ -1,6 +1,168 @@
 {
   "recaps": [
     {
+      "id": "2026-12-25-idn",
+      "date": "2026-12-25",
+      "platform": "idn",
+      "title": "Annyeong",
+      "startedAt": "2026-12-25T11:03:49.098Z",
+      "durationSec": 2408,
+      "comments": 535,
+      "commenters": 154,
+      "peak": {
+        "minute": 24,
+        "count": 37
+      },
+      "perMinute": [
+        11,
+        17,
+        15,
+        21,
+        16,
+        13,
+        9,
+        11,
+        8,
+        19,
+        3,
+        9,
+        5,
+        12,
+        6,
+        7,
+        4,
+        12,
+        13,
+        9,
+        7,
+        21,
+        11,
+        22,
+        37,
+        28,
+        26,
+        12,
+        21,
+        14,
+        24,
+        10,
+        10,
+        17,
+        11,
+        11,
+        12,
+        2,
+        10,
+        6,
+        3
+      ],
+      "moments": [
+        {
+          "t": 1852.5,
+          "reasons": [
+            "chat 6.0× lebih ramai",
+            "suara keras",
+            "banyak reaksi"
+          ],
+          "commentCount": 16
+        },
+        {
+          "t": 1557.5,
+          "reasons": [
+            "suara keras",
+            "banyak reaksi"
+          ],
+          "commentCount": 23
+        },
+        {
+          "t": 1797.5,
+          "reasons": [
+            "chat 4.0× lebih ramai",
+            "suara keras"
+          ],
+          "commentCount": 14
+        }
+      ],
+      "chatWords": [
+        [
+          "bude",
+          53
+        ],
+        [
+          "budhe",
+          43
+        ],
+        [
+          "ceu",
+          31
+        ],
+        [
+          "denny",
+          30
+        ],
+        [
+          "sumargo",
+          30
+        ],
+        [
+          "viral",
+          24
+        ],
+        [
+          "makan",
+          22
+        ],
+        [
+          "netizen",
+          20
+        ],
+        [
+          "budhee",
+          19
+        ],
+        [
+          "jkt",
+          19
+        ],
+        [
+          "berpacaran",
+          17
+        ],
+        [
+          "budee",
+          17
+        ]
+      ],
+      "chatEmoji": [
+        [
+          "😭",
+          8
+        ],
+        [
+          "🗿",
+          5
+        ],
+        [
+          "👋",
+          3
+        ],
+        [
+          "🤭",
+          2
+        ],
+        [
+          "🤣",
+          2
+        ],
+        [
+          "😅",
+          2
+        ]
+      ],
+      "talkWords": [],
+      "publishedAt": "2026-12-25T11:47:17.539Z"
+    },
+    {
       "id": "2026-12-24-idn",
       "date": "2026-12-24",
       "platform": "idn",
