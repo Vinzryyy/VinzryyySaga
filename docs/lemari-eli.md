@@ -404,7 +404,12 @@ old share links still work. The two dresses no longer bring their own socks.
 Jaket Bomber (`luaran.mjs`), Rok Tweed (`rok.mjs`), Hanbok Aprikot (`gaun.mjs`)
 and Leg Warmer (`kaki.mjs`). **Christmas set**, same day (`natal.mjs`): Gaun
 Santa, Sweater Natal, Topi Santa, Bando Rusa, Syal Natal, Kaus Kaki Permen, Kostum Sinterklas with
-Janggut Sinterklas, Kostum Rusa, Boots Bulu.
+Janggut Sinterklas, Kostum Rusa, Boots Bulu. **European set**, 26 December 2026:
+Dirndl, Gaun Paris, Gaun Putri Eropa and Gaun Desa Bunga (`eropa.mjs`), Trench
+Coat (`luaran.mjs`). **English nobility** (`inggris.mjs`): Gaun Regency, Gaun
+Pesta Dansa, Gaun Victoria, Baju Berkuda, Gaun Teh Sore. **Korean court dress by
+era** (`korea.mjs`): Goguryeo, Silla, Goryeo, Dangui Joseon, Wonsam; inspired by
+each era, not copies of one museum piece.
 
 **Kardigan Pita** (24 December 2026) is our own drawing, a vector from
 `scripts/lemari-luaran/atasan.mjs` like Hoodie Es Krim: cable knit, striped rib,
@@ -539,3 +544,22 @@ and `unlock` (for *Koleksi*: items opened by playing) are already in the data,
 so phase 2 doesn't change the format.
 
 Tombol **Lagu** di panggung memutar cuplikan kostum yang dipakai (`TombolLagu` di `src/pages/Lemari.jsx`); lagu yang hanya ada di YouTube membuka cerita kostum. Bot yang lebih lebar dari kaki celana memakai `diDalam` dan berkas `<file>-bawah`.
+
+## Laci Dress dan Kostum; topi pet (26 Des 2026)
+
+Slot `dress` tampil sebagai dua laci (`laciDari` di `src/lib/lemariKelompok.js`): **Kostum** berisi baju
+panggung (`setId`) dan baju bertema (`kostum: true`), **Dress** berisi sisanya. Slot dan link bagikan tidak
+berubah. Topi Pet Suede, Kotak, dan Perca digambar `scripts/lemari-luaran/topi.mjs`.
+
+## Dua belas barang bertema (26 Des 2026)
+
+`scripts/lemari-luaran/cerita.mjs`: Gaun Putri Duyung, Kebaya Modern, Piyama
+Beruang, Gaun Majalah Putri, Boots Motor, Kaos Loreng, Rok Panjang Tebal, Celana
+Basket, Kupluk, Gelang Tumpuk, Layangan. Jaket Kulit ada di `luaran.mjs`. Warna
+baru: `turquoise`.
+
+## Baju tradisional Indonesia (26 Des 2026)
+
+`scripts/lemari-luaran/nusantara.mjs`: tujuh baju daerah (laci Kostum) dan tiga
+hiasan kepala pasangannya. Terinspirasi busana daerahnya; digambar tanpa foto
+rujukan, jadi koreksi dari orang daerahnya didahulukan.

@@ -90,9 +90,13 @@ function depan(j, c, id) {
   // yang lebar (celana pendek, kargo); kalau lebih sempit, jaketnya tampak di belakang.
   const panjang = h > 740;
   if (h > 690) samping.push([panjang ? 122 : 117, 690]);
-  if (panjang) samping.push([146, 742]);
-  if (h > 800) samping.push([165, 786], [182, 826]);
-  if (h > 880) samping.push([194, 866]);
+  // Mantel berpola A: mengikuti rok lebar sampai ke tepi dalam lengan.
+  if (j.lebar) samping.push([157, 742], [182, 786], [201, 826], [215, 866], [225, 910], [232, 950]);
+  else {
+    if (panjang) samping.push([146, 742]);
+    if (h > 800) samping.push([165, 786], [182, 826]);
+    if (h > 880) samping.push([194, 866]);
+  }
   const ujung = [samping.at(-1)[0] + (h - samping.at(-1)[1]) * (panjang ? 0.32 : 0.12) + 2, h - 4];
   samping.push(ujung);
   const buka = j.buka; // garis bukaan dari leher ke keliman
@@ -246,7 +250,39 @@ ${bidang('M30 344Q56 340 88 356Q112 368 118 384Q104 404 82 416Q62 426 47 432Q36 
 ${bidang('M30 344Q58 340 90 357Q114 369 121 386Q106 410 82 422Q62 432 48 440Q36 396 30 344Z', c.dasar, c)}<path d="M36 352Q44 394 52 430Q58 396 80 374Q58 357 36 352Z" fill="${c.dalam}"/><path d="M98 367Q92 394 64 420Q88 412 111 390Q108 377 98 367Z" fill="${c.teduh}"/>${garis('M80 374Q58 393 52 430M96 365Q90 392 66 418', c, 1.1)}<path d="M84 364Q80 380 66 396" stroke="#fff" stroke-width="3" opacity=".6" fill="none" stroke-linecap="round"/>`,
     }),
   },
+  // Jaket motor: kelepak miring, ritsleting perak, sabuk di keliman.
+  'jaket-kulit': {
+    warna: { hitam: '#4a4551', cokelat: '#8a5a40', navy: '#435384', putih: '#f6efe4' },
+    buat: (hex) => {
+      const perak = '#d9d6de';
+      const zip = (d, w = 4.6) => `<path d="${d}" stroke="${ubah(hex, -0.74)}" stroke-width="${w + 1.6}" fill="none"/><path d="${d}" stroke="${perak}" stroke-width="${w}" fill="none"/><path d="${d}" stroke="${ubah(hex, -0.74)}" stroke-width="${w}" stroke-dasharray="1.200 2.400" fill="none" opacity=".6"/>`;
+      return {
+        panjang: 656, longgar: 11, manset: 0, buka: [[36, 354], [44, 400], [46, 470], [44, 560], [46, 656]],
+        isi: (c) => `<path d="M88 430Q82 520 90 600" stroke="#fff" stroke-width="7" fill="none" stroke-linecap="round" opacity=".2"/>${garis('M72 478Q70 560 76 624', c, 1)}${zip('M66 566L98 548', 3.6)}<path d="M97 549l7 9" stroke="${perak}" stroke-width="3" stroke-linecap="round"/>`,
+        lenganHias: (c) => `<path d="M140 430Q150 500 162 580" stroke="#fff" stroke-width="7" fill="none" stroke-linecap="round" opacity=".22"/><path d="M196 684Q206 724 212 758" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round" opacity=".22"/>${garis('M150 592Q136 604 114 606M156 606Q142 620 118 622M164 620Q148 636 124 638', c, 1.100)}${zip('M178 722Q188 760 200 796', 3.4)}`,
+        depanHias: (c) => `${zip('M47 548Q44 600 48 654')}${bidang('M45 630Q78 640 108 628L110 654Q78 668 46 658Z', c.dasar, c, 1.500)}${bidang('M80 626L98 623V661L80 664Z', perak, c, 1.300)}<path d="M85 634L93 632.500V652L85 653.500Z" fill="${c.dasar}" stroke="${c.garis}" stroke-width="1"/>
+${bidang('M38 372Q60 378 84 396L104 446L76 470Q60 512 45 552Q44 460 38 372Z', c.terang, c)}${jahit('M46 386Q64 392 79 404L95 442L70 463Q58 498 50 524', c.garis, 0.6)}${kancing(91, 440, perak, c, 3.800)}${kancing(52, 520, perak, c, 3.400)}
+${bidang('M30 344Q58 340 88 356Q106 366 112 382Q98 400 80 408Q58 396 40 388Q32 368 30 344Z', c.dasar, c)}<path d="M36 351Q42 372 47 384Q54 370 72 363Q54 354 36 351Z" fill="${c.dalam}"/>${kancing(82, 397, perak, c, 3.400)}${garis('M74 363Q56 371 47 386', c, 1.1)}${bidang('M92 372Q114 372 134 390L128 400Q110 390 90 388Z', c.terang, c, 1.300)}${kancing(98, 380, perak, c, 2.800)}`,
+      };
+    },
+  },
   // Rajut tipis pendek, rimpel di sepanjang bukaan, keliman, dan ujung lengan.
+  'trench-coat': {
+    warna: { asli: '#dcc3a0', 'biru-muda': '#a9c4de', pink: '#edb6bf', hitam: '#4d4854' },
+    buat: (hex) => ({
+      panjang: 1010, lebar: true, longgar: 15, sela: 'M116 690L122 712L130 730', manset: 0, buka: [[36, 354], [46, 410], [50, 470], [46, 560], [46, 640], [56, 800], [68, 1010]],
+      isi: (c, h) => `<path d="${lipat(130, 700, 124, 850, 146, h, 14)}${lipat(98, 700, 96, 860, 108, h, 10)}" fill="${c.teduh}"/>${jahit(`M62 ${h - 14}Q150 ${h - 4} 250 ${h - 20}`, c.garis, 0.6)}${jahit('M60 480Q54 560 55 640Q64 800 76 1008', c.garis, 0.5)}`,
+      lenganHias: (c) => `${bidang('M120 742Q160 744 222 716L226 738Q170 768 126 764Z', c.terang, c, 1.3)}${bidang('M178 733L198 726L203 748L184 755Z', '#e3bd6c', c, 1.2)}<path d="M184 737L194 733.500L197 746L188 749Z" fill="${c.terang}" stroke="${c.garis}" stroke-width=".9"/>`,
+      depanHias: (c) => `${bidang('M60 424Q92 404 116 392Q112 430 107 470Q108 492 106 506Q80 510 56 498Z', c.dasar, c, 1.3)}${jahit('M60 492Q82 503 102 500', c.garis, 0.6)}
+${[[536, 72], [580, 73], [724, 78], [776, 83]].map(([y, u]) => kancing(u, y, ubah(hex, -0.5), c, 5.6)).join('')}
+${bidang('M112 706Q132 710 158 696L164 712Q138 728 114 722Z', c.terang, c, 1.3)}${kancing(138, 713, ubah(hex, -0.5), c, 3.2)}
+${bidang('M45 634Q76 646 108 632L111 658Q78 674 46 662Z', c.terang, c, 1.500)}${jahit('M49 640Q78 651 107 638M49 657Q78 668 109 653', c.garis, 0.55)}${bidang('M86 634L98 631V666L86 668Z', c.dasar, c, 1.2)}
+${bidang('M50 654Q60 720 52 790Q60 800 72 796Q80 720 68 658Z', c.terang, c, 1.4)}${jahit('M57 664Q65 724 59 788', c.garis, 0.5)}${bidang('M42 640L66 638L70 666L44 668Z', c.terang, c, 1.4)}
+${bidang('M94 372Q118 372 140 394L134 406Q112 392 92 390Z', c.terang, c, 1.3)}${kancing(102, 381, ubah(hex, -0.5), c, 3)}
+${bidang('M42 390Q56 398 78 392L104 428L84 436L92 446Q74 500 48 552Q50 470 42 390Z', c.terang, c)}${jahit('M50 402Q66 404 76 400L94 426L77 433L84 446Q70 488 54 524', c.garis, 0.55)}
+${bidang('M30 344Q58 340 88 356Q108 367 114 384Q98 402 78 414Q58 402 42 394Q32 370 30 344Z', c.dasar, c)}<path d="M36 351Q42 374 48 388Q54 372 72 364Q54 354 36 351Z" fill="${c.dalam}"/>${jahit('M52 392Q66 398 78 406Q94 396 106 384', c.garis, 0.55)}${garis('M74 364Q56 372 48 390', c, 1.1)}`,
+    }),
+  },
   'kardigan-rimpel': {
     warna: { pink: '#f7bfd0', putih: '#fbf3ea', lavender: '#cdbdf0', 'biru-muda': '#b9d8f4', kuning: '#f8e2a4' },
     buat: (hex) => {

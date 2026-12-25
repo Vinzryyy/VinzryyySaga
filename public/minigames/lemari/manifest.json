@@ -52,11 +52,59 @@
       "width": 1240,
       "height": 1754
     },
+    "acc-hand_gelang-tumpuk-merah": {
+      "width": 1240,
+      "height": 1754
+    },
+    "acc-hand_gelang-tumpuk-merah-kiri": {
+      "width": 1240,
+      "height": 1754
+    },
+    "acc-hand_gelang-tumpuk-turquoise": {
+      "width": 1240,
+      "height": 1754
+    },
+    "acc-hand_gelang-tumpuk-turquoise-kiri": {
+      "width": 1240,
+      "height": 1754
+    },
+    "acc-hand_gelang-tumpuk": {
+      "width": 1240,
+      "height": 1754
+    },
+    "acc-hand_gelang-tumpuk-kiri": {
+      "width": 1240,
+      "height": 1754
+    },
     "acc-hand_jam-tangan-kiri": {
       "width": 1240,
       "height": 1754
     },
     "acc-hand_jam-tangan": {
+      "width": 1240,
+      "height": 1754
+    },
+    "acc-hand_layangan-biru-muda": {
+      "width": 1240,
+      "height": 1754
+    },
+    "acc-hand_layangan-biru-muda-kiri": {
+      "width": 1240,
+      "height": 1754
+    },
+    "acc-hand_layangan-pink": {
+      "width": 1240,
+      "height": 1754
+    },
+    "acc-hand_layangan-pink-kiri": {
+      "width": 1240,
+      "height": 1754
+    },
+    "acc-hand_layangan": {
+      "width": 1240,
+      "height": 1754
+    },
+    "acc-hand_layangan-kiri": {
       "width": 1240,
       "height": 1754
     },
@@ -112,6 +160,30 @@
       "width": 1240,
       "height": 1754
     },
+    "acc-head_bunga-kamboja-kuning": {
+      "width": 1240,
+      "height": 1754
+    },
+    "acc-head_bunga-kamboja-pink": {
+      "width": 1240,
+      "height": 1754
+    },
+    "acc-head_bunga-kamboja": {
+      "width": 1240,
+      "height": 1754
+    },
+    "acc-head_ikat-dayak-merah": {
+      "width": 1240,
+      "height": 1754
+    },
+    "acc-head_ikat-dayak-navy": {
+      "width": 1240,
+      "height": 1754
+    },
+    "acc-head_ikat-dayak": {
+      "width": 1240,
+      "height": 1754
+    },
     "acc-head_jepit-bintang-laut": {
       "width": 1240,
       "height": 1754
@@ -129,6 +201,30 @@
       "height": 1754
     },
     "acc-head_jepit-pita-pink": {
+      "width": 1240,
+      "height": 1754
+    },
+    "acc-head_kupluk-cokelat": {
+      "width": 1240,
+      "height": 1754
+    },
+    "acc-head_kupluk-hitam": {
+      "width": 1240,
+      "height": 1754
+    },
+    "acc-head_kupluk-kuning": {
+      "width": 1240,
+      "height": 1754
+    },
+    "acc-head_kupluk-pink": {
+      "width": 1240,
+      "height": 1754
+    },
+    "acc-head_kupluk-turquoise": {
+      "width": 1240,
+      "height": 1754
+    },
+    "acc-head_kupluk": {
       "width": 1240,
       "height": 1754
     },
@@ -160,6 +256,18 @@
       "width": 1240,
       "height": 1754
     },
+    "acc-head_suntiang-abu": {
+      "width": 1240,
+      "height": 1754
+    },
+    "acc-head_suntiang-pink": {
+      "width": 1240,
+      "height": 1754
+    },
+    "acc-head_suntiang": {
+      "width": 1240,
+      "height": 1754
+    },
     "acc-head_telinga-beruang": {
       "width": 1240,
       "height": 1754
@@ -185,6 +293,54 @@
       "height": 1754
     },
     "acc-head_topi-pesta": {
+      "width": 1240,
+      "height": 1754
+    },
+    "acc-head_topi-pet-biru-muda": {
+      "width": 1240,
+      "height": 1754
+    },
+    "acc-head_topi-pet-hitam": {
+      "width": 1240,
+      "height": 1754
+    },
+    "acc-head_topi-pet-kotak-cokelat": {
+      "width": 1240,
+      "height": 1754
+    },
+    "acc-head_topi-pet-kotak-olive": {
+      "width": 1240,
+      "height": 1754
+    },
+    "acc-head_topi-pet-kotak-pink": {
+      "width": 1240,
+      "height": 1754
+    },
+    "acc-head_topi-pet-kotak": {
+      "width": 1240,
+      "height": 1754
+    },
+    "acc-head_topi-pet-merah": {
+      "width": 1240,
+      "height": 1754
+    },
+    "acc-head_topi-pet-olive": {
+      "width": 1240,
+      "height": 1754
+    },
+    "acc-head_topi-pet-perca-biru-muda": {
+      "width": 1240,
+      "height": 1754
+    },
+    "acc-head_topi-pet-perca-pink": {
+      "width": 1240,
+      "height": 1754
+    },
+    "acc-head_topi-pet-perca": {
+      "width": 1240,
+      "height": 1754
+    },
+    "acc-head_topi-pet": {
       "width": 1240,
       "height": 1754
     },
@@ -548,6 +704,22 @@
       "width": 1240,
       "height": 1754
     },
+    "bottom_celana-basket-hitam": {
+      "width": 1240,
+      "height": 1754
+    },
+    "bottom_celana-basket-kuning": {
+      "width": 1240,
+      "height": 1754
+    },
+    "bottom_celana-basket-merah": {
+      "width": 1240,
+      "height": 1754
+    },
+    "bottom_celana-basket": {
+      "width": 1240,
+      "height": 1754
+    },
     "bottom_celana-pendek-hitam": {
       "width": 1240,
       "height": 1754
@@ -600,6 +772,22 @@
       "width": 1240,
       "height": 1754
     },
+    "bottom_rok-panjang-tebal-hitam": {
+      "width": 1240,
+      "height": 1754
+    },
+    "bottom_rok-panjang-tebal-navy": {
+      "width": 1240,
+      "height": 1754
+    },
+    "bottom_rok-panjang-tebal-olive": {
+      "width": 1240,
+      "height": 1754
+    },
+    "bottom_rok-panjang-tebal": {
+      "width": 1240,
+      "height": 1754
+    },
     "bottom_rok-peach": {
       "width": 1240,
       "height": 1754
@@ -644,11 +832,71 @@
       "width": 1240,
       "height": 1754
     },
+    "dress_baju-berkuda-hijau-tua": {
+      "width": 1240,
+      "height": 1754
+    },
+    "dress_baju-berkuda-hitam": {
+      "width": 1240,
+      "height": 1754
+    },
+    "dress_baju-berkuda-navy": {
+      "width": 1240,
+      "height": 1754
+    },
+    "dress_baju-berkuda": {
+      "width": 1240,
+      "height": 1754
+    },
+    "dress_baju-bodo-biru-muda": {
+      "width": 1240,
+      "height": 1754
+    },
+    "dress_baju-bodo-hijau-tua": {
+      "width": 1240,
+      "height": 1754
+    },
+    "dress_baju-bodo-kuning": {
+      "width": 1240,
+      "height": 1754
+    },
+    "dress_baju-bodo": {
+      "width": 1240,
+      "height": 1754
+    },
+    "dress_baju-dayak-merah": {
+      "width": 1240,
+      "height": 1754
+    },
+    "dress_baju-dayak-navy": {
+      "width": 1240,
+      "height": 1754
+    },
+    "dress_baju-dayak": {
+      "width": 1240,
+      "height": 1754
+    },
     "dress_blue-rose": {
       "width": 1240,
       "height": 1754
     },
     "dress_bunga-kuning": {
+      "width": 1240,
+      "height": 1754
+    },
+    "dress_busana-aceh-hijau-tua": {
+      "width": 1240,
+      "height": 1754
+    },
+    "dress_busana-aceh-kuning": {
+      "width": 1240,
+      "height": 1754
+    },
+    "dress_busana-aceh-merah": {
+      "width": 1240,
+      "height": 1754
+    },
+    "dress_busana-aceh": {
       "width": 1240,
       "height": 1754
     },
@@ -672,6 +920,74 @@
       "width": 1240,
       "height": 1754
     },
+    "dress_dangui-kuning": {
+      "width": 1240,
+      "height": 1754
+    },
+    "dress_dangui-lavender": {
+      "width": 1240,
+      "height": 1754
+    },
+    "dress_dangui-pink": {
+      "width": 1240,
+      "height": 1754
+    },
+    "dress_dangui-putih": {
+      "width": 1240,
+      "height": 1754
+    },
+    "dress_dangui": {
+      "width": 1240,
+      "height": 1754
+    },
+    "dress_desa-bunga-biru-muda": {
+      "width": 1240,
+      "height": 1754
+    },
+    "dress_desa-bunga-kuning": {
+      "width": 1240,
+      "height": 1754
+    },
+    "dress_desa-bunga-lavender": {
+      "width": 1240,
+      "height": 1754
+    },
+    "dress_desa-bunga": {
+      "width": 1240,
+      "height": 1754
+    },
+    "dress_dirndl-biru-muda": {
+      "width": 1240,
+      "height": 1754
+    },
+    "dress_dirndl-merah": {
+      "width": 1240,
+      "height": 1754
+    },
+    "dress_dirndl-pink": {
+      "width": 1240,
+      "height": 1754
+    },
+    "dress_dirndl": {
+      "width": 1240,
+      "height": 1754
+    },
+    "dress_gaun-paris-merah": {
+      "width": 1240,
+      "height": 1754
+    },
+    "dress_gaun-paris-navy": {
+      "width": 1240,
+      "height": 1754
+    },
+    "dress_gaun-paris-putih": {
+      "width": 1240,
+      "height": 1754
+    },
+    "dress_gaun-paris": {
+      "width": 1240,
+      "height": 1754
+    },
     "dress_gaun-santa-hijau-tua": {
       "width": 1240,
       "height": 1754
@@ -688,7 +1004,59 @@
       "width": 1240,
       "height": 1754
     },
+    "dress_gaun-victoria-hitam": {
+      "width": 1240,
+      "height": 1754
+    },
+    "dress_gaun-victoria-lavender": {
+      "width": 1240,
+      "height": 1754
+    },
+    "dress_gaun-victoria-merah": {
+      "width": 1240,
+      "height": 1754
+    },
+    "dress_gaun-victoria-navy": {
+      "width": 1240,
+      "height": 1754
+    },
+    "dress_gaun-victoria": {
+      "width": 1240,
+      "height": 1754
+    },
     "dress_gingham-pink": {
+      "width": 1240,
+      "height": 1754
+    },
+    "dress_goguryeo-hijau-tua": {
+      "width": 1240,
+      "height": 1754
+    },
+    "dress_goguryeo-kuning": {
+      "width": 1240,
+      "height": 1754
+    },
+    "dress_goguryeo-navy": {
+      "width": 1240,
+      "height": 1754
+    },
+    "dress_goguryeo": {
+      "width": 1240,
+      "height": 1754
+    },
+    "dress_goryeo-biru-muda": {
+      "width": 1240,
+      "height": 1754
+    },
+    "dress_goryeo-kuning": {
+      "width": 1240,
+      "height": 1754
+    },
+    "dress_goryeo-pink": {
+      "width": 1240,
+      "height": 1754
+    },
+    "dress_goryeo": {
       "width": 1240,
       "height": 1754
     },
@@ -756,6 +1124,74 @@
       "width": 1240,
       "height": 1754
     },
+    "dress_kebaya-bali-biru-muda": {
+      "width": 1240,
+      "height": 1754
+    },
+    "dress_kebaya-bali-kuning": {
+      "width": 1240,
+      "height": 1754
+    },
+    "dress_kebaya-bali-pink": {
+      "width": 1240,
+      "height": 1754
+    },
+    "dress_kebaya-bali": {
+      "width": 1240,
+      "height": 1754
+    },
+    "dress_kebaya-encim-biru-muda": {
+      "width": 1240,
+      "height": 1754
+    },
+    "dress_kebaya-encim-kuning": {
+      "width": 1240,
+      "height": 1754
+    },
+    "dress_kebaya-encim-pink": {
+      "width": 1240,
+      "height": 1754
+    },
+    "dress_kebaya-encim": {
+      "width": 1240,
+      "height": 1754
+    },
+    "dress_kebaya-kuning": {
+      "width": 1240,
+      "height": 1754
+    },
+    "dress_kebaya-merah": {
+      "width": 1240,
+      "height": 1754
+    },
+    "dress_kebaya-putih": {
+      "width": 1240,
+      "height": 1754
+    },
+    "dress_kebaya-turquoise": {
+      "width": 1240,
+      "height": 1754
+    },
+    "dress_kebaya-ulos-hitam": {
+      "width": 1240,
+      "height": 1754
+    },
+    "dress_kebaya-ulos-navy": {
+      "width": 1240,
+      "height": 1754
+    },
+    "dress_kebaya-ulos-putih": {
+      "width": 1240,
+      "height": 1754
+    },
+    "dress_kebaya-ulos": {
+      "width": 1240,
+      "height": 1754
+    },
+    "dress_kebaya": {
+      "width": 1240,
+      "height": 1754
+    },
     "dress_kerah-biru": {
       "width": 1240,
       "height": 1754
@@ -785,6 +1221,22 @@
       "height": 1754
     },
     "dress_kotak-navy": {
+      "width": 1240,
+      "height": 1754
+    },
+    "dress_kurung-minang-hijau-tua": {
+      "width": 1240,
+      "height": 1754
+    },
+    "dress_kurung-minang-hitam": {
+      "width": 1240,
+      "height": 1754
+    },
+    "dress_kurung-minang-navy": {
+      "width": 1240,
+      "height": 1754
+    },
+    "dress_kurung-minang": {
       "width": 1240,
       "height": 1754
     },
@@ -860,6 +1312,26 @@
       "width": 1240,
       "height": 1754
     },
+    "dress_majalah-putri-kuning": {
+      "width": 1240,
+      "height": 1754
+    },
+    "dress_majalah-putri-lavender": {
+      "width": 1240,
+      "height": 1754
+    },
+    "dress_majalah-putri-pink": {
+      "width": 1240,
+      "height": 1754
+    },
+    "dress_majalah-putri-turquoise": {
+      "width": 1240,
+      "height": 1754
+    },
+    "dress_majalah-putri": {
+      "width": 1240,
+      "height": 1754
+    },
     "dress_manatsu": {
       "width": 1240,
       "height": 1754
@@ -920,11 +1392,107 @@
       "width": 1240,
       "height": 1754
     },
+    "dress_pesta-dansa-hijau-tua": {
+      "width": 1240,
+      "height": 1754
+    },
+    "dress_pesta-dansa-kuning": {
+      "width": 1240,
+      "height": 1754
+    },
+    "dress_pesta-dansa-lavender": {
+      "width": 1240,
+      "height": 1754
+    },
+    "dress_pesta-dansa-pink": {
+      "width": 1240,
+      "height": 1754
+    },
+    "dress_pesta-dansa": {
+      "width": 1240,
+      "height": 1754
+    },
     "dress_pinafore-hitam": {
       "width": 1240,
       "height": 1754
     },
+    "dress_piyama-beruang-biru-muda": {
+      "width": 1240,
+      "height": 1754
+    },
+    "dress_piyama-beruang-kuning": {
+      "width": 1240,
+      "height": 1754
+    },
+    "dress_piyama-beruang-lavender": {
+      "width": 1240,
+      "height": 1754
+    },
+    "dress_piyama-beruang": {
+      "width": 1240,
+      "height": 1754
+    },
+    "dress_putri-duyung-biru-muda": {
+      "width": 1240,
+      "height": 1754
+    },
+    "dress_putri-duyung-kuning": {
+      "width": 1240,
+      "height": 1754
+    },
+    "dress_putri-duyung-lavender": {
+      "width": 1240,
+      "height": 1754
+    },
+    "dress_putri-duyung-pink": {
+      "width": 1240,
+      "height": 1754
+    },
+    "dress_putri-duyung": {
+      "width": 1240,
+      "height": 1754
+    },
+    "dress_putri-eropa-biru-muda": {
+      "width": 1240,
+      "height": 1754
+    },
+    "dress_putri-eropa-kuning": {
+      "width": 1240,
+      "height": 1754
+    },
+    "dress_putri-eropa-lavender": {
+      "width": 1240,
+      "height": 1754
+    },
+    "dress_putri-eropa-mint": {
+      "width": 1240,
+      "height": 1754
+    },
+    "dress_putri-eropa": {
+      "width": 1240,
+      "height": 1754
+    },
     "dress_rajut-cokelat": {
+      "width": 1240,
+      "height": 1754
+    },
+    "dress_regency-lavender": {
+      "width": 1240,
+      "height": 1754
+    },
+    "dress_regency-mint": {
+      "width": 1240,
+      "height": 1754
+    },
+    "dress_regency-pink": {
+      "width": 1240,
+      "height": 1754
+    },
+    "dress_regency-putih": {
+      "width": 1240,
+      "height": 1754
+    },
+    "dress_regency": {
       "width": 1240,
       "height": 1754
     },
@@ -940,11 +1508,59 @@
       "width": 1240,
       "height": 1754
     },
+    "dress_silla-biru-muda": {
+      "width": 1240,
+      "height": 1754
+    },
+    "dress_silla-lavender": {
+      "width": 1240,
+      "height": 1754
+    },
+    "dress_silla-mint": {
+      "width": 1240,
+      "height": 1754
+    },
+    "dress_silla": {
+      "width": 1240,
+      "height": 1754
+    },
+    "dress_teh-sore-biru-muda": {
+      "width": 1240,
+      "height": 1754
+    },
+    "dress_teh-sore-lavender": {
+      "width": 1240,
+      "height": 1754
+    },
+    "dress_teh-sore-mint": {
+      "width": 1240,
+      "height": 1754
+    },
+    "dress_teh-sore": {
+      "width": 1240,
+      "height": 1754
+    },
     "dress_usotsuki-na-dachou": {
       "width": 1240,
       "height": 1754
     },
     "dress_wimbledon": {
+      "width": 1240,
+      "height": 1754
+    },
+    "dress_wonsam-hijau-tua": {
+      "width": 1240,
+      "height": 1754
+    },
+    "dress_wonsam-kuning": {
+      "width": 1240,
+      "height": 1754
+    },
+    "dress_wonsam-navy": {
+      "width": 1240,
+      "height": 1754
+    },
+    "dress_wonsam": {
       "width": 1240,
       "height": 1754
     },
@@ -1136,6 +1752,22 @@
       "width": 1240,
       "height": 1754
     },
+    "outer_jaket-kulit-cokelat": {
+      "width": 1240,
+      "height": 1754
+    },
+    "outer_jaket-kulit-navy": {
+      "width": 1240,
+      "height": 1754
+    },
+    "outer_jaket-kulit-putih": {
+      "width": 1240,
+      "height": 1754
+    },
+    "outer_jaket-kulit": {
+      "width": 1240,
+      "height": 1754
+    },
     "outer_jaket-pelaut-pink": {
       "width": 1240,
       "height": 1754
@@ -1212,6 +1844,22 @@
       "width": 1240,
       "height": 1754
     },
+    "outer_trench-coat-biru-muda": {
+      "width": 1240,
+      "height": 1754
+    },
+    "outer_trench-coat-hitam": {
+      "width": 1240,
+      "height": 1754
+    },
+    "outer_trench-coat-pink": {
+      "width": 1240,
+      "height": 1754
+    },
+    "outer_trench-coat": {
+      "width": 1240,
+      "height": 1754
+    },
     "outer_varsity-hitam": {
       "width": 1240,
       "height": 1754
@@ -1249,6 +1897,22 @@
       "height": 1754
     },
     "shoes_boots-hitam": {
+      "width": 1240,
+      "height": 1754
+    },
+    "shoes_boots-motor-cokelat": {
+      "width": 1240,
+      "height": 1754
+    },
+    "shoes_boots-motor-merah": {
+      "width": 1240,
+      "height": 1754
+    },
+    "shoes_boots-motor-putih": {
+      "width": 1240,
+      "height": 1754
+    },
+    "shoes_boots-motor": {
       "width": 1240,
       "height": 1754
     },
@@ -1609,6 +2273,22 @@
       "height": 1754
     },
     "top_kaos-hitam": {
+      "width": 1240,
+      "height": 1754
+    },
+    "top_kaos-loreng-biru-muda": {
+      "width": 1240,
+      "height": 1754
+    },
+    "top_kaos-loreng-cokelat": {
+      "width": 1240,
+      "height": 1754
+    },
+    "top_kaos-loreng-pink": {
+      "width": 1240,
+      "height": 1754
+    },
+    "top_kaos-loreng": {
       "width": 1240,
       "height": 1754
     },

@@ -11,13 +11,29 @@
     "status": "ok",
     "why": "Lekukan renda bawah rok di depan paha: memang desainnya."
   },
+  "cracks:dress-busana-aceh": {
+    "status": "ok",
+    "why": "Celah antara lengan dan badan, bukan sambungan yang bocor (dilihat 26 Des 2026)."
+  },
   "cracks:dress-jaket-lavender": {
     "status": "ok",
     "why": "Celah di antara tali dan lengan jaket: memang desainnya."
   },
+  "cracks:dress-kebaya": {
+    "status": "ok",
+    "why": "Celah antara lengan dan badan, bukan sambungan yang bocor (dilihat 26 Des 2026)."
+  },
+  "cracks:dress-kebaya-bali": {
+    "status": "ok",
+    "why": "Celah antara lengan dan badan, bukan sambungan yang bocor (dilihat 26 Des 2026)."
+  },
   "cracks:dress-kostum-sinterklas": {
     "status": "ok",
     "why": "Ruang wajar antara lengan dan pinggang jaket, bukan sambungan bocor; dilihat 25 Des 2026."
+  },
+  "cracks:outer-jaket-kulit": {
+    "status": "ok",
+    "why": "Celah antara lengan dan badan, bukan sambungan yang bocor (dilihat 26 Des 2026)."
   },
   "cracks:shoes-sandal-hak-hitam": {
     "status": "ok",
@@ -26,6 +42,82 @@
   "cracks:top-blus-sifon-putih": {
     "status": "ok",
     "why": "Celah di antara dua tali serut: memang desainnya."
+  },
+  "hidden:dress-busana-aceh+shoes-ankle-boots-putih": {
+    "status": "ok",
+    "why": "Celana panjangnya memang jatuh di atas batang sepatu (26 Des 2026)."
+  },
+  "hidden:dress-busana-aceh+shoes-boots-bulu": {
+    "status": "ok",
+    "why": "Celana panjangnya memang jatuh di atas batang sepatu (26 Des 2026)."
+  },
+  "hidden:dress-busana-aceh+shoes-boots-hitam": {
+    "status": "ok",
+    "why": "Celana panjangnya memang jatuh di atas batang sepatu (26 Des 2026)."
+  },
+  "hidden:dress-busana-aceh+shoes-boots-motor": {
+    "status": "ok",
+    "why": "Celana panjangnya memang jatuh di atas batang sepatu (26 Des 2026)."
+  },
+  "hidden:dress-busana-aceh+shoes-boots-paha-hitam": {
+    "status": "ok",
+    "why": "Celana panjangnya memang jatuh di atas batang sepatu (26 Des 2026)."
+  },
+  "hidden:dress-busana-aceh+shoes-boots-selutut-hitam": {
+    "status": "ok",
+    "why": "Celana panjangnya memang jatuh di atas batang sepatu (26 Des 2026)."
+  },
+  "hidden:dress-busana-aceh+shoes-boots-tali-hitam": {
+    "status": "ok",
+    "why": "Celana panjangnya memang jatuh di atas batang sepatu (26 Des 2026)."
+  },
+  "hidden:dress-busana-aceh+shoes-boots-tali-hitam-lancip": {
+    "status": "ok",
+    "why": "Celana panjangnya memang jatuh di atas batang sepatu (26 Des 2026)."
+  },
+  "hidden:dress-busana-aceh+shoes-boots-tali-hitam-tinggi": {
+    "status": "ok",
+    "why": "Celana panjangnya memang jatuh di atas batang sepatu (26 Des 2026)."
+  },
+  "hidden:dress-busana-aceh+shoes-boots-tali-putih": {
+    "status": "ok",
+    "why": "Celana panjangnya memang jatuh di atas batang sepatu (26 Des 2026)."
+  },
+  "hidden:dress-busana-aceh+shoes-bot-gothic": {
+    "status": "ok",
+    "why": "Celana panjangnya memang jatuh di atas batang sepatu (26 Des 2026)."
+  },
+  "hidden:dress-busana-aceh+shoes-bot-hak-tebal": {
+    "status": "ok",
+    "why": "Celana panjangnya memang jatuh di atas batang sepatu (26 Des 2026)."
+  },
+  "hidden:dress-busana-aceh+shoes-bot-lavender": {
+    "status": "ok",
+    "why": "Celana panjangnya memang jatuh di atas batang sepatu (26 Des 2026)."
+  },
+  "hidden:dress-busana-aceh+shoes-flat-putih": {
+    "status": "ok",
+    "why": "Celana panjangnya memang jatuh di atas batang sepatu (26 Des 2026)."
+  },
+  "hidden:dress-busana-aceh+shoes-loafer-cokelat": {
+    "status": "ok",
+    "why": "Celana panjangnya memang jatuh di atas batang sepatu (26 Des 2026)."
+  },
+  "hidden:dress-busana-aceh+shoes-loafer-hitam": {
+    "status": "ok",
+    "why": "Celana panjangnya memang jatuh di atas batang sepatu (26 Des 2026)."
+  },
+  "hidden:dress-busana-aceh+shoes-mary-jane-hitam": {
+    "status": "ok",
+    "why": "Celana panjangnya memang jatuh di atas batang sepatu (26 Des 2026)."
+  },
+  "hidden:dress-busana-aceh+shoes-platform-permen": {
+    "status": "ok",
+    "why": "Celana panjangnya memang jatuh di atas batang sepatu (26 Des 2026)."
+  },
+  "hidden:dress-busana-aceh+shoes-sneakers-hightop": {
+    "status": "ok",
+    "why": "Celana panjangnya memang jatuh di atas batang sepatu (26 Des 2026)."
   },
   "neck:dress-ai-no-iro": {
     "status": "ok",
@@ -37,15 +129,65 @@
     "why": "Choker hitam bagian kostum, di depan leher.",
     "hash": "e4a74afb71cf"
   },
+  "neck:dress-baju-berkuda": {
+    "status": "ok",
+    "why": "Kerah tinggi sesuai zamannya, hanya bagian depan leher; dilihat dari dekat 26 Des 2026.",
+    "hash": "1320501bf235"
+  },
+  "neck:dress-baju-bodo": {
+    "status": "ok",
+    "why": "Leher Eli terlihat; yang tertutup dada atas oleh badan baju (dilihat 26 Des 2026).",
+    "hash": "095f7587c98a"
+  },
+  "neck:dress-baju-dayak": {
+    "status": "ok",
+    "why": "Leher Eli terlihat; yang tertutup dada atas oleh badan baju (dilihat 26 Des 2026).",
+    "hash": "0f2ae34aa408"
+  },
+  "neck:dress-busana-aceh": {
+    "status": "ok",
+    "why": "Leher Eli terlihat; yang tertutup dada atas oleh badan baju (dilihat 26 Des 2026).",
+    "hash": "a464ed5380da"
+  },
   "neck:dress-celemek-renda": {
     "status": "ok",
     "why": "Kerah bulat dengan bros di depan. Bagian dalam kerahnya sudah dipotong (scripts/lemari-neck.mjs, 8 Des 2026).",
     "hash": "35654af603a1"
   },
+  "neck:dress-dangui": {
+    "status": "ok",
+    "why": "Kerah di pangkal leher, lehernya tetap kelihatan; dilihat dari dekat 26 Des 2026.",
+    "hash": "c1120209b643"
+  },
+  "neck:dress-dirndl": {
+    "status": "ok",
+    "why": "Kerah di pangkal leher, lehernya tetap kelihatan; dilihat dari dekat 26 Des 2026.",
+    "hash": "55ed96f88614"
+  },
+  "neck:dress-gaun-paris": {
+    "status": "ok",
+    "why": "Kerah di pangkal leher, lehernya tetap kelihatan; dilihat dari dekat 26 Des 2026.",
+    "hash": "24b4220ae2ed"
+  },
   "neck:dress-gaun-santa": {
     "status": "ok",
     "why": "Kerah dan bahunya di sisi leher saja; leher bebas (dilihat dekat 25 Des 2026).",
     "hash": "2aac38d08e92"
+  },
+  "neck:dress-gaun-victoria": {
+    "status": "ok",
+    "why": "Kerah tinggi sesuai zamannya, hanya bagian depan leher; dilihat dari dekat 26 Des 2026.",
+    "hash": "61d70b991fb0"
+  },
+  "neck:dress-goguryeo": {
+    "status": "ok",
+    "why": "Kerah di pangkal leher, lehernya tetap kelihatan; dilihat dari dekat 26 Des 2026.",
+    "hash": "703050e0fa11"
+  },
+  "neck:dress-goryeo": {
+    "status": "ok",
+    "why": "Kerah di pangkal leher, lehernya tetap kelihatan; dilihat dari dekat 26 Des 2026.",
+    "hash": "8d7ff9630a67"
   },
   "neck:dress-gothic-kelelawar": {
     "status": "ok",
@@ -82,6 +224,26 @@
     "why": "Kerah tinggi berenda dan jabot di depan leher: bagian depan kerah.",
     "hash": "d921c04b78c2"
   },
+  "neck:dress-kebaya": {
+    "status": "ok",
+    "why": "Leher Eli terlihat; yang tertutup dada atas oleh badan baju (dilihat 26 Des 2026).",
+    "hash": "8eae21a9949f"
+  },
+  "neck:dress-kebaya-bali": {
+    "status": "ok",
+    "why": "Leher Eli terlihat; yang tertutup dada atas oleh badan baju (dilihat 26 Des 2026).",
+    "hash": "a2aa05bd7424"
+  },
+  "neck:dress-kebaya-encim": {
+    "status": "ok",
+    "why": "Leher Eli terlihat; yang tertutup dada atas oleh badan baju (dilihat 26 Des 2026).",
+    "hash": "5e1ebb0b9ed1"
+  },
+  "neck:dress-kebaya-ulos": {
+    "status": "ok",
+    "why": "Leher Eli terlihat; yang tertutup dada atas oleh badan baju (dilihat 26 Des 2026).",
+    "hash": "ee3e1696ee98"
+  },
   "neck:dress-kerah-biru": {
     "status": "ok",
     "why": "Kerah lebar di bahu, leher dan dada atas terbuka",
@@ -102,6 +264,11 @@
     "why": "Kerah kemeja di depan; bagian dalam kerah belakang sudah dilubangi (lemari-neck)",
     "hash": "1835eb55c370"
   },
+  "neck:dress-kurung-minang": {
+    "status": "ok",
+    "why": "Leher Eli terlihat; yang tertutup dada atas oleh badan baju (dilihat 26 Des 2026).",
+    "hash": "b754d4ef26fa"
+  },
   "neck:dress-lolita-cheongsam": {
     "status": "ok",
     "why": "Kerah mandarin, tepi depannya saja yang tersisa. Bagian dalam kerahnya sudah dipotong (scripts/lemari-neck.mjs, 8 Des 2026).",
@@ -116,6 +283,11 @@
     "status": "ok",
     "why": "Kerah dan bahunya di sisi leher saja; leher bebas (dilihat dekat 25 Des 2026).",
     "hash": "6656326d0c18"
+  },
+  "neck:dress-majalah-putri": {
+    "status": "ok",
+    "why": "Leher Eli terlihat; yang tertutup dada atas oleh badan baju (dilihat 26 Des 2026).",
+    "hash": "3bc5f3d1db0d"
   },
   "neck:dress-manazashi-sayonara": {
     "status": "ok",
@@ -147,10 +319,30 @@
     "why": "Kerah blus dengan bukaan V. Bagian dalam kerahnya sudah dipotong (scripts/lemari-neck.mjs, 8 Des 2026).",
     "hash": "635453c49f67"
   },
+  "neck:dress-piyama-beruang": {
+    "status": "ok",
+    "why": "Leher Eli terlihat; yang tertutup dada atas oleh badan baju (dilihat 26 Des 2026).",
+    "hash": "d12935df6ad3"
+  },
+  "neck:dress-putri-duyung": {
+    "status": "ok",
+    "why": "Leher Eli terlihat; yang tertutup dada atas oleh badan baju (dilihat 26 Des 2026).",
+    "hash": "7ef5f7d5ff46"
+  },
   "neck:dress-sahabat-atau-cinta": {
     "status": "ok",
     "why": "Kerah tinggi (halter) merah, bagian depan kostum.",
     "hash": "172823a148e8"
+  },
+  "neck:dress-silla": {
+    "status": "ok",
+    "why": "Kerah di pangkal leher, lehernya tetap kelihatan; dilihat dari dekat 26 Des 2026.",
+    "hash": "2733fd7efcab"
+  },
+  "neck:dress-teh-sore": {
+    "status": "ok",
+    "why": "Kerah tinggi sesuai zamannya, hanya bagian depan leher; dilihat dari dekat 26 Des 2026.",
+    "hash": "45d8470c4493"
   },
   "neck:dress-usotsuki-na-dachou": {
     "status": "ok",
@@ -161,6 +353,11 @@
     "status": "ok",
     "why": "Kalung bunga; leher bebas.",
     "hash": "74a01bb28c4d"
+  },
+  "neck:dress-wonsam": {
+    "status": "ok",
+    "why": "Kerah di pangkal leher, lehernya tetap kelihatan; dilihat dari dekat 26 Des 2026.",
+    "hash": "22439cdd48eb"
   },
   "neck:dress-yukata-biru": {
     "status": "ok",
@@ -194,6 +391,11 @@
     "status": "ok",
     "why": "Sisi depan kerah jaket yang terbuka, di kiri dan kanan leher. Bagian dalam kerah belakang tidak digambar."
   },
+  "neck:outer-jaket-kulit": {
+    "status": "ok",
+    "why": "Leher Eli terlihat; yang tertutup dada atas oleh badan baju (dilihat 26 Des 2026).",
+    "hash": "0744f24771a0"
+  },
   "neck:outer-jaket-pelaut": {
     "status": "ok",
     "why": "Kerah dan bahunya di sisi leher saja; leher bebas (dilihat dekat 25 Des 2026).",
@@ -221,6 +423,11 @@
     "status": "ok",
     "why": "Kerah dan bahunya di sisi leher saja; leher bebas (dilihat dekat 25 Des 2026).",
     "hash": "67fd1162f61e"
+  },
+  "neck:outer-trench-coat": {
+    "status": "ok",
+    "why": "Kerah mantel di samping leher, bagian depannya terbuka; dilihat dari dekat 26 Des 2026.",
+    "hash": "61bf5d8f2c55"
   },
   "neck:outer-varsity": {
     "status": "ok",
@@ -281,6 +488,11 @@
     "why": "Kerah bulat kaos.",
     "hash": "cc099749bc35"
   },
+  "neck:top-kaos-loreng": {
+    "status": "ok",
+    "why": "Leher Eli terlihat; yang tertutup dada atas oleh badan baju (dilihat 26 Des 2026).",
+    "hash": "fb01fbbc01ed"
+  },
   "neck:top-kaos-stroberi": {
     "status": "ok",
     "why": "Ban leher depan kaos polos yang sudah dicek; hanya warnanya yang beda.",
@@ -315,6 +527,10 @@
     "status": "ok",
     "why": "dilihat 1:1: kerah rajut pas di leher",
     "hash": "1d06c4f2c8b0"
+  },
+  "skirt:dress-blue-rose+shoes-boots-motor": {
+    "status": "ok",
+    "why": "Sama seperti boots lain di gaun pendek depan ini (26 Des 2026)."
   },
   "skirt:dress-blue-rose+shoes-boots-paha-hitam": {
     "status": "ok",
@@ -359,6 +575,10 @@
   "sleeve:dress-pesta-bordir+outer-jaket-tweed": {
     "status": "ok",
     "why": "Yang terbaca sisi pinggang gaun di bawah jaket pendek, bukan lengannya (dilihat 25 Des 2026)."
+  },
+  "sleeve:top-kaos-loreng+outer-bolero-renda": {
+    "status": "ok",
+    "why": "Yang terbaca sisi pinggang kaos di bawah bolero pendek dan tembus pandang (dilihat 26 Des 2026)."
   },
   "socks:legs-kaus-kaki-kerut": {
     "status": "ok",

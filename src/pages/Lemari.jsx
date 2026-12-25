@@ -27,7 +27,7 @@ import Wajah from '../components/lemari/Wajah';
 import { useKunciFokus } from '../hooks/useKunciFokus';
 import { countPlay } from '../lib/playCounter';
 import { claimGameBuah } from '../lib/gameRewards';
-import { KELOMPOK, LACI, kelompokDari } from '../lib/lemariKelompok';
+import { KELOMPOK, LACI, kelompokDari, laciDari, slotLaci } from '../lib/lemariKelompok';
 import { BASE_LAYERS, CANVAS_ASPECT, LEMARI_ITEMS, LEMARI_SETS, SIDES, SIDE_SLOTS, SLOTS, fullSrc, miniSrc, thumbSrc, wideSrc } from '../data/lemari';
 import {
   NAME_MAX,
@@ -722,6 +722,8 @@ const Lemari = () => {
   const [tab, setTab] = useState(() => (/^\d+$/.test(params.get('show') || '') ? 'kenangan' : LACI[0].key));
   const kenangan = tab === 'kenangan';
   const kelompok = kelompokDari(tab);
+  // Dress dan Kostum: dua laci, satu slot.
+  const slotTab = slotLaci(tab);
   // Laci terakhir di tiap kelompok, supaya bolak-balik kelompok tidak mengulang dari awal.
   const laciTerakhir = useRef({});
   useEffect(() => {
@@ -733,6 +735,11 @@ const Lemari = () => {
   const [bendaId, setBendaId] = useState(null);
   const hari = (kenangan && shows?.[hariIdx]) || null;
   const outfit = useMemo(() => (hari ? gayaHari(hari) : pilihan), [hari, pilihan]);
+  /** Apakah yang dipakai Eli tersimpan di laci ini? */
+  const dipakaiDi = (key) => {
+    const item = !KHUSUS.has(key) && itemById.get(outfit[slotLaci(key)]);
+    return Boolean(item) && laciDari(item) === key;
+  };
   const benda = hari ? kenanganDi(hari.no) : null;
   const [status, setStatus] = useState('idle'); // card: idle | capturing | done | error
   const [copied, setCopied] = useState(false);
@@ -1266,11 +1273,11 @@ const Lemari = () => {
           <i className="ri-sparkling-2-line text-[color:var(--retro-burgundy)]" aria-hidden="true" /> Pakai satu <b>Set Panggung</b> untuk membaca cerita kostumnya: lagu apa, dan kapan Eli memakainya.
         </p>
       )}
-      {!KHUSUS.has(tab) && itemById.get(outfit[tab])?.note && (
+      {dipakaiDi(tab) && itemById.get(outfit[slotTab]).note && (
         <p className="mt-3 flex gap-1.5 rounded-2xl bg-black/30 p-3 text-xs leading-relaxed text-white/80">
           <i className={`${tab === 'bg' ? 'ri-map-pin-2-line' : 'ri-sparkling-line'} mt-0.5 text-[#e3bd6a]`} aria-hidden="true" />
           <span>
-            <b className="text-white">{itemById.get(outfit[tab]).name}.</b> {itemById.get(outfit[tab]).note}
+            <b className="text-white">{itemById.get(outfit[slotTab]).name}.</b> {itemById.get(outfit[slotTab]).note}
           </span>
         </p>
       )}
@@ -1313,7 +1320,7 @@ const Lemari = () => {
       <i className={`${suara ? 'ri-volume-up-line' : 'ri-volume-mute-line'} text-lg`} aria-hidden="true" />
     </button>
   );
-  const tabColours = !KHUSUS.has(tab) ? coloursOf(itemById.get(outfit[tab])) : [];
+  const tabColours = dipakaiDi(tab) ? coloursOf(itemById.get(outfit[slotTab])) : [];
 
   return (
     <div className="relative flex h-[100dvh] w-full select-none flex-col overflow-hidden supports-[overflow:clip]:overflow-clip bg-[#170c0e] text-[#f6ece2]" style={{ fontFamily: SANS }}>
@@ -1563,7 +1570,7 @@ const Lemari = () => {
             <div role="tablist" aria-label={kelompok.label} className="flex min-h-9 flex-shrink-0 items-center gap-0.5 overflow-x-auto px-2 pt-2 sm:gap-1.5 sm:px-5 lg:pr-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               {kelompok.laci.map((t, idx) => {
                 const on = tab === t.key;
-                const dipakai = t.key !== 'bg' && !KHUSUS.has(t.key) && Boolean(outfit[t.key]);
+                const dipakai = t.key !== 'bg' && dipakaiDi(t.key);
                 return (
                   <button
                     key={t.key}
@@ -1682,10 +1689,10 @@ const Lemari = () => {
               </div>
             )}
             {tabColours.length > 0 && (
-              <div role="radiogroup" aria-label={`Warna ${itemById.get(outfit[tab]).name}`} className="flex flex-shrink-0 items-center gap-1.5">
+              <div role="radiogroup" aria-label={`Warna ${itemById.get(outfit[slotTab]).name}`} className="flex flex-shrink-0 items-center gap-1.5">
                 <i className="ri-palette-line text-sm text-white/60" aria-hidden="true" />
                 {tabColours.map((t) => {
-                  const on = tintOf(outfit, tab).id === t.id;
+                  const on = tintOf(outfit, slotTab).id === t.id;
                   return (
                     <button
                       key={t.id}
@@ -1694,7 +1701,7 @@ const Lemari = () => {
                       aria-checked={on}
                       aria-label={t.label}
                       title={t.label}
-                      onClick={() => change((o) => setTint(o, tab, t.id))}
+                      onClick={() => change((o) => setTint(o, slotTab, t.id))}
                       className={`h-6 w-6 rounded-full border-2 transition-transform hover:scale-110 ${on ? 'border-[#e3bd6a] ring-2 ring-[#e3bd6a]/40' : 'border-white/25'}`}
                       style={{ background: t.swatch }}
                     />
@@ -1867,10 +1874,10 @@ const Lemari = () => {
                     <li className="flex-shrink-0 snap-start">
                       <button
                         type="button"
-                        aria-pressed={!outfit[tab]}
+                        aria-pressed={!outfit[slotTab]}
                         aria-label={`Tanpa ${activeTab?.panjang || activeTab?.label || ''}`.trim()}
-                        onClick={() => change((o) => clearSlot(o, tab))}
-                        className={`flex ${LEBAR_ITEM} flex-col rounded-2xl p-1.5 transition-all hover:-translate-y-0.5 ${!outfit[tab] ? TILE_ON : TILE_OFF}`}
+                        onClick={() => change((o) => clearSlot(o, slotTab))}
+                        className={`flex ${LEBAR_ITEM} flex-col rounded-2xl p-1.5 transition-all hover:-translate-y-0.5 ${!outfit[slotTab] ? TILE_ON : TILE_OFF}`}
                       >
                         <span className="flex aspect-square items-center justify-center rounded-xl border border-dashed border-white/25 text-white/55">
                           <i className="ri-close-circle-line text-2xl" aria-hidden="true" />
@@ -1879,7 +1886,7 @@ const Lemari = () => {
                       </button>
                     </li>
                   )}
-                  {slotItems(tab, today).map((item) => (
+                  {slotItems(slotTab, today).filter((i) => laciDari(i) === tab).map((item) => (
                     <li key={item.id} className="flex-shrink-0 snap-start">
                       <KartuItem item={item} outfit={outfit} fresh={isLatestItem(item, today)} onPick={pilihItem} />
                     </li>

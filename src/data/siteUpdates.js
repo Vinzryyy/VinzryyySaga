@@ -32,6 +32,27 @@ export const revoiceUpdate = (projects = ELI_PROJECTS) => {
 
 const WRITTEN = [
   {
+    date: '2026-12-26',
+    title: 'Baju tradisional Indonesia di Lemari Eli',
+    text: 'Baju Bodo, Baju Kurung Minang, Kebaya Bali, Kebaya Encim, Baju Dayak, Kebaya Ulos, dan Busana Aceh, dengan Suntiang, Bunga Kamboja, dan Ikat Kepala Dayak.',
+    to: '/mini-games/lemari',
+    icon: 'ri-t-shirt-line',
+  },
+  {
+    date: '2026-12-26',
+    title: 'Dua belas barang baru di Lemari Eli',
+    text: 'Gaun Putri Duyung, Kebaya Modern, Piyama Beruang, Gaun Majalah Putri, jaket kulit dan boots motor, Kaos Loreng, Rok Panjang Tebal, Celana Basket, Kupluk, Gelang Tumpuk, dan layangan.',
+    to: '/mini-games/lemari',
+    icon: 'ri-t-shirt-line',
+  },
+  {
+    date: '2026-12-26',
+    title: 'Gaun bangsawan di Lemari Eli',
+    text: 'Gaun Inggris dari zaman Regency sampai Victoria, busana istana Korea dari Goguryeo sampai Joseon, dan gaya Eropa: dirndl, gaun Paris, gaun putri, trench coat. Ada juga tiga topi pet, dan Kostum kini punya laci sendiri.',
+    to: '/mini-games/lemari',
+    icon: 'ri-t-shirt-line',
+  },
+  {
     date: '2026-12-25',
     title: 'Natal di Lemari Eli',
     text: 'Gaun Santa, kostum rusa, dan kostum Sinterklas lengkap dengan janggutnya. Ada juga gaya Korea: setelan tweed, jaket bulu, bomber, leg warmer, dan hanbok bunga aprikot.',

@@ -2,8 +2,8 @@ import { fireEvent, render } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { LEMARI_ITEMS, LEMARI_SETS, SLOTS } from '../../../data/lemari';
 import { EKSPRESI } from '../../../data/lemariWajah';
-import { applySet, startingOutfit } from '../../../lib/lemari';
-import { KELOMPOK, LACI, kelompokDari } from '../../../lib/lemariKelompok';
+import { applySet, slotItems, startingOutfit } from '../../../lib/lemari';
+import { KELOMPOK, LACI, kelompokDari, laciDari, slotLaci } from '../../../lib/lemariKelompok';
 import { CardBoard, TEMPLATES, UKURAN, letakFigur } from '../Kartu';
 import { LaciMuka } from '../PilihKartu';
 import { KOTAK, WARNA_KARTU, acakMuka, bacaKartu, tulisKartu, wajahBooth } from '../../../lib/lemariKartu';
@@ -14,6 +14,13 @@ describe('kelompok laci', () => {
     expect(new Set(kunci).size).toBe(kunci.length);
     for (const s of SLOTS) expect(kunci.includes(s.key)).toBe(LEMARI_ITEMS.some((i) => i.slot === s.key));
     for (const k of ['sets', 'wajah', 'kenangan', 'harian', 'gayaku']) expect(kunci).toContain(k);
+  });
+  it('Dress dan Kostum membagi habis slot dress; semua barang punya laci', () => {
+    for (const i of LEMARI_ITEMS) expect(LACI.some((t) => t.key === laciDari(i) && slotLaci(t.key) === i.slot), i.id).toBe(true);
+    const isi = (key) => slotItems('dress', '2026-12-26').filter((i) => laciDari(i) === key).map((i) => i.id);
+    expect(isi('kostum')).toEqual(expect.arrayContaining(['dress-himawari', 'dress-kostum-rusa', 'dress-wonsam']));
+    expect(isi('dress')).toContain('dress-gingham-pink');
+    expect(isi('dress').length + isi('kostum').length).toBe(slotItems('dress', '2026-12-26').length);
   });
   it('kelompokDari menemukan kelompoknya; Acak tidak punya', () => {
     for (const k of KELOMPOK) for (const t of k.laci) expect(kelompokDari(t.key).id).toBe(k.id);

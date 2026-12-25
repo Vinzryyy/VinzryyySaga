@@ -47,7 +47,7 @@ const balon = (c, ban, r, isi = '') => (k) => {
   return `${rimpel([[172, 516], [136, 528], [97, 520]], -21, 6, r, { mekar: 8 })}<clipPath id="b${k}"><path d="${d}"/></clipPath><path d="${d}" fill="${c.dasar}"/><g clip-path="url(#b${k})">${isi}<path d="${lipat(100, 378, 104, 440, 100, 508, -9)}${lipat(120, 376, 134, 430, 126, 512, 8)}${lipat(144, 384, 168, 440, 154, 512, 8)}${lipat(112, 512, 114, 478, 108, 450, 6)}${lipat(140, 514, 146, 482, 138, 456, 6)}" fill="${c.teduh}"/><path d="M160 408C176 436 180 470 169 500" stroke="${c.terang}" stroke-width="7" fill="none" opacity=".7"/></g><path d="${d}" fill="none" stroke="${c.garis}" stroke-width="1.7" stroke-linejoin="round"/>${garis('M106 380Q112 396 112 414M126 377Q138 392 142 410M106 506Q108 492 106 480M134 511Q138 496 136 484M158 507Q164 492 162 480', c, 0.9)}${bidang('M174 502Q138 518 96 507L95 520Q138 532 173 516Z', ban, c, 1.4)}`;
 };
 const rok = (c, { isi = '', bawah = '' }) => {
-  const d = `${lewat(datar(0))}${lewat(tegak(1), 'L')}${lewat(datar((t) => 1 + 0.012 * Math.cos(t * 22), 1, -1, 60), 'L')}${lewat(tegak(-1).reverse(), 'L')}Z`;
+  const d = `${lewat(datar(0))}${lewat(tegak(1), 'L')}${lewat(datar((t) => 1 + (pola.BAWAH > 930 ? 5 / (pola.BAWAH - pola.ATAS) : 0.012) * Math.cos(t * 22), 1, -1, 60), 'L')}${lewat(tegak(-1).reverse(), 'L')}Z`;
   let bayang = '';
   let kerut = '';
   const T = [-0.9, -0.72, -0.5, -0.26, -0.04, 0.2, 0.44, 0.66, 0.86];
@@ -57,7 +57,7 @@ const rok = (c, { isi = '', bawah = '' }) => {
     bayang += `M${a.map(n).join(' ')}Q${m.map(n).join(' ')} ${b.map(n).join(' ')}L${e.map(n).join(' ')}Q${n(m[0] - 3)} ${n(m[1])} ${a.map(n).join(' ')}Z`;
     kerut += lewat([titik(t * 0.93 + 0.03, 0.035), titik(t * 0.95 + 0.03, 0.14 + (i % 2) * 0.08)]);
   });
-  return `${bawah}<clipPath id="r"><path d="${d}"/></clipPath><path d="${d}" fill="${c.dasar}"/><g clip-path="url(#r)">${isi}<path d="${bayang}" fill="${c.dalam}" opacity=".32"/><path d="${luas(-0.02, 1.05, 0.93, 1.02)}${luas(-0.02, 1.05, -1.02, -0.93)}" fill="${c.dalam}" opacity=".32"/><path d="${luas(-0.05, 0.045)}" fill="${c.dalam}" opacity=".35"/></g>${garis(kerut, c, 1)}<path d="${d}" fill="none" stroke="${c.garis}" stroke-width="1.7" stroke-linejoin="round"/>`;
+  return `${bawah}<clipPath id="r"><path d="${d}"/></clipPath><path d="${d}" fill="${c.dasar}"/><g clip-path="url(#r)">${isi}<path d="${bayang}" fill="${c.dalam}" opacity=".32"/><path d="${luas(-0.02, 1.05, 0.93, 1.02)}${luas(-0.02, 1.05, -1.02, -0.93)}" fill="${c.dalam}" opacity=".32"/><path d="${luas(-0.05, pola.BAWAH > 930 ? 13 / (pola.BAWAH - pola.ATAS) : 0.045)}" fill="${c.dalam}" opacity=".35"/></g>${garis(kerut, c, 1)}<path d="${d}" fill="none" stroke="${c.garis}" stroke-width="1.7" stroke-linejoin="round"/>`;
 };
 const cermin = (g) => `${g('a')}<g transform="scale(-1 1)">${g('b')}</g>`;
 const svg = (isi) => `<svg xmlns="http://www.w3.org/2000/svg" width="2480" height="3507" viewBox="0 0 1240 1753.5">
@@ -168,7 +168,9 @@ const GAUN = {
   maid: [{ asli: ['#f3a5ba', '#d9587c'], lavender: ['#bfa9e8', '#8465c4'], 'biru-muda': ['#a3c8ee', '#4f83c8'], mint: ['#9fd8c4', '#4a9f88'], kuning: ['#f6d684', '#dd9440'] }, maid],
   'lolita-kue': [{ asli: ['#f79db2', '#e0597a'], lavender: ['#c4aeec', '#8a6bca'], 'biru-muda': ['#a6cdf1', '#5488cc'], mint: ['#a4dcc8', '#e77d95'], kuning: ['#f9db86', '#e58a52'] }, kue],
 };
-export { badan, cermin, datar, rok, svg, titik };
+/** Gambar dengan pola rok lain (`{ ATAS, BAWAH, LEBAR }`), misalnya rok panjang. */
+const denganPola = (lain, buat) => { pola = lain; try { return buat(); } finally { pola = BIASA; } };
+export { badan, balon, cermin, datar, denganPola, kerah, luas, rok, svg, titik };
 
 // Diimpor (natal.mjs): hanya alat gambarnya.
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
