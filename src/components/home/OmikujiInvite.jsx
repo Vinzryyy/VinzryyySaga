@@ -16,7 +16,7 @@ import { SLIPS } from '../../data/omikuji';
 import { editionFor, tierOfNo, todayState } from '../../lib/omikuji';
 import { YEAR, YEAR_PATH } from '../../data/omikujiTahun';
 import { yearInvites } from '../../lib/omikujiTahun';
-import sprig from '../../assets/omikuji/ranting-mekar.webp';
+import cat from '../../assets/omikuji/omen/cat.webp';
 
 /** Today's state, read again when the visitor comes back to the tab (new WIB day, slip opened elsewhere). */
 const useOmikujiToday = () => {
@@ -58,7 +58,7 @@ const OmikujiInvite = () => {
     words = {
       label: 'Omikuji Lembayung',
       title: `Cek keberuntunganmu di ${YEAR}`,
-      text: 'Kocok kotaknya, lalu lihat bulan terbaikmu dan satu foto Eli.',
+      text: 'Kucing hitam, cicak jatuh, semanggi daun empat. Apa kata takhayul soal tahunmu?',
       cta: 'Cek sekarang',
     };
   }
@@ -70,10 +70,10 @@ const OmikujiInvite = () => {
         className="group max-w-7xl mx-auto flex items-center gap-4 sm:gap-7 rounded-3xl bg-gradient-to-br from-[#24152f] via-[#5e2a4c] to-[#a8503f] px-5 py-5 sm:px-8 sm:py-6 min-h-[13.5rem] sm:min-h-[11rem] text-[#fdf6e3] transition-shadow hover:shadow-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[color:var(--retro-burgundy)]"
       >
         {year ? (
-          // its paper, with the branch standing up (the picture lies on its side)
+          // its paper, with the black cat on it
           <span className="relative h-36 w-[4.75rem] sm:h-44 sm:w-[5.75rem] -my-1 sm:-my-4 shrink-0 rotate-[-5deg] rounded-[2px] bg-[#f6ecd3] shadow-lg motion-safe:transition-transform motion-safe:group-hover:-rotate-[10deg]" aria-hidden="true">
             <span className="absolute inset-1 border-2 border-[#a82f20]" />
-            <img src={sprig} alt="" width="480" height="240" decoding="async" className="absolute left-1/2 top-1/2 w-[8.1rem] sm:w-[9.9rem] max-w-none -translate-x-1/2 -translate-y-1/2 -rotate-90" />
+            <img src={cat} alt="" width="400" height="400" decoding="async" className="absolute left-1/2 bottom-3 w-[5.9rem] sm:w-[7.4rem] max-w-none -translate-x-1/2" />
           </span>
         ) : (
           <OmikujiBox className="h-32 sm:h-40 -my-2 sm:-my-4 -ml-1 w-auto shrink-0 drop-shadow-lg motion-safe:transition-transform motion-safe:group-hover:-rotate-6" />

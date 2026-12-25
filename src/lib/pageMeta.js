@@ -186,7 +186,7 @@ export const PAGES = {
   omikuji2027: {
     path: '/mini-games/omikuji/2027',
     title: 'Cek Keberuntungan 2027 · Omikuji Lembayung',
-    description: 'Kocok kotaknya, lalu lihat bulan terbaikmu di 2027: satu ranting aprikot dengan dua belas bunga, pesan dari Arme, dan satu foto Eli JKT48. Satu kertas untuk setahun, bisa dibandingkan dengan temanmu.',
+    description: 'Kucing hitam, kejatuhan cicak, semanggi daun empat: cek bulan mujurmu di 2027 menurut takhayul, lengkap dengan jawaban Arme dan satu foto Eli JKT48. Buat lucu-lucuan, bukan ramalan.',
     image: `${SITE_URL}/og/omikuji-2027.jpg`,
   },
   malamLentera: {

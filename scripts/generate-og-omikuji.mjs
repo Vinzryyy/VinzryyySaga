@@ -21,7 +21,6 @@ import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { OMIKUJI_RANKS } from '../src/lib/pageMeta.js';
-import { SPOT, SPOTS, STEPS, stepOf } from '../src/components/omikuji/branchSpots.js';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = path.join(ROOT, 'public', 'og');
@@ -59,28 +58,19 @@ h1 { font: 600 80px/1.03 F; letter-spacing: -0.02em; }
 .glyphs { margin-left: -4px; }
 .glyphs i { display: block; width: 1em; height: 1em; background: var(--line); mask: url("${art('kanji.webp')}") calc(var(--g) * 100% / 7) 0 / 800% 100%; }
 .slip p { position: absolute; left: 40px; right: 26px; bottom: 40px; font: 640 33px/1.14 F; letter-spacing: -0.012em; text-wrap: balance; }
-.branch { position: relative; width: 560px; height: 280px; }
-.branch img { position: absolute; width: 100%; }
-.branch i { position: absolute; width: ${SPOT}%; height: ${SPOT * 2}%; background: url("${art('kembang.webp')}") 0 0 / ${STEPS * 100}% 1200%; }
-.branch b { position: absolute; translate: -50% 0; font: 700 21px/1 J; color: #6d5148; }
-.branch b.on { color: #a82f20; font-weight: 800; }
+.omens { display: grid; grid-template-columns: repeat(4, 1fr); place-items: center; }
+.omens img { width: 138px; }
 </style><body><img class="table" src="${art(`poster-wide${dawn ? '-dawn' : ''}.webp`)}">${body}`;
 
 const GAME = `<div class="shade" style="background: linear-gradient(90deg, rgba(58, 14, 44, 0.8), rgba(58, 14, 44, 0.42) 32%, transparent 50%)"></div>
 <div class="title"><h1>Omikuji Lembayung</h1><p>Satu kertas sehari dari Arme, satu foto Eli di tiap laci</p></div>`;
 
-/** The year's paper, with a branch in good health: no one's in particular. */
-const BLOOMS = [2, 1, 2, 2, 0, 1, 2, 2, 1, 2, 2, 1];
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+/** The year's paper: eight of its ceramic figures (src/data/omikujiOmens.js). */
+const OMENS = ['cat', 'clover', 'gecko', 'umbrella', 'thirteen', 'rooster', 'mirror', 'teru'];
 const YEAR = `<style>.table { left: 0; width: 1812px; top: -100px; }</style>
 <div class="shade" style="background: linear-gradient(180deg, rgba(70, 20, 50, 0.72), rgba(70, 20, 50, 0.4) 26%, transparent 44%)"></div>
-<div class="title" style="left: 56px; top: 34px; width: 1000px"><h1 style="font-size: 84px">Keberuntungan 2027</h1><p style="width: auto; margin-top: 8px; font-size: 34px">Bulan mana yang terbaik buatmu?</p></div>
-<div class="slip" style="left: 44px; top: 214px; width: 628px; height: 372px; padding: 46px 34px; rotate: -1.8deg; background-size: 384px">
-<div class="branch"><img src="${art('ranting.webp')}">${BLOOMS.map((b, m) => {
-    const [x, y] = SPOTS[m];
-    return `<i style="left: ${x}%; top: ${y * 2}%; background-position: ${(stepOf(b) * 100) / (STEPS - 1)}% ${(m * 100) / 11}%"></i>`
-      + `<b class="${b === 2 ? 'on' : ''}" style="left: ${x + SPOT / 2}%; ${m % 2 ? 'bottom' : 'top'}: -6px">${MONTHS[m]}</b>`;
-  }).join('')}</div></div>`;
+<div class="title" style="left: 56px; top: 34px; width: 1000px"><h1 style="font-size: 84px">Keberuntungan 2027</h1><p style="width: auto; margin-top: 8px; font-size: 34px">Menurut takhayul. Jangan dipercaya, ya.</p></div>
+<div class="slip omens" style="left: 44px; top: 214px; width: 634px; height: 374px; padding: 30px 32px; rotate: -1.8deg; background-size: 384px">${OMENS.map((id) => `<img src="${art(`omen/${id}.webp`)}">`).join('')}</div>`;
 
 const RANK = (kanji, name) => {
   const size = [262, 184, 126, 94][[...kanji].length - 1];

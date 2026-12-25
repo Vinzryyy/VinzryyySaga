@@ -42,6 +42,8 @@ export const FIGURE = { w: 640, h: 1032, pad: 25, body: 905, face: [258, 122, 86
 /** The faces of the strip next to it: her eyes closed for a blink, then one for a good slip, a rare one and a low one (ids: data/lemariWajah). */
 export const FACES = ['tenang', 'ceria', 'panggung', 'semangat'];
 export const ARME = { x: -0.0985, z: 0.03, h: 0.072, turn: (6 * Math.PI) / 180 };
+/** The black cat of 2027, at the table's front edge: its height, the picture's width to height and where in it the feet are. */
+export const CAT = { z: 0.27, h: 0.041, ratio: 185 / 256, foot: 0.41 };
 export const BOOK = {
   x: 0.1975, z: -0.03, turn: (-9 * Math.PI) / 180,
   // the cover's hinge, inside the book's own axes
@@ -102,6 +104,12 @@ export function windowFor(w, h) {
   const cx = clamp((0.34156 * w - 0.25617 * h) / m, 0, Math.min(0.18, 0.835 - w / m / 2));
   const cy = EYE[1] + (cx / 0.18) * 0.01;
   return { m, x0: cx - w / m / 2, x1: cx + w / m / 2, y0: cy - h / m / 2, y1: cy + h / m / 2 };
+}
+
+/** x of the cat on the glass: beside the buttons, and on the screen of a phone. omikuji.css repeats it for the hand that strokes it (--cat). */
+export function catAt(w, h) {
+  const f = windowFor(w, h);
+  return shapeOf(w, h) === 'wide' ? Math.max(0.135, 160 / f.m) : Math.min(0.16, f.x1 - 34 / f.m);
 }
 
 /** A point of the scene as seen from EYE, on the glass. */

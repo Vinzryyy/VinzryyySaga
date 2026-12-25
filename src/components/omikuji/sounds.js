@@ -136,8 +136,20 @@ const SOUNDS = {
     breath(c, o, { type: 'lowpass', freq: 1700, to: 500, points: [[0.004, 0.045], [0.07, 0]] });
   },
   phrase: (c, o, tier) => (PHRASES[tier] || PHRASES.kichi).forEach((f, i) => pluck(c, o, f, 0.02 + i * 0.125, 0.15)),
-  // one month: a bud is silent paper, the further open the clearer the string
-  bloom: (c, o, [month, bloom]) => (bloom ? pluck(c, o, MONTHS[month], 0, bloom > 1 ? 0.13 : 0.06) : SOUNDS.paper(c, o, 0.4)),
+  // one month: a bud is silent paper, the further open the clearer the string; then its ceramic figure is put down (omikuji.css omk-put)
+  bloom: (c, o, [month, bloom]) => {
+    if (bloom) pluck(c, o, MONTHS[month], 0, bloom > 1 ? 0.13 : 0.06);
+    else SOUNDS.paper(c, o, 0.4);
+    tock(c, o, { at: 0.17, freq: 1840, to: 1780, dur: 0.075, gain: 0.014 });
+    tock(c, o, { at: 0.17, freq: 3110, to: 3060, dur: 0.045, gain: 0.006 });
+    breath(c, o, { at: 0.17, type: 'lowpass', freq: 640, to: 240, points: [[0.002, 0.035], [0.05, 0]] });
+  },
+  // the bell on the cat's collar
+  bell: (c, o) => [0, 0.07, 0.17].forEach((at, i) => {
+    const v = 0.011 / (1 + i * 0.7);
+    tock(c, o, { at, freq: 2960, to: 2950, dur: 0.28, gain: v });
+    tock(c, o, { at, freq: 4410, to: 4400, dur: 0.16, gain: v * 0.45 });
+  }),
   // the whole year, in step with the blossoms opening (omikuji.css .omk-branch.is-opening)
   branch: (c, o, blooms) => blooms.forEach((b, m) => b && pluck(c, o, MONTHS[m], 0.95 + m * 0.095, b > 1 ? 0.11 : 0.045)),
 };

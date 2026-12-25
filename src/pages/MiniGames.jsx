@@ -316,7 +316,7 @@ const MiniGames = () => {
               label="Satu kertas untuk setahun"
               title={`Keberuntungan ${YEAR}`}
               cta={year.tier ? 'Lihat' : 'Cek'}
-              text="Kocok kotaknya, lalu lihat bulan terbaikmu di ranting aprikot. Bandingkan dengan kertas temanmu."
+              text="Apa kata takhayul soal tahunmu? Tiap bulan ada satu, dan Arme punya jawabannya. Bandingkan dengan kertas temanmu."
               status={year.tier ? <>Kertasmu <b>No. {year.no} · <span lang="ja">{year.tier.kanji}</span></b></> : 'Kertasmu belum dibuka'}
               art={
                 <img src={yearTable} alt="" width="820" height="394" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover" />

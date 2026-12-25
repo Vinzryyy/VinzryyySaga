@@ -13,8 +13,9 @@
 import { canvasToBlob, STORY_H, STORY_W, wrapLines } from './storyCard';
 import { LADDER, TIERS } from '../data/omikuji';
 import { photoOf } from '../data/omikujiPhotos';
-import { FULL, PLAN_LABELS, YEAR } from '../data/omikujiTahun';
+import { BLOOM_NAMES, FULL, YEAR } from '../data/omikujiTahun';
 import { SPOT, SPOTS, STEPS, stepOf } from '../components/omikuji/branchSpots';
+import { OMEN_PICTURES } from '../components/omikuji/omenPictures';
 import { branchWords } from './omikujiTahun';
 import dusk from '../assets/omikuji/poster-tall.webp';
 import dawn from '../assets/omikuji/poster-tall-dawn.webp';
@@ -444,9 +445,10 @@ const paintBranch = (x, pics, r, left, top, w) => {
 };
 
 /**
- * One big paper: the rank, the branch, and below it the print of Eli.
- * An upright print stands in the paper's corner with Arme's words beside it,
- * a wide one lies across the paper with Arme's words above.
+ * One big paper: the rank, the branch, the superstition of its best month
+ * with that figure, and the print of Eli. An upright print stands in the
+ * paper's corner with the words beside it, a wide one lies across the paper
+ * with the words above.
  */
 const makeYearSlip = (x, r, pics, w, print) => {
   const pad = 56;
@@ -461,7 +463,7 @@ const makeYearSlip = (x, r, pics, w, print) => {
   };
   const beside = pad + size + 30;
   const narrow = w - pad - beside - 130;
-  put(text(x, `Keberuntunganku di ${YEAR}`, { font: `700 34px ${SANS}`, colour: SOFT, max: narrow, lead: 42 }), beside, 6);
+  put(text(x, `${YEAR}-ku menurut takhayul`, { font: `700 34px ${SANS}`, colour: SOFT, max: narrow, lead: 42 }), beside, 6);
   put(text(x, r.tier.name, { font: `640 54px ${SERIF}`, colour: INK, max: narrow + 60, lead: 58, even: true }), beside, 2);
   put(text(x, `${r.tier.read}, kertas nomor ${r.no}`, { font: `600 30px ${SANS}`, colour: SOFT, max: narrow + 100, lead: 42 }), beside, 2);
   const spare = Math.max(0, pad + size * kanji.length - y);
@@ -479,26 +481,29 @@ const makeYearSlip = (x, r, pics, w, print) => {
 
   const low = y;
   const across = print && print.w > 500;
-  const column = print && !across ? inner - print.w + 34 : inner;
-  put(text(x, 'Kata Arme', { font: `600 30px ${SANS}`, colour: RED, max: column, lead: 40 }), pad, 20);
-  put(text(x, r.arme, { font: `580 ${across ? 46 : 48}px ${SERIF}`, colour: INK, max: across ? inner - 190 : column, lead: 56, even: true }), pad, 4);
-  let sticker = null;
-  if (across) {
-    sticker = [w - pad - 176, low + 8, 170];
-    y = Math.max(y, low + 162) + 12;
-  } else {
-    y += 16;
-    Object.entries(PLAN_LABELS).forEach(([k, label]) => {
-      put(text(x, label, { font: `700 29px ${SANS}`, colour: PLUM, max: column, lead: 38 }), pad, 6);
-      put(text(x, r.plans[k], { font: `500 29px ${SANS}`, colour: INK, max: column, lead: 38 }), pad);
-    });
-    // Arme sits in the room that is left beside the print
-    const room = print ? Math.min(180, low + print.h - y) : 200;
-    sticker = [pad + (column - room) / 2, y + 14, room];
-  }
+  const beneath = print && !across; // a narrow column: the figure above its words
+  const star = r.months[r.star];
+  const column = beneath ? inner - print.w + 34 : inner - 268;
+  const words = [
+    [`${star.name}, ${BLOOM_NAMES[star.bloom]}`, `700 29px ${SANS}`, RED, 40, 0],
+    [star.sign, `640 44px ${SERIF}`, INK, 49, 0],
+    [star.belief, `500 28px ${SANS}`, SOFT, 37, 4, false],
+    ['Kata Arme', `600 28px ${SANS}`, RED, 38, 16],
+    [`“${star.end}”`, `580 ${beneath ? 41 : 44}px ${SERIF}`, INK, beneath ? 49 : 52, 0],
+  ].map(([t, font, colour, lead, gap, even = true]) => [text(x, t, { font, colour, max: column, lead, even }), gap]);
+  const tall = words.reduce((sum, [block, gap]) => sum + block.h + gap, 0);
+  // as big as the print beside it allows
+  const fig = beneath ? Math.min(360, Math.max(230, print.h - tall - 8)) : 244;
+  y += beneath ? fig + 14 : 18;
+  words.forEach(([block, gap]) => put(block, beneath ? pad : pad + 268, gap));
+  const figure = [beneath ? pad + (column - fig) / 2 : pad - 8, low + (beneath ? 10 : Math.max(8, (y - low - fig) / 2)), fig];
+  y = across ? Math.max(y, low + fig + 12) + 26 : y;
+  // Arme sits in the room that is left beside the print
+  const spot = beneath ? Math.min(170, low + print.h - y - 6) : 0;
   const printAt = across ? [(w - print.w) / 2, y] : print && [w - print.w + 22, low + 26];
-  y = (across ? y : low) + (print ? print.h : 0);
-  if (!print) y = sticker[1] + sticker[2];
+  const sticker = spot > 96 && [pad + (column - spot) / 2, y + 12, spot];
+  if (print) y = Math.max((across ? y : low) + print.h, sticker ? 0 : y);
+  if (!print) y = Math.max(low + fig + 12, y);
   const h = Math.round(across ? y - 46 : y + 52); // a wide print hangs over the lower edge
   return {
     h,
@@ -516,7 +521,8 @@ const makeYearSlip = (x, r, pics, w, print) => {
       x.textAlign = 'left';
       paintBranch(x, pics, r, (w - bw) / 2, branchAt, bw);
       paintStamp(x, { edition: { stamp: String(YEAR), stampSub: 'Setahun' } }, RED, w - 88, 88, 142);
-      if (pics.arme) x.drawImage(pics.arme, ...sticker, sticker[2]);
+      if (pics.omen) x.drawImage(pics.omen, ...figure, fig);
+      if (pics.arme && sticker) x.drawImage(pics.arme, ...sticker, spot);
       if (print) place(x, print, print.w, ...printAt, across ? 0.012 : 0.026);
     },
   };
@@ -524,12 +530,13 @@ const makeYearSlip = (x, r, pics, w, print) => {
 
 /** → a JPEG Blob for the paper of 2027 (lib/omikujiTahun yearSlip). */
 export const drawYearCard = async (r, url) => {
-  const [table, paper, strokes, boxImg, arme, twig, sheet, photo] = await Promise.all([
+  const [table, paper, strokes, boxImg, arme, omen, twig, sheet, photo] = await Promise.all([
     loadImage(dawn),
     loadImage(washi),
     loadImage(glyphs),
     loadImage(box),
     loadImage(`/omikuji/arme/still/${r.tier.sticker}.webp`),
+    loadImage(OMEN_PICTURES[r.months[r.star].omen]),
     loadEither(branchAvif, branch),
     loadEither(blossomsAvif, blossoms),
     loadPhoto(r.no),
@@ -541,7 +548,7 @@ export const drawYearCard = async (r, url) => {
   const x = c.getContext('2d');
   paintTable(x, table);
   const pw = photo && (photo.w > photo.h ? 720 : 420);
-  const slip = makeYearSlip(x, r, { washi: paper, glyphs: strokes, arme, branch: twig, blossoms: sheet }, 920, photo && { ...makePrint(x, photo, pw), w: pw });
+  const slip = makeYearSlip(x, r, { washi: paper, glyphs: strokes, arme, omen, branch: twig, blossoms: sheet }, 920, photo && { ...makePrint(x, photo, pw), w: pw });
   const k = Math.min(1, (FOOT - 58 - TOP) / slip.reach);
   place(x, slip, 920, 80 + 460 * (1 - k), Math.max(TOP, (TOP + FOOT - 58 - slip.reach * k) / 2), -0.01, k);
   signOff(x, boxImg, `Cek keberuntunganmu di ${YEAR}`, url);

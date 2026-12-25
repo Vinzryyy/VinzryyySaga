@@ -24,6 +24,7 @@ import {
 } from './layout.js';
 import { image, meshes, picture } from './assets.js';
 import { drawn, pageTexture, printTexture, stickTexture, stripTexture } from './draw.js';
+import { makeCat } from './cat.js';
 import {
   bakedMaterial, branchMaterial, cordMaterial, eliMaterial, frontMaterial, glowMaterial, makeShared, paperMaterial, petalMaterial, plateMaterial, skyMaterial,
   stickerMaterial, tableMaterial, tasselMaterial, tieMaterial,
@@ -91,7 +92,7 @@ const quads = (list) => {
   return g;
 };
 
-export async function createStage({ canvas, width, height, no = null, ribbon = false, tied = 0, found = [], photos = [], hour = 'dusk', at = 'rest', calm = false, on = {}, signal = null }) {
+export async function createStage({ canvas, width, height, no = null, ribbon = false, tied = 0, found = [], photos = [], hour = 'dusk', cat = false, at = 'rest', calm = false, on = {}, signal = null }) {
   let W = width;
   let H = height;
   let still = calm;
@@ -574,8 +575,10 @@ export async function createStage({ canvas, width, height, no = null, ribbon = f
 
   // ── The two acrylic stands rattle when something lands on the table ──
   const rock = { eli: 0, ve: 0, arme: 0, va: 0, side: 1 };
+  let guest = null; // the cat, once it is there
   const rattle = (k) => {
     if (still) return;
+    guest?.startle(k);
     rock.side = -rock.side;
     rock.ve += k * 1.3 * rock.side;
     rock.va -= k * 1.7 * rock.side;
@@ -627,6 +630,7 @@ export async function createStage({ canvas, width, height, no = null, ribbon = f
     moveTassel(dt);
     moveTies(time, dt);
     moveStands(dt);
+    if (!still) guest?.step(dt);
     moveMood(dt);
     placeCamera(time);
     cell(face.now, armeM.uniforms.uCellA.value, time);
@@ -666,7 +670,7 @@ export async function createStage({ canvas, width, height, no = null, ribbon = f
     R.setSize(W, H, false);
   };
   const lively = () => jobs.size > 0 || shake.on || shake.burst > 0 || grab.on || shake.amp > 0.01 || Math.abs(box.vx) + Math.abs(box.vy) > 0.004 || Math.abs(pluck.v) > 0.002 || point.live > 0
-    || Math.abs(rock.ve) + Math.abs(rock.va) > 0.03 || mood.next !== mood.now;
+    || Math.abs(rock.ve) + Math.abs(rock.va) > 0.03 || mood.next !== mood.now || Boolean(guest?.busy);
   const draw = () => {
     R.render(scene, cam);
     dirty = false;
@@ -984,6 +988,10 @@ export async function createStage({ canvas, width, height, no = null, ribbon = f
       say('knock', 0.24);
       express(SMILE, 1.7);
     },
+    /** A stroke for the cat. */
+    pet() {
+      guest?.pet();
+    },
     /** Jump to a state without playing it. */
     async settle(state) {
       jobs.clear(); // whatever was playing is dropped, not finished
@@ -1067,6 +1075,7 @@ export async function createStage({ canvas, width, height, no = null, ribbon = f
       petals.visible = !yes;
       dirty = true;
       if (yes) {
+        guest?.sit();
         jobs.forEach((j) => { j.step(1); j.done(); });
         jobs.clear();
       }
@@ -1078,6 +1087,7 @@ export async function createStage({ canvas, width, height, no = null, ribbon = f
       look.a = VIEW[look.from]();
       look.b = VIEW[look.to]();
       placeEli();
+      guest?.sit();
       applySize();
       dirty = true;
       if (!raf && shown) {
@@ -1116,6 +1126,16 @@ export async function createStage({ canvas, width, height, no = null, ribbon = f
     const p = await addPrint(photo, i).catch(() => null); // a photo that does not arrive leaves its place empty
     if (p) peg(p);
   }));
+  // the cat comes by a moment after everything else, unless the visitor is already reading
+  if (cat) {
+    Promise.all([pic('cat', A), at === 'rest' && !still ? wait(1.1) : null]).then(([picture]) => {
+      if (gone) return;
+      guest = makeCat({ S, put, picture, size: () => [W, H], say, there: () => on.cat?.() });
+      if (at === 'rest' && awake && !still) guest.come();
+      else on.cat?.();
+      dirty = true;
+    }).catch(() => {}); // no cat, no bad luck
+  }
   if (at !== 'rest') {
     // a visitor who left with the slip open: the scene is its backdrop, one frame is enough
     await api.settle(at);

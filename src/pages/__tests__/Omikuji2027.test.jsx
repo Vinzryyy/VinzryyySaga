@@ -53,10 +53,23 @@ describe('Keberuntungan 2027', () => {
     const r = yearSlip(yearState().no);
     const picked = () => months().map((b) => b.getAttribute('aria-pressed') === 'true');
     expect(picked().indexOf(true)).toBe(r.best ?? 0);
+    const reads = (i) => {
+      expect(picked()).toEqual(Array.from({ length: 12 }, (_, m) => m === i));
+      expect(screen.getByText(r.months[i].sign)).toBeTruthy();
+      expect(screen.getByText(r.months[i].belief)).toBeTruthy();
+      expect(screen.getByText(`“${r.months[i].end}”`, { exact: false })).toBeTruthy();
+    };
     fireEvent.click(months()[5]);
-    expect(picked()).toEqual(Array.from({ length: 12 }, (_, i) => i === 5));
-    expect(screen.getByText(r.months[5].line)).toBeTruthy();
+    reads(5);
     expect(screen.getByText('15 Juni, ulang tahun Eli.')).toBeTruthy();
+    // page by page, and round the turn of the year
+    fireEvent.click(screen.getByRole('button', { name: 'Ke Juli' }));
+    reads(6);
+    fireEvent.click(months()[0]);
+    fireEvent.click(screen.getByRole('button', { name: 'Ke Desember' }));
+    reads(11);
+    fireEvent.click(screen.getByRole('button', { name: 'Ke Januari' }));
+    reads(0);
   });
 
   it('ties the paper once, and shows it at once on the next visit', async () => {
@@ -78,7 +91,7 @@ describe('Keberuntungan 2027', () => {
   it("puts a friend's paper beside yours, and ignores a broken link", async () => {
     await open('?dari=37');
     const both = screen.getByRole('region', { name: 'Kertasmu dan kertas temanmu' });
-    expect(within(both).getByText('Bulan terbaiknya Oktober')).toBeTruthy();
+    expect(within(both).getByText('Bulan mujurnya Oktober')).toBeTruthy();
     cleanup();
     show('?dari=999');
     expect(screen.queryByRole('region', { name: 'Kertasmu dan kertas temanmu' })).toBeNull();

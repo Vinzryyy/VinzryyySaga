@@ -104,7 +104,7 @@ const WRITTEN = [
   {
     date: '2026-12-25',
     title: 'Cek keberuntunganmu di 2027',
-    text: 'Satu kertas untuk setahun: bulan terbaikmu di ranting aprikot, pesan dari Arme untuk tiap bulan, dan satu foto Eli. Bandingkan dengan kertas temanmu.',
+    text: 'Menurut takhayul, tapi jangan dipercaya. Tiap bulan ada satu, dari kejatuhan cicak sampai semanggi daun empat, dan Arme selalu punya jawabannya. Satu kertas untuk setahun, dengan satu foto Eli.',
     to: '/mini-games/omikuji/2027',
     icon: 'ri-flower-line',
   },

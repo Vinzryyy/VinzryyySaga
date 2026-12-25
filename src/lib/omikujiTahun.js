@@ -10,8 +10,9 @@
  */
 
 import {
-  BLOOMS, BUD, FULL, HALF, MONTHS, MONTH_DATES, MONTH_LINES, PLANS, YEAR, YEAR_ARME, YEAR_UNTIL,
+  BLOOMS, BUD, FULL, HALF, MONTHS, MONTH_DATES, TIPS, YEAR, YEAR_ARME, YEAR_UNTIL,
 } from '../data/omikujiTahun';
+import { OMENS, SAYERS, WEATHER } from '../data/omikujiOmens';
 import { RARE_SONG_MAX, SONGS } from '../data/omikuji';
 import { hashSeed, makeRng, shuffle } from './memoryGame';
 import { keyWords, tierOfNo, visitorId } from './omikuji';
@@ -42,10 +43,21 @@ const bloomsFor = (tier, rng) => {
   return tier === 'sue' ? blooms : shuffle(blooms, rng);
 };
 
+/** Twelve superstitions, one per month. Thirteen belongs in August: the year's only Friday the 13th. */
+const omensFor = (rng) => {
+  const all = shuffle(Object.keys(OMENS), rng);
+  const weather = all.find((id) => WEATHER.includes(id));
+  const ids = all.filter((id) => id === weather || !WEATHER.includes(id)).slice(0, 12);
+  const at = ids.indexOf('thirteen');
+  if (at >= 0) [ids[at], ids[7]] = [ids[7], ids[at]];
+  return ids;
+};
+
 /**
  * Paper `no` of the year, always the same:
- * { no, tier, months: [{ name, bloom, line, date }], best: month index or null,
- *   arme, plans: { mulai, jaga, lepas }, song: { title, count, rare } }
+ * { no, tier, months: [{ name, bloom, omen, sign, belief, end, date }], best: month index or null,
+ *   star: the month that speaks for the paper (the best one, if there is one),
+ *   arme, tips: { ward, taboo }, song: { title, count, rare } }
  */
 export const yearSlip = (no) => {
   const tier = tierOfNo(no);
@@ -54,12 +66,15 @@ export const yearSlip = (no) => {
   const pick = (list) => list[Math.floor(rng() * list.length)];
   const blooms = bloomsFor(tier.id, rng);
   const full = blooms.flatMap((b, m) => (b === FULL ? [m] : []));
-  const lines = MONTH_LINES.map((pool) => shuffle(pool, rng));
-  const months = blooms.map((bloom, m) => ({ name: MONTHS[m], bloom, line: lines[bloom].pop(), date: MONTH_DATES[m] || null }));
+  const omens = omensFor(rng);
+  const months = blooms.map((bloom, m) => {
+    const { name: sign, by, says, ends } = OMENS[omens[m]];
+    return { name: MONTHS[m], bloom, omen: omens[m], sign, belief: `${SAYERS[by]}, ${says}.`, end: ends[bloom], date: MONTH_DATES[m] || null };
+  });
   const arme = pick(YEAR_ARME[tier.id]);
-  // no plan repeats a telling word of Arme's line or of another plan
+  // no tip repeats a telling word of Arme's line or of the other tip
   const used = new Set(keyWords(arme));
-  const plans = Object.fromEntries(Object.entries(PLANS).map(([k, pool]) => {
+  const tips = Object.fromEntries(Object.entries(TIPS).map(([k, pool]) => {
     const fresh = pool.filter((t) => !keyWords(t).some((w) => used.has(w)));
     const t = pick(fresh.length ? fresh : pool);
     keyWords(t).forEach((w) => used.add(w));
@@ -70,7 +85,7 @@ export const yearSlip = (no) => {
   const from = (no * 11 + 10) % 12;
   const best = full.length && full.length < 12 ? full.find((m) => m >= from) ?? full[0] : null;
   return {
-    no, tier, months, best, arme, plans, song: { ...song, rare: song.count <= RARE_SONG_MAX },
+    no, tier, months, best, star: best ?? from, arme, tips, song: { ...song, rare: song.count <= RARE_SONG_MAX },
   };
 };
 
@@ -80,19 +95,19 @@ const inBloom = (r) => r.months.filter((m) => m.bloom === FULL);
 /** What the branch says, in two lines: [headline, the rest]. `whose`: "mu", or "ku" on a card. */
 export const branchWords = (r, whose = 'mu') => {
   const full = inBloom(r);
-  if (full.length === 12) return [`Semua bulan${whose} mekar`, 'Dua belas bunga di satu ranting.'];
+  if (full.length === 12) return [`Semua bulan${whose} mujur`, 'Dua belas bunga di satu ranting.'];
   if (!full.length) return ['Semua bulan masih kuncup', whose === 'mu' ? 'Kamu yang tentukan mana yang mekar duluan.' : 'Aku yang tentukan mana yang mekar duluan.'];
   const rest = full.filter((m) => m.name !== MONTHS[r.best]).map((m) => m.name);
-  return [`Bulan terbaik${whose} ${MONTHS[r.best]}`, `Mekar penuh juga di ${list(rest)}.`];
+  return [`Bulan mujur${whose} ${MONTHS[r.best]}`, `Mujur juga di ${list(rest)}.`];
 };
 
 /** Two papers side by side: which months bloom for both. */
 export const together = (a, b) => {
   if (a.no === b.no) return 'Nomor kembar! Rantingnya sama persis.';
   const both = a.months.filter((m, i) => m.bloom === FULL && b.months[i].bloom === FULL).map((m) => m.name);
-  if (both.length === 12) return 'Dua-duanya mekar setahun penuh. Langka banget.';
-  if (both.length) return `Sama-sama mekar di ${list(both)}. Cocok buat nobar.`;
-  return 'Mekarnya gantian, jadi bisa saling traktir.';
+  if (both.length === 12) return 'Dua-duanya mujur setahun penuh. Langka banget.';
+  if (both.length) return `Sama-sama mujur di ${list(both)}. Cocok buat nobar.`;
+  return 'Mujurnya gantian, jadi bisa saling traktir.';
 };
 
 // ── Storage ─────────────────────────────────────────────────────────
@@ -146,7 +161,12 @@ export const yearShareUrl = (r, base) => `${base}?dari=${r.no}`;
 /** "?dari=37" → that paper, or null. */
 export const parseYearFriend = (value) => (/^[1-9]\d{0,2}$/.test(String(value ?? '')) ? yearSlip(Number(value)) : null);
 
+const lowerFirst = (t) => t[0].toLowerCase() + t.slice(1);
+/** What to say about one month: "Kejatuhan cicak. Kata Arme, “…”" */
+const omenWords = ({ sign, end }) => `${sign}. Kata Arme, “${end}”`;
+
 export const yearShareLine = (r, url) => {
-  const [head, rest] = branchWords(r, 'ku');
-  return `Keberuntunganku di ${YEAR}: ${r.tier.kanji} ${r.tier.name} 🌸\n${head}. ${rest}\nCek punyamu: ${url}`;
+  const [head] = branchWords(r, 'ku');
+  const star = r.months[r.star];
+  return `Keberuntunganku di ${YEAR} menurut takhayul: ${r.tier.kanji} ${r.tier.name} 🌸\n${head}${r.best === null ? `. ${star.name}` : ''}: ${lowerFirst(omenWords(star))}\nCek punyamu: ${url}`;
 };

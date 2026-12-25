@@ -441,3 +441,15 @@ export const glowMaterial = (S, color, { flicker = 0 } = {}) => material(S, { uC
     gl_FragColor = vec4(uColor * max(a, 0.), 0.);
   }
 `, { transparent: true, depthWrite: false, depthTest: false, blending: AdditiveBlending, premultipliedAlpha: true });
+
+/** A soft shadow on the table. */
+export const shadeMaterial = (S) => material(S, { uPower: { value: 1 } }, /* glsl */ `
+  varying vec2 vUv;
+  void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }
+`, /* glsl */ `
+  varying vec2 vUv; uniform float uPower;
+  void main() {
+    float a = pow(max(0., 1. - length(vUv * 2. - 1.)), 1.4) * uPower;
+    gl_FragColor = vec4(vec3(.08, .02, .04) * a, a);
+  }
+`, over);

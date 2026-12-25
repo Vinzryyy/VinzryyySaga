@@ -1,7 +1,9 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { existsSync, readdirSync } from 'node:fs';
 import {
-  BLOOMS, BUD, FULL, HALF, MONTHS, MONTH_DATES, MONTH_LINES, PLANS, YEAR_ARME, YEAR_PATH, YEAR_UNTIL,
+  BLOOMS, BUD, FULL, HALF, MONTHS, MONTH_DATES, TIPS, YEAR, YEAR_ARME, YEAR_PATH, YEAR_UNTIL,
 } from '../../data/omikujiTahun';
+import { CAT_LINES, OMENS, SAYERS, WEATHER } from '../../data/omikujiOmens';
 import { TIERS } from '../../data/omikuji';
 import { photoOf } from '../../data/omikujiPhotos';
 import { hashSeed } from '../memoryGame';
@@ -20,19 +22,38 @@ const noon = (day) => new Date(`${day}T05:00:00Z`);
 beforeEach(() => localStorage.clear());
 
 describe('the words of the 2027 paper', () => {
+  const omens = Object.values(OMENS);
+
   it('stay short enough for the paper and carry no banned word', () => {
     const lengths = [
-      [Object.values(YEAR_ARME).flat(), 50], [MONTH_LINES.flat(), 43], [Object.values(MONTH_DATES), 60], [Object.values(PLANS).flat(), 34],
+      [Object.values(YEAR_ARME).flat(), 50], [Object.values(MONTH_DATES), 60], [Object.values(TIPS).flat(), 36],
+      [omens.map((o) => o.name), 30], [omens.map((o) => o.says), 38], [omens.flatMap((o) => o.ends), 36], [[CAT_LINES.comes, CAT_LINES.stays, ...CAT_LINES.strokes], 30],
     ];
+    // a rooster pecks it away, a broom at night sweeps it out: two sayings everybody knows
+    const known = ['rezekinya dipatok ayam', 'rezekinya ikut kesapu'];
     for (const [lines, most] of lengths) {
       for (const t of lines) {
         expect(t.length, t).toBeLessThanOrEqual(most);
-        expect(bannedIn(t), t).toEqual([]);
+        if (!known.includes(t)) expect(bannedIn(t), t).toEqual([]);
       }
       expect(new Set(lines).size).toBe(lines.length);
     }
-    for (const pool of MONTH_LINES) expect(pool).toHaveLength(12);
     expect(Object.keys(YEAR_ARME).sort()).toEqual(Object.keys(TIERS).sort());
+  });
+
+  it('say of every superstition whose it is and how it ends, bud, half open and in bloom, and show its figure', () => {
+    for (const [id, o] of Object.entries(OMENS)) {
+      expect(SAYERS[o.by], id).toBeTruthy();
+      expect(o.ends, id).toHaveLength(3);
+      expect(existsSync(`src/assets/omikuji/omen/${id}.webp`), id).toBe(true);
+    }
+    expect(readdirSync('src/assets/omikuji/omen')).toHaveLength(omens.length);
+  });
+
+  it('are right about the only Friday the 13th of the year', () => {
+    const fridays = MONTHS.flatMap((_, m) => (new Date(Date.UTC(YEAR, m, 13)).getUTCDay() === 5 ? [m] : []));
+    expect(fridays).toEqual([7]);
+    expect(MONTH_DATES[7]).toBe('13 Agustus, satu-satunya Jumat tanggal 13 di 2027.');
   });
 });
 
@@ -73,11 +94,25 @@ describe('the hundred papers', () => {
     expect(Math.min(...best), best.join(' ')).toBeGreaterThanOrEqual(5);
   });
 
-  it('never repeat a month line on one paper, and have a photo of Eli each', () => {
+  it('have twelve different superstitions and a photo of Eli each', () => {
+    const times = Object.fromEntries(Object.keys(OMENS).map((id) => [id, 0]));
     for (const r of papers) {
-      expect(new Set(r.months.map((m) => m.line)).size, `${r.no}`).toBe(12);
+      const ids = r.months.map((m) => m.omen);
+      expect(new Set(ids).size, `${r.no}`).toBe(12);
+      expect(ids.filter((id) => WEATHER.includes(id)).length, `${r.no}`).toBeLessThanOrEqual(1);
+      if (ids.includes('thirteen')) expect(ids[7], `${r.no}`).toBe('thirteen');
+      for (const m of r.months) {
+        expect(m.end).toBe(OMENS[m.omen].ends[m.bloom]);
+        expect(m.belief).toMatch(/^Kata (orang|orang dulu|orang Jepang|wota), .+[^.]\.$/);
+        times[m.omen]++;
+      }
       expect(photoOf(r.no), `${r.no}`).toBeTruthy();
     }
+    expect(Math.min(...Object.values(times)), JSON.stringify(times)).toBeGreaterThanOrEqual(20);
+  });
+
+  it('let the best month speak for them, or one month when all are alike', () => {
+    for (const r of papers) expect(r.star, `${r.no}`).toBe(r.best ?? (r.no * 11 + 10) % 12);
   });
 
   it('say so in words', () => {
@@ -151,9 +186,13 @@ describe('sharing', () => {
     expect(parseYearFriend('37')).toEqual(papers[36]);
     for (const bad of [null, '', '0', '101', '037', '3.7', '37abc', '-3', '1e1', '<b>']) expect(parseYearFriend(bad), `${bad}`).toBeNull();
     const line = yearShareLine(papers[36], url);
-    expect(line).toContain('Bulan terbaikku Oktober');
+    expect(line).toContain('Bulan mujurku Oktober: potong kuku malam-malam. Kata Arme, “Rapi.');
     expect(line).toContain(url);
-    expect(line.length).toBeLessThanOrEqual(280);
+    for (const r of papers) {
+      const full = yearShareLine(r, yearShareUrl(r, `https://www.armeniaca.online${YEAR_PATH}`));
+      expect(full.length, full).toBeLessThanOrEqual(280);
+      expect(full.split('\n')[1]).toContain(`${r.months[r.star].name}: `);
+    }
   });
 
   it('compares any two papers', () => {

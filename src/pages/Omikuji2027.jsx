@@ -4,11 +4,11 @@
  * One paper for the whole year, drawn at the same table as the daily slip
  * (pages/Omikuji.jsx) but before the sunrise: shake the box, open your
  * drawer, and find the rank, a branch of apricot with twelve blossoms (one
- * per month, some in full bloom), Arme's line, three small plans and that
- * drawer's photo of Eli. The number stays the same all year, so it can be
+ * per month, some in full bloom), a superstition with Arme's answer for each
+ * month, and that drawer's photo of Eli. The number stays the same all year, so it can be
  * read again and compared with a friend's (?dari=<number>).
  *
- * Copy: data/omikujiTahun.js. Draw and storage: lib/omikujiTahun.js.
+ * Copy: data/omikujiTahun.js and data/omikujiOmens.js. Draw and storage: lib/omikujiTahun.js.
  */
 
 import React, { useMemo, useRef, useState } from 'react';
@@ -28,6 +28,7 @@ import { ResultShare } from '../components/minigames/ResultShare';
 import { PAGES, pageUrl } from '../lib/pageMeta';
 import { countPlay } from '../lib/playCounter';
 import { getJakartaDate } from '../lib/petikanStorage';
+import { CAT_LINES } from '../data/omikujiOmens';
 import { YEAR, YEAR_PATH, YEAR_SHORT } from '../data/omikujiTahun';
 import { bookEntries, bookStats, visitorId } from '../lib/omikuji';
 import { drawYearCard } from '../lib/omikujiCard';
@@ -58,6 +59,7 @@ const Omikuji2027 = () => {
   const friend = useMemo(() => parseYearFriend(params.get('dari')), [params]);
   const [init] = useState(() => yearState(visitorId()));
   const r = useMemo(() => yearSlip(init.no), [init.no]);
+  const month = firstMonth(r);
   const [tied, setTied] = useState(init.tied);
   const [stats] = useState(bookStats);
   const [found] = useState(() => bookEntries().map((e) => ({ no: e.no, colour: TIER_COLOURS[e.tier.id] })));
@@ -75,7 +77,7 @@ const Omikuji2027 = () => {
   });
   const tie = () => table.putAway('tie', r.no, recordYearTied, () => setTied(true));
 
-  let line = 'Bulan mana yang terbaik buatmu?';
+  let line = 'Menurut takhayul. Jangan dipercaya, ya.';
   if (phase === 'left') line = 'Kertasmu sudah di tali.';
   else if (friend) line = `Temanmu dapat nomor ${friend.no}. Ambil kertasmu, lalu bandingkan.`;
 
@@ -104,8 +106,9 @@ const Omikuji2027 = () => {
         hour="dawn"
         title={`Keberuntungan ${YEAR}`}
         line={line}
+        cat={CAT_LINES}
         onTake={take}
-        ahead={<BranchAhead />}
+        ahead={<BranchAhead omen={r.months[month].omen} />}
         left={(
           <>
             <button type="button" className="omk-pill" onClick={table.readAgain}>Lihat kertasnya lagi</button>
@@ -114,7 +117,7 @@ const Omikuji2027 = () => {
           </>
         )}
       >
-        <YearSlip ref={slip} r={r} month={firstMonth(r)} unfold={unfold} leaving={leaving} photo={beside ? null : photo} />
+        <YearSlip ref={slip} r={r} month={month} unfold={unfold} leaving={leaving} photo={beside ? null : photo} />
         {beside && photo}
         <div className="omk-side">
           <div className="omk-choices">
@@ -131,9 +134,12 @@ const Omikuji2027 = () => {
         <p className="omk-next">
           Tiap hari juga ada satu kertas baru di <Link to="/mini-games/omikuji">Omikuji Lembayung</Link>.
         </p>
-        <p>Ini cuma buat seru-seruan, bukan ramalan. Arme nggak bisa lihat masa depan; yang bikin tahunmu baik tetap usaha dan doamu.</p>
         <p>
-          Karya penggemar, bukan resmi JKT48. Semua kalimat di kertas ini kata Arme, bukan kata Eli. Tanggal dan lagunya dari catatan
+          Takhayulnya memang beredar, di Indonesia, Jepang, dan banyak negara lain. Yang pakai “kata wota” cuma candaan di sini. Ini buat
+          lucu-lucuan, bukan ramalan: nggak ada satu pun yang bikin sial, termasuk kucing hitamnya.
+        </p>
+        <p>
+          Karya penggemar, bukan resmi JKT48. Jawaban di kertas ini kata Arme, bukan kata Eli. Tanggal dan lagunya dari catatan
           Armeniaca, gambar Eli di meja dari Lemari Eli, dan fotonya dari arsip Armeniaca.
         </p>
       </footer>
