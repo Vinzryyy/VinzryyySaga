@@ -33,6 +33,13 @@ export const revoiceUpdate = (projects = ELI_PROJECTS) => {
 const WRITTEN = [
   {
     date: '2026-12-24',
+    title: 'HP Gyaru Eli',
+    text: 'HP lipat berpita macan yang didandani seperti outfit Eli di Jogja, dengan satu permata untuk tiap show teaternya. Tulis sesuatu untuk Eli di balik tutup baterainya, lalu simpan gambarnya.',
+    to: '/mini-games/hp-gyaru',
+    icon: 'ri-smartphone-line',
+  },
+  {
+    date: '2026-12-24',
     title: 'Ke mana saja Eli di 2026',
     text: 'Delapan kota, semua show dan acaranya, dan jarak antarkotanya di satu peta. Gulir daftarnya, duyungnya ikut berenang. Di Eli 2026 Wrapped, petanya jadi laut tiga dimensi.',
     to: '/rekap-2026',

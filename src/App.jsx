@@ -36,7 +36,7 @@ import Footer from './components/layout/Footer';
 // menutup satu layar penuh.
 function SiteFooter() {
   const { pathname } = useLocation();
-  if (pathname.startsWith('/armeniacaTown') || pathname === '/mini-games/lemari' || pathname === '/wrapped-2026') return null;
+  if (pathname.startsWith('/armeniacaTown') || ['/mini-games/lemari', '/mini-games/hp-gyaru', '/wrapped-2026'].includes(pathname)) return null;
   return <Footer />;
 }
 import PageBlossomTransition from './components/layout/PageBlossomTransition';
@@ -56,6 +56,7 @@ const MiniGameMemoryPage = lazy(() => import('./pages/MiniGameMemory'));
 const MiniGamesPage = lazy(() => import('./pages/MiniGames'));
 const TebakMomenPage = lazy(() => import('./pages/TebakMomen'));
 const LemariPage = lazy(() => import('./pages/Lemari'));
+const HpGyaruPage = lazy(() => import('./pages/HpGyaru'));
 const IramaPage = lazy(() => import('./pages/Irama'));
 const TopLaguPage = lazy(() => import('./pages/TopLagu'));
 const KapanIniPage = lazy(() => import('./pages/KapanIni'));
@@ -254,6 +255,7 @@ function AppShell() {
             <Route path="/mini-games/memory" element={<MiniGameMemoryPage />} />
             <Route path="/mini-games/tebak-momen" element={<TebakMomenPage />} />
             <Route path="/mini-games/lemari" element={<LemariPage />} />
+            <Route path="/mini-games/hp-gyaru" element={<HpGyaruPage />} />
             <Route path="/mini-games/irama" element={<IramaPage />} />
             <Route path="/mini-games/top-lagu" element={<TopLaguPage />} />
             <Route path="/mini-games/kapan-ini" element={<KapanIniPage />} />

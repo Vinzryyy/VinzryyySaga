@@ -208,6 +208,12 @@ export const PAGES = {
     description: 'Lemari Eli: dandani Eli dengan kostum panggungnya, pilih muka imutnya, tempel stiker, lalu simpan sebagai photobooth. Game buatan penggemar.',
     image: `${SITE_URL}/og/lemari.jpg`,
   },
+  hpGyaru: {
+    path: '/mini-games/hp-gyaru',
+    title: 'HP Gyaru Eli · Mini Games',
+    description: 'HP lipat berpita macan yang didandani seperti outfit Eli di Jogja, dengan satu permata untuk tiap show teaternya. Tulis sesuatu untuk Eli di balik tutup baterainya. Halaman iseng buatan penggemar.',
+    image: `${SITE_URL}/og/hp-gyaru.jpg`,
+  },
   irama: {
     path: '/mini-games/irama',
     title: 'Irama Eli · Mini Games',

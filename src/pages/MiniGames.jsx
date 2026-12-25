@@ -280,6 +280,15 @@ const MiniGames = () => {
             />
           )}
           <GameCard
+            to="/mini-games/hp-gyaru"
+            label="Iseng · 3D"
+            title="HP Gyaru Eli"
+            text="HP lipat berpita macan, didandani seperti outfit Eli di Jogja. Tulis sesuatu untuk Eli di balik tutup baterainya."
+            status="Satu permata, satu show"
+            cta="Buka"
+            art={<img src="/minigames/hp-gyaru.webp" alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />}
+          />
+          <GameCard
             to="/mini-games/kapan-ini"
             label="Teka-teki foto · harian"
             title="Kapan Ini?"
