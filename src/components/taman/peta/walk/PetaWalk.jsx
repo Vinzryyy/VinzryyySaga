@@ -450,6 +450,16 @@ export default function PetaWalkController(props) {
       s.toleh = { yaw: Math.atan2(-(x - s.x), -(z - s.z)), t };
     };
     window.addEventListener('arme:toleh', toleh);
+    // Penutup Malam Lentera: duduk di tepi laut di balik layar gelap; null = kembali.
+    const dudukHanabi = ({ detail: b }) => {
+      if (!b) {
+        if (s.duduk?.b.hanabi) s.duduk.bangun = true;
+      } else if (!s.duduk && !s.ride && !s.angkot) {
+        setLangit({ padam: true });
+        s.duduk = { b, k: 0, t: 0, diam: 0, x0: s.x, z0: s.z, y0: s.y, bangun: false };
+      }
+    };
+    window.addEventListener('arme:duduk', dudukHanabi);
     bus.keretaTiba = () => (posisiKereta(get().clock.elapsedTime).tiba ?? -1) > 0;
 
     bus.duduk = (id) => {
@@ -658,6 +668,7 @@ export default function PetaWalkController(props) {
       bus.keretaTiba = null;
       bus.duduk = null;
       window.removeEventListener('arme:toleh', toleh);
+      window.removeEventListener('arme:duduk', dudukHanabi);
       if (s.ride || tujuanLangsung()) {
         akhiriLangsung(get().clock.elapsedTime);
         Object.assign(KABIN, { naik: false, menuju: null });
@@ -1105,7 +1116,7 @@ export default function PetaWalkController(props) {
       D.diam = menoleh || bus.foto || !active ? 0 : D.diam + dt;
       if (b.tangga && dulu > 0.5 !== D.k > 0.5) {
         s.yaw = D.bangun ? mauYaw + Math.PI : mauYaw;
-        s.pitch = D.bangun ? 0 : -0.06;
+        s.pitch = D.bangun ? 0 : (b.pitch ?? -0.06);
         setLangit({ padam: false });
       } else if (b.tangga && D.k < 1) {
         // pandangan menunggu di balik layar gelap
@@ -1114,8 +1125,8 @@ export default function PetaWalkController(props) {
         s.pitch = damp(s.pitch, 0, 5, dt);
       } else if (D.diam > 3 && !D.bangun && !isMotionOff()) {
         const w = Math.min(1, (D.diam - 3) / 4) * dt * 0.3;
-        s.yaw += beda(mauYaw + (b.tangga ? 0.16 : 0.6) * Math.sin(D.t * 0.11)) * w;
-        s.pitch += (0.02 + 0.05 * Math.sin(D.t * 0.17) - s.pitch) * w;
+        if (!b.hanabi) s.yaw += beda(mauYaw + (b.tangga ? 0.16 : 0.6) * Math.sin(D.t * 0.11)) * w;
+        if (!b.hanabi) s.pitch += (0.02 + 0.05 * Math.sin(D.t * 0.17) - s.pitch) * w;
       }
       s.vx = 0;
       s.vz = 0;

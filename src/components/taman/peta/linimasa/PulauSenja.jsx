@@ -233,7 +233,7 @@ export function CeritaSenja() {
       if (T.id === 'lepas') window.dispatchEvent(new CustomEvent('arme:toleh', { detail: { x: -12, z: 18, t: 2.4 } }));
       if (T.id === 'menyala') play('gong', T.x, 1, T.z, 'gong', 0.9);
       if (T.id === 'papan')
-        setTimeout(() => (penuh() ? kabari('Pohon Terakhir mekar', 'Kartu kenangan perjalananmu ada di buku cap.') : kabari('Kartu kenanganmu sudah jadi', 'Buka buku cap. Penuhi karcismu, dan pohon di kota akan mekar.')), 5200);
+        setTimeout(() => (penuh() ? kabari('Pohon Terakhir mekar', 'Kartu kenangan perjalananmu ada di Buku Perjalanan.') : kabari('Kartu kenanganmu sudah jadi', 'Buka Buku Perjalanan. Penuhi karcismu, dan pohon di kota akan mekar.')), 5200);
     },
   });
   // Lentera dilepas lewat ajakan E (TamanPeta).

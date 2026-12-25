@@ -52,7 +52,7 @@ export function KarcisDisodorkan({ isMobile }) {
 export function KarcisDiBuku() {
   const { lubang } = useSyncExternalStore(subscribeKarcis, getKarcis);
   return (
-    <section className="mt-6">
+    <section>
       <h3 className="text-lg font-semibold" style={{ fontFamily: '"Fraunces Variable", Georgia, serif' }}>
         Karcismu
       </h3>

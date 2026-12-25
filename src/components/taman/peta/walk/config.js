@@ -8,6 +8,7 @@
 import { KERETA_LANDMARKS } from '../linimasa/jadwalKereta';
 import { LEPAS, bolehLepas } from '../linimasa/jejakSenja';
 import { MAIN_LANDMARKS } from '../linimasa/mainPulau';
+import { BUKU_LANDMARK } from '../linimasa/buku';
 import { MALAM_LANDMARK } from '../linimasa/malamKota';
 import { TUNAS_LANDMARKS } from '../linimasa/tunasSibuk';
 import { KONSER_LANDMARKS } from '../linimasa/konser';
@@ -78,6 +79,7 @@ export const WALK_LANDMARKS = [
   // Tantangan dan mainan di empat pulau lainnya.
   ...MAIN_LANDMARKS,
   MALAM_LANDMARK,
+  BUKU_LANDMARK,
   // Naik dan turun Kereta Kenangan.
   ...KERETA_LANDMARKS,
   // Titik pandang: pilih tujuan angin.

@@ -2,11 +2,12 @@
  * Penutup seluruh perjalanan, "Malam Semua Lentera": enam lentera melingkari
  * Pohon Terakhir di tengah kota, satu untuk tiap cerita pulau. Lentera menyala
  * begitu ceritanya tamat. Kalau keenamnya menyala, malam penutup bisa dimulai:
- * warga berkumpul, lentera menyala bergiliran, pohon berbunga, kembang api.
+ * warga berkumpul, lentera menyala bergiliran, pohon berbunga, lalu semuanya
+ * pindah ke tepi teluk untuk menonton hanabi (hanabi.js).
  * Modul murni (tanpa three.js), dites.
  */
 import { CERITA_PULAU, pernahTamat } from './ceritaPulau';
-import { letusan } from './tahunBaru';
+import { LAMA_HANABI } from './hanabi';
 
 const R = 2;
 const letak = (derajat, r = R) => {
@@ -31,8 +32,9 @@ const dan = (n) => (n.length < 2 ? n.join('') : `${n.slice(0, -1).join(', ')} da
 // ------------------------------------------------------------ jalannya malam
 
 /** Detik sejak malam dimulai (layar sempat gelap selama 1,6 detik pertama). */
-export const WAKTU = { sambut: 2.4, lentera: 7, jarak: 4.8, bunga: 36.5, api: 42, apiUsai: 66, tutup: 68, selesai: 75 };
+export const WAKTU = { sambut: 2.4, lentera: 7, jarak: 4.8, bunga: 36.5, pindah: 43.5, api: 50, tutup: 50 + LAMA_HANABI + 0.6, selesai: 50 + LAMA_HANABI + 8 };
 export const JAM_MALAM = 19.8;
+export const JAM_HANABI = 21.5;
 /** Sejauh ini dari Pohon malamnya berhenti. */
 export const JAUH = 8;
 
@@ -42,7 +44,7 @@ export function adegan(t) {
   return {
     nyala: Math.min(LENTERA_KISAH.length, Math.max(0, n)),
     bunga: t >= WAKTU.bunga,
-    api: t >= WAKTU.api && t < WAKTU.apiUsai,
+    laut: t >= WAKTU.pindah + 1.1,
     selesai: t >= WAKTU.selesai,
   };
 }
@@ -51,30 +53,16 @@ export const KALIMAT = [
   [WAKTU.sambut, 'Malam semua lentera', 'Warga berkumpul di sekitar Pohon.'],
   ...LENTERA_KISAH.map((L, i) => [WAKTU.lentera + i * WAKTU.jarak, L.nama, L.teks]),
   [WAKTU.bunga, 'Pohonnya berbunga', 'Enam pulau, satu perjalanan.'],
+  [WAKTU.pindah + 2.4, 'Hanabi di tepi laut', 'Tikarnya sudah digelar. Duduk saja, langitnya sebentar lagi ramai.'],
+  [WAKTU.api + 14.6, 'Enam warna, enam pulau', 'Satu untuk tiap kisah yang sudah selesai.'],
   [WAKTU.tutup, 'Terima kasih sudah ikut berjalan', 'Lenteranya tetap menyala. Malam ini bisa diulang kapan saja.'],
 ];
 export const kalimatDi = (lama, t) => KALIMAT.find(([d]) => d > lama && d <= t) ?? null;
 
-const SLOT = 950;
-const LAMA_LETUS = 5600;
-/** Letusan yang terlihat pada detik t, terbaru dulu; jadwalnya selalu sama. */
-export function letusanMalam(t, max = 8) {
-  const ms = t * 1000;
-  const out = [];
-  for (let i = Math.floor(ms / SLOT); i >= 0 && ms - i * SLOT < LAMA_LETUS + SLOT && out.length < max; i--) {
-    const L = letusan(i + 4000, 'puncak', SLOT);
-    const t0 = L.t0 - 4000 * SLOT;
-    if (t0 > ms || ms - t0 >= LAMA_LETUS || t0 < WAKTU.api * 1000 || t0 > WAKTU.apiUsai * 1000 - 3000) continue;
-    // Di kiri dan kanan tajuk Pohon, bergantian, supaya tidak tertutup.
-    out.push({ ...L, t0, side: (i % 2 ? 1 : -1) * (9 + Math.abs(L.side) * 0.65), up: L.up + 0.5 });
-  }
-  return out;
-}
-
 // ------------------------------------------------------------ keadaan
 
 const KEY = 'armeniaca.malamKota';
-let state = { jalan: false, padam: false, bunga: false };
+let state = { jalan: false, siap: false, padam: false, bunga: false };
 const listeners = new Set();
 export const getMalam = () => state;
 export function subscribeMalam(fn) {
@@ -85,7 +73,7 @@ export function setMalam(next) {
   state = { ...state, ...next };
   for (const fn of listeners) fn();
 }
-export const berhentiMalam = () => setMalam({ jalan: false, padam: false, bunga: false });
+export const berhentiMalam = () => setMalam({ jalan: false, siap: false, padam: false, bunga: false });
 export function sudahMalam() {
   try {
     return localStorage.getItem(KEY) === '1';
@@ -106,6 +94,7 @@ export const MALAM_LANDMARK = {
   id: 'main-malam', x: LENTERA_KISAH[0].x, z: LENTERA_KISAH[0].z, radius: 0.85, lini: true, dulu: 1,
   get label() {
     if (state.jalan) return 'Akhiri malam lentera';
+    if (state.siap) return 'Ya, mulai sekarang';
     return lengkap() ? 'Mulai malam semua lentera' : `Lihat lentera kisah (${kisahTamat().length} dari ${LENTERA_KISAH.length})`;
   },
 };
@@ -121,6 +110,11 @@ export function lakukanMalam() {
       ? ['Enam lentera, enam kisah', 'Selesaikan kisah di satu pulau, dan lenteranya menyala di sini.']
       : [`${ada.length} dari ${LENTERA_KISAH.length} lentera menyala`, belum.length > 3 ? `Masih ada ${belum.length} kisah lagi. Berikutnya ${belum[0]}.` : `Masih menunggu ${dan(belum)}.`];
   }
-  setMalam({ jalan: true, bunga: false });
+  // Kilatannya diberitahukan dulu; baru mulai setelah ditekan sekali lagi.
+  if (!state.siap) {
+    setMalam({ siap: true });
+    return ['Ada kilatan cahaya dan dentuman', 'Kalau kamu sensitif cahaya, pakai Jeda animasi dulu. Tekan sekali lagi untuk mulai.'];
+  }
+  setMalam({ jalan: true, siap: false, bunga: false });
   return null;
 }

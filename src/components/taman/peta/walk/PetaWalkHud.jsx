@@ -334,6 +334,7 @@ export default function PetaWalkHud({
   const adaTeks = useAdaTeks();
   // Label ajakan di titik pandang berganti mengikuti arah pandang.
   useSyncExternalStore(subscribeJelajah, () => getJelajah().bidik);
+  useSyncExternalStore(subscribeMalam, getMalam); // label lentera berganti selagi tombolnya tampil
   const prompt = promptId ? WALK_LANDMARKS.find((l) => l.id === promptId) : null;
   // Petunjuk singkat setelah kursor terkunci / pindah ke mode seret /
   // di awal sesi HP.

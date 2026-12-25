@@ -5,6 +5,8 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import { PENJAGA_STASIUN } from '../linimasa/daftarWargaPulau';
+import { punyaBuku } from '../linimasa/buku';
+import { berikutnya } from '../linimasa/isiBuku';
 import { STATIONS } from '../linimasa/layout';
 import { TUJUAN, stasiunTerdekat } from './tujuan';
 import { pill } from './hudStyle';
@@ -76,6 +78,8 @@ export default function PindahPulau({ isMobile, open, penjaga = null, bus, onOpe
     );
   }
 
+  // Pulau yang diminta Buku Perjalanan sekarang.
+  const lanjut = punyaBuku() ? berikutnya() : null;
   return (
     <div
       className={`absolute inset-0 z-[60] flex items-center p-3 ${penjaga ? 'justify-end bg-black/15 md:pr-12' : 'justify-center bg-black/55 backdrop-blur-sm'}`}
@@ -120,6 +124,7 @@ export default function PindahPulau({ isMobile, open, penjaga = null, bus, onOpe
                   <span className="min-w-0 flex-1">
                     <span className="block font-semibold leading-tight">{T.nama}</span>
                     <span className="block text-[13px] leading-snug text-white/70">{sini ? 'Kamu di sini' : T.isi}</span>
+                    {!sini && lanjut?.id === T.id && <span className="block text-[13px] leading-snug text-[#ffd98a]">Berikutnya di bukumu</span>}
                   </span>
                   {!isMobile && <span className="text-sm tabular-nums text-white/50">{i + 1}</span>}
                 </button>
