@@ -1,6 +1,157 @@
 {
   "recaps": [
     {
+      "id": "2026-12-26-idn",
+      "date": "2026-12-26",
+      "platform": "idn",
+      "title": "Annyeong",
+      "startedAt": "2026-12-26T04:23:42.441Z",
+      "durationSec": 347,
+      "comments": 71,
+      "commenters": 51,
+      "peak": {
+        "minute": 4,
+        "count": 17
+      },
+      "perMinute": [
+        7,
+        15,
+        16,
+        7,
+        17,
+        9
+      ],
+      "moments": [
+        {
+          "t": 137.5,
+          "reasons": [
+            "chat 4.0× lebih ramai",
+            "banyak reaksi"
+          ],
+          "commentCount": 11
+        }
+      ],
+      "chatWords": [
+        [
+          "budee",
+          11
+        ],
+        [
+          "ceu",
+          8
+        ],
+        [
+          "budhee",
+          7
+        ],
+        [
+          "budhe",
+          6
+        ],
+        [
+          "bude",
+          4
+        ],
+        [
+          "cie",
+          3
+        ],
+        [
+          "siang",
+          3
+        ],
+        [
+          "bangun",
+          2
+        ],
+        [
+          "mandi",
+          2
+        ],
+        [
+          "mknn",
+          2
+        ],
+        [
+          "sembuh",
+          2
+        ],
+        [
+          "udh",
+          2
+        ]
+      ],
+      "chatEmoji": [
+        [
+          "😅",
+          1
+        ],
+        [
+          "🥰",
+          1
+        ],
+        [
+          "😭",
+          1
+        ],
+        [
+          "🗿",
+          1
+        ]
+      ],
+      "talkWords": [
+        [
+          "dulu",
+          8
+        ],
+        [
+          "gede",
+          6
+        ],
+        [
+          "sovelnya",
+          4
+        ],
+        [
+          "pake",
+          3
+        ],
+        [
+          "pernah",
+          3
+        ],
+        [
+          "suka",
+          3
+        ],
+        [
+          "ternyata",
+          3
+        ],
+        [
+          "agak",
+          2
+        ],
+        [
+          "balik",
+          2
+        ],
+        [
+          "bolak",
+          2
+        ],
+        [
+          "coba",
+          2
+        ],
+        [
+          "dada",
+          2
+        ]
+      ],
+      "publishedAt": "2026-12-26T04:30:16.688Z"
+    },
+    {
       "id": "2026-12-25-idn-2",
       "date": "2026-12-25",
       "platform": "idn",
