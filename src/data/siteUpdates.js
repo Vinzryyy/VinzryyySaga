@@ -33,6 +33,13 @@ export const revoiceUpdate = (projects = ELI_PROJECTS) => {
 const WRITTEN = [
   {
     date: '2026-12-26',
+    title: '12 setelan baru di Lemari Eli',
+    text: 'Sekali ketuk langsung lengkap: zoo keeper, hari pertama kerja, Jumat batik, koboi biru, kelas balet, dan lainnya.',
+    to: '/mini-games/lemari',
+    icon: 'ri-t-shirt-line',
+  },
+  {
+    date: '2026-12-26',
     title: 'Seragam zoo keeper di Lemari Eli',
     text: 'Seragam, Topi Safari, Boots Karet, dan Ember Pakan berisi wortel dan pisang.',
     to: '/mini-games/lemari',

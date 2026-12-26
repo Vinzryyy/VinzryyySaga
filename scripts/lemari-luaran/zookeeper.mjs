@@ -96,5 +96,5 @@ const TREN = {
   'acc-hand_ember-pakan': [{ 'biru-muda': '#7fb2ea', kuning: '#f3c652', mint: '#8fd3bb' }, ember],
 };
 mkdirSync(OUT, { recursive: true });
-for (const [file, [warna, buat]] of Object.entries(TREN)) Object.entries(warna).forEach(([w, x], i) => writeFileSync(resolve(OUT, `${file}${i ? `-${w}` : ''}.svg`), buat(x).replace('gaun.mjs; ubah', 'tren.mjs; ubah')));
+for (const [file, [warna, buat]] of Object.entries(TREN)) Object.entries(warna).forEach(([w, x], i) => writeFileSync(resolve(OUT, `${file}${i ? `-${w}` : ''}.svg`), buat(x).replace('gaun.mjs; ubah', 'zookeeper.mjs; ubah')));
 console.log(`${Object.keys(TREN).length} barang zoo keeper di ${OUT}`);

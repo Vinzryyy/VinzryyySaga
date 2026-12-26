@@ -119,5 +119,5 @@ const TREN = {
   'acc-neck_kartu-pegawai': [{ 'biru-muda': ['#6f9fdc', '#fbe08a'], kuning: ['#f3c652', '#a9caef'], turquoise: ['#4fb0aa', '#fbe08a'], merah: ['#d9606c', '#fbe08a'] }, kartu],
 };
 mkdirSync(OUT, { recursive: true });
-for (const [file, [warna, buat]] of Object.entries(TREN)) Object.entries(warna).forEach(([w, x], i) => writeFileSync(resolve(OUT, `${file}${i ? `-${w}` : ''}.svg`), buat(x).replace('gaun.mjs; ubah', 'tren.mjs; ubah')));
+for (const [file, [warna, buat]] of Object.entries(TREN)) Object.entries(warna).forEach(([w, x], i) => writeFileSync(resolve(OUT, `${file}${i ? `-${w}` : ''}.svg`), buat(x).replace('gaun.mjs; ubah', 'kantoran.mjs; ubah')));
 console.log(`${Object.keys(TREN).length} barang kantoran di ${OUT}`);
