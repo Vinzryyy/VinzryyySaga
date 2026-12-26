@@ -19,7 +19,7 @@ export const KELOMPOK = [
     id: 'set',
     label: 'Set',
     icon: 'ri-sparkling-2-line',
-    laci: [{ key: 'sets', label: 'Set Panggung', icon: 'ri-sparkling-2-line' }, slot('bg')],
+    laci: [{ key: 'sets', label: 'Set Panggung', icon: 'ri-sparkling-2-line' }, { key: 'setelan', label: 'Setelan', icon: 'ri-t-shirt-line' }, slot('bg')],
   },
   { id: 'baju', label: 'Baju', icon: 'ri-t-shirt-line', laci: [slot('dress'), { key: 'kostum', label: 'Kostum', icon: 'ri-sparkling-2-line', slot: 'dress' }, ...['top', 'bottom', 'outer', 'legs', 'shoes'].map(slot)] },
   {

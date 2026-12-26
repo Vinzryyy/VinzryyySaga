@@ -34,7 +34,7 @@ const WRITTEN = [
   {
     date: '2026-12-26',
     title: 'Baju kasual di Lemari Eli',
-    text: 'Overall Denim, Kemeja Kotak, Jins Longgar, Jersey Basket, dan Tank Top Lucu yang gambarnya beda di tiap warna.',
+    text: 'Overall Denim, Kemeja Kotak, Jins Longgar, Jersey Basket, dan Tank Top Lucu yang gambarnya beda di tiap warna. Ada juga laci Setelan: sepuluh padanan siap pakai.',
     to: '/mini-games/lemari',
     icon: 'ri-t-shirt-line',
   },

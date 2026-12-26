@@ -27,6 +27,7 @@ import Wajah from '../components/lemari/Wajah';
 import { useKunciFokus } from '../hooks/useKunciFokus';
 import { countPlay } from '../lib/playCounter';
 import { claimGameBuah } from '../lib/gameRewards';
+import { SETELAN } from '../data/lemariSetelan';
 import { KELOMPOK, LACI, kelompokDari, laciDari, slotLaci } from '../lib/lemariKelompok';
 import { BASE_LAYERS, CANVAS_ASPECT, LEMARI_ITEMS, LEMARI_SETS, SIDES, SIDE_SLOTS, SLOTS, fullSrc, miniSrc, thumbSrc, wideSrc } from '../data/lemari';
 import {
@@ -96,10 +97,13 @@ const SITE = 'armeniaca.online';
 const SANS = "'Plus Jakarta Sans Variable', 'Plus Jakarta Sans', system-ui, sans-serif";
 const itemById = new Map(LEMARI_ITEMS.map((i) => [i.id, i]));
 
+/** Setelan siap pakai, sudah dibuka jadi gaya. */
+const SETELAN_GAYA = SETELAN.map((s) => ({ ...s, outfit: decodeOutfit(s.gaya) }));
+
 /** Laci tanpa tab: dibuka oleh tombol Acak. */
 const ACAK = { key: 'acak', label: 'Acak', icon: 'ri-shuffle-line' };
 /** Laci yang isinya bukan satu slot baju. */
-const KHUSUS = new Set(['sets', 'kenangan', 'harian', 'gayaku', 'wajah', 'acak']);
+const KHUSUS = new Set(['sets', 'kenangan', 'harian', 'gayaku', 'wajah', 'acak', 'setelan']);
 const COMING = SLOTS.filter((s) => !LEMARI_ITEMS.some((i) => i.slot === s.key)).map((s) => s.label);
 
 const initialOutfit = (params) => {
@@ -1623,6 +1627,7 @@ const Lemari = () => {
             )}
             {hari && <p className="flex-shrink-0 text-[11px] text-white/65">Show ke-{hari.no} dari {shows.length}<span className="max-sm:hidden"> yang tercatat sampai {tanggalHari(shows.at(-1).date).replace(/^\S+ /, '')}</span></p>}
             {tab === 'wajah' && <p className="flex-shrink-0 text-[11px] text-white/65">Ikut tercetak di kartu · coba elus kepala, colek pipi, atau tos dengan Eli</p>}
+            {tab === 'setelan' && <p className="flex-shrink-0 text-[11px] text-white/65">{SETELAN.length} padanan siap pakai. Boleh diubah lagi.</p>}
             {tab === 'gayaku' && <p className="flex-shrink-0 text-[11px] text-white/65">{rak.length} dari {GAYA_MAX} · tersimpan di browser ini</p>}
             {tab === 'harian' && <p className="flex-shrink-0 text-[11px] text-white/65">{selesaiHari === today ? 'Sudah jadi kartu hari ini. Boleh bikin versi lain.' : 'Satu ajakan baru setiap hari, tanpa nilai.'}</p>}
             {tab === 'sets' && (
@@ -1775,6 +1780,17 @@ const Lemari = () => {
                     </li>
                   );
                 })
+              : tab === 'setelan' ? SETELAN_GAYA.map(({ id, name: nama, outfit: g }) => {
+                const on = sameLook(g, outfit);
+                return (
+                  <li key={id} className="flex-shrink-0 snap-start">
+                    <button type="button" aria-pressed={on} aria-label={`Pakai setelan ${nama}: ${describeOutfit(g).replace(/^Eli memakai /, '')}`} title={nama} onClick={() => change(() => g)} className={`block w-[5.6rem] rounded-2xl p-1.5 text-left transition-all hover:-translate-y-0.5 lg:w-[7rem] [@media(min-width:1024px)_and_(max-height:760px)]:w-[5.6rem] ${on ? TILE_ON : TILE_OFF}`}>
+                      <Stage outfit={g} src={miniSrc} animate={false} className="overflow-hidden rounded-xl" />
+                      <span className="mt-1 line-clamp-2 px-0.5 font-header text-[11px] font-black leading-tight text-[#fbeee0] lg:text-xs">{nama}</span>
+                    </button>
+                  </li>
+                );
+              })
               : tab === 'harian' ? (
                 <>
                   <li className="flex-shrink-0 snap-start">

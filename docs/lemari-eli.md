@@ -568,3 +568,8 @@ rujukan, jadi koreksi dari orang daerahnya didahulukan.
 
 `scripts/lemari-luaran/kasual.mjs`: Overall Denim, Kemeja Kotak, Tank Top Lucu
 (gambar beda tiap warna), Jins Longgar, Jersey Basket.
+
+## Laci Setelan (26 Des 2026)
+
+`src/data/lemariSetelan.js`: padanan lengkap siap pakai dalam bentuk link berbagi.
+Disusun Armeniaca; jangan ditulis sebagai pilihan Eli.

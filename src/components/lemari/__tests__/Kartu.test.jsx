@@ -13,7 +13,7 @@ describe('kelompok laci', () => {
     const kunci = LACI.map((t) => t.key);
     expect(new Set(kunci).size).toBe(kunci.length);
     for (const s of SLOTS) expect(kunci.includes(s.key)).toBe(LEMARI_ITEMS.some((i) => i.slot === s.key));
-    for (const k of ['sets', 'wajah', 'kenangan', 'harian', 'gayaku']) expect(kunci).toContain(k);
+    for (const k of ['sets', 'setelan', 'wajah', 'kenangan', 'harian', 'gayaku']) expect(kunci).toContain(k);
   });
   it('Dress dan Kostum membagi habis slot dress; semua barang punya laci', () => {
     for (const i of LEMARI_ITEMS) expect(LACI.some((t) => t.key === laciDari(i) && slotLaci(t.key) === i.slot), i.id).toBe(true);
