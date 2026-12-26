@@ -1,6 +1,34 @@
 {
   "notes": [
     {
+      "id": "2026-12-26-idn-213",
+      "status": "published",
+      "date": "2026-12-26",
+      "platform": "idn",
+      "liveTitle": "Annyeong",
+      "at": 213,
+      "quote": "Dulu aku pernah tuh bisa pake... 15 sovelnya!",
+      "story": "Setelah bahas ukuran 14, 14,2, sampai 14,5, Budhe cerita kalau dulu dia pernah bisa pakai yang 15. Lalu dia mulai coba-coba lagi, dan komentarnya \"Gede banget!\". Kelihatan seleranya sekarang beda dari dulu.",
+      "mood": "lifestyle",
+      "startedAt": "2026-12-26T04:23:42.441Z",
+      "createdAt": "2026-12-26T04:30:37.848Z",
+      "updatedAt": "2026-12-26T04:30:37.848Z"
+    },
+    {
+      "id": "2026-12-26-idn-105",
+      "status": "published",
+      "date": "2026-12-26",
+      "platform": "idn",
+      "liveTitle": "Annyeong",
+      "at": 105,
+      "quote": "Aku bolak balik loh!",
+      "story": "Di awal live Budhe nanya, \"Aku harus banyak minum ya?\", lalu langsung curhat. Katanya dia sampai bolak-balik WC empat kali dan jadi pusingan. Ceritanya polos banget, kayak lagi ngeluh ke teman sendiri.",
+      "mood": "lucu",
+      "startedAt": "2026-12-26T04:23:42.441Z",
+      "createdAt": "2026-12-26T04:30:37.847Z",
+      "updatedAt": "2026-12-26T04:30:37.847Z"
+    },
+    {
       "id": "2026-12-25-idn-3853",
       "status": "published",
       "date": "2026-12-25",
