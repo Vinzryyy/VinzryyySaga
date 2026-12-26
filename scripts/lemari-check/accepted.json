@@ -39,9 +39,25 @@
     "status": "ok",
     "why": "Celah di antara dua tali pergelangan: memang desainnya."
   },
+  "cracks:top-blus-polkadot": {
+    "status": "ok",
+    "why": "Celah antara lengan dan badan, bukan sambungan yang bocor (dilihat 26 Des 2026)."
+  },
   "cracks:top-blus-sifon-putih": {
     "status": "ok",
     "why": "Celah di antara dua tali serut: memang desainnya."
+  },
+  "cracks:top-peplum": {
+    "status": "ok",
+    "why": "Celah antara lengan dan badan, bukan sambungan yang bocor (dilihat 26 Des 2026)."
+  },
+  "cracks:top-rompi-argyle": {
+    "status": "ok",
+    "why": "Celah antara lengan dan badan, bukan sambungan yang bocor (dilihat 26 Des 2026)."
+  },
+  "cracks:top-rompi-kantor": {
+    "status": "ok",
+    "why": "Celah antara lengan dan badan, bukan sambungan yang bocor (dilihat 26 Des 2026)."
   },
   "hidden:dress-busana-aceh+shoes-ankle-boots-putih": {
     "status": "ok",
@@ -54,6 +70,14 @@
   "hidden:dress-busana-aceh+shoes-boots-hitam": {
     "status": "ok",
     "why": "Celana panjangnya memang jatuh di atas batang sepatu (26 Des 2026)."
+  },
+  "hidden:dress-busana-aceh+shoes-boots-karet": {
+    "status": "ok",
+    "why": "Sama seperti sepatu lain di Busana Aceh."
+  },
+  "hidden:dress-busana-aceh+shoes-boots-koboi": {
+    "status": "ok",
+    "why": "Sama seperti sepatu lain di Busana Aceh (dilihat 26 Des 2026)."
   },
   "hidden:dress-busana-aceh+shoes-boots-motor": {
     "status": "ok",
@@ -144,6 +168,11 @@
     "why": "Leher Eli terlihat; yang tertutup dada atas oleh badan baju (dilihat 26 Des 2026).",
     "hash": "0f2ae34aa408"
   },
+  "neck:dress-balet": {
+    "status": "ok",
+    "why": "Leher Eli terlihat, atau tertutup kerah depan; sisanya dada atas (dilihat 26 Des 2026).",
+    "hash": "ae6b484c518a"
+  },
   "neck:dress-busana-aceh": {
     "status": "ok",
     "why": "Leher Eli terlihat; yang tertutup dada atas oleh badan baju (dilihat 26 Des 2026).",
@@ -173,6 +202,11 @@
     "status": "ok",
     "why": "Kerah dan bahunya di sisi leher saja; leher bebas (dilihat dekat 25 Des 2026).",
     "hash": "2aac38d08e92"
+  },
+  "neck:dress-gaun-smok": {
+    "status": "ok",
+    "why": "Leher Eli terlihat, atau tertutup kerah depan; sisanya dada atas (dilihat 26 Des 2026).",
+    "hash": "8a67df77e951"
   },
   "neck:dress-gaun-victoria": {
     "status": "ok",
@@ -314,6 +348,11 @@
     "why": "Leher Eli terlihat; yang tertutup dada atas oleh badan baju (dilihat 26 Des 2026).",
     "hash": "d3e4f54b5ed3"
   },
+  "neck:dress-penjaga-satwa": {
+    "status": "ok",
+    "why": "Leher Eli terlihat, atau tertutup kerah depan; sisanya dada atas (dilihat 26 Des 2026).",
+    "hash": "b8d13c75cd8f"
+  },
   "neck:dress-pesta-bordir": {
     "status": "ok",
     "why": "Kalung; leher bebas.",
@@ -334,10 +373,25 @@
     "why": "Leher Eli terlihat; yang tertutup dada atas oleh badan baju (dilihat 26 Des 2026).",
     "hash": "7ef5f7d5ff46"
   },
+  "neck:dress-renda-tumpuk": {
+    "status": "ok",
+    "why": "Leher Eli terlihat, atau tertutup kerah depan; sisanya dada atas (dilihat 26 Des 2026).",
+    "hash": "e24c1dfb6ee5"
+  },
   "neck:dress-sahabat-atau-cinta": {
     "status": "ok",
     "why": "Kerah tinggi (halter) merah, bagian depan kostum.",
     "hash": "172823a148e8"
+  },
+  "neck:dress-setelan-gradasi": {
+    "status": "ok",
+    "why": "Leher Eli terlihat, atau tertutup kerah depan; sisanya dada atas (dilihat 26 Des 2026).",
+    "hash": "1c47ea36dfa9"
+  },
+  "neck:dress-setelan-jas": {
+    "status": "ok",
+    "why": "Leher Eli terlihat, atau tertutup kerah depan; sisanya dada atas (dilihat 26 Des 2026).",
+    "hash": "28adaee7d677"
   },
   "neck:dress-silla": {
     "status": "ok",
@@ -353,6 +407,11 @@
     "status": "ok",
     "why": "Pita leher dan kerah kecil bagian depan kostum.",
     "hash": "bb3545ad910a"
+  },
+  "neck:dress-velour": {
+    "status": "ok",
+    "why": "Leher Eli terlihat, atau tertutup kerah depan; sisanya dada atas (dilihat 26 Des 2026).",
+    "hash": "688b23305bb7"
   },
   "neck:dress-wimbledon": {
     "status": "ok",
@@ -373,6 +432,11 @@
     "status": "ok",
     "why": "Sisi depan kerah jaket yang terbuka, di kiri dan kanan leher. Bagian dalam kerah belakang tidak digambar."
   },
+  "neck:outer-blazer-panjang": {
+    "status": "ok",
+    "why": "Leher Eli terlihat, atau tertutup kerah depan; sisanya dada atas (dilihat 26 Des 2026).",
+    "hash": "a90eccc77452"
+  },
   "neck:outer-bolero-renda": {
     "status": "ok",
     "why": "Kerah dan bahunya di sisi leher saja; leher bebas (dilihat dekat 25 Des 2026).",
@@ -386,6 +450,11 @@
   "neck:outer-hoodie": {
     "status": "ok",
     "why": "Sisi depan kerah jaket yang terbuka, di kiri dan kanan leher. Bagian dalam kerah belakang tidak digambar."
+  },
+  "neck:outer-jaket-barn": {
+    "status": "ok",
+    "why": "Leher Eli terlihat, atau tertutup kerah depan; sisanya dada atas (dilihat 26 Des 2026).",
+    "hash": "070feb968c26"
   },
   "neck:outer-jaket-bulu": {
     "status": "ok",
@@ -420,6 +489,11 @@
     "why": "Kerah kardigan dengan kerah bulat kaos hitam di dalamnya (8 Des 2026).",
     "hash": "29ce6b44de18"
   },
+  "neck:outer-kardigan-mentega": {
+    "status": "ok",
+    "why": "Leher Eli terlihat, atau tertutup kerah depan; sisanya dada atas (dilihat 26 Des 2026).",
+    "hash": "9f246c59597a"
+  },
   "neck:outer-kardigan-rajut": {
     "status": "ok",
     "why": "Sisi depan kerah jaket yang terbuka, di kiri dan kanan leher. Bagian dalam kerah belakang tidak digambar."
@@ -448,10 +522,30 @@
     "why": "Kerah pelaut depan dan ban leher kaos dalamnya; lehernya sendiri bebas.",
     "hash": "099f092eb132"
   },
+  "neck:top-batik-jumat": {
+    "status": "ok",
+    "why": "Leher Eli terlihat, atau tertutup kerah depan; sisanya dada atas (dilihat 26 Des 2026).",
+    "hash": "8fef9f482863"
+  },
   "neck:top-blus-biru-muda": {
     "status": "ok",
     "why": "Kerah kotak dengan renda.",
     "hash": "a920d9464f07"
+  },
+  "neck:top-blus-boho": {
+    "status": "ok",
+    "why": "Leher Eli terlihat, atau tertutup kerah depan; sisanya dada atas (dilihat 26 Des 2026).",
+    "hash": "87c03a9ebf44"
+  },
+  "neck:top-blus-pita-satin": {
+    "status": "ok",
+    "why": "Leher Eli terlihat, atau tertutup kerah depan; sisanya dada atas (dilihat 26 Des 2026).",
+    "hash": "bd650dde4c70"
+  },
+  "neck:top-blus-polkadot": {
+    "status": "ok",
+    "why": "Leher Eli terlihat, atau tertutup kerah depan; sisanya dada atas (dilihat 26 Des 2026).",
+    "hash": "cc2e71e345fc"
   },
   "neck:top-blus-rimpel": {
     "status": "ok",
@@ -482,6 +576,11 @@
     "status": "ok",
     "why": "dilihat 1:1: leher dan rambut tampak wajar di dalam tudung",
     "hash": "810b1ebaa905"
+  },
+  "neck:top-jaket-kerah-tinggi": {
+    "status": "ok",
+    "why": "Leher Eli terlihat, atau tertutup kerah depan; sisanya dada atas (dilihat 26 Des 2026).",
+    "hash": "51e074c08596"
   },
   "neck:top-jersey-basket": {
     "status": "ok",
@@ -518,10 +617,40 @@
     "why": "Hanya kerah depan blus yang bulat dan pitanya; lehernya bebas, digambar sendiri tanpa sisi dalam kerah.",
     "hash": "fca091eb96ca"
   },
+  "neck:top-kemeja-kantor": {
+    "status": "ok",
+    "why": "Leher Eli terlihat, atau tertutup kerah depan; sisanya dada atas (dilihat 26 Des 2026).",
+    "hash": "51066f66662d"
+  },
+  "neck:top-peplum": {
+    "status": "ok",
+    "why": "Leher Eli terlihat, atau tertutup kerah depan; sisanya dada atas (dilihat 26 Des 2026).",
+    "hash": "1e75708f57e6"
+  },
   "neck:top-rib-krem": {
     "status": "ok",
     "why": "Kerah kotak. Bagian dalam kerahnya sudah dipotong (scripts/lemari-neck.mjs, 8 Des 2026).",
     "hash": "1c1a7d8a67e2"
+  },
+  "neck:top-rompi-argyle": {
+    "status": "ok",
+    "why": "Leher Eli terlihat, atau tertutup kerah depan; sisanya dada atas (dilihat 26 Des 2026).",
+    "hash": "ab56fc3bade2"
+  },
+  "neck:top-rompi-kantor": {
+    "status": "ok",
+    "why": "Leher Eli terlihat, atau tertutup kerah depan; sisanya dada atas (dilihat 26 Des 2026).",
+    "hash": "661e64f523d8"
+  },
+  "neck:top-sweater-bahu": {
+    "status": "ok",
+    "why": "Leher Eli terlihat, atau tertutup kerah depan; sisanya dada atas (dilihat 26 Des 2026).",
+    "hash": "25e7571cee6e"
+  },
+  "neck:top-sweater-catur": {
+    "status": "ok",
+    "why": "Leher Eli terlihat, atau tertutup kerah depan; sisanya dada atas (dilihat 26 Des 2026).",
+    "hash": "670294921f61"
   },
   "neck:top-sweater-garis-navy": {
     "status": "ok",
@@ -547,6 +676,14 @@
     "status": "ok",
     "why": "Leher Eli terlihat; yang tertutup dada atas oleh badan baju (dilihat 26 Des 2026).",
     "hash": "e416e5b24b03"
+  },
+  "skirt:dress-blue-rose+shoes-boots-karet": {
+    "status": "ok",
+    "why": "Sama seperti boots tinggi lain di Blue Rose (dilihat 26 Des 2026)."
+  },
+  "skirt:dress-blue-rose+shoes-boots-koboi": {
+    "status": "ok",
+    "why": "Sama seperti boots tinggi lain di Blue Rose (dilihat 26 Des 2026)."
   },
   "skirt:dress-blue-rose+shoes-boots-motor": {
     "status": "ok",
@@ -596,9 +733,25 @@
     "status": "ok",
     "why": "Yang terbaca sisi pinggang gaun di bawah jaket pendek, bukan lengannya (dilihat 25 Des 2026)."
   },
+  "sleeve:top-blus-pita-satin+outer-bolero-renda": {
+    "status": "ok",
+    "why": "Bolero pendek dan tembus; yang terlihat sisi pinggang bajunya (dilihat 26 Des 2026)."
+  },
   "sleeve:top-kaos-loreng+outer-bolero-renda": {
     "status": "ok",
     "why": "Yang terbaca sisi pinggang kaos di bawah bolero pendek dan tembus pandang (dilihat 26 Des 2026)."
+  },
+  "sleeve:top-kemeja-kantor+outer-blazer": {
+    "status": "ok",
+    "why": "Yang terlihat kerah kemeja di balik kerah luaran, bukan lengannya (dilihat 26 Des 2026)."
+  },
+  "sleeve:top-kemeja-kantor+outer-bolero-renda": {
+    "status": "ok",
+    "why": "Bolero pendek dan tembus; yang terlihat sisi pinggang bajunya (dilihat 26 Des 2026)."
+  },
+  "sleeve:top-kemeja-kantor+outer-jaket-tweed": {
+    "status": "ok",
+    "why": "Yang terlihat kerah kemeja di balik kerah luaran, bukan lengannya (dilihat 26 Des 2026)."
   },
   "sleeve:top-tank-lucu+outer-bolero-renda": {
     "status": "ok",

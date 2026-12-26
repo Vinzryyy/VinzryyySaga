@@ -573,3 +573,20 @@ rujukan, jadi koreksi dari orang daerahnya didahulukan.
 
 `src/data/lemariSetelan.js`: padanan lengkap siap pakai dalam bentuk link berbagi.
 Disusun Armeniaca; jangan ditulis sebagai pilihan Eli.
+
+## Gaya 2026 (26 Des 2026)
+
+`scripts/lemari-luaran/tren.mjs`: delapan baju kasual mengikuti tren 2026.
+Di berkas yang sama ada kilas tren 2020–2025, dua barang per tahun. Catur, rok
+denim panjang, sweater di bahu, jaket barn, dan boots koboi dipilih dari
+pengetahuan umum, bukan dari sumber yang tercatat.
+
+## Baju kantoran (26 Des 2026)
+
+`scripts/lemari-luaran/kantoran.mjs`: delapan barang. Bunga di Batik Jumat karangan
+sendiri, bukan motif daerah tertentu.
+
+## Seragam zoo keeper (26 Des 2026)
+
+`scripts/lemari-luaran/zookeeper.mjs`: empat barang, versi umum. Tanpa nama atau
+logo kebun binatang, dan bukan tiruan baju yang pernah dipakai Eli.

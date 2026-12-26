@@ -33,6 +33,34 @@ export const revoiceUpdate = (projects = ELI_PROJECTS) => {
 const WRITTEN = [
   {
     date: '2026-12-26',
+    title: 'Seragam zoo keeper di Lemari Eli',
+    text: 'Seragam, Topi Safari, Boots Karet, dan Ember Pakan berisi wortel dan pisang.',
+    to: '/mini-games/lemari',
+    icon: 'ri-footprint-line',
+  },
+  {
+    date: '2026-12-26',
+    title: 'Baju kantoran di Lemari Eli',
+    text: 'Kemeja Kantor, Blus Pita Satin, Batik Jumat, Rompi Kantor, Blazer Panjang, Celana Bahan, Rok Span Midi, dan Kartu Pegawai.',
+    to: '/mini-games/lemari',
+    icon: 'ri-t-shirt-air-line',
+  },
+  {
+    date: '2026-12-26',
+    title: 'Kilas tren 2020–2025 di Lemari Eli',
+    text: 'Dua barang untuk tiap tahun: dari Setelan Gradasi dan Setelan Velour, sampai Rok Balon, Jaket Barn, dan Boots Koboi.',
+    to: '/mini-games/lemari',
+    icon: 'ri-history-line',
+  },
+  {
+    date: '2026-12-26',
+    title: 'Gaya 2026 di Lemari Eli',
+    text: 'Kardigan Mentega, Rompi Argyle, Blus Polkadot, Jaket Kerah Tinggi, Celana Barrel, Celana Capri, Atasan Peplum, dan Rok Renda Tumpuk.',
+    to: '/mini-games/lemari',
+    icon: 'ri-t-shirt-line',
+  },
+  {
+    date: '2026-12-26',
     title: 'Baju kasual di Lemari Eli',
     text: 'Overall Denim, Kemeja Kotak, Jins Longgar, Jersey Basket, dan Tank Top Lucu yang gambarnya beda di tiap warna. Ada juga laci Setelan: sepuluh padanan siap pakai.',
     to: '/mini-games/lemari',
