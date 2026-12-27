@@ -38,6 +38,10 @@
  *            the part below is drawn (`<file>-bawah`)
  *   shoesUnder? true = a dress whose skirt falls over tall boots: shoes are
  *            drawn under it, not over it (see LAYER_ORDER)
+ *   belakang? true = part of it hangs behind Eli (a train): that part is a
+ *            file of its own, `<file>-belakang`, drawn behind her body
+ *   tanganDepan? true = a skirt as wide as her hands: her forearms and hands,
+ *            and what she wears on them, are drawn in front of it
  */
 import { LEMARI_VERSI } from './lemariVersi.js';
 
@@ -64,6 +68,12 @@ export const CANVAS_ASPECT = 1240 / 1754;
 
 /** `tudung`: Eli tanpa ujung rambut di luar bahu, untuk baju bertudung (`noHead`); `lengan`: tanpa ikal di ujung rambut, untuk lengan yang menutupi rambutnya (`tanpaIkal`). Dibuat scripts/lemari-neck.mjs. */
 export const BASE_LAYERS = { body: 'base_body', tudung: 'base_body-tudung', lengan: 'base_body-lengan' };
+
+/** The part of an item that hangs behind Eli (`belakang`): `<file>${BACK_SUFFIX}`. */
+export const BACK_SUFFIX = '-belakang';
+
+/** Eli's forearms and hands alone, drawn again in front of a wide skirt (`tanganDepan`). Made by scripts/lemari-neck.mjs. */
+export const HANDS_LAYER = 'base_body-tangan';
 
 /** Wardrobe tabs, in display order. */
 export const SLOTS = [
@@ -369,6 +379,7 @@ export const LEMARI_ITEMS = [
   { ...luaran, id: 'top-kardigan-pita', slot: 'top', name: 'Kardigan Pita', file: 'top_kardigan-pita', tags: ['manis', 'santai'], added: '2026-12-24', noOuter: true, colorways: ['pink', 'lavender', 'biru-muda', 'mint', 'kuning', 'putih'], note: 'Bordir kecil di dadanya bunga aprikot, bunga Armeniaca.' },
   { ...komisi, id: 'top-hoodie-kucing', slot: 'top', name: 'Hoodie Kucing Putih', file: 'top_hoodie-kucing', tags: ['santai', 'manis'], noOuter: true, noHead: true },
   { ...komisi, id: 'top-sweater-rajut-krem', slot: 'top', name: 'Sweater Rajut Krem', file: 'top_sweater-rajut-krem', tanpaIkal: true, tags: ['santai', 'manis'], noOuter: true },
+  { ...komisi, id: 'top-hanbok-merah', slot: 'top', name: 'Atasan Hanbok Merah', file: 'top_hanbok-merah', tags: ['festival', 'manis'], added: '2026-12-27', noOuter: true },
 
   // Luaran, digambar Armeniaca (scripts/lemari-luaran/luaran.mjs): selalu
   // terbuka di depan, jadi baju di dalamnya tetap kelihatan.
@@ -414,6 +425,8 @@ export const LEMARI_ITEMS = [
   { ...komisi, id: 'bottom-rok-peach', slot: 'bottom', name: 'Rok Flare Peach', file: 'bottom_rok-peach', tags: ['manis', 'santai'] },
   { ...komisi, id: 'bottom-celana-pendek-putih', slot: 'bottom', name: 'Celana Pendek Putih', file: 'bottom_celana-pendek-putih', tags: ['santai'] },
   { ...komisi, id: 'bottom-kargo-pendek-hitam', slot: 'bottom', name: 'Kargo Pendek Hitam', file: 'bottom_kargo-pendek-hitam', tags: ['santai', 'festival'] },
+  // Pendek di depan, berekor panjang di belakang kaki Eli (scripts/lemari-kiriman/rok-ekor.mjs).
+  { ...komisi, id: 'bottom-rok-ekor-hitam', slot: 'bottom', name: 'Rok Ekor Hitam', file: 'bottom_rok-ekor-hitam', tags: ['formal', 'panggung', 'gelap'], added: '2026-12-27', belakang: true, tanganDepan: true },
 
   { ...daily, id: 'legs-kaus-kaki-putih', slot: 'legs', name: 'Kaus Kaki Pastel', file: 'legs_kaus-kaki-putih', tags: ['santai'], colorways: ['asli', 'pink', 'lavender', 'biru-muda', 'mint', 'kuning'] },
   { ...daily, id: 'legs-kaus-kaki-kerut', slot: 'legs', name: 'Kaus Kaki Kerut', file: 'legs_kaus-kaki-kerut', tags: ['manis', 'santai'] },

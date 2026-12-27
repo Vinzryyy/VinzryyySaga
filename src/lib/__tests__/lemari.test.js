@@ -2,7 +2,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { cwd } from 'node:process';
 import { describe, expect, it } from 'vitest';
-import { ABOUT_MAX, BASE_CREDIT, BASE_LAYERS, CANVAS_ASPECT, COLORWAYS, DEFAULT_BG, DEFAULT_SET, LAYER_ORDER, LEMARI_IN_HUB, LEMARI_ITEMS, LEMARI_SETS, NEW_DAYS, OUTER_PARTNERS, SIDE_SLOTS, SIDE_SUFFIX, SLOTS, TINTS } from '../../data/lemari';
+import { ABOUT_MAX, BACK_SUFFIX, BASE_CREDIT, BASE_LAYERS, CANVAS_ASPECT, COLORWAYS, DEFAULT_BG, DEFAULT_SET, HANDS_LAYER, LAYER_ORDER, LEMARI_IN_HUB, LEMARI_ITEMS, LEMARI_SETS, NEW_DAYS, OUTER_PARTNERS, SIDE_SLOTS, SIDE_SUFFIX, SLOTS, TINTS } from '../../data/lemari';
 import { PAGES } from '../pageMeta';
 import {
   applySet,
@@ -10,6 +10,7 @@ import {
   creditsFor,
   clearSlot,
   colourFile,
+  coloursOf,
   decodeOutfit,
   lengkapi,
   defaultOutfit,
@@ -506,6 +507,35 @@ describe('tanpaIkal', () => {
     expect(pakai('top-sweater-rajut-krem')).toContain(BASE_LAYERS.lengan);
     expect(pakai('dress-gingham-pink')).toContain(BASE_LAYERS.lengan);
     expect(pakai('dress-renda-putih')).toContain(BASE_LAYERS.body);
+  });
+});
+
+describe('rok berekor dan rok selebar tangan', () => {
+  const lemari = [
+    ...items,
+    { id: 'bottom-ekor', slot: 'bottom', name: 'Rok Ekor', file: 'bottom_ekor', credit: 'Ilus 1', belakang: true, tanganDepan: true, colorways: ['hitam', 'merah'] },
+    { id: 'acc-gelang', slot: 'accHand', name: 'Gelang', file: 'acc-hand_gelang', credit: 'Ilus 1' },
+  ];
+  const berkas = (o) => layersFor(o, lemari).map((l) => l.file);
+
+  it('ekornya di belakang badan; tangan dan gelangnya di depan rok, di bawah lengan baju', () => {
+    const o = { bg: 'bg-a', top: 'top-a', bottom: 'bottom-ekor', shoes: 'shoes-a', accHand: 'acc-gelang' };
+    expect(berkas(o)).toEqual(['bg_a', `bottom_ekor${BACK_SUFFIX}`, BASE_LAYERS.body, 'shoes_a', 'bottom_ekor', HANDS_LAYER, 'acc-hand_gelang', 'top_a']);
+    expect(berkas({ ...o, bottom: 'bottom-a' })).toEqual(['bg_a', BASE_LAYERS.body, 'acc-hand_gelang', 'shoes_a', 'bottom_a', 'top_a']);
+  });
+
+  it('warna lain memakai ekor warnanya sendiri', () => {
+    expect(berkas({ bottom: 'bottom-ekor', tints: { bottom: 'merah' } })).toEqual([`bottom_ekor-merah${BACK_SUFFIX}`, BASE_LAYERS.body, 'bottom_ekor-merah', HANDS_LAYER]);
+  });
+
+  it('gambar bagian belakang dan tangannya ada', () => {
+    const manifest = JSON.parse(readFileSync(resolve(cwd(), 'public/minigames/lemari/manifest.json'), 'utf8'));
+    const berekor = LEMARI_ITEMS.filter((i) => i.belakang);
+    expect(berekor.map((i) => i.id)).toContain('bottom-rok-ekor-hitam');
+    for (const i of berekor) for (const c of [null, ...coloursOf(i).map((x) => x.id)]) expect(manifest.files[`${colourFile(i, c)}${BACK_SUFFIX}`], i.id).toBeTruthy();
+    expect(manifest.files[HANDS_LAYER]).toBeTruthy();
+    // Hanya rok atau gaun yang bisa berada di belakang tangannya.
+    for (const i of LEMARI_ITEMS.filter((x) => x.tanganDepan)) expect(['dress', 'bottom'], i.id).toContain(i.slot);
   });
 });
 

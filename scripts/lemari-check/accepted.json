@@ -562,6 +562,11 @@
     "why": "Kerah tegak cheongsam, memang menutupi leher dari depan.",
     "hash": "8a81b4483c4a"
   },
+  "neck:top-hanbok-merah": {
+    "status": "ok",
+    "why": "Hanya kain depan kerah menyilang dan bahunya; bagian dalam kerah belakang sudah dipotong, leher bebas (dilihat dekat 27 Des 2026).",
+    "hash": "790605aa80fd"
+  },
   "neck:top-hoodie-aprikot": {
     "status": "ok",
     "why": "Tudung turun yang bertemu di depan leher; lehernya sendiri bebas.",

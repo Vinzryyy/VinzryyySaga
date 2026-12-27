@@ -22,6 +22,8 @@
  *     centre line, so the copy is the item mirrored about that line. An item
  *     whose mirror image would read wrong (the watch face) comes with its
  *     own <name>-kiri file, which is used instead;
+ *   - takes <name>-belakang.png as the part of <name> that hangs behind Eli
+ *     (a train): a layer of its own, but one thumbnail for both;
  *   - deletes built files whose source is gone;
  *   - writes wide/<name>.webp from assets/lemari/wide/<name>.svg: a
  *     background's wide version for the dressing room, as tall as that
@@ -55,6 +57,8 @@ const MAX_HEIGHT = 1800;
 // src/data/lemari.js). The figure's centre line is x 1166 of base_body's 2480.
 const MIRRORED = /^acc-hand_/;
 const SIDE_SUFFIX = '-kiri';
+// The part of an item drawn behind Eli (BACK_SUFFIX in src/data/lemari.js).
+const BACK_SUFFIX = '-belakang';
 const FIGURE_AXIS = 1166 / 2480;
 const CLEAR = { r: 0, g: 0, b: 0, alpha: 0 };
 // Wide backgrounds: the room's stage is at most ~700 px tall, so 1400 px is sharp on 2x screens.
@@ -125,14 +129,17 @@ const buildLayer = async (file) => {
   const full = await sharp(buf).resize(canvas.width, canvas.height, { fit: 'fill' }).png().toBuffer();
   await sharp(full).webp({ quality: 88, alphaQuality: 100 }).toFile(resolve(OUT, 'full', `${name}.webp`));
   await mini(full, name);
-  if (name !== 'base_body') warna[name] = await mainColour(full);
+  const isBack = name.endsWith(BACK_SUFFIX) && names.has(name.slice(0, -BACK_SUFFIX.length));
+  if (name !== 'base_body' && !isBack) warna[name] = await mainColour(full);
   built[name] = { width: canvas.width, height: canvas.height };
   console.log(`  ${name}  ${meta.width}×${meta.height} → ${canvas.width}×${canvas.height}`);
   // A side copy (a hand accessory's own file for the other wrist) only ever shows on the stage, so it
   // needs no thumbnail. Any other name that happens to end in "-kiri" is an item of its own and gets one.
   if (name.endsWith(SIDE_SUFFIX) && MIRRORED.test(name) && names.has(name.slice(0, -SIDE_SUFFIX.length))) return;
-  // Thumbnail: crop to the item's own pixels (backgrounds stay whole).
-  const thumbSrc = name.startsWith('bg_') ? sharp(buf) : sharp(buf).trim({ threshold: 1 });
+  if (isBack) return;
+  // Thumbnail: crop to the item's own pixels (backgrounds stay whole), with the part behind Eli when it has one.
+  const whole = names.has(`${name}${BACK_SUFFIX}`) ? await sharp(resolve(SRC, `${name}${BACK_SUFFIX}.png`)).composite([{ input: buf }]).png().toBuffer() : buf;
+  const thumbSrc = name.startsWith('bg_') ? sharp(buf) : sharp(whole).trim({ threshold: 1 });
   await thumbSrc
     .resize(THUMB, THUMB, { fit: 'contain', background: CLEAR })
     .webp({ quality: 85 })

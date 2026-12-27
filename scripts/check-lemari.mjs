@@ -28,7 +28,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node
 import { dirname, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
-import { BASE_LAYERS, DEFAULT_BG, LEMARI_ITEMS } from '../src/data/lemari.js';
+import { BACK_SUFFIX, BASE_LAYERS, DEFAULT_BG, LEMARI_ITEMS } from '../src/data/lemari.js';
 import { colourFile, layerOrder, layersFor, shoeFile, wearItem } from '../src/lib/lemari.js';
 import * as C from './lemari-check/core.mjs';
 
@@ -128,11 +128,19 @@ for (const item of LEMARI_ITEMS) {
         text: `Celana pendek hitam bawaan Eli kelihatan di bawah ${name(item.id)}: ${r.open} piksel terbuka${r.sheer ? `, ${r.sheer} tembus` : ''}.` });
     }
   }
+  // The part that hangs behind Eli is a drawing of its own, with the same faults to look for.
+  const parts = [[item.id, name(item.id), alpha]];
+  if (item.belakang) {
+    parts.push([`${item.id}${BACK_SUFFIX}`, `bagian belakang ${name(item.id)}`, C.alphaOf(await load(`${item.file}${BACK_SUFFIX}`))]);
+    layers++;
+  }
   if (CLOTHES.includes(item.slot)) {
-    const s = C.specks(alpha);
-    if (s.n) add({ ...on, key: `specks:${item.id}`, check: 'specks', level: 'problem', mark: s.mark, grow: 6, text: `${s.n} titik nyasar jauh dari ${name(item.id)} (diwarnai): hapus dari file.` });
-    const c = C.cracks(alpha);
-    if (c.n) add({ ...on, key: `cracks:${item.id}`, check: 'cracks', level: 'problem', mark: c.mark, grow: 3, text: `${c.n} garis celah tipis di dalam ${name(item.id)} (diwarnai): kulit atau latar tembus di sambungan.` });
+    for (const [id, nama, a] of parts) {
+      const s = C.specks(a);
+      if (s.n) add({ ...on, key: `specks:${id}`, check: 'specks', level: 'problem', mark: s.mark, grow: 6, text: `${s.n} titik nyasar jauh dari ${nama} (diwarnai): hapus dari file.` });
+      const c = C.cracks(a);
+      if (c.n) add({ ...on, key: `cracks:${id}`, check: 'cracks', level: 'problem', mark: c.mark, grow: 3, text: `${c.n} garis celah tipis di dalam ${nama} (diwarnai): kulit atau latar tembus di sambungan.` });
+    }
     const box = C.bboxOf(alpha);
     const dx = box ? Math.round((box[0] + box[2]) / 2 - C.AXIS) : 0;
     if (Math.abs(dx) > LIMITS.centre) {
@@ -140,8 +148,10 @@ for (const item of LEMARI_ITEMS) {
     }
   }
   if (item.slot !== 'accHand' && item.slot !== 'accHead' && item.slot !== 'accNeck') {
-    const h = C.haze(alpha);
-    if (h.n > LIMITS.haze) add({ ...on, key: `haze:${item.id}`, check: 'haze', level: 'problem', mark: h.mark, grow: 2, text: `${h.n} piksel hampir transparan di luar ${name(item.id)} (diwarnai): sisa latar atau kuas lembut. Bersihkan sebelum dipakai.` });
+    for (const [id, nama, a] of parts) {
+      const h = C.haze(a);
+      if (h.n > LIMITS.haze) add({ ...on, key: `haze:${id}`, check: 'haze', level: 'problem', mark: h.mark, grow: 2, text: `${h.n} piksel hampir transparan di luar ${nama} (diwarnai): sisa latar atau kuas lembut. Bersihkan sebelum dipakai.` });
+    }
   }
   if (item.slot === 'shoes') {
     for (const f of C.shoeFit(alpha, regions)) {

@@ -23,7 +23,7 @@
  *     link only while something is worn there.
  */
 
-import { BASE_CREDIT, BASE_LAYERS, COLORWAYS, DEFAULT_BG, DEFAULT_SET, DEFAULT_SIDE, LAYER_ORDER, LEMARI_ITEMS, LEMARI_SETS, NEW_DAYS, OUTER_PARTNERS, SIDES, SIDE_SLOTS, SIDE_SUFFIX, TINTS } from '../data/lemari.js';
+import { BACK_SUFFIX, BASE_CREDIT, BASE_LAYERS, COLORWAYS, DEFAULT_BG, DEFAULT_SET, DEFAULT_SIDE, HANDS_LAYER, LAYER_ORDER, LEMARI_ITEMS, LEMARI_SETS, NEW_DAYS, OUTER_PARTNERS, SIDES, SIDE_SLOTS, SIDE_SUFFIX, TINTS } from '../data/lemari.js';
 
 export const NAME_MAX = 24;
 
@@ -321,15 +321,23 @@ export const decodeOutfit = (value, items = LEMARI_ITEMS) => {
   return outfit;
 };
 
+/** Whether a skirt as wide as Eli's hands is worn (`tanganDepan`). */
+const handsInFront = (outfit, items) => ['dress', 'bottom'].some((slot) => outfit[slot] && items.find((i) => i.id === outfit[slot])?.tanganDepan);
+
 /**
  * The slots bottom → top for `outfit`: LAYER_ORDER, except that shoes go
  * under a dress whose skirt falls over them (`shoesUnder`), so the skirt
- * covers the tops of tall boots.
+ * covers the tops of tall boots, and a bracelet goes in front of a skirt
+ * that Eli's hands are in front of (`tanganDepan`).
  */
 export const layerOrder = (outfit, items = LEMARI_ITEMS) => {
-  if (!items.find((i) => i.id === outfit.dress)?.shoesUnder) return LAYER_ORDER;
-  const order = LAYER_ORDER.filter((slot) => slot !== 'shoes');
-  order.splice(order.indexOf('dress'), 0, 'shoes');
+  let order = LAYER_ORDER;
+  const pindah = (slot, sebelum) => {
+    order = order.filter((s) => s !== slot);
+    order.splice(order.indexOf(sebelum), 0, slot);
+  };
+  if (items.find((i) => i.id === outfit.dress)?.shoesUnder) pindah('shoes', 'dress');
+  if (handsInFront(outfit, items)) pindah('accHand', 'top');
   return order;
 };
 
@@ -339,20 +347,28 @@ export const shoeFile = (item, bottomId) => (item.diDalam?.includes(bottomId) ? 
 /**
  * Layers to stack, bottom → top (layerOrder): [{ file, filter }]. A
  * colourway uses its own file, and an item on its other side its mirrored
- * file.
+ * file. What hangs behind Eli (`belakang`) comes before her body, and her
+ * hands come again after a skirt they are in front of (`tanganDepan`).
  */
 export const layersFor = (outfit, items = LEMARI_ITEMS) => {
   const map = byId(items);
-  return layerOrder(outfit, items).map((slot) => {
-    if (slot === 'body') {
-      const badan = map.get(outfit.top)?.noHead ? 'tudung' : [outfit.top, outfit.dress].some((id) => map.get(id)?.tanpaIkal) ? 'lengan' : 'body';
-      return { file: BASE_LAYERS[badan], filter: null };
-    }
+  const order = layerOrder(outfit, items);
+  const layer = (slot, akhiran = '') => {
     const item = map.get(outfit[slot]);
     if (!item) return null;
     const tint = tintOf(outfit, slot, items);
     const file = slot === 'shoes' && item.diDalam ? shoeFile(item, outfit.bottom) : colourFile(item, tint.id);
-    return { file: sideOf(outfit, slot) === DEFAULT_SIDE ? file : `${file}${SIDE_SUFFIX}`, filter: tint.filter || null };
+    return { file: `${file}${sideOf(outfit, slot) === DEFAULT_SIDE ? '' : SIDE_SUFFIX}${akhiran}`, filter: tint.filter || null };
+  };
+  return order.flatMap((slot) => {
+    if (slot === 'body') {
+      const badan = map.get(outfit.top)?.noHead ? 'tudung' : [outfit.top, outfit.dress].some((id) => map.get(id)?.tanpaIkal) ? 'lengan' : 'body';
+      // The back of what is worn on top is the furthest behind her.
+      const diBelakang = order.filter((s) => map.get(outfit[s])?.belakang).reverse();
+      return [...diBelakang.map((s) => layer(s, BACK_SUFFIX)), { file: BASE_LAYERS[badan], filter: null }];
+    }
+    if (slot === 'accHand' && handsInFront(outfit, items)) return [{ file: HANDS_LAYER, filter: null }, layer(slot)];
+    return layer(slot);
   }).filter(Boolean);
 };
 

@@ -624,6 +624,10 @@
       "width": 1240,
       "height": 1754
     },
+    "base_body-tangan": {
+      "width": 1240,
+      "height": 1754
+    },
     "base_body-tudung": {
       "width": 1240,
       "height": 1754
@@ -901,6 +905,14 @@
       "height": 1754
     },
     "bottom_rok-denim-panjang": {
+      "width": 1240,
+      "height": 1754
+    },
+    "bottom_rok-ekor-hitam-belakang": {
+      "width": 1240,
+      "height": 1754
+    },
+    "bottom_rok-ekor-hitam": {
       "width": 1240,
       "height": 1754
     },
@@ -2613,6 +2625,10 @@
       "height": 1754
     },
     "top_cheongsam-aprikot": {
+      "width": 1240,
+      "height": 1754
+    },
+    "top_hanbok-merah": {
       "width": 1240,
       "height": 1754
     },

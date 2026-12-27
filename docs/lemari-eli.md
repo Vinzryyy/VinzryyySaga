@@ -119,6 +119,15 @@ a YouTube player can't be hidden or played as audio only.
 9. `outer_*`: jacket, cardigan
 10. `acc-head_*`, `acc-neck_*`: accessories
 
+Two additions for wide or trailing skirts (`layersFor` in `src/lib/lemari.js`):
+
+- `belakang: true`: part of the item hangs behind Eli. That part is a file of
+  its own, `<file>-belakang` (one per colour), drawn before `base_body`, so her
+  legs, socks and shoes stand in front of it. The thumbnail shows both parts.
+- `tanganDepan: true`: a skirt as wide as her hands. Her forearms and hands
+  (`base_body-tangan`, made by `scripts/lemari-neck.mjs`) are drawn once more
+  over it, and a hand accessory over them; sleeves still cover both.
+
 ## Colours, cards, undo
 
 - **Warna baju polos:** Kaos Polos, Kaus Kaki Pastel, dan Kaus Kaki Gelap
@@ -211,6 +220,9 @@ a YouTube player can't be hidden or played as audio only.
   are drawn on it: a long skirt with none gets the shoes under it
   (`shoesUnder`, like Kinjirareta); otherwise it is worn only with some
   shoes or barefoot (`onlyShoes`, like the yukata with its geta).
+- **A skirt with a train** (short in front, long behind): send the train as a
+  file of its own, `<slot>_<id>-belakang.png`, drawn whole. It goes behind her
+  legs; in one piece it would hide them.
 - **Clean files:** a transparent background with no leftover haze, no stray
   pixels, no hairline gaps where two parts meet, and every colour of an item
   the very same drawing (same outline).
@@ -232,7 +244,11 @@ a layer on the wrong canvas can't slip in.
 
 ## Adding an item
 
-1. Put the PNG in `assets/lemari/`. A full look is split first:
+1. Put the PNG in `assets/lemari/`. Everyday clothes that come on a
+   3072 × 4096 canvas are put in place by
+   `node scripts/lemari-kiriman/tempatkan.mjs <drawing.png> <slot>_<id>`; then
+   cut away the inside of a collar or waistband (**Leher**). A full look is
+   split first:
    `node scripts/split-lemari-look.mjs <look.png> dress_<id> shoes_<id>` (it
    refuses a look with no gap, such as a floor-length gown: add that one whole).
    Then run `npm run build-lemari`. Shoes that are pixel-identical to a pair
@@ -300,6 +316,14 @@ a layer on the wrong canvas can't slip in.
   down to the chest (it hid Eli's long hair) is cut off too, and Eli is drawn
   from `base_body-tudung` under it: the base without the hair outside her
   shoulders.
+- **Third batch of everyday clothes** (added 27 December 2026, also `komisi`):
+  Atasan Hanbok Merah and Rok Ekor Hitam, on the same 3072 × 4096 canvas. The
+  inside of the collar and of the waistband is cut out, and the red outside
+  the line at both cuffs (`scripts/lemari-neck.mjs`). The skirt is short in
+  front with a long train and came in one piece:
+  `scripts/lemari-kiriman/rok-ekor.mjs` follows its hem and splits it into the
+  skirt and the train behind Eli (`belakang`). The organza trim under the hem
+  was drawn on the black lining; over her legs it is see-through.
 - **Simple vector drawings by Armeniaca** in `assets/lemari/*.svg`: thirty-one
   accessories, drawn in the 342 × 730 draft base's units and moved onto the
   illustrated base with one transform (both bases have the same proportions).
@@ -493,7 +517,7 @@ first. The checks are in `scripts/lemari-check/core.mjs` (tested in
 | `foot` | A shoe off Eli's foot, ending above her sole (her toes show) or far below it. |
 | `socks` | Socks off her legs. |
 | `colour` | A colour of an item whose outline differs from its first colour. |
-| `specks`, `haze`, `cracks` | Stray pixels; a leftover background or soft brush; a hairline gap inside a garment. |
+| `specks`, `haze`, `cracks` | Stray pixels; a leftover background or soft brush; a hairline gap inside a garment. The part behind Eli is checked too (`<id>-belakang`). |
 | `centre` | A garment off Eli's centre line (an asymmetric design is fine: record it). |
 
 Pairs follow the game's own rules (`wearItem`) and layer order: items that

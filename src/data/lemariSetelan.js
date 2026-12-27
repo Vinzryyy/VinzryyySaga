@@ -8,6 +8,7 @@
 const setelan = (id, name, ...gaya) => ({ id, name, gaya: gaya.join('.') });
 
 export const SETELAN = [
+  setelan('hanbok-malam', 'Hanbok Malam', 'bg-taman-mawar', 'shoes-boots-tali-hitam', 'bottom-rok-ekor-hitam', 'top-hanbok-merah', 'acc-jepit-mutiara'),
   setelan('lemon-langit', 'Lemon & Langit', 'bg-taman-dua-jalan', 'shoes-sneakers-hightop', 'bottom-jins-longgar', 'top-tank-lucu', 'outer-kemeja-kotak', 'acc-topi-pet~biru-muda'),
   setelan('dongeng-motor', 'Dongeng Naik Motor', 'bg-gang-rahasia', 'dress-gaun-paris~merah', 'shoes-boots-motor', 'acc-gelang-tumpuk', 'acc-bando-emas'),
   setelan('anak-motor', 'Sore Naik Motor', 'bg-stasiun-gugur', 'shoes-boots-motor', 'bottom-jins-cutbray', 'top-kaos-loreng', 'outer-jaket-kulit', 'acc-kupluk'),

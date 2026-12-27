@@ -18,7 +18,7 @@
  * the cardigan is worn over the commissioned black tee (Kaos Hitam), whose
  * crew neck then shows in the cardigan's neckline.
  *
- * `kaki` cuts only where Eli's own foot is, so the shoe's inside stays around it.
+ * `kaki` cuts only where Eli's own body is, so a shoe's inside stays around her foot.
  * `garis` redraws an outline (polylines) where a cut made a new edge.
  *
  * Edits assets/lemari/*.png in place and is safe to run again: a file whose
@@ -169,6 +169,23 @@ const CUTS = [
     kaki: true,
     polys: [[[478, 1435], [478, 1445], [482, 1446], [485, 1447.8], [489, 1450.5], [495, 1453.5], [503, 1456], [512, 1457], [520, 1456.8], [528, 1455.5], [531.5, 1453], [533, 1451], [537, 1449], [537, 1435]], [[687.2, 1435], [687.2, 1445], [683.2, 1446], [680.2, 1447.8], [676.2, 1450.5], [670.2, 1453.5], [662.2, 1456], [653.2, 1457], [645.2, 1456.8], [637.2, 1455.5], [633.7, 1453], [632.2, 1451], [628.2, 1449], [628.2, 1435]]],
   },
+  {
+    // Atasan hanbok: bagian dalam kerah belakang dan tepi putihnya di depan leher.
+    // Lalu kedua manset, yang merahnya keluar dari garis di sisi luar.
+    files: ['top_hanbok-merah'],
+    polys: [
+      [[613, 326], [613, 336.5], [614, 341], [614.7, 344], [615.4, 346.8], [617.1, 350.8], [619.6, 354.6], [623, 357.6], [624.9, 359.1], [624.4, 361.5], [621.1, 370.8], [611.1, 395], [599.2, 419.1], [593.3, 430], [592.6, 431.1], [588.5, 429.8], [582.2, 426.3], [576, 421.4], [572.1, 417.8], [566.8, 412.4], [562.2, 407], [560, 403.7], [556.3, 397.5], [550.7, 385.8], [546.5, 376.5], [543, 367.8], [540.1, 359.3], [543, 357.4], [546.4, 354.4], [549, 350.6], [550.7, 346.8], [551.5, 343.8], [552.1, 340.6], [553, 336.4], [553, 326]],
+      [[429, 522.6], [432.2, 522.6], [436.8, 524.3], [441.2, 526.5], [445.6, 529], [450.6, 532.1], [454, 534.3], [452, 538], [429, 538]],
+      [[737, 522.6], [733.8, 522.6], [729.2, 524.3], [724.8, 526.5], [720.4, 529], [715.4, 532.1], [712, 534.3], [714, 538], [737, 538]],
+    ],
+    garis: [[[431.2, 521], [431.5, 522.1], [433, 522.1]], [[734.8, 521], [734.5, 522.1], [733, 522.1]]],
+  },
+  {
+    // Rok ekor: bagian dalam pinggang belakang, di depan perut Eli.
+    files: ['bottom_rok-ekor-hitam'],
+    kaki: true,
+    polys: [[[502, 624], [663, 624], [663, 632.5], [660.8, 633.5], [660.1, 634.5], [658.5, 635.5], [652.3, 637.5], [645.3, 638.7], [636.7, 639.8], [624.2, 640.8], [595.4, 642.3], [577.4, 642.5], [540.8, 640.8], [530.7, 639.9], [524.4, 639], [513.5, 636.8], [507.3, 635], [505.7, 634.3], [504.2, 633.1], [502, 633]]],
+  },
 ];
 
 const rgba = async (file) => {
@@ -253,7 +270,13 @@ for (const { files, polys, fill: fillFile, garis, kaki } of CUTS) {
   const ikal = [[380, 472], [412, 472], [412, 496], [380, 496]];
   const tanpaIkal = cut(await rgba(resolve(SRC, 'base_body.png')), await coverage([ikal, ikal.map(([x, y]) => [1164.7 - x, y])]), null);
   await sharp(tanpaIkal, { raw: { width: W, height: H, channels: 4 } }).png({ compressionLevel: 9 }).toFile(resolve(SRC, 'base_body-lengan.png'));
-  console.log('base_body-tudung.png'.padEnd(44), 'written from base_body');
+  // Lengan bawah dan tangan saja, digambar lagi di atas rok yang selebar tangannya (`tanganDepan`).
+  const lengan = [[300, 640], [480, 640], [470, 680], [436, 745], [418, 800], [410, 860], [405, 960], [300, 960]];
+  const tangan = await rgba(resolve(SRC, 'base_body.png'));
+  const pakai = await coverage([lengan, lengan.map(([x, y]) => [1164.7 - x, y])]);
+  for (let i = 0; i < W * H; i++) tangan[i * 4 + 3] = Math.round(tangan[i * 4 + 3] * pakai[i]);
+  await sharp(tangan, { raw: { width: W, height: H, channels: 4 } }).png({ compressionLevel: 9 }).toFile(resolve(SRC, 'base_body-tangan.png'));
+  console.log('base_body-tudung, -lengan, -tangan'.padEnd(44), 'written from base_body');
 }
 
 console.log(changed ? `${changed} file(s) changed; now run npm run build-lemari` : 'nothing to do');
