@@ -1,12 +1,12 @@
 /**
  * Bahan air dan kaca jendela Pulau Bandung.
  *
- * Air (sungai, kolam, kawah): arus bergaris, buih di tepi, pantulan langit
+ * Air (sungai, kolam): arus bergaris, buih di tepi, pantulan langit
  * dan kilau lampu pulau di malam hari. Posisi dibaca di bingkai lokal pulau,
  * jadi geometrinya tidak boleh diberi position sendiri.
  */
 import * as THREE from 'three';
-import { BANDUNG, CRATER, FALL_X, JPO, SATE } from './bandung';
+import { BANDUNG, FALL_X, JPO, SATE } from './bandung';
 import { LIGHTS, N_LIGHTS, lampLit, uNight } from './cahayaBandung';
 
 export const uAir = { value: 0 }; // detik; berhenti saat animasi dijeda
@@ -19,50 +19,12 @@ const NOISE = `
     return mix(mix(aH(i), aH(i + vec2(1, 0)), f.x), mix(aH(i + vec2(0, 1)), aH(i + vec2(1, 1)), f.x), f.y);
   }`;
 
-/** 0–1: setebal apa kabut Kawah Putih; hanya tebal bila dilihat dari dek (lihat Kabut). */
-export const uKabut = { value: 0 };
-
-/** Tirai kabut di atas danau: warnanya sama dengan kabut kejauhan, jadi ujung kawah dan laut di belakangnya hilang. */
-export const TIRAI = new THREE.ShaderMaterial({
-  fog: true,
-  transparent: true,
-  depthWrite: false,
-  side: THREE.DoubleSide,
-  uniforms: THREE.UniformsUtils.clone(THREE.UniformsLib.fog),
-  vertexShader: `
-    attribute float aPekat;
-    varying vec3 vP; varying float vPekat;
-    #include <fog_pars_vertex>
-    void main() {
-      vP = position; vPekat = aPekat;
-      vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
-      gl_Position = projectionMatrix * mvPosition;
-      #include <fog_vertex>
-    }`,
-  fragmentShader: `
-    uniform float uT, uKabut;
-    varying vec3 vP; varying float vPekat;
-    #include <fog_pars_fragment>
-    ${NOISE}
-    void main() {
-      float n = aN(vec2(vP.x * 0.8 + uT * 0.07, vP.y * 1.3 - uT * 0.03)) * 0.65 + aN(vec2(vP.x * 2.1 - uT * 0.05, vP.y * 2.6 + vP.z)) * 0.35;
-      float atas = 1.0 - smoothstep(6.3, 9.2, vP.y + (n - 0.5) * 1.6);
-      #ifdef USE_FOG
-        gl_FragColor = vec4(fogColor, uKabut * atas * min(1.0, vPekat * (0.86 + 0.28 * n)));
-      #else
-        discard;
-      #endif
-    }`,
-});
-TIRAI.uniforms.uT = uAir;
-TIRAI.uniforms.uKabut = uKabut;
-
-/** jenis: 0 sungai, 1 kolam di kaki air terjun, 2 danau kawah. */
-function bahanAir(jenis, dalam, dangkal, kabut = false) {
+/** jenis: 0 sungai, 1 kolam di kaki air terjun, 2 danau tenang. */
+function bahanAir(jenis, dalam, dangkal) {
   const m = new THREE.ShaderMaterial({
     fog: true,
     side: THREE.DoubleSide,
-    defines: kabut ? { JENIS: jenis, KABUT: 1 } : { JENIS: jenis },
+    defines: { JENIS: jenis },
     uniforms: {
       ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog),
       uDalam: { value: new THREE.Color(dalam) },
@@ -82,7 +44,7 @@ function bahanAir(jenis, dalam, dangkal, kabut = false) {
       }`,
     fragmentShader: `
       uniform vec3 uDalam, uDangkal;
-      uniform float uT, uLampNight, uKabut;
+      uniform float uT, uLampNight;
       uniform vec4 uLamps[${N_LIGHTS}];
       varying vec3 vP; varying vec3 vW; varying float vTepi;
       #include <fog_pars_fragment>
@@ -143,16 +105,9 @@ function bahanAir(jenis, dalam, dangkal, kabut = false) {
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
         #include <fog_fragment>
-        #if defined(KABUT) && defined(USE_FOG)
-          // Air memudar ke warna kabut sebelum sampai ke tepi belakangnya.
-          vec2 dk = (p - vec2(${CRATER.x.toFixed(2)}, ${CRATER.z.toFixed(2)})) / vec2(${CRATER.lebar.toFixed(2)}, ${CRATER.dalam.toFixed(2)});
-          float jauh = dk.y + 0.35 * abs(dk.x) + 0.3 * (aN(p * 1.3 + vec2(uT * 0.1, 0.0)) - 0.5);
-          gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, uKabut * smoothstep(-0.35, 0.95, jauh));
-        #endif
       }`,
   });
   m.uniforms.uT = uAir;
-  m.uniforms.uKabut = uKabut;
   m.uniforms.uLampNight = uNight;
   m.uniforms.uLamps = { value: LIGHTS };
   return m;
@@ -163,7 +118,8 @@ export const KOLAM = bahanAir(1, '#1b7f8c', '#5cbfbb');
 export const SUMBER_AIR = bahanAir(2, '#14707f', '#3fa9a8');
 /** Kolam air mancur di lapangan. */
 export const AIR_MANCUR = bahanAir(2, '#2a8c9c', '#7cc9cb');
-export const KAWAH = bahanAir(2, '#2fa9ab', '#6cc6bb', true);
+/** Danau Kembang di Bandung Timur. */
+export const AIR_DANAU_MAT = bahanAir(2, '#1f6f78', '#5fae9a');
 
 /** aTepi untuk lingkaran: 0 di pusat, 1 di tepi. */
 export function tepiLingkaran(g, r) {

@@ -6,7 +6,9 @@
  *
  * jam: [mulai, selesai] WIB saat ia ada di pulau (selesai boleh lewat 24).
  */
-import { ANAK_TARI, ANAK_BOLA, PIKNIK, LAPANGAN, titikLingkar, ANGKOT, FALL_X, GEROBAK, MEJA_KOPI, PAVILION, REL_Z, TARI, TITIAN, bandungH } from './bandung';
+import { PADANG } from './selatan';
+import { KIOS, PERAHU, RINDANG, gangDi } from './timur';
+import { WARUNG, ANAK_TARI, ANAK_BOLA, PIKNIK, LAPANGAN, titikLingkar, ANGKOT, FALL_X, GEROBAK, MEJA_KOPI, PAVILION, REL_Z, TARI, TITIAN, bandungH } from './bandung';
 
 /** Titik (mx, mz) di bingkai model Blender yang dipasang di T dengan putaran T.r. */
 export function diModel(T, mx, mz) {
@@ -58,7 +60,7 @@ export const WARGA = [
     duduk: 0.2,
     gaya: 'makan',
     jam: [7, 19.5],
-    kata: ['Bekalnya tiga. Yang makan nanti lima.', 'Keretanya lewat persis di belakang. Anak-anak betah.'],
+    kata: ['Bekalnya tiga. Yang makan nanti lima.', 'Anginnya dari laut. Anak-anak betah.'],
     spec: { body: 'dewasa', outfit: 'tunic', top: '#7f9f6a', bottom: '#4a4038', skin: KULIT[1], hair: '#2c1e18', hairStyle: 'bun', shoes: '#5a3a2a' },
   },
   {
@@ -273,8 +275,8 @@ PEJALAN.push(
     nama: 'Pelari pagi',
     jam: [5.5, 21],
     laju: 0.62,
-    // Trotoar luar sisi utara, bolak-balik.
-    rute: Array.from({ length: 9 }, (_, i) => titikLingkar(-2.55 + i * 0.255, 0.58)),
+    // Trotoar luar sisi Gedung Sate, bolak-balik.
+    rute: Array.from({ length: 9 }, (_, i) => titikLingkar(-1.05 + i * 0.25, 0.58)),
     kata: ['Target saya sepuluh putaran. Ini baru yang kedua. Jangan bilang siapa-siapa.', 'Kalau angkotnya ngetem, saya yang menang.'],
     spec: { body: 'dewasa', outfit: 'shirt', top: '#e2704f', bottom: '#2f3542', shorts: true, longSleeve: false, skin: KULIT[1], hair: '#1d1712', gear: ['headband'], shoes: '#f2efe8' },
   },
@@ -298,8 +300,305 @@ PEJALAN.push(
   },
 );
 
+// ------------------------------------------------------------ Bandung Timur (timur.js)
+
+const PENJUAL = Object.fromEntries(PERAHU.map((p) => [p.id, { di: diModel(p, -0.56, 0), hadap: [p.x, -2.7], duduk: 0.176, jam: [6, 22] }]));
+WARGA.push(
+  {
+    id: 'apung-buah',
+    nama: 'Penjual buah di perahu',
+    ...PENJUAL.buah,
+    kata: ['Yang ini jeruk, yang itu juga jeruk, tapi yang itu lebih manis.', 'Tokonya bisa pindah kalau ombaknya mau.'],
+    spec: { body: 'dewasa', outfit: 'tunic', top: '#2f7f86', bottom: '#3a4038', apron: '#efe4c8', skin: KULIT[2], hair: '#2a211b', hairStyle: 'bun', shoes: '#5a3a2a' },
+  },
+  {
+    id: 'apung-jajan',
+    nama: 'Penjual kukusan',
+    ...PENJUAL.jajan,
+    kata: ['Tunggu sebentar, kukusannya belum mau dibuka.', 'Makannya di dermaga saja. Perahunya cuma muat aku sama dagangan.'],
+    spec: { body: 'kekar', outfit: 'shirt', top: '#5a7f9a', bottom: '#3a3f4e', apron: '#e9e2d0', longSleeve: false, skin: KULIT[1], hair: '#1f1712', gear: ['headband'], shoes: '#3a2c22' },
+  },
+  {
+    id: 'apung-bunga',
+    nama: 'Penjual bunga di perahu',
+    ...PENJUAL.bunga,
+    kata: ['Bebeknya langganan. Belum pernah beli, sih.', 'Bunga di perahu lebih awet. Mungkin karena jalan-jalan terus.'],
+    spec: { body: 'dewasa', outfit: 'dress', top: '#8b5fa0', accent: '#f4e6c8', pattern: 'flowers', skin: KULIT[0], hair: '#33241a', hairStyle: 'bob', shoes: '#5a3a3a' },
+  },
+  {
+    id: 'kios-bunga',
+    nama: 'Penjaga Kios Kembang',
+    di: [KIOS.x - 1.12, KIOS.z + 0.42],
+    hadap: [KIOS.x - 0.6, KIOS.z + 2.4],
+    gaya: 'tunggu',
+    jam: [6, 22.5],
+    kata: ['Kalau bingung pilih yang mana, pilih yang bikin kamu berhenti tadi.', 'Pohon-pohon ini sudah besar waktu saya masih kecil.'],
+    spec: { body: 'dewasa', outfit: 'tunic', top: '#4f7f6a', bottom: '#4a3f52', apron: '#e2b04e', skin: KULIT[3], hair: '#2c1e18', hairStyle: 'bun', shoes: '#5a4030' },
+  },
+  {
+    id: 'bebek',
+    nama: 'Anak yang menghitung bebek',
+    di: [22.3, -3.58],
+    hadap: [21.7, -4.5],
+    gaya: 'tunggu',
+    jam: [7, 19.5],
+    kata: ['Tadi empat. Sekarang empat lagi. Mereka tidak pernah telat.', 'Yang paling kecil selalu ketinggalan, tapi selalu ditunggu.'],
+    spec: { body: 'bocah', outfit: 'shirt', top: '#e2b04e', bottom: '#3f5a7a', shorts: true, longSleeve: false, skin: KULIT[1], hair: '#241a14', shoes: '#e8e2d4' },
+  },
+);
+WARGA.push(
+  {
+    id: 'kampung-cat',
+    nama: 'Tukang cat kampung',
+    di: gangDi(-1.32, 0.46),
+    hadap: gangDi(-1.32, 2),
+    gaya: 'tunggu',
+    jam: [6, 21],
+    kata: ['Yang ini mau dicat biru. Yang punya rumah maunya kuning. Jadi hijau.', 'Catnya sisa sedikit, sayang kalau dibuang. Akhirnya satu gang kena semua.'],
+    spec: { body: 'kekar', outfit: 'shirt', top: '#e8e2d4', bottom: '#4f6f8f', apron: '#d9a441', longSleeve: false, skin: KULIT[2], hair: '#1f1712', gear: ['headband'], shoes: '#5a4030' },
+  },
+  {
+    id: 'kampung-tetangga',
+    nama: 'Tetangga paling tahu',
+    di: gangDi(1.32, -0.46),
+    hadap: gangDi(0.9, 2),
+    gaya: 'tunggu',
+    jam: [5.5, 22],
+    kata: ['Rumah ungu masak sayur asem. Rumah hijau pasti sebentar lagi mampir.', 'Jemuran di sini cepat kering. Yang lama itu ngobrolnya.'],
+    spec: { body: 'dewasa', outfit: 'dress', top: '#c9566a', accent: '#fff1d8', pattern: 'flowers', skin: KULIT[1], hair: '#2c1e18', hairStyle: 'bun', shoes: '#5a3a3a' },
+  },
+  {
+    id: 'stroberi',
+    nama: 'Penjaga kebun stroberi',
+    di: [16.05, 5.6],
+    hadap: [18, 5.6],
+    gaya: 'tunggu',
+    jam: [5.5, 20],
+    kata: ['Petik yang merahnya sampai ke ujung. Yang putih, biarkan tidur dulu.', 'Nanti tumbuh lagi. Stroberi itu tidak pendendam.'],
+    spec: { body: 'dewasa', outfit: 'tunic', top: '#6f9a4f', bottom: '#4a4038', apron: '#efe4c8', skin: KULIT[2], hair: '#2a211b', hairStyle: 'bob', gear: ['basket'], fruit: '#d8323a', shoes: '#5a4030' },
+  },
+);
+const rindangDi = (s, d) => {
+  const p = RINDANG.find((q) => q.s >= s);
+  return [p.x + p.uz * d, p.z - p.ux * d];
+};
+PEJALAN.push(
+  {
+    id: 'rindang',
+    nama: 'Penyuka jalan kaki',
+    jam: [6, 22],
+    laju: 0.3,
+    rute: [1.4, 2.6, 3.8, 5, 6.2, 7.4, 8.6, 9.8, 11, 12.2].map((s, i) => [...rindangDi(s, 0.22), ...(i === 3 ? [6, KIOS.x, KIOS.z] : [])]),
+    kata: ['Sebetulnya ada jalan yang lebih cepat. Tapi yang ini teduh.', 'Kalau siang begini, separuh kota pindah ke bawah pohon.'],
+    spec: { body: 'dewasa', outfit: 'shirt', top: '#b8553f', bottom: '#5a4a3a', skin: KULIT[2], hair: '#3a2a1e', gear: ['backpack'], bag: '#4a6a6a', shoes: '#f2efe8' },
+  },
+  {
+    id: 'kampung-pulang',
+    nama: 'Anak yang baru dari menara',
+    jam: [7, 19.5],
+    laju: 0.34,
+    rute: [[13, 9.5], gangDi(-2.9, 0), gangDi(-1.4, -0.05), gangDi(0, 0.12), gangDi(1.4, 0.12), gangDi(2.9, 0), [18.4, 14.4], [19.1, 13], [19.1, 11.2, 8, 20.4, 12]],
+    kata: ['Dari atas, rumahku kelihatan kecil. Jemurannya tetap kelihatan.', 'Aku sudah naik enam kali hari ini. Turunnya juga enam.'],
+    spec: { body: 'bocah', outfit: 'shirt', top: '#e8785e', bottom: '#3f5a7a', shorts: true, longSleeve: false, skin: KULIT[1], hair: '#241a14', gear: ['backpack'], bag: '#e2b04e', shoes: '#e8e2d4' },
+  },
+  {
+    id: 'dermaga',
+    nama: 'Pembeli yang belum memutuskan',
+    jam: [7, 21.5],
+    laju: 0.26,
+    rute: [[19.9, -2.98], [21.1, -3.0, 7, 21.1, -3.7], [22.1, -2.98], [23.6, -2.98], [24.7, -3.0, 8, 24.7, -3.7], [26, -2.98]],
+    kata: ['Aku sudah tiga kali bolak-balik. Tetap mau semuanya.', 'Dermaganya bunyi kalau diinjak. Aku suka.'],
+    spec: { body: 'dewasa', outfit: 'dress', top: '#5f8fb0', accent: '#fff1d8', skin: KULIT[0], hair: '#2c1e18', hairStyle: 'bob', gear: ['basket'], fruit: '#e0a63a', shoes: '#8a5a4a' },
+  },
+);
+
+// Bandung Selatan: padang layang-layang, bukit teh, dan peron kereta cepat.
+WARGA.push(
+  {
+    id: 'layangan-b',
+    nama: 'Pemain layangan',
+    di: [PADANG.x, PADANG.z],
+    hadap: [PADANG.x - 2.3, PADANG.z - 1.9],
+    gaya: 'layangan',
+    jam: [6.5, 18.2],
+    kata: ['Di sini lapang, benangnya tidak nyangkut pohon.', 'Kalau mau lihat semuanya sekaligus, naik ke bukit itu.'],
+    spec: { body: 'bocah', outfit: 'shirt', top: '#e0a63a', bottom: '#3f5a7a', shorts: true, longSleeve: false, skin: KULIT[0], hair: '#241a14', hairStyle: 'bob', shoes: '#e8e2d4' },
+  },
+  ...[[21.0, 22.7, 23.0, 21.2], [18.05, 28.25, 20.7, 27.3]].map(([x, z, hx, hz], i) => ({
+    id: `teh-${'cd'[i]}`,
+    nama: 'Pemetik teh',
+    di: [x, z],
+    hadap: [hx, hz],
+    gaya: 'petik',
+    jam: [5.5, i ? 17.5 : 19.5],
+    kata: i ? ['Bukitnya kelihatan landai. Tanya kakiku kalau sore.', 'Pucuk paling enak yang baru kena matahari.'] : ['Barisnya melingkar, jadi tidak ada ujungnya. Selesai ya kalau sudah sore.', 'Dingin begini tehnya malah wangi.'],
+    spec: { body: 'dewasa', outfit: 'tunic', top: ['#c86a52', '#6d8fc0'][i], bottom: '#4a4038', skin: KULIT[2 - i], hair: '#2a211b', hairStyle: 'bun', gear: ['caping', 'bundle'], bag: '#b8854c', shoes: '#5a4030' },
+  })),
+  {
+    id: 'peron-cepat',
+    nama: 'Petugas peron',
+    di: [7.75, 18.8],
+    hadap: [8.4, 17.6],
+    gaya: 'tunggu',
+    jam: [5, 23.5],
+    kata: ['Tunggu di belakang garis kuning, ya. Keretanya tidak lama.', 'Ke Pulau Tunas sebentar saja. Baru duduk, sudah sampai.'],
+    spec: { body: 'dewasa', outfit: 'shirt', top: '#2f4a6a', bottom: '#23303e', accent: '#c5202b', skin: KULIT[1], hair: '#1d1712', shoes: '#20242a' },
+  },
+);
+PEJALAN.push({
+  id: 'putaran',
+  nama: 'Pejalan sore',
+  jam: [6, 20.5],
+  laju: 0.32,
+  rute: [[14.2, 20.0], [15.4, 19.05], [17.4, 20.3], [19.4, 21.7], [20.4, 23.4], [22.0, 24.9], [22.9, 26.8, 7, 26, 27.5], [22.0, 28.5], [20.7, 27.6, 9, 12, 20]],
+  kata: ['Dari puncak, kampung dan menaranya kelihatan semua.', 'Aku ke sini naik kereta cepat. Pulangnya jalan kaki lewat hutan pinus.'],
+  spec: { body: 'dewasa', outfit: 'shirt', top: '#7a9a6a', bottom: '#4a5260', skin: KULIT[3], hair: '#2a1f18', gear: ['backpack'], bag: '#c0603a', shoes: '#e2ddd0' },
+});
+
+// Pasar kain dan pojok sarapan (tempatMuter.js).
+WARGA.push(
+  {
+    id: 'kain-penjahit',
+    nama: 'Penjahit',
+    di: [15.5, -4.6],
+    hadap: [15.9, -6.4],
+    gaya: 'tunggu',
+    jam: [6, 22.5],
+    kata: ['Raba dulu kainnya. Mata suka tertipu, jari tidak.', 'Sekarang saya sudah jarang ketiduran di angkot. Jarang, bukan tidak pernah.'],
+    spec: { body: 'dewasa', outfit: 'tunic', top: '#28456f', bottom: '#4a4038', apron: '#e8dcc0', skin: KULIT[2], hair: '#4a4038', hairStyle: 'bun', gear: ['glasses'], shoes: '#5a4030' },
+  },
+  {
+    id: 'kain-jual',
+    nama: 'Penjual kain',
+    di: [17.7, -3.16],
+    hadap: [17.7, -5],
+    gaya: 'jaga',
+    jam: [7, 21.5],
+    kata: ['Yang merah itu tinggal dua meter. Kalau tiga, harus cari temannya dulu.', 'Boleh ditawar. Boleh juga dipuji, saya senang dua-duanya.'],
+    spec: { body: 'kekar', outfit: 'shirt', top: '#d99a2b', bottom: '#4a5568', skin: KULIT[1], hair: '#241a14', shoes: '#3a2c22' },
+  },
+  {
+    id: 'sarapan-ibu',
+    nama: 'Penjual kupat tahu',
+    di: [28.25, 18.5],
+    hadap: [30.5, 18.9],
+    gaya: 'tunggu',
+    jam: [4.5, 21],
+    kata: ['Bumbu kacangnya jangan diaduk dulu. Dilihat dulu sebentar.', 'Yang datang paling pagi dapat kerupuk lebih.'],
+    spec: { body: 'dewasa', outfit: 'tunic', top: '#b8553f', bottom: '#4a4038', apron: '#f3ead2', skin: KULIT[1], hair: '#2c1e18', hairStyle: 'bun', shoes: '#5a3a2a' },
+  },
+  {
+    id: 'sarapan-mie',
+    nama: 'Penjual mie kocok',
+    di: [26.72, 19.3],
+    hadap: [28.6, 19.3],
+    gaya: 'jaga',
+    jam: [5, 21],
+    kata: ['Mie kocok itu dikocoknya di saringan, bukan di mangkuk. Banyak yang salah sangka.', 'Kuahnya dari semalam. Saya juga.'],
+    spec: { body: 'kekar', outfit: 'shirt', top: '#2f6f86', bottom: '#3a3f4e', apron: '#e9e2d0', longSleeve: false, skin: KULIT[2], hair: '#1f1712', gear: ['headband'], shoes: '#3a2c22' },
+  },
+);
+
+// ------------------------------------------------------------ Braga sehabis hujan, jajanan hangat, warung puncak
+
+/** Tungku surabi di taman barat, menghadap ujung Jalan Asia Afrika. */
+export const SURABI = { x: -7.3, z: -0.75, r: Math.PI };
+WARGA.push(
+  {
+    id: 'pengamen',
+    nama: 'Pengamen Braga',
+    di: [-0.45, -1.74],
+    hadap: [-0.75, -4],
+    gaya: 'gitar',
+    jam: [9, 23.5],
+    kata: ['Lagunya buatan sendiri. Judulnya belum ada, sudah tiga tahun.', 'Kalau habis hujan begini, suaranya lebih enak. Jalannya ikut mendengarkan.'],
+    spec: { body: 'dewasa', outfit: 'shirt', top: '#4a5f4c', bottom: '#33384a', skin: KULIT[2], hair: '#1f1712', gear: ['beret', 'scarf'], hatColor: '#5a3f33', scarf: '#c9a05a', shoes: '#3a2c22' },
+  },
+  {
+    id: 'pelukis',
+    nama: 'Pelukis Braga',
+    di: [3.95, -1.95],
+    hadap: [4.05, -1.3],
+    gaya: 'lukis',
+    jam: [8, 21],
+    kata: ['Yang susah itu bukan bangunannya. Yang susah itu pantulannya di jalan.', 'Hujan berhenti, saya mulai. Nanti hujan lagi, saya lanjut dari ingatan.'],
+    spec: { body: 'lansia', outfit: 'shirt', top: '#d8cdb4', bottom: '#4a4038', apron: '#7a8f94', skin: KULIT[1], hair: '#d8d2c8', gear: ['beret', 'glasses'], hatColor: '#2f3a4a', shoes: '#3a2c22' },
+  },
+  {
+    id: 'teduh-a',
+    nama: 'Yang menunggu reda',
+    di: [-2.55, -1.87],
+    hadap: [-2.3, -4],
+    gaya: 'tunggu',
+    jam: [6, 23],
+    kata: ['Sudah reda dari tadi, sebenarnya. Tapi enak di sini.', 'Bandung kalau habis hujan itu wanginya beda.'],
+    spec: { body: 'dewasa', outfit: 'shirt', top: '#b0503f', bottom: '#3f4658', skin: KULIT[0], hair: '#2c1e18', hairStyle: 'bob', gear: ['scarf'], scarf: '#e9d8b0', shoes: '#4a3424' },
+  },
+  {
+    id: 'teduh-b',
+    nama: 'Yang lupa bawa payung',
+    di: [-2.02, -1.87],
+    hadap: [-2.5, -4],
+    gaya: 'ngobrol',
+    jam: [6, 23],
+    kata: ['Tadi pagi cerah. Aku percaya. Salahku.', 'Kalau mau pulang, tunggu hujannya bosan dulu.'],
+    spec: { body: 'dewasa', outfit: 'shirt', top: '#5f7f9f', bottom: '#4a4038', skin: KULIT[3], hair: '#241a14', gear: ['backpack'], bag: '#c98a3f', shoes: '#e8e2d4' },
+  },
+  {
+    id: 'surabi',
+    nama: 'Ambu Surabi',
+    di: [SURABI.x, SURABI.z + 0.42],
+    hadap: [SURABI.x, SURABI.z - 2],
+    duduk: 0.2,
+    gaya: 'kipas',
+    jajan: ['surabi'],
+    jam: [5, 23],
+    kata: ['Ini, yang baru matang. Tungkunya masih tanah liat, jadi pinggirnya garing.', 'Apinya dikipas pelan. Kalau buru-buru, bawahnya gosong, atasnya masih mimpi.'],
+    spec: { body: 'dewasa', outfit: 'tunic', top: '#7a4f7f', bottom: '#4a3a32', apron: '#efe4c8', skin: KULIT[2], hair: '#3a2f2a', hairStyle: 'bun', shoes: '#5a3a2a' },
+  },
+  {
+    id: 'warung-puncak',
+    nama: 'Akang Warung Puncak',
+    di: [WARUNG.x - 0.1, WARUNG.z - 0.53],
+    hadap: [WARUNG.x - 0.1, WARUNG.z + 3],
+    gaya: 'kipas',
+    jajan: ['jagung', 'bandrek'],
+    jam: [4, 27.9],
+    kata: ['Sudah naik sejauh ini, masa tidak makan? Nih, masih hangat.', 'Bandreknya dari jahe. Dinginnya langsung minta maaf.', 'Malam-malam lampu kotanya bagus. Banyak yang ke sini cuma buat diam.'],
+    spec: { body: 'dewasa', outfit: 'shirt', top: '#8a3f35', bottom: '#33384a', apron: '#e9e2d0', skin: KULIT[2], hair: '#1f1712', gear: ['beret'], hatColor: '#3a3a3f', shoes: '#3a2c22' },
+  },
+  {
+    id: 'puncak-tamu',
+    nama: 'Yang duduk diam',
+    di: [WARUNG.x - 0.4, WARUNG.z + 0.44],
+    hadap: [WARUNG.x - 0.7, WARUNG.z + 6],
+    duduk: 0.2,
+    gaya: 'tunggu',
+    jam: [15, 24.5],
+    kata: ['Aku menghitung lampu di seberang. Selalu lupa sampai mana.', 'Jauh juga ya, Jakarta. Dari sini kelihatan dekat.'],
+    spec: { body: 'dewasa', outfit: 'shirt', top: '#6f7f5a', bottom: '#3a3f4e', skin: KULIT[1], hair: '#2c1e18', hairStyle: 'pony', gear: ['scarf'], scarf: '#d98a4a', shoes: '#4a3424' },
+  },
+);
+PEJALAN.push({
+  id: 'cuanki',
+  nama: 'Mang Cuanki',
+  jam: [6, 23.5],
+  laju: 0.3,
+  jajan: ['cuanki'],
+  gaya: 'pikul',
+  // Memikul dagangannya bolak-balik di Jalan Braga dan Asia Afrika.
+  rute: [[-7.0, -2.7, 9, -7.7, -2.7], [-4.95, -2.62], [-1.1, -2.6, 8, -0.5, -1.9], [0.45, -2.75, 6, 0.95, -1.4]],
+  kata: ['Cuanki, Neng, A! Cari uang jalan kaki, makanya namanya begitu.', 'Kotak depan kuahnya, kotak belakang mangkuknya. Kalau kebalik, saya jalannya miring.'],
+  spec: { body: 'dewasa', outfit: 'shirt', top: '#e2c48c', bottom: '#4a4f5a', longSleeve: false, skin: KULIT[2], hair: '#1d1712', gear: ['caping'], shoes: '#3a2c22' },
+});
+
 /** Di HP cukup yang memberi hidup paling terasa. */
-export const RINGAN = new Set(['batagor', 'jajan-a', 'sopir', 'ngopi-b', 'ngopi-c', 'petugas', 'angklung', 'menari', 'layangan', 'belanja', 'balon', 'lari', 'rampak-a', 'rampak-c', 'ngopi-a', 'kakek', 'piknik']);
+export const RINGAN = new Set(['pengamen', 'pelukis', 'surabi', 'warung-puncak', 'cuanki', 'batagor', 'jajan-a', 'sopir', 'ngopi-b', 'ngopi-c', 'petugas', 'angklung', 'menari', 'layangan', 'belanja', 'balon', 'lari', 'rampak-a', 'rampak-c', 'ngopi-a', 'kakek', 'piknik', 'apung-buah', 'apung-jajan', 'apung-bunga', 'kios-bunga', 'rindang', 'kampung-tetangga', 'stroberi', 'teh-c', 'peron-cepat', 'putaran', 'kain-penjahit', 'sarapan-ibu', 'kampung-cat', 'kampung-pulang']);
+/** Warga di Bandung Timur: digambar saat bagian itu yang dekat. */
+export const diTimur = (w) => (w.di ?? w.rute[0])[0] > 14.8;
+
+/** Warga di Bandung Selatan (selatan.js). */
+export const diSelatan = (w) => (w.di ?? w.rute[0])[1] > 15.5;
 
 export const adaPada = ([a, b], jam) => (jam >= a && jam < b) || jam + 24 < b;
 

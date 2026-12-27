@@ -6,7 +6,7 @@
  * Modul murni. Kalimat bertanda kutip persis seperti tweet @H_EliJKT48;
  * selebihnya suara Armeniaca. Koordinat lokal Pulau Bandung.
  */
-import { JPO, TARI, bandungH, diJalan } from './bandung';
+import { JPO, TARI, bandungH, diJalan, stasiunY } from './bandung';
 
 const OKT = '25 Oktober 2026';
 /** Sela di bibir panggung, di antara kendang dan papan nama Jl. Braga. */
@@ -32,7 +32,7 @@ export const PENUTUP = { id: 'penutup', teks: 'Bertahun-tahun kemudian, ia benar
 export const LAMA_TEKS = 8.5;
 export const LAMA_RAMPAK = 24;
 
-const lantai = (x, z) => (Math.hypot(x - TARI.x, z - TARI.z) < TARI.r ? TARI.floor + 0.014 : diJalan(x, z) ? 0.056 : bandungH(x, z) + 0.014);
+const lantai = (x, z) => (Math.hypot(x - TARI.x, z - TARI.z) < TARI.r ? TARI.floor + 0.014 : diJalan(x, z) ? 0.056 : (stasiunY(x, z) ?? bandungH(x, z)) + 0.014);
 
 /** Telapak [x, y, z, arah, perhentian tujuan]; kiri dan kanan bergantian. */
 export const TELAPAK = (() => {

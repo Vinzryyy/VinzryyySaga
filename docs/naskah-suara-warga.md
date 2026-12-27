@@ -1,6 +1,7 @@
 # Naskah suara warga Armeniaca
 
 Direkam 23 Desember 2026 dengan `scripts/suara-warga.py`. 27 warga, 88 kalimat, 4.934 karakter (sapaan 2.454, kabar 1.206, titipan 1.274).
+Ditambah 26 Desember 2026: 8 warga Bandung sehabis hujan, 17 kalimat, 1.037 karakter.
 Semua tokoh rekaan; pakai suara generik, bukan tiruan orang nyata.
 Teks sumbernya ada di `daftarWarga.js`, `TownVillagers.jsx`, dan `walk/titipan.js`; bila teks di sana berubah, rekamannya harus dibuat ulang.
 
@@ -172,3 +173,44 @@ Teks sumbernya ada di `daftarWarga.js`, `TownVillagers.jsx`, dan `walk/titipan.j
 
 - [sapaan] Dari titian ini air terjunnya pas di tengah.
 - [sapaan] Kalau malam, lenteranya hanyut lewat di bawah kaki.
+
+## Pengamen Braga (`pengamen`), 135 karakter
+
+- [sapaan] Lagunya buatan sendiri. Judulnya belum ada, sudah tiga tahun.
+- [sapaan] Kalau habis hujan begini, suaranya lebih enak. Jalannya ikut mendengarkan.
+
+## Pelukis Braga (`pelukis`), 141 karakter
+
+- [sapaan] Yang susah itu bukan bangunannya. Yang susah itu pantulannya di jalan.
+- [sapaan] Hujan berhenti, saya mulai. Nanti hujan lagi, saya lanjut dari ingatan.
+
+## Yang menunggu reda (`teduh-a`), 96 karakter
+
+- [sapaan] Sudah reda dari tadi, sebenarnya. Tapi enak di sini.
+- [sapaan] Bandung kalau habis hujan itu wanginya beda.
+
+## Yang lupa bawa payung (`teduh-b`), 83 karakter
+
+- [sapaan] Tadi pagi cerah. Aku percaya. Salahku.
+- [sapaan] Kalau mau pulang, tunggu hujannya bosan dulu.
+
+## Ambu Surabi (`surabi`), 150 karakter
+
+- [sapaan] Ini, yang baru matang. Tungkunya masih tanah liat, jadi pinggirnya garing.
+- [sapaan] Apinya dikipas pelan. Kalau buru-buru, bawahnya gosong, atasnya masih mimpi.
+
+## Akang Warung Puncak (`warung-puncak`), 179 karakter
+
+- [sapaan] Sudah naik sejauh ini, masa tidak makan? Nih, masih hangat.
+- [sapaan] Bandreknya dari jahe. Dinginnya langsung minta maaf.
+- [sapaan] Malam-malam lampu kotanya bagus. Banyak yang ke sini cuma buat diam.
+
+## Yang duduk diam (`puncak-tamu`), 107 karakter
+
+- [sapaan] Aku menghitung lampu di seberang. Selalu lupa sampai mana.
+- [sapaan] Jauh juga ya, Jakarta. Dari sini kelihatan dekat.
+
+## Mang Cuanki (`cuanki`), 146 karakter
+
+- [sapaan] Cuanki, Neng, A! Cari uang jalan kaki, makanya namanya begitu.
+- [sapaan] Kotak depan kuahnya, kotak belakang mangkuknya. Kalau kebalik, saya jalannya miring.

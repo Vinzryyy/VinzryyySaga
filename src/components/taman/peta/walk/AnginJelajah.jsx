@@ -51,7 +51,7 @@ const _p = new THREE.Vector3();
 const _s = new THREE.Vector3();
 const _v = new THREE.Vector3();
 
-/** Di lereng kawah, angin menempel di tengah tangga, tidak memotong tikungannya. */
+/** Di lereng gunung, angin menempel di tengah tangga, tidak memotong tikungannya. */
 const diBandung = (x, z) => {
   if (!bandungStand(x, z)) return false;
   if (islandGroundY(x, z) < 0.45) return true;

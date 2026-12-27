@@ -26,7 +26,7 @@
  *   di-merge sekali waktu init supaya progress user nggak hilang.
  */
 
-import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Canvas } from '@react-three/fiber';
 import { Stats } from '@react-three/drei';
@@ -58,10 +58,13 @@ import { BAB, KISAH, LINIMASA, STORY } from '../components/taman/peta/linimasa/l
 import { lakukanMain } from '../components/taman/peta/linimasa/mainPulau';
 import { lakukanTunas } from '../components/taman/peta/linimasa/tunasSibuk';
 import { PAPAN_STORY, SANGGAR_ID, SANGGAR_STORY, JPO_STORY, SATE_STORY, TARI_STORY } from '../components/taman/peta/linimasa/bandung';
+import { DANAU_STORY, KAMPUNG_STORY } from '../components/taman/peta/linimasa/timur';
 import { markKisahRead } from '../components/taman/peta/linimasa/kisahRead';
 import { KISAH_NAMA } from '../components/taman/peta/linimasa/namaStasiun';
 import { availableOf, lenteraCard, recordRead, releaseLentera } from '../components/taman/peta/linimasa/lenteraHarapan';
 import LenteraForm from '../components/taman/peta/linimasa/LenteraForm';
+import NamaHalteForm from '../components/taman/peta/linimasa/NamaHalteForm';
+import { getMuter, sentuhHalteKosong, subscribeMuter } from '../components/taman/peta/linimasa/muter';
 import { CAPS, capForPrompt, getCaps, stampCap } from '../components/taman/peta/linimasa/capStasiun';
 import { NYALA_ID, ambilCahaya, kabarCahaya, kartuKonser, nyalakanPanggung } from '../components/taman/peta/linimasa/konser';
 import { kabarKelopak } from '../components/taman/kit/kelopakRuang';
@@ -212,6 +215,7 @@ const TamanPetaPage = () => {
   const [, setLenteraTick] = useState(0);
   // Pop-up menulis harapan, dan kabar "lentera baru" (tiap 20 kartu dibaca).
   const [lenteraForm, setLenteraForm] = useState(false);
+  const menamaiHalte = useSyncExternalStore(subscribeMuter, getMuter).tulis;
   const [lenteraNews, setLenteraNews] = useState(false);
   useEffect(() => {
     if (!lenteraNews) return undefined;
@@ -812,6 +816,11 @@ const TamanPetaPage = () => {
       openCapBook();
       return;
     }
+    if (id === 'muter-nama') {
+      playSfx('paperSlide');
+      sentuhHalteKosong();
+      return;
+    }
     if (id === 'senja-lepas') {
       playSfx('chime');
       window.dispatchEvent(new CustomEvent('arme:lepas-lentera'));
@@ -867,6 +876,8 @@ const TamanPetaPage = () => {
       window.dispatchEvent(new CustomEvent('arme:bandung', { detail: id.slice(8) }));
       if (id === 'bandung-tari') setPetakPreview({ id, ...TARI_STORY, statusOnly: true });
       if (id === 'bandung-pesan') setPetakPreview({ id, ...JPO_STORY, statusOnly: true });
+      if (id === 'bandung-kampung') setPetakPreview({ id, ...KAMPUNG_STORY, statusOnly: true });
+      if (id === 'bandung-danau') setPetakPreview({ id, ...DANAU_STORY, statusOnly: true });
       if (id === 'bandung-sate') setPetakPreview({ id, ...SATE_STORY, statusOnly: true });
       return;
     }
@@ -997,7 +1008,7 @@ const TamanPetaPage = () => {
   });
 
   const walkPaused = Boolean(
-    selectedPetak || petakPreview || revealed || showCompletion || milestoneReveal || fadingOut || capBookOpen || pindahOpen || lenteraForm,
+    selectedPetak || petakPreview || revealed || showCompletion || milestoneReveal || fadingOut || capBookOpen || pindahOpen || lenteraForm || menamaiHalte,
   );
   const walkSceneKey = `${armeniacaCount}:${discovered.size}`;
 
@@ -1262,6 +1273,7 @@ const TamanPetaPage = () => {
             onExit={exitWalk}
             onActivate={handleWalkActivate}
           />
+          {menamaiHalte && <NamaHalteForm />}
           {lenteraForm && <LenteraForm onRelease={releaseWish} onClose={closeLenteraForm} />}
           {lenteraNews && walkPhase === 'on' && !walkPaused && (
             <div

@@ -1,82 +1,90 @@
 /**
- * Lapangan di depan Gedung Sate: jalan melingkar satu arah, kendaraan yang
- * berhenti untuk pejalan kaki, dan permainan enam bulatan sate. Modul murni.
+ * Lalu lintas Pulau Bandung dan mainan Gedung Sate. Kendaraan mengelilingi
+ * pulau lewat Jalan Lingkar (lingkar.js), berhenti untuk pejalan kaki, dan
+ * angkotnya ngetem di tiap halte; lalu permainan enam bulatan sate. Modul murni.
  */
-import { LAPANGAN, titikLingkar } from './bandung';
+import { HALTE, JALAN_HALF, JALUR, PANJANG, ZEBRA, dekatJalur, letakRaya, maju } from './lingkar';
 
-/** Panjang busur per radian (lingkarannya hampir bulat). */
-const BUSUR = (LAPANGAN.a + LAPANGAN.b) / 2;
-const PUTAR = Math.PI * 2;
-const maju = (dari, ke) => (((ke - dari) % PUTAR) + PUTAR) % PUTAR;
+const NGETEM = 4;
+const TIKUNG = 0.62; // makin kecil makin pelan di tikungan
+const BUNDARAN = 0.62;
 
-/** Penyeberangan di ujung Jalan Braga dan di depan Gedung Sate. */
-export const ZEBRA = [Math.PI, 0];
-/** Angkot ngetem sebentar di halte tiap putaran. */
-export const HALTE = 0.95;
-const NGETEM = 5;
+const angkot = (id, f) => ({ id, jenis: 'angkot', s: PANJANG * f, v: 0, laju: 1.75, r: 0.78, ngetem: 0, lewat: null, tunggu: 0, klakson: false });
+const motor = (id, f, laju) => ({ id, jenis: 'motor', s: PANJANG * f, v: 0, laju, r: 0.34, tunggu: 0 });
+/** Tiga angkot berjarak sepertiga pulau, dan tiga motor di antaranya. */
+export const buatLalin = () => [angkot('angkot-0', 0.96), angkot('angkot-1', 0.3), angkot('angkot-2', 0.63), motor('motor-0', 0.12, 1.95), motor('motor-1', 0.47, 1.8), motor('motor-2', 0.8, 1.9)];
 
-export const buatLalin = () => [
-  { id: 'angkot', a: 0.6, v: 0, laju: 0.72, r: 0.78, ngetem: 0, lewat: false, tunggu: 0, klakson: false },
-  { id: 'motor-0', a: 2.5, v: 0, laju: 0.98, r: 0.34, tunggu: 0 },
-  { id: 'motor-1', a: 4.4, v: 0, laju: 0.86, r: 0.34, tunggu: 0 },
-];
+/** Laju yang pantas di jarak s: pelan di tikungan, dan sudah melambat sebelumnya. */
+const PELAN = (() => {
+  const v = JALUR.map((p) => Math.max(BUNDARAN, Math.min(9, TIKUNG / Math.sqrt(Math.abs(p.k) + 1e-3))));
+  const n = v.length;
+  const ds = PANJANG / n;
+  for (let i = 2 * n - 1; i >= 0; i--) v[i % n] = Math.min(v[i % n], Math.sqrt(v[(i + 1) % n] ** 2 + 2 * 0.8 * ds));
+  return v;
+})();
+export const lajuDi = (s) => PELAN[Math.floor((maju(0, s) / PANJANG) * PELAN.length) % PELAN.length];
+/** Halte berikutnya dari jarak s: { h, ke }. */
+export function halteDepan(s) {
+  let out = null;
+  for (const h of HALTE) {
+    if (h.tutup) continue;
+    const ke = maju(s, h.s);
+    if (!out || ke < out.ke) out = { h, ke };
+  }
+  return out;
+}
 
 /** Majukan semua kendaraan sejauh dt detik; orang = [x, z] lokal pengunjung, atau null. */
 export function majuLalin(K, dt, orang) {
+  const dekat = orang ? dekatJalur(orang[0], orang[1]) : null;
+  const diAspal = dekat && dekat.d < JALAN_HALF + 0.08;
+  const zebra = orang ? ZEBRA.filter((z) => { const p = letakRaya(z); return Math.hypot(orang[0] - p.x, orang[1] - p.z) < 0.95; }) : [];
   for (const k of K) {
-    let target = k.laju * (k.dipanggil ? 1.5 : 1);
+    let target = Math.min(k.laju, lajuDi(k.s)) * (k.dipanggil ? 1.5 : 1);
     let olehOrang = false;
+    const batas = (jarak) => Math.sqrt(2 * 1.6 * Math.max(0, jarak));
     for (const o of K) {
       if (o === k) continue;
-      const jarak = maju(k.a, o.a) * BUSUR - k.r - o.r;
-      if (jarak < 0.9) target = Math.min(target, Math.max(0, (jarak - 0.22) * 1.4));
+      const jarak = maju(k.s, o.s) - k.r - o.r;
+      if (jarak < 6) target = Math.min(target, Math.max(0, Math.min((jarak - 0.3) * 1.4, o.v + batas(jarak - 0.4))));
     }
-    if (orang) {
-      const ux = (orang[0] - LAPANGAN.x) / LAPANGAN.a;
-      const uz = (orang[1] - LAPANGAN.z) / LAPANGAN.b;
-      const sisi = Math.abs(Math.hypot(ux, uz) - 1) * BUSUR;
-      const depan = maju(k.a, Math.atan2(uz, ux)) * BUSUR - k.r;
-      // Orang di aspal (yang menunggu di trotoar halte tidak dihitung), atau berdiri di mulut penyeberangan.
-      if (sisi < LAPANGAN.half + 0.08 && depan > -0.15 && depan < 1.5) {
-        target = Math.min(target, Math.max(0, (depan - 0.35) * 0.9));
+    if (diAspal) {
+      const ke = maju(k.s, JALUR[dekat.i].s);
+      const depan = (ke > PANJANG / 2 ? ke - PANJANG : ke) - k.r;
+      if (depan > -0.15 && depan < 2.6) {
+        target = Math.min(target, batas(depan - 0.4));
         olehOrang = true;
       }
-      for (const z of ZEBRA) {
-        const [zx, zz] = titikLingkar(z);
-        const ke = maju(k.a, z) * BUSUR - k.r;
-        if (Math.hypot(orang[0] - zx, orang[1] - zz) < 0.95 && ke > 0 && ke < 1.4) {
-          target = Math.min(target, Math.max(0, (ke - 0.25) * 0.9));
-          olehOrang = true;
-        }
+    }
+    for (const z of zebra) {
+      const ke = maju(k.s, z) - k.r;
+      if (ke > 0 && ke < 2.6) {
+        target = Math.min(target, batas(ke - 0.3));
+        olehOrang = true;
       }
     }
-    if (k.id === 'angkot' && (k.kiri || k.dipesan)) target = 0;
-    else if (k.id === 'angkot' && !k.naik) {
-      const ke = maju(k.a, HALTE) * BUSUR;
+    if (k.kiri || k.dipesan) target = 0;
+    else if (k.jenis === 'angkot' && !k.naik) {
+      const { h, ke } = halteDepan(k.s - 0.05);
       if (k.ngetem > 0) {
         k.ngetem -= dt;
         target = 0;
-      } else if (!k.lewat && ke < 0.7) {
-        target = Math.min(target, Math.max(0.05, ke));
-        if (ke < 0.06) {
-          k.ngetem = k.dipanggil ? NGETEM * 3 : NGETEM;
-          k.dipanggil = false;
-          k.lewat = true;
+      } else if (k.lewat !== h.id && ke < 3) {
+        target = Math.min(target, Math.max(0.06, batas(ke - 0.05) * 0.8));
+        if (ke < 0.1) {
+          const jemput = k.dipanggil === h.id;
+          k.ngetem = jemput ? NGETEM * 4 : NGETEM;
+          if (jemput) k.dipanggil = null;
+          k.lewat = h.id;
         }
-      } else if (ke > 1 && ke < 6) k.lewat = false;
+      } else if (k.lewat && k.lewat !== h.id) k.lewat = null;
     }
-    const v = target < k.v ? Math.max(target, k.v - 2.6 * dt) : Math.min(target, k.v + 0.7 * dt);
+    const v = target < k.v ? Math.max(target, k.v - 3 * dt) : Math.min(target, k.v + 0.9 * dt);
     k.v = v;
-    k.a = (k.a + (v * dt) / BUSUR) % PUTAR;
+    k.s = (k.s + v * dt) % PANJANG;
     k.tunggu = olehOrang && v < 0.03 ? k.tunggu + dt : 0;
   }
   return K;
-}
-
-/** Letak dan arah di jalan melingkar: moncong model menghadap +x. */
-export function letakLalin(a) {
-  const [x, z] = titikLingkar(a);
-  return { x, z, yaw: Math.atan2(-Math.cos(a) * LAPANGAN.b, -Math.sin(a) * LAPANGAN.a) };
 }
 
 // ------------------------------------------------------------ enam bulatan sate

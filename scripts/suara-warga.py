@@ -28,6 +28,11 @@ SUARA = {
     'balon': ('GlOoQtdCP1rrKf0dlqan', 1), 'kakek': ('igbPDrDECUgQHdjybk9E', 1),
     'belanja': ('d5TlWupoVK05FJhq147Z', 1), 'pelajar': ('idOgUZamr8CDAk9jzUOr', 1.05),
     'titian': ('3b2bDyQBVMK7Dfv7OpzM', 1),
+    # Bandung sehabis hujan (26 Desember 2026), sebagian berlogat Sunda
+    'pengamen': ('HSjYoCxkBzkZsaPnGRtg', 1), 'pelukis': ('jah8Mq50tKPijsJeqFa7', 1),
+    'teduh-a': ('WOu9w95UCPOC5uFz9hCE', 1), 'teduh-b': ('fSSu4SLNwD20BsNuC3FP', 1),
+    'surabi': ('37ZTcFBU288KqDf2Y681', 1), 'warung-puncak': ('po3EWqr6IHNRYEGVsyEd', 1),
+    'puncak-tamu': ('yCEByYZA1xMG0WhnxxuU', 1), 'cuanki': ('CyXBiYk8X4TMftKxvqvW', 1),
 }
 
 
@@ -79,16 +84,19 @@ def main():
     a.add_argument('--env', required=True)
     a.add_argument('--mentah', required=True)
     a.add_argument('--maks', type=int, default=0)
+    a.add_argument('--batas', type=int, required=True, help='karakter paling banyak yang sudah disetujui')
     a = a.parse_args()
     key = next(l.split('=', 1)[1].strip().strip('"\'') for l in open(a.env) if l.startswith('ELEVENLABS_API_KEY='))
     os.makedirs(a.mentah, exist_ok=True)
     tujuan = f'{AKAR}/public/suara-warga'
     os.makedirs(tujuan, exist_ok=True)
     N = naskah()
-    perlu = [(i, t) for i, t in N if not os.path.exists(f'{a.mentah}/{kunci(i, t)}.mp3')]
+    perlu = [(i, t) for i, t in N if not os.path.exists(f'{a.mentah}/{kunci(i, t)}.mp3') and not os.path.exists(f'{tujuan}/{kunci(i, t)}.mp3')]
     if a.maks:
         perlu = perlu[: a.maks]
     print(len(N), 'kalimat; direkam sekarang', len(perlu), '=', sum(len(t) for _, t in perlu), 'karakter')
+    if sum(len(t) for _, t in perlu) > a.batas:
+        raise SystemExit('lebih dari yang disetujui, tidak ada yang dikirim')
 
     def satu(q):
         data, biaya = rekam((SUARA[q[0]][0], key), q[1])
@@ -105,7 +113,9 @@ def main():
     ada = []
     for i, t in N:
         k = kunci(i, t)
-        if os.path.exists(f'{a.mentah}/{k}.mp3'):
+        if os.path.exists(f'{tujuan}/{k}.mp3'):
+            ada.append(k)
+        elif os.path.exists(f'{a.mentah}/{k}.mp3'):
             olah(f'{a.mentah}/{k}.mp3', f'{tujuan}/{k}.mp3', SUARA[i][1])
             ada.append(k)
     with open(f'{AKAR}/src/data/suaraWarga.json', 'w') as f:

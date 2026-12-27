@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { RINGAN, WARGA } from '../daftarWarga';
 import { KISAH_BANDUNG, ceritaDari, dengar, gadisBerangkat, getKisah, jumlahLembar, lengkap, pencerita, punyaCerita, setKisah, tujuanLampion } from '../kisahBandung';
+import { BAGIAN, setMuter } from '../muter';
 import { KABAR, obrolan, setTitipan } from '../../walk/titipan';
 import { getJelajah } from '../../walk/jelajah';
 
@@ -12,6 +13,7 @@ const dengarkan = (id) => {
 beforeEach(() => {
   setKisah({ bab: {}, judul: false, lepas: false });
   setTitipan({});
+  setMuter({ ada: BAGIAN.map((B) => B.id) }); // ceritanya didahulukan bila belum terdengar
 });
 
 describe('Bandung Sejuta Kisah', () => {

@@ -137,11 +137,11 @@ export default function JelajahHud({ bus, isMobile, live }) {
         <div
           key={no}
           role="status"
-          className={`pw-rise pointer-events-none absolute left-1/2 ${pesan.bawah || penuh ? (isMobile ? 'bottom-[80px]' : 'bottom-[156px]') : 'top-[68px] md:top-24'} z-20 w-max max-w-[min(78vw,360px)] rounded-2xl bg-[#1c1614]/75 px-5 py-2.5 text-center text-[#fff6e8] shadow-lg backdrop-blur-sm`}
+          className={`pw-rise pointer-events-none absolute left-1/2 ${pesan.bawah || penuh ? (isMobile ? 'bottom-[80px] landscape:left-[42%]' : 'bottom-[156px]') : 'top-[68px] md:top-24'} z-20 w-max max-w-[min(78vw,360px)] rounded-2xl bg-[#1c1614]/75 px-5 py-2.5 text-center text-[#fff6e8] shadow-lg backdrop-blur-sm`}
           style={{ transform: 'translateX(-50%)' }}
         >
-          <p className="font-header text-lg leading-tight">{pesan.judul}</p>
-          {pesan.teks && <p className="mt-0.5 text-xs text-white/85">{pesan.teks}</p>}
+          <p className={pesan.cerita ? 'text-xs font-semibold text-[#ffd98a]' : 'font-header text-lg leading-tight'}>{pesan.judul}</p>
+          {pesan.teks && <p className={pesan.cerita ? 'mt-0.5 text-[15px] leading-snug' : 'mt-0.5 text-xs text-white/85'}>{pesan.teks}</p>}
         </div>
       )}
     </>

@@ -45,4 +45,11 @@ describe('LOD tekstur pulau', () => {
     H(T.x, T.z, 0);
     expect(getIslandNear().size).toBe(0);
   });
+
+  it('Bandung: ujung timurnya ikut memakai tekstur penuh yang sama', async () => {
+    const { PUSAT_TIMUR, getIslandNear } = await import('../islandLoad');
+    makeIslandLoader({ lod: { in: 9, out: 12 } })(PUSAT_TIMUR.x + 4, PUSAT_TIMUR.z, 0);
+    expect(getIslandNear().has('bandung')).toBe(true);
+    expect(getIslandLoad().has('bandung-timur')).toBe(true);
+  });
 });

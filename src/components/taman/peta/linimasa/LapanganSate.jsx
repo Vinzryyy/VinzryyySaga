@@ -1,5 +1,5 @@
 /**
- * Lapangan di depan Gedung Sate: jalan melingkar, angkot dan motor yang
+ * Lapangan di depan Gedung Sate, angkot dan motor yang mengelilingi pulau dan
  * berhenti untuk pejalan, air mancur, dan enam bulatan sate yang dinyalakan
  * satu per satu. Hitungannya di lapangan.js.
  */
@@ -13,7 +13,8 @@ import { AIR_MANCUR, tepiLingkaran } from './airBandung';
 import { LAPANGAN, SATE } from './bandung';
 import { uNight } from './cahayaBandung';
 import { PUTARAN, acara, ketukan, putaranKendang } from './irama';
-import { BULATAN, LAGU_SATE, LAMA_PESTA, NADA_SATE, letakLalin, sentuhBulatan } from './lapangan';
+import { BULATAN, LAGU_SATE, LAMA_PESTA, NADA_SATE, sentuhBulatan } from './lapangan';
+import { letakRaya, tinggiRaya } from './lingkar';
 import { getarLalin, lalin, langkahLalin } from './naikAngkot';
 
 const SOFT = { walkIgnore: true, noCast: true };
@@ -40,7 +41,7 @@ const SOROT = (() => {
 })();
 const SOROT_GEO = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2).translate(0.5, 0, 0);
 
-/** Kendaraan ke-i di jalan melingkar. `moncong`: jarak lampu depannya dari tengah. */
+/** Kendaraan ke-i di Jalan Lingkar. `moncong`: jarak lampu depannya dari tengah. */
 export function Kendaraan({ i, geometry, dalam, material, moncong, lebar, play, badan }) {
   const ref = useRef(null);
   const luar = useRef(null);
@@ -49,16 +50,17 @@ export function Kendaraan({ i, geometry, dalam, material, moncong, lebar, play, 
   useEffect(() => () => lampu.dispose(), [lampu]);
   useFrame(({ clock, camera }, dt) => {
     langkahLalin(clock.elapsedTime, camera, dt, (A) => {
-      const L = letakLalin(A.a);
+      const L = letakRaya(A.s);
       play?.('klakson', L.x, 0.6, L.z);
     });
     const k = lalin[i];
-    const L = letakLalin(k.a);
+    const L = letakRaya(k.s);
     const o = ref.current;
     const t = clock.elapsedTime;
-    o.position.set(L.x, 0.052 + getarLalin(t, i, k.v), L.z);
+    k.k = (k.k ?? 0) + (L.k * k.v * k.v * 0.6 - (k.k ?? 0)) * Math.min(1, dt * 5);
+    o.position.set(L.x, tinggiRaya(L.x, L.z) + 0.004 + getarLalin(t, i, k.v), L.z);
     // Motor rebah ke dalam tikungan.
-    o.rotation.set(i ? 0.16 * k.v : 0, L.yaw, 0, 'YXZ');
+    o.rotation.set(k.jenis === 'motor' ? Math.max(-0.35, Math.min(0.35, k.k ?? 0)) : 0, L.yaw, 0, 'YXZ');
     // Dari dalam yang tampak kabinnya, bukan cangkang luarnya.
     luar.current.visible = !k.naik;
     if (kabin.current) kabin.current.visible = !!k.naik;

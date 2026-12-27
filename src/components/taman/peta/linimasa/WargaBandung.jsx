@@ -44,11 +44,17 @@ import { BANDUNG, MATA_AIR, bandungGroundY, bandungH, bandungToWorld } from './b
 import { lampLit } from './cahayaBandung';
 import { TandaKisah } from './LampionKisah';
 import { dengar } from './kisahBandung';
-import { LAYANG, PEJALAN, RINGAN, WARGA, adaPada } from './daftarWarga';
+import { dengarMuter } from './muter';
+import { LAYANG, PEJALAN, RINGAN, WARGA, adaPada, diSelatan, diTimur } from './daftarWarga';
 import { linimasaGroundY } from './layout';
+import { playTrainSfx, trainSfxSpace } from '../../../../lib/trainSfx';
+import { PENJUAL, beriJajan } from './jajan';
+import { gitar } from './laguBraga';
+import { kabari } from '../walk/jelajah';
 
 const SOFT = { walkIgnore: true, noCast: true, noShadow: true };
 const SAPA = { walkHint: 'Sapa', walkActor: 0.17 };
+const JAJAN_HINT = { walkHint: 'Sapa dan jajan', walkActor: 0.17 };
 const noRay = () => null;
 const TUTUP = 7; // detik gelembung tanpa disentuh
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
@@ -191,6 +197,60 @@ const GAYA = {
     to(b[B.armL], 'z', 0.35 * u, k);
     to(b[B.foreL], 'x', -0.7 * u, k);
   },
+  gitar(f, t, k) {
+    // Kiri di leher gitar, kanan memetik; saat lagunya jalan kepalanya ikut.
+    const b = f.bones;
+    const main = gitar.kini < gitar.sampai ? 1 : 0.25;
+    const p = (gitar.kini / gitar.ketuk) * Math.PI;
+    to(b[B.armR], 'x', -0.62, k);
+    to(b[B.armR], 'z', -0.22, k);
+    to(b[B.foreR], 'x', -1.25 + 0.1 * main * Math.sin(p * 2), k);
+    to(b[B.foreR], 'z', 0.85 + 0.12 * main * Math.sin(p * 2 + 0.6), k);
+    to(b[B.armL], 'x', -0.8, k);
+    to(b[B.armL], 'z', 0.62, k);
+    to(b[B.foreL], 'x', -0.95, k);
+    to(b[B.foreL], 'z', -0.12 + 0.06 * Math.sin(t * 0.9), k);
+    b[B.head].rotation.x += (0.14 + 0.06 * main * Math.sin(p)) * k;
+    b[B.head].rotation.z += 0.07 * main * Math.sin(p * 0.5) * k;
+    b[B.spine].rotation.z += 0.03 * main * Math.sin(p * 0.5) * k;
+  },
+  lukis(f, t, k) {
+    // Beberapa sapuan, lalu mundur melihat hasilnya.
+    const b = f.bones;
+    const u = (t % 9) / 9;
+    const sapu = u < 0.62 ? 1 : 0;
+    const halus = sapu ? Math.min(1, u * 12, (0.62 - u) * 12) : 0;
+    to(b[B.armR], 'x', -0.55 - 0.62 * halus + 0.1 * halus * Math.sin(t * 2.4), k);
+    to(b[B.armR], 'z', -0.08 + 0.16 * halus * Math.sin(t * 1.7), k);
+    to(b[B.foreR], 'x', -0.85 + 0.12 * halus * Math.cos(t * 3.1), k);
+    to(b[B.armL], 'x', -0.5, k);
+    to(b[B.armL], 'z', 0.16, k);
+    to(b[B.foreL], 'x', -1.05, k);
+    b[B.spine].rotation.x += (0.08 * halus - 0.05 * (1 - halus)) * k;
+    b[B.head].rotation.z += 0.14 * (1 - halus) * k;
+  },
+  kipas(f, t, k) {
+    // Mengipas bara: cepat sebentar, lalu istirahat dan membalik dagangannya.
+    const b = f.bones;
+    const u = (t % 6) / 6;
+    const kipas = u < 0.6 ? Math.min(1, u * 10, (0.6 - u) * 10) : 0;
+    to(b[B.armR], 'x', -0.72, k);
+    to(b[B.armR], 'z', -0.12, k);
+    to(b[B.foreR], 'x', -0.75 + 0.05 * kipas * Math.sin(t * 13), k);
+    to(b[B.foreR], 'z', 0.34 * kipas * Math.sin(t * 13), k);
+    to(b[B.armL], 'x', -0.7 - 0.1 * (1 - kipas) * Math.sin(t * 2.6), k);
+    to(b[B.foreL], 'x', -0.65, k);
+    b[B.spine].rotation.x += 0.12 * k;
+    b[B.head].rotation.x += 0.2 * k;
+  },
+  pikul(f, t, k) {
+    // Tangan kanan menahan pikulan di bahu, kiri mengayun ringan.
+    const b = f.bones;
+    to(b[B.armR], 'x', -1.5, k);
+    to(b[B.armR], 'z', -0.12, k);
+    to(b[B.foreR], 'x', -1.3, k);
+    b[B.head].rotation.z += 0.05 * k;
+  },
   // Berlatih pelan; begitu air mancurnya menari, gerakannya penuh dan serempak.
   rampak: (f, t, k, seed) => GAYA.menari(f, (t - seed * 20) * 1.496, k * (0.4 + 0.6 * acara.k)),
   lemparA: (f, t, k, seed) => lempar(f, t - seed * 20, k, 0),
@@ -208,7 +268,7 @@ const GAYA = {
   },
 };
 // Tangannya penuh: menyapa dengan anggukan, pekerjaannya jalan terus.
-const SIBUK = new Set(['masak', 'makan', 'baca', 'petik', 'layangan', 'angklung', 'balon', 'lemparA', 'lemparB']);
+const SIBUK = new Set(['masak', 'makan', 'baca', 'petik', 'layangan', 'angklung', 'balon', 'lemparA', 'lemparB', 'gitar', 'lukis', 'kipas', 'pikul']);
 // Yang membuka payung saat hujan; sisanya sudah teduh atau bertopi caping.
 const BERPAYUNG = new Set(['panggil', undefined, 'layangan', 'balon']);
 
@@ -256,7 +316,40 @@ const BALON_GEO = merge(
 );
 const PETI_GEO = warnai(new THREE.BoxGeometry(0.36, 1, 0.3).translate(0, -0.5, 0), '#8a6238');
 const BENDA_MAT = lampLit(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75 }));
-const BENDA = { makan: [PIRING_GEO, B.handL], angklung: [ANGKLUNG_GEO, B.handR], balon: [BALON_GEO, B.handR] };
+/** Gitar kayu, kipas anyaman, kuas, palet, dan pikulan cuanki. */
+const GITAR_GEO = merge(
+  [
+    ...[[0, 0.105], [0.13, 0.08]].flatMap(([x, r]) => [warnai(new THREE.CylinderGeometry(r, r, 0.055, 22).rotateX(Math.PI / 2).translate(x, 0, 0), '#c07a3a'), warnai(new THREE.CylinderGeometry(r * 0.96, r * 0.96, 0.058, 22).rotateX(Math.PI / 2).translate(x, 0, 0.001), '#dba05a')]),
+    warnai(new THREE.CylinderGeometry(0.03, 0.03, 0.062, 16).rotateX(Math.PI / 2).translate(0.085, 0, 0.001), '#2a1a12'),
+    warnai(new THREE.BoxGeometry(0.36, 0.03, 0.022).translate(0.37, 0, 0.018), '#5a3622'),
+    warnai(new THREE.BoxGeometry(0.08, 0.044, 0.02).translate(0.57, 0, 0.014), '#3a2218'),
+    warnai(new THREE.BoxGeometry(0.014, 0.07, 0.012).translate(-0.045, 0, 0.034), '#3a2218'),
+    ...[-0.009, -0.003, 0.003, 0.009].map((y) => warnai(new THREE.BoxGeometry(0.6, 0.0016, 0.0016).translate(0.26, y, 0.036), '#f4efe4')),
+  ],
+  KEEP,
+);
+const KIPAS_GEO = merge([warnai(new THREE.BoxGeometry(0.15, 0.13, 0.008).translate(0, 0.12, 0), '#d9b46a'), ...[-0.045, 0, 0.045].map((x) => warnai(new THREE.BoxGeometry(0.008, 0.13, 0.011).translate(x, 0.12, 0), '#a4743a')), warnai(new THREE.CylinderGeometry(0.008, 0.008, 0.12, 6).translate(0, 0.02, 0), '#8a5a30')], KEEP);
+const KUAS_GEO = merge([warnai(new THREE.CylinderGeometry(0.0055, 0.007, 0.17, 6).rotateX(1.25).translate(0, 0.02, 0.07), '#8a5a30'), warnai(new THREE.SphereGeometry(0.011, 8, 6).scale(1, 1, 1.8).translate(0, 0.045, 0.158), '#3f6f9f')], KEEP);
+const PALET_GEO = merge([warnai(new THREE.CylinderGeometry(0.085, 0.085, 0.01, 20).scale(1.25, 1, 0.9), '#b98a56'), ...['#c8402f', '#f0b03c', '#3f6f9f', '#f4efe4', '#5f8f5a'].map((w, i) => warnai(new THREE.SphereGeometry(0.014, 8, 6).scale(1, 0.5, 1).translate(0.075 * Math.cos(i * 0.75 - 0.4), 0.008, 0.05 * Math.sin(i * 0.75 - 0.4)), w))], KEEP);
+const PIKUL_GEO = merge(
+  [
+    warnai(new THREE.CylinderGeometry(0.014, 0.014, 1.14, 8).rotateX(Math.PI / 2), '#c79a52'),
+    ...[-0.47, 0.47].flatMap((z, i) => [
+      ...[-0.09, 0.09].flatMap((x) => [warnai(new THREE.CylinderGeometry(0.004, 0.004, 0.32, 5).rotateZ(-x * 3).translate(x * 0.5, -0.15, z), '#8a5a30')]),
+      warnai(new THREE.BoxGeometry(0.23, 0.27, 0.21).translate(0, -0.44, z), i ? '#4a7f8c' : '#b8553f'),
+      warnai(new THREE.BoxGeometry(0.25, 0.018, 0.23).translate(0, -0.3, z), '#e9dcc0'),
+      warnai(new THREE.BoxGeometry(0.236, 0.02, 0.216).translate(0, -0.44, z), '#e9dcc0'),
+    ]),
+    warnai(new THREE.CylinderGeometry(0.075, 0.07, 0.08, 16).translate(0, -0.255, 0.47), '#b4b8b6'),
+    warnai(new THREE.CylinderGeometry(0.03, 0.078, 0.025, 16).translate(0, -0.205, 0.47), '#cfd3d0'),
+    ...[0, 1, 2].map((i) => warnai(new THREE.CylinderGeometry(0.045, 0.028, 0.03, 12, 1, true).translate(0.04 * (i - 1), -0.275 + 0.012 * i, -0.47), '#f3efe4')),
+  ],
+  KEEP,
+);
+/** Menempel di badan, bukan di tangan: [bentuk, tinggi (x tinggi mata), x, z, putaran]. */
+const DI_BADAN = { gitar: [GITAR_GEO, 0.62, -0.09, 0.15, [0.12, -0.12, 0.34]], pikul: [PIKUL_GEO, 0.9, -0.105, 0, [0, 0, 0]] };
+const BENDA_KIRI = { lukis: PALET_GEO };
+const BENDA = { kipas: [KIPAS_GEO, B.handR], lukis: [KUAS_GEO, B.handR], makan: [PIRING_GEO, B.handL], angklung: [ANGKLUNG_GEO, B.handR], balon: [BALON_GEO, B.handR] };
 
 // ------------------------------------------------------------ satu orang
 
@@ -271,6 +364,8 @@ function Orang({ def, material, seed, tangan }) {
   const fig = useMemo(() => createFigure(def.spec, material), [def, material]);
   useEffect(() => () => disposeFigure(fig), [fig]);
   const benda = useRef(null);
+  const kiriRef = useRef(null);
+  const badan = useRef(null);
   const payung = useRef(null);
   const [obrol, setObrol] = useState(null); // kalimat percakapan ini
   const [bicara, setBicara] = useState(-1);
@@ -307,7 +402,10 @@ function Orang({ def, material, seed, tangan }) {
   useEffect(() => {
     if (bicara < 0) return undefined;
     ucapkan(def.id, obrol[bicara]);
-    if (walking) dengar(def.id, obrol[bicara]);
+    if (walking) {
+      dengar(def.id, obrol[bicara]);
+      dengarMuter(def.id, obrol[bicara]);
+    }
     const tutup = () => setBicara(-1);
     tutupLain = tutup;
     const id = setTimeout(tutup, TUTUP * 1000);
@@ -456,7 +554,24 @@ function Orang({ def, material, seed, tangan }) {
       benda.current.position.copy(_v);
       benda.current.position.y += def.gaya === 'makan' ? 0.05 : 0.02;
       benda.current.position.z += 0.05;
+      if (def.gaya === 'kipas') benda.current.rotation.set(0.5, 0, fig.bones[B.foreR].rotation.z * 1.6 - 0.5);
       if (def.gaya === 'angklung') benda.current.rotation.z = fig.bones[B.foreR].rotation.z * 1.2;
+    }
+    if (kiriRef.current) {
+      g.current.worldToLocal(_v.setFromMatrixPosition(fig.bones[B.handL].matrixWorld));
+      kiriRef.current.position.set(_v.x, _v.y + 0.03, _v.z + 0.05);
+    }
+    if (badan.current && def.gaya === 'pikul') {
+      // Kotaknya mengayun mengikuti langkah.
+      // Kentongannya hanya terdengar dari dekat, sesekali, selagi berjalan.
+      s.tok = (s.tok ?? 4) - delta;
+      if (s.tok <= 0) {
+        s.tok = 7;
+        const q = trainSfxSpace(camera, g.current.getWorldPosition(_v), 3.2);
+        if (walking && s.jalan > 0.5) playTrainSfx('tok', q.level, q.pan);
+      }
+      badan.current.position.y = DI_BADAN.pikul[1] * m.headY + 0.012 * s.jalan * Math.abs(Math.sin(s.fase));
+      badan.current.rotation.x = 0.035 * s.jalan * Math.sin(s.fase * 2);
     }
     if (payung.current) {
       payung.current.visible = s.teduh > 0.05;
@@ -479,15 +594,23 @@ function Orang({ def, material, seed, tangan }) {
       st.current.sudahSapa = 1e9;
       setObrol(walking ? obrolan(def.id, def.kata) : def.kata);
       setBicara(0);
+      const J = walking && def.jajan ? beriJajan(def.id, def.jajan) : null;
+      if (J) kabari(J.nama, J.teks, true);
     } else setBicara(bicara + 1 < obrol.length ? bicara + 1 : -1);
   };
+  // Meja dagangannya memanggil sapaan yang sama (BragaHidup.jsx).
+  useEffect(() => {
+    if (!def.jajan) return undefined;
+    PENJUAL.set(def.id, klik);
+    return () => PENJUAL.delete(def.id);
+  });
   const tinggi = (m.headY + m.hs) * (def.duduk ? 0.86 : 1);
   return (
     <group
       ref={g}
       position={[mulai.x, 0, mulai.z]}
       scale={m.scale}
-      userData={SAPA}
+      userData={def.jajan ? JAJAN_HINT : SAPA}
       onClick={klik}
       onPointerOver={(e) => {
         e.stopPropagation();
@@ -501,6 +624,8 @@ function Orang({ def, material, seed, tangan }) {
       {walking && bicara < 0 && <TandaKisah warga={def.id} y={(m.headY + m.hs) * (def.duduk ? 0.94 : 1) + 0.24} />}
       {def.pijak && <mesh geometry={PETI_GEO} material={BENDA_MAT} scale={[1, def.pijak / m.scale + 0.05, 1]} userData={SOFT} raycast={noRay} />}
       {BENDA[def.gaya] && <mesh ref={benda} geometry={BENDA[def.gaya][0]} material={BENDA_MAT} userData={SOFT} raycast={noRay} />}
+      {BENDA_KIRI[def.gaya] && <mesh ref={kiriRef} geometry={BENDA_KIRI[def.gaya]} material={BENDA_MAT} rotation={[0.35, 0, 0]} userData={SOFT} raycast={noRay} />}
+      {DI_BADAN[def.gaya] && <mesh ref={badan} geometry={DI_BADAN[def.gaya][0]} material={BENDA_MAT} position={[DI_BADAN[def.gaya][2], DI_BADAN[def.gaya][1] * m.headY, DI_BADAN[def.gaya][3]]} rotation={DI_BADAN[def.gaya][4]} userData={SOFT} raycast={noRay} />}
       {!def.duduk && BERPAYUNG.has(def.gaya) && <mesh ref={payung} visible={false} geometry={payungGeo(seed, tinggi * 0.62)} material={PAYUNG_MAT} userData={SOFT} raycast={noRay} />}
       {(bicara >= 0 || (hover && !walking)) && (
         <Gelembung name={def.nama} line={bicara >= 0 ? obrol[bicara] : null} more={bicara + 1 < (obrol?.length ?? 0)} y={tinggi + 0.34} bubble={walking ? 0 : 8} />
@@ -674,21 +799,24 @@ function Burung({ count }) {
 
 export { LAYANG_BIRU_GEO, LAYANG_MAT };
 
-export default function WargaBandung({ lite, close }) {
+export default function WargaBandung({ lite, close, closeTimur, closeSelatan }) {
   useTownHour(); // menggambar ulang tiap menit, supaya yang pulang ikut hilang
   const jam = townHour();
   const material = useMemo(() => lampLit(figureMaterial()), []);
   useEffect(() => () => material.dispose(), [material]);
   const tangan = useRef(null);
+  const tanganPadang = useRef(null);
   const titip = useSyncExternalStore(subscribeTitipan, getTitipan);
   const semua = useMemo(() => [...WARGA, ...PEJALAN].map((def, i) => ({ def, seed: (i * 0.618034) % 1 })), []);
   const ada = semua.filter(({ def }) => (!lite || RINGAN.has(def.id)) && adaPada(def.jam, jam));
   const anak = ada.find(({ def }) => def.id === 'layangan')?.def;
+  const padang = closeSelatan && ada.find(({ def }) => def.id === 'layangan-b')?.def;
   const fase = dayPhase(jam);
   return (
     <group position={[BANDUNG.x, 0, BANDUNG.z]} rotation={[0, BANDUNG.rotY, 0]}>
-      {close && ada.map(({ def, seed }) => <Orang key={def.id} def={def} seed={seed} material={material} tangan={def === anak ? tangan : undefined} />)}
+      {ada.filter(({ def }) => (diSelatan(def) ? closeSelatan : diTimur(def) ? closeTimur : close)).map(({ def, seed }) => <Orang key={def.id} def={def} seed={seed} material={material} tangan={def === anak ? tangan : def.id === 'layangan-b' ? tanganPadang : undefined} />)}
       {close && anak && <Layangan di={anak.di} tangan={tangan} />}
+      {padang && <Layangan di={padang.di} tangan={tanganPadang} />}
       {close && anak && titip.layangan === 'selesai' && <Layangan di={anak.di} tangan={tangan} biru />}
       {fase !== 'malam' && fase !== 'larut' && <Burung count={lite ? 9 : 18} />}
     </group>

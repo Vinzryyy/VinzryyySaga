@@ -5,7 +5,7 @@
  * yang hobi menari tradisional (Jaipong, lihat arsipBooks 'jaipong-akar').
  *
  * Suasana umum Bandung (jalan art deco, angkot, batagor, kebun teh) dan tempat
- * umum yang dikenal: Gedung Sate, Jalan Braga, bola batu, Kawah Putih; semuanya
+ * umum yang dikenal: Gedung Sate, Jalan Braga, bola batu; semuanya
  * miniatur, bukan salinan persis. Nama toko karangan; tidak ada tempat pribadi atau keluarga.
  *
  * Modul murni: bentuk tanah, jembatan, jalan setapak, letak benda, dan batas
@@ -13,6 +13,11 @@
  * (raw_h, ground_h). Bingkai lokal: +z menjauhi kota, jalan toko sejajar x.
  */
 import { makeRng } from '../../kit/rng';
+import { LAPANGAN, bebasRaya, diRaya, jarakLingkar, jarakRaya, titikLingkar } from './lingkar';
+import { diPeron, selatanH, selatanInset } from './selatan';
+import { AIR_DANAU, BEDENG, DERMAGA_Y, GAPURA as GAPURA_KAMPUNG, KIOS, PAPAN_DANAU, PERAHU, SETAPAK_HALF, diDermaga, diRindang, jarakDanau, jarakSetapak, menaraPijak, menaraY, timurH, timurInset } from './timur';
+
+export { LAPANGAN, jarakLingkar, titikLingkar };
 
 const DEG = Math.PI / 180;
 const sm = (a, b, x) => {
@@ -45,29 +50,28 @@ export function worldToBandung(wx, wz) {
 
 /** Sumbu x air terjun dan sungai. */
 export const FALL_X = -0.55;
-/** Kawah Putih di belakang gunung, lebih rendah dari dek supaya seluruh danaunya terlihat dari atas. */
-export const CRATER = { x: 0.3, z: 7.15, y: 3.75, lebar: 1.75, dalam: 0.98 };
 /** Mata air di puncak gunung, asal air terjun. */
 export const MATA_AIR = { x: FALL_X, z: 3.75, y: 3.44 };
-/** Jarak ke tengah kawah (melonjong ke arah x, sama dengan danaunya). */
-export const jarakKawah = (x, z) => Math.hypot((x - CRATER.x) / CRATER.lebar, (z - CRATER.z) / CRATER.dalam);
 export const riverX = (z) => FALL_X + 0.12 * Math.sin(z * 1.3);
 
 function edgeR(a) {
   const t = Math.abs(a + 1.75) % (2 * Math.PI);
   const d = Math.min(t, 2 * Math.PI - t);
   const apron = 4 * (1 - sm(0.55, 1.25, d)); // dataran stasiun di sisi kota
-  const belakang = 1.78 * (1 - sm(0.45, 1.1, Math.abs(a - 1.38))); // tanah Kawah Putih
+  const belakang = 1.78 * (1 - sm(0.45, 1.1, Math.abs(a - 1.38))); // padang di belakang gunung
   // Tanah timur: lapangan dan Gedung Sate (sisi utaranya sempit, di sana ada rel).
   const e = a + 0.2;
   const timur = 7.5 * (1 - (e < 0 ? sm(0.2, 0.65, -e) : sm(0.35, 1, e)));
   return BANDUNG.r * (1 + 0.09 * Math.sin(3 * a + BANDUNG.seed * 1.7) + 0.05 * Math.sin(5 * a + BANDUNG.seed * 2.9)) + apron + belakang + timur;
 }
-/** Jarak dari (x, z) lokal ke tepi dataran; positif di dalam. */
-export const bandungInset = (x, z) => edgeR(Math.atan2(z, x)) - Math.hypot(x, z);
+/** Jarak ke tepi dataran lama (tanah dari Blender). */
+export const insetLama = (x, z) => edgeR(Math.atan2(z, x)) - Math.hypot(x, z);
+/** Jarak dari (x, z) lokal ke tepi dataran, termasuk Bandung Timur dan Selatan (timur.js, selatan.js); positif di dalam. */
+export const bandungInset = (x, z) => Math.max(insetLama(x, z), timurInset(x, z), selatanInset(x, z));
 
 function rawH(x, z) {
-  const edge = sm(0, 1.5, bandungInset(x, z));
+  if (x > 11) return 0; // lapangan dan Bandung Timur rata
+  const edge = sm(0, 1.5, insetLama(x, z));
   const w = 1 - sm(2.5, 5.9, Math.abs(x + 0.3));
   const cl = 1 - sm(0.5, 1.15, Math.abs(x - FALL_X));
   const f = sm(0.75, 3.7, z) * (1 - cl) + sm(1.75, 2.35, z) * cl;
@@ -75,17 +79,14 @@ function rawH(x, z) {
   let h = 4.9 * w * f * edge * ombak * (1 - sm(4.6, 6.3, z));
   const m = sm(0.4, 0.75, Math.hypot(x - MATA_AIR.x, z - MATA_AIR.z));
   h = h * m + Math.min(h, 3.25) * (1 - m);
-  // Kawah: kerucut landai, lalu mangkuk danaunya.
-  const d = jarakKawah(x, z);
-  h = Math.max(h, 4.45 * (1 - sm(2.15, 3.8, d)) * sm(0, 0.75, bandungInset(x, z)) * ombak);
-  const k = sm(1.25, 2.1, d);
-  h = h * k + Math.min(h, 3.45) * (1 - k);
   if (z > 1.7 && z < 4) h += (Math.min(h, 3.4) - h) * (1 - sm(0.2, 0.42, Math.abs(x - FALL_X)));
   return h;
 }
 
 /** Tinggi tanah di titik lokal (teras kebun teh, kolam, dan alur sungai ikut). */
 export function bandungH(x, z) {
+  if (z > 14 && selatanInset(x, z) > 0) return selatanH(x, z);
+  if (x > 11) return timurH(x, z);
   let h = rawH(x, z);
   if (h > 0.02 && h < 2 && Math.abs(x - FALL_X) > 1) {
     const s = 0.33;
@@ -100,24 +101,37 @@ export function bandungH(x, z) {
 
 // ------------------------------------------------------------ jembatan bambu
 
-const BRIDGE_LEN = 6.9; // BRL di pulau_bandung.py
+/**
+ * Di belakang stasiun, seberang rel: yang baru keluar stasiun melihat kiri dan
+ * kanan Bandung dulu, bukan langsung jembatan ke Jakarta.
+ */
 export const BRIDGE = (() => {
-  const a = bandungToWorld(-6.75, -2.6);
-  const tunas = { x: Math.cos(100 * DEG) * 31, z: Math.sin(100 * DEG) * 31 };
-  const l = Math.hypot(tunas.x - a.x, tunas.z - a.z);
-  const ux = (tunas.x - a.x) / l;
-  const uz = (tunas.z - a.z) / l;
-  return { a, b: { x: a.x + ux * BRIDGE_LEN, z: a.z + uz * BRIDGE_LEN }, ux, uz, len: BRIDGE_LEN, rotY: Math.atan2(-uz, ux) };
+  const a = bandungToWorld(-6.05, -10.38);
+  const b = bandungToWorld(-15.3, -11.75);
+  const len = Math.hypot(b.x - a.x, b.z - a.z);
+  const ux = (b.x - a.x) / len;
+  const uz = (b.z - a.z) / len;
+  return { a, b, ux, uz, len, rotY: Math.atan2(-uz, ux), skala: len / 6.9 }; // 6.9 = BRL di pulau_bandung.py
 })();
+/** Ujung jembatan di Pulau Tunas: pohon dan semak tidak boleh menghalangi yang turun. */
+export const dekatUjungJembatan = (wx, wz, pad = 0) => {
+  const b = onBridge(wx, wz);
+  return b.side < 0.4 + pad && b.s > BRIDGE.len - 1.6 && b.s < BRIDGE.len + 1.6;
+};
+/** Perlintasan papan di atas rel menuju jembatan. */
+export const LINTASAN = { x: -5.6, z: -9.4 };
+/** Lantai papan kecil di antara perlintasan dan pangkal jembatan (lokal: tengah, setengah lebar). */
+export const PANGKAL = { x: -5.58, z: -10.38, hx: 0.5, hz: 0.42, y: 0.063 };
+const diPangkal = (x, z, pad = 0) => Math.abs(x - PANGKAL.x) < PANGKAL.hx - pad && z < PANGKAL.z + PANGKAL.hz && z > PANGKAL.z - PANGKAL.hz + pad;
 /** { s, side } di sepanjang jembatan (s dari sisi Bandung). */
 function onBridge(wx, wz) {
   const dx = wx - BRIDGE.a.x;
   const dz = wz - BRIDGE.a.z;
   return { s: dx * BRIDGE.ux + dz * BRIDGE.uz, side: Math.abs(dx * BRIDGE.uz - dz * BRIDGE.ux) };
 }
-const deckY = (s) => 0.063 + 0.42 * Math.sin((Math.PI * s) / BRIDGE_LEN);
+const deckY = (s) => 0.063 + 0.42 * Math.sin((Math.PI * s) / BRIDGE.len);
 
-// ------------------------------------------------------------ dek kawah & tangga batu
+// ------------------------------------------------------------ dek puncak & tangga batu
 
 // Lantai dek di atas titik tanah tertinggi di bawahnya.
 export const DEK = (() => {
@@ -128,6 +142,9 @@ export const DEK = (() => {
   return { x, z, y: y + 0.03 };
 })();
 const DEK_FLOOR = DEK.y + 0.035;
+/** Teras warung kecil di sebelah barat dek puncak, lantainya serata. */
+export const WARUNG = { x: 0.28, z: 4.225, hx: 0.63, hz: 0.725, y: DEK_FLOOR };
+const diWarung = (x, z, pad = 0) => x > WARUNG.x - WARUNG.hx + pad && x < DEK.x - 0.4 && Math.abs(z - WARUNG.z) < WARUNG.hz - pad;
 
 const TRAIL_CTRL = [
   [1.2, 0.45],
@@ -139,7 +156,7 @@ const TRAIL_CTRL = [
   [1.95, 3.5],
   [1.55, 3.83],
 ];
-/** Tangga batu dari jalan sampai dek kawah: titik berjarak ±0,08 dengan tinggi halus. */
+/** Tangga batu dari jalan sampai dek puncak: titik berjarak ±0,08 dengan tinggi halus. */
 export const TRAIL = (() => {
   const P = TRAIL_CTRL;
   const pts = [];
@@ -194,7 +211,7 @@ export const ANGKOT = { x: 2.0, z: -2.42 };
 export const PAPAN = { x: 0.9, z: -4.7 };
 export const GEROBAK = { x: 9.0, z: 1.75, r: 0 };
 /** Meja kopi berpayung: [x, z]. */
-export const MEJA_KOPI = [[10.75, 1.7], [-1.2, -4.15]];
+export const MEJA_KOPI = [[12.5, 1.95], [-1.2, -4.15]];
 export const SAUNG = { x: 2.6, z: 1.95, y: bandungH(2.6, 1.5) + 0.05 };
 /** Panggung tari kecil di tengah taman, segaris dengan lorong stasiun. */
 export const TARI = { x: -3.2, z: -4.95, r: 0.8, floor: 0.142 };
@@ -206,7 +223,9 @@ const onTitian = (x, z, pad = 0) => Math.abs(x - TITIAN.x) < TITIAN.half && Math
 const PIJAK_JALUR = [
   [[-1.55, -6.05], [-1.2, -6.1]],
   [[0.2, -6.1], [1.1, -6.3], [2.0, -6.35], [2.75, -6.75], [3.7, -6.95], [4.85, -6.5], [5.45, -5.5], [5.3, -4.3], [5.0, -3.85]],
-  [[-4.5, -3.75], [-4.9, -4.55], [-4.95, -4.9], [-4.75, -6.1], [-4.95, -7.0]],
+  [[-4.5, -3.75], [-4.9, -4.55], [-4.95, -4.9], [-4.75, -6.1], [-5.5, -6.8], [-5.6, -8.5]],
+  // Memutari kaki gunung ke padang di belakangnya.
+  [[6.75, -1.9], [6.7, -0.4], [6.3, 1.0], [5.85, 2.3], [6.15, 3.9], [6.1, 5.4], [5.2, 6.9], [3.2, 7.4], [1.2, 7.7]],
 ];
 export const PIJAK = (() => {
   const out = [];
@@ -233,7 +252,7 @@ export function tepiJurang(p, d = 0.3) {
   const s = bandungH(p.x - cx * 0.4, p.z + sz * 0.4) <= bandungH(p.x + cx * 0.4, p.z - sz * 0.4) ? -1 : 1;
   return [p.x + s * cx * d, p.z - s * sz * d, s];
 }
-/** Lentera di tangga kawah dan dek: [x, y, z] nyalanya. */
+/** Lentera di tangga gunung dan dek: [x, y, z] nyalanya. */
 export const LENTERA_JALUR = (() => {
   const out = [0.1, 0.36, 0.62, 0.86].map((f) => {
     const p = TRAIL[Math.round(f * (TRAIL.length - 1))];
@@ -261,9 +280,9 @@ export const LAMPU_Z = -3.68;
 
 /** Gedung Sate di ujung timur jalan toko, menghadap gapura (panjangnya sejajar z). */
 export const SATE = { x: 13.15, z: -2.65, halfX: 0.72, halfZ: 1.92, puncak: 3.22 };
-/** Piknik di rumput utara lapangan, dan dua anak yang melempar bola. */
-export const PIKNIK = { x: 10.75, z: -6.6, r: 0.25 };
-export const ANAK_BOLA = [[7.35, -6.45], [8.85, -6.7]];
+/** Piknik dan dua anak yang melempar bola: di padang timur yang lapang. */
+export const PIKNIK = { x: 27.6, z: 8.4, r: 0.25 };
+export const ANAK_BOLA = [[27.3, 1.6], [28.8, 1.35]];
 const inSate = (x, z, pad = 0) => Math.abs(x - SATE.x) < SATE.halfX + pad && Math.abs(z - SATE.z) < SATE.halfZ + pad;
 /**
  * Jembatan penyeberangan Asia Afrika di ujung barat jalan toko: bentangannya
@@ -271,12 +290,6 @@ const inSate = (x, z, pad = 0) => Math.abs(x - SATE.x) < SATE.halfX + pad && Mat
  */
 export const JPO = { x: -5.68, z: -2.625, dalam: 1.03, tebal: 0.75, half: 0.66 };
 const inMenara = (x, z, pad = 0) => Math.abs(x - JPO.x) < JPO.half + pad && Math.abs(Math.abs(z - JPO.z) - JPO.dalam - JPO.tebal / 2) < JPO.tebal / 2 + pad;
-/** Lapangan di depan Gedung Sate: jalan melingkar (sumbu a, b; lebar 2 x half), trotoar di kedua sisinya. */
-export const LAPANGAN = { x: 9.1, z: -2.65, a: 2.6, b: 2.45, half: 0.42, trotoar: 0.28, paving: 1.28, kolam: 0.72 };
-/** Titik di jalan melingkar pada sudut t, digeser d ke luar. */
-export const titikLingkar = (t, d = 0) => [LAPANGAN.x + Math.cos(t) * (LAPANGAN.a + d), LAPANGAN.z + Math.sin(t) * (LAPANGAN.b + d)];
-/** Jarak bertanda ke sumbu jalan melingkar; negatif di dalam. */
-export const jarakLingkar = (x, z) => (Math.hypot((x - LAPANGAN.x) / LAPANGAN.a, (z - LAPANGAN.z) / LAPANGAN.b) - 1) * ((LAPANGAN.a + LAPANGAN.b) / 2);
 /** Aspal, trotoar, dan paving di lapangan serta sambungannya ke jalan toko. */
 function diLapangan(x, z) {
   if (x < 5.5 || x > 12.6) return false;
@@ -289,18 +302,15 @@ function diLapangan(x, z) {
 /** Tiga anak yang berlatih menari di tepi air mancur. */
 export const ANAK_TARI = [-0.95, -1.57, -2.19].map((t) => [LAPANGAN.x + Math.cos(t) * 1.07, LAPANGAN.z + Math.sin(t) * 1.07]);
 export const LAMPU_TAMAN = [0.62, -0.62, 2.5, -2.5].map((t) => titikLingkar(t, 0.9));
-export const HALTE_BUS = (([x, z]) => ({ x, z }))(titikLingkar(0.95, 1.0));
 
 /** Aspal dan trotoar di bawah jembatan, menyambung ujung jalan toko. */
-export const diAspal = (x, z) => (Math.abs(x - JPO.x) < 0.86 && Math.abs(z - JPO.z) < 1.03) || diLapangan(x, z);
+export const diAspal = (x, z) => (Math.abs(x - JPO.x) < 0.86 && Math.abs(z - JPO.z) < 1.03) || diLapangan(x, z) || diRindang(x, z) || diPeron(x, z) || diRaya(x, z);
 /** Permukaan jalan (untuk telapak kaki), termasuk jalan toko. */
 export const diJalan = (x, z) => (Math.abs(x) < 5.75 && z > -3.65 && z < -1.6) || diAspal(x, z);
 export const BOLA_BATU = [0.55, 1.05, 1.57, 2.09, 2.59].flatMap((t) => [titikLingkar(t, -0.88), titikLingkar(-t, -0.88)]);
-/** Lukisan di kaki lima dan papan nama Jalan Braga: [x, z]. */
+/** Lukisan di kaki lima: [x, z]; papan nama Jalan Braga: [x, z, putar], serong supaya terbaca dari jalan dan dari lapangan. */
 export const LUKISAN_BRAGA = [[4.05, -1.42], [4.62, -1.36], [5.19, -1.42]];
-export const PAPAN_BRAGA = [[3.82, -1.72], [-3.05, -3.62]];
-/** Pohon gundul di bibir Kawah Putih: [x, z, putar, skala]. */
-export const GUNDUL = [[-3.4, 6.7, 0.4, 1.15], [-3.0, 8.5, 2.1, 1], [-1.6, 9.4, 1.2, 0.85], [2.2, 9.3, 4, 1.1], [3.5, 8.5, 5.2, 1], [4.0, 7.1, 3.1, 0.85]];
+export const PAPAN_BRAGA = [[5.45, -1.98, Math.PI / 2 - 0.6], [-3.05, -3.62, Math.PI / 2 + 0.35]];
 
 // Lantai paviliun (bingkai benda: +z ke kota).
 const PC = Math.cos(PAVILION.r + Math.PI);
@@ -325,21 +335,25 @@ export function bandungPlants(lite = false) {
   const rnd = makeRng(2018);
   const out = {};
   const add = (n, v) => {
-    if (diAspal(v[0], v[2]) || Math.hypot(v[0] - GEROBAK.x, v[2] - GEROBAK.z) < 0.7 || Math.hypot(v[0] - HALTE_BUS.x, v[2] - HALTE_BUS.z) < 0.5 || Math.hypot(v[0] - PIKNIK.x, v[2] - PIKNIK.z) < 0.78) return;
+    if (diAspal(v[0], v[2]) || jarakSetapak(v[0], v[2]) < SETAPAK_HALF || Math.hypot(v[0] - GEROBAK.x, v[2] - GEROBAK.z) < 0.7 || !bebasRaya(v[0], v[2], n.startsWith('Po') || n.startsWith('Pi') ? 0.4 : 0) || MEJA_KOPI.some(([a, b]) => Math.hypot(v[0] - a, v[2] - b) < 0.8) || Math.hypot(v[0] - PIKNIK.x, v[2] - PIKNIK.z) < 0.78) return;
     if (!inSate(v[0], v[2], 0.12) && !inMenara(v[0], v[2], 0.14)) (out[n] ??= []).push(v);
   };
   const spin = () => rnd() * 6.283;
   const offTrail = (x, z, pad = 0.46) => trailAt(x, z).d > pad;
 
   [
-    [-5.9, 1.3, 1.2], [-5.3, 2.6, 1.45], [-4.4, 4.1, 1.3], [-6.3, 0.1, 1], [5.4, 1.5, 1.35], [5, 2.8, 1.5], [4.1, 4.2, 1.25], [6.0, 0.3, 1.1],
+    [-5.9, 1.3, 1.2], [-5.3, 2.6, 1.45], [-4.4, 4.1, 1.3], [-6.3, 0.1, 1], [5.4, 1.5, 1.35], [5, 2.8, 1.5], [4.1, 4.2, 1.25], [7.4, 0.4, 1.1],
     [-3.1, 5.3, 1], [2.7, 5.3, 1.1], [-5.2, 0.6, 0.9], [-6.6, 1.2, 0.85], [4.6, 0.7, 0.9], [3.3, 5, 0.9], [-3.9, 3.2, 0.9],
-    [7.0, 3.3, 1.2], [8.1, 4.2, 1.35], [6.4, 2.1, 1], [12.4, 2.6, 1.15], [13.6, 1.0, 1.25], [12.9, 3.6, 1], [14.3, -0.1, 1.05], [10.2, 4.3, 1.1],
+    [7.0, 3.3, 1.2], [8.1, 4.2, 1.35], [6.4, 2.1, 1], [12.4, 2.6, 1.15], [15.9, 2.9, 1.2], [12.9, 3.6, 1], [14.7, -2.3, 1.05], [10.2, 4.3, 1.1],
   ]
-    .filter(([x, z]) => bandungInset(x, z) > 0.45 && jarakKawah(x, z) > 2.5)
+    .filter(([x, z]) => insetLama(x, z) > 0.45 && z < 4.9)
     .forEach(([x, z, s], i) => add(i % 2 ? 'PinusB' : 'PinusA', [x, bandungH(x, z) - 0.03, z, x * 7, i % 2 ? s * 1.15 : s]));
-  out.PohonUngu = [[-6.5, 0, -5.4, 1, 1.1], [2.0, 0, -6.7, 3, 0.85], [6.4, 0, -5.55, 2, 0.95], [-6.4, 0, -8.0, 5, 0.8], [7.6, 0, 1.6, 2.2, 0.95], [12.1, 0, 1.0, 4.1, 1], [11.9, 0, -5.9, 0.6, 0.9]];
-  out.PohonMerah = [[0.55, 0, -7.6, 0.4, 1.05], [4.6, 0, -7.6, 1.2, 0.95], [5.2, 0, -0.35, 2.6, 1], [-6.1, 0, -0.4, 4, 0.9], [9.0, 0, 3.3, 1.7, 1], [6.6, 0, 0.9, 3.1, 0.85], [9.6, 0, -5.95, 2.4, 0.85]];
+  // Peneduh besar seperti di jalan-jalan tua Bandung; yang berbunga tinggal beberapa.
+  out.PohonHijau = [[-6.5, 0, -5.4, 1, 1.5], [6.4, 0, -5.55, 2, 1.45], [12.1, 0, 1.0, 4.1, 1.4], [-6.1, 0, -0.4, 4, 1.4], [9.0, 0, 3.3, 1.7, 1.45], [9.6, 0, -5.95, 2.4, 1.35], [0.55, 0, -7.6, 0.4, 1.35], [7.6, 0, 1.6, 2.2, 1.3]];
+  out.PohonUngu = [[2.0, 0, -6.7, 3, 0.85], [-6.4, 0, -8.0, 5, 0.8], [11.9, 0, -5.9, 0.6, 0.9]];
+  out.PohonMerah = [[4.6, 0, -7.6, 1.2, 0.95], [3.9, 0, 7.9, 1.4, 1], [-2.9, 0, 7.7, 3.6, 0.9]];
+
+  for (const n of ['PohonHijau', 'PohonUngu', 'PohonMerah', 'PinusA', 'PinusB']) out[n] = out[n].filter(([x, , z]) => jarakRaya(x, z) > 0.95);
 
   // Kebun teh: satu baris di bibir tiap teras.
   for (let k = 0; k < 6; k++) {
@@ -356,7 +370,7 @@ export function bandungPlants(lite = false) {
   // Taman bunga melingkari panggung tari (terbuka di dua sisi), bunga liar, dan
   // petak bunga sepanjang peron.
   [['BungaR', 1.02], ['BungaY', 1.16], ['BungaW', 1.3], ['BungaV', 1.44]].forEach(([n, r0], q) => {
-    const N = 30 + q * 5;
+    const N = q < 2 ? 22 + q * 4 : 0; // cukup dua lingkar, supaya tamannya lega
     for (let i = 0; i < N; i++) {
       const a = (i / N) * 6.283;
       if (Math.abs(Math.cos(a)) < 0.36) continue;
@@ -382,12 +396,24 @@ export function bandungPlants(lite = false) {
       const x = 6.6 + rnd() * 7.2;
       const z = -7.4 + rnd() * 3.1;
       const kelompok = Math.sin(x * 1.9 + q * 1.4) + Math.sin(z * 2.7 + x * 0.6 - q);
-      if (kelompok < 0.1 || bandungInset(x, z) < 0.35 || inSate(x, z, 0.25) || onRailBed(x, z) || (x > 7 && x < 9.2 && Math.abs(z + 6.55) < 0.5)) continue;
+      if (kelompok < 0.1 || insetLama(x, z) < 0.35 || inSate(x, z, 0.25) || onRailBed(x, z) || (x > 7 && x < 9.2 && Math.abs(z + 6.55) < 0.5)) continue;
       add(n, [x, 0, z, spin(), 0.9 + rnd() * 0.35]);
     }
     for (let x = 0.4 + q * 0.07; x < 6; x += lite ? 0.56 : 0.28) {
       const z = REL_Z + 0.98 + q * 0.15 + 0.05 * Math.sin(x * 3);
       if (bandungInset(x, z) > 0.3) add(n, [x, 0, z, spin(), 0.85 + rnd() * 0.3]);
+    }
+  });
+
+  // Taman barat di ujung Asia Afrika dan padang di belakang gunung: bunga berkelompok.
+  ['BungaR', 'BungaY', 'BungaW', 'BungaV'].forEach((n, q) => {
+    for (let i = 0; i < (lite ? 40 : 110); i++) {
+      const barat = i % 4 === 0;
+      const x = barat ? -8.6 + rnd() * 2.1 : -4.2 + rnd() * 9.6;
+      const z = barat ? -6.2 + rnd() * 6.8 : 6.4 + rnd() * 3.5;
+      if (insetLama(x, z) < 0.35 || Math.abs(bandungH(x, z)) > 0.05 || onPijak(x, z, 0.24) || (barat && Math.abs(z + 2.65) < 0.6)) continue;
+      if (Math.sin(x * 1.7 + q * 1.5) + Math.sin(z * 2.3 - x * 0.8 + q) < 0.15) continue;
+      add(n, [x, 0, z, spin(), 0.9 + rnd() * 0.35]);
     }
   });
 
@@ -419,10 +445,10 @@ export function bandungPlants(lite = false) {
     if (h < -0.02 || edgeR(a) - rr < 0.18) continue;
     if (z > -3.65 && z < -0.55 && Math.abs(x) < 5.75) continue;
     if (diAspal(x, z)) continue;
-    if (Math.hypot(x - PAVILION.x, z - PAVILION.z) < 1.6 || Math.hypot(x - TARI.x, z - TARI.z) < 0.95 || onRailBed(x, z) || inStasiun(x, z, 0.1) || jarakKawah(x, z) < 2.45 || onPijak(x, z, 0.17) || onTitian(x, z, 0.1)) continue;
+    if (Math.hypot(x - PAVILION.x, z - PAVILION.z) < 1.6 || Math.hypot(x - TARI.x, z - TARI.z) < 0.95 || onRailBed(x, z) || inStasiun(x, z, 0.1) || onPijak(x, z, 0.17) || onTitian(x, z, 0.1)) continue;
     if (Math.abs(x - FALL_X) < 1.05 && z > 1 && z < 3) continue;
     if (!offTrail(x, z) || (Math.abs(x - DEK.x) < 0.9 && Math.abs(z - DEK.z) < 0.75) || Math.hypot(x - MATA_AIR.x, z - MATA_AIR.z) < 0.75) continue;
-    // Di depan dek hanya rumput: semak menutup pandangan ke danau.
+    // Di depan dek hanya rumput: semak menutup pandangan ke padang dan laut.
     const pandang = z > DEK.z && Math.abs(x - 0.9) < 3;
     if (h > 1.9 && !pandang && rnd() < 0.3) add('Semak', [x, h - 0.03, z, spin(), 0.8 + rnd() * 0.8]);
     else if (h < 0.05 || h > 1.9 || rnd() < 0.3) add(rnd() < 0.5 ? 'RumputA' : 'RumputB', [x, h - 0.01, z, spin(), 0.8 + rnd() * 0.7]);
@@ -439,8 +465,19 @@ export function setBandungReady(on) {
 }
 export const bandungReady = () => ready;
 
-const REACH = 18;
-const near = (wx, wz) => Math.abs(wx - BANDUNG.x) < REACH && Math.abs(wz - BANDUNG.z) < REACH;
+const near = (wx, wz) => wx > BANDUNG.x - 21 && wx < BANDUNG.x + 46 && wz > BANDUNG.z - 24 && wz < BANDUNG.z + 33;
+
+/** Lantai Stasiun Bandung (scripts/blender/pulau_bandung.py): peron, lorong tengah, dua anak tangga ke taman. */
+export const LANTAI_STASIUN = 0.18;
+export function stasiunY(x, z) {
+  const mx = Math.abs(x - TARI.x);
+  const mz = STASIUN_Z - z; // bingkai model: +z ke rel
+  if (mx < 1.95 && mz > -0.36 && mz < 0.55) return LANTAI_STASIUN;
+  if (mx < 0.44 && mz > -1.6 && mz <= -0.36) return LANTAI_STASIUN;
+  if (mx < 0.55 && mz > -1.74 && mz <= -1.6) return 0.12;
+  if (mx < 0.63 && mz > -1.88 && mz <= -1.74) return 0.06;
+  return null;
+}
 
 /** Tinggi pijakan di titik dunia (tanah, jembatan, tangga, dek), atau null bila bukan di sini. */
 export function bandungGroundY(wx, wz) {
@@ -448,26 +485,44 @@ export function bandungGroundY(wx, wz) {
   const b = onBridge(wx, wz);
   const deck = b.side < 0.62 && b.s >= 0 && b.s <= BRIDGE.len ? deckY(b.s) : null;
   const { x, z } = worldToBandung(wx, wz);
+  if (deck === null && diPangkal(x, z)) return PANGKAL.y;
   if (bandungInset(x, z) < 0) return deck;
   let y = bandungH(x, z);
   if ((Math.abs(x) < 5.75 && z > -3.65 && z < -0.6) || diAspal(x, z)) y = 0.04;
+  if (x > 18) {
+    const m = menaraY(x, z);
+    if (m !== null) return Math.max(m, y);
+    if (diDermaga(x, z, 0.04)) return DERMAGA_Y;
+    if (jarakDanau(x, z) < 0) return Math.max(y, AIR_DANAU);
+  }
   if (inPavilion(x, z)) y = 0.19;
   if (Math.hypot(x - TARI.x, z - TARI.z) < TARI.r) y = TARI.floor;
   if (onTitian(x, z, 0.06)) y = titianY(x);
   if (onRailBed(x, z)) y = Math.max(y, 0); // rel menutup alur sungai
+  const st = stasiunY(x, z);
+  if (st !== null) y = Math.max(y, st);
   const t = trailAt(x, z);
   if (t.d < TRAIL_HALF + 0.06) y = t.y;
   if (Math.abs(x - DEK.x) < 0.65 && Math.abs(z - DEK.z) < 0.5) y = DEK_FLOOR;
+  else if (diWarung(x, z)) y = WARUNG.y;
   return deck === null ? y : Math.max(y, deck);
 }
 
-/** Boleh berdiri di titik dunia ini? Dataran, jembatan, tangga batu, dan dek kawah. */
+/** Boleh berdiri di titik dunia ini? Dataran, jembatan, tangga batu, dan dek puncak. */
 export function bandungStand(wx, wz) {
   if (!ready || !near(wx, wz)) return false;
   const b = onBridge(wx, wz);
   if (b.side < 0.3 && b.s > -0.7 && b.s < BRIDGE.len + 0.3) return true;
   const { x, z } = worldToBandung(wx, wz);
+  if (diPangkal(x, z, 0.12)) return true;
   if (bandungInset(x, z) < 0.3 || inSate(x, z, 0.12) || Math.hypot(x - LAPANGAN.x, z - LAPANGAN.z) < LAPANGAN.kolam + 0.06 || inMenara(x, z, 0.1)) return false;
+  if (z > 14 && selatanInset(x, z) > 0.3) return true; // padang dan bukitnya
+  if (x > 18) {
+    const m = menaraPijak(x, z);
+    if (m !== null) return m;
+  }
+  if (x > 14.8) return diDermaga(x, z, -0.08) || jarakDanau(x, z) > 0.1;
+  if (diWarung(x, z, 0.14) && (x < DEK.x - 0.66 || (z > DEK.z - 0.36 && z < DEK.z + 0.32))) return true;
   if (z > DEK.z - 0.52 && z < DEK.z + 0.32 && Math.abs(x - DEK.x) < 0.47) return true;
   if (trailAt(x, z).d < TRAIL_HALF - 0.04) return true;
   if (Math.abs(x) < 5.75 && z > -3.7 && z < -1.6) return true; // jalan, juga di atas sungai
@@ -481,7 +536,7 @@ export const BANDUNG_STORY = {
   name: 'Pulau Bandung',
   eyebrow: 'Prolog · Kota asal Eli',
   longDesc:
-    'Dari mimpi seorang anak kecil dengan hobi tari tradisional, perjalanan ini dimulai.\n\nSebelum audisi dan panggung theater, ada Bandung, kota asal Eli. Di taman depan stasiun, dua selendang menari di panggung kecil. Di belakangnya ada jembatan Asia Afrika dengan pesan di dinding kolongnya, Jalan Braga dengan lukisan di kaki lima, angkot hijau, lapangan dengan air mancur dan gerobak batagor, Gedung Sate di ujungnya, kebun teh, dan Kawah Putih yang bersembunyi di belakang gunung.\n\nDari panggung itu ada jejak kaki kecil. Ikuti, dan kamu akan menjalani satu hari Helisma sepulang sekolah.\n\nTempat-tempatnya miniatur, letaknya didekatkan, dan semua nama toko karangan. Setelah puas berkeliling, naik kereta atau menyeberang jembatan bambu ke Pulau Tunas, tempat Bab I dimulai.',
+    'Dari mimpi seorang anak kecil dengan hobi tari tradisional, perjalanan ini dimulai.\n\nSebelum audisi dan panggung theater, ada Bandung, kota asal Eli. Di taman depan stasiun, dua selendang menari di panggung kecil. Di belakangnya ada jembatan Asia Afrika dengan pesan di dinding kolongnya, Jalan Braga dengan lukisan di kaki lima, angkot hijau, lapangan dengan air mancur dan gerobak batagor, Gedung Sate di ujungnya, jalan rindang ke danau pasar apung di belakangnya, kebun stroberi, kampung warna-warni, menara pandang di antara pinus, kebun teh, dan padang bunga menghadap laut di belakang gunung.\n\nDari panggung itu ada jejak kaki kecil. Ikuti, dan kamu akan menjalani satu hari Helisma sepulang sekolah.\n\nTempat-tempatnya miniatur, letaknya didekatkan, dan semua nama toko karangan. Setelah puas berkeliling, naik kereta, naik kereta cepat dari Bandung Selatan, atau menyeberang jembatan bambu di belakang stasiun ke Pulau Tunas, tempat Bab I dimulai.',
   accent: BANDUNG.color,
 };
 
@@ -555,5 +610,11 @@ export const BANDUNG_LANDMARKS = [
   spot('bandung-pesan', 'Baca pesan di jembatan', JPO.x, JPO.z, 0.95),
   spot('bandung-sate', 'Lihat Gedung Sate', SATE.x - 0.95, SATE.z, 1.1),
   spot('bandung-lampu', 'Nyalakan bulatan satenya', LAPANGAN.x - 1.25, LAPANGAN.z, 1.0),
+  // Bandung Timur.
+  ...PERAHU.map((p) => spot(`bandung-perahu-${p.id}`, `Lihat perahu ${p.id === 'jajan' ? 'jajanan' : p.id}`, p.x, p.z, 1.15)),
+  spot('bandung-danau', 'Baca papan danau', PAPAN_DANAU.x, PAPAN_DANAU.z, 1.0),
+  spot('bandung-kampung', 'Baca gapura', GAPURA_KAMPUNG.x, GAPURA_KAMPUNG.z, 0.95),
+  ...BEDENG.map((b, i) => spot(`bandung-stroberi-${i}`, 'Petik stroberi', b.x, b.z, 1.05)),
+  spot('bandung-kios', 'Cium bunganya', KIOS.x, KIOS.z + 0.5, 1.05),
   spot('bandung-papan', 'Lihat papan Pulang Manggung', PAPAN.x, PAPAN.z, 1.3),
 ];

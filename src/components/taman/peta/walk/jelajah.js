@@ -11,6 +11,7 @@
  */
 import { adaPada, WARGA } from '../linimasa/daftarWarga';
 import { DEK, bandungToWorld } from '../linimasa/bandung';
+import { MENARA_P } from '../linimasa/timur';
 import { cityY } from '../tanah';
 import { ISLAND_BY_ID, LINIMASA_LANDMARKS, STATIONS, linimasaActive } from '../linimasa/layout';
 import { getKisahRead } from '../linimasa/kisahRead';
@@ -73,11 +74,15 @@ export const KEJUTAN = [
 ];
 
 const dek = bandungToWorld(DEK.x, DEK.z);
+const barat = bandungToWorld(-7.9, -2.8);
+const menara = bandungToWorld(MENARA_P.x, MENARA_P.z);
 /** Titik pandang: berdiri di sini, nama tempat di kejauhan muncul. */
 export const PANDANG = [
   { id: 'pandang-pulau', x: -11.4, z: 12, r: 1.2, teropong: true },
   { id: 'pandang-bandung', x: 11.6, z: 11.8, r: 1.2, teropong: true },
   { id: 'pandang-kawah', x: dek.x, z: dek.z, r: 0.9, lini: true },
+  { id: 'pandang-tepi', x: barat.x, z: barat.z, r: 0.6, lini: true },
+  { id: 'pandang-menara', x: menara.x, z: menara.z, r: 0.75, lini: true },
 ];
 
 // ------------------------------------------------------------ keadaan
@@ -115,8 +120,8 @@ export function setJelajah(next) {
 
 let nomor = 0;
 /** bawah: tampil di bawah layar, karena balon obrolan sedang di atas. */
-export const kabari = (judul, teks = '', bawah = false) => {
-  const pesan = { no: ++nomor, judul, teks, bawah };
+export const kabari = (judul, teks = '', bawah = false, cerita = false) => {
+  const pesan = { no: ++nomor, judul, teks, bawah, cerita };
   if (tahan) tahan.pesan = pesan;
   else setJelajah({ pesan });
 };

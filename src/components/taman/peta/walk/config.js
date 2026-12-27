@@ -5,6 +5,7 @@
  * ditaruh di 0,6, setinggi mata warga. Gerbang 4,4 unit terasa megah
  * dari bawah, sama seperti kota yang dilihat dari jalan.
  */
+import { HALTE_KOSONG_LANDMARK } from '../linimasa/muter';
 import { KERETA_LANDMARKS } from '../linimasa/jadwalKereta';
 import { LEPAS, bolehLepas } from '../linimasa/jejakSenja';
 import { MAIN_LANDMARKS } from '../linimasa/mainPulau';
@@ -16,7 +17,8 @@ import { LINIMASA_LANDMARKS } from '../linimasa/layout';
 import { NAMA_LANDMARKS } from '../linimasa/namaStasiun';
 import { PAPAN_KOTA_LANDMARK } from '../linimasa/papanKota';
 import { BANGKU_LANDMARKS } from './bangku';
-import { NAIK_LANDMARK, TURUN_LANDMARK } from '../linimasa/naikAngkot';
+import { CEPAT_LANDMARKS } from '../linimasa/cepat';
+import { NAIK_LANDMARKS, TURUN_LANDMARK } from '../linimasa/naikAngkot';
 import { PANDANG_LANDMARKS } from './jelajah';
 import { LAPAK, OMIKUJI, PAPAN_ACARA, POHON_TAMAN } from '../town/tataLetak';
 import { CICIPAN, berlangsung, kiosBuka } from '../acara';
@@ -93,7 +95,9 @@ export const WALK_LANDMARKS = [
       return !bolehLepas();
     },
   },
-  NAIK_LANDMARK,
+  ...NAIK_LANDMARKS,
+  HALTE_KOSONG_LANDMARK,
+  ...CEPAT_LANDMARKS,
   TURUN_LANDMARK,
   { id: 'duduk-berdiri', label: 'Berdiri', x: 1e6, z: 1e6, radius: 0 },
   { id: 'pohon', label: 'Hampiri Pohon Terakhir', x: 0, z: 0, radius: 3.3 },
@@ -144,6 +148,8 @@ export function createWalkBus() {
     interactAt: null,
     // Turun dari Kereta Kenangan, atau lewati perjalanannya (diisi pengendali): ('kereta-turun') => void
     kereta: null,
+    // Tombol penumpang di kereta: ('pandangan' | 'henti') => void
+    penumpang: null,
     // Naik kereta langsung ke stasiun pilihan (PindahPulau): (id stasiun) => void
     pergi: null,
     // Penjaga memanggil kereta ke stasiun: (id) => void; keretaTiba() = sudah berhenti di sana

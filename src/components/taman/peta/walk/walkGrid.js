@@ -28,9 +28,11 @@ import { ISLAND_FLAT_R, islandGroundY } from '../PetaIsland';
 import { edt1d } from './edt';
 
 export const GRID_CELL = 0.1;
-// 40: termasuk Kepulauan Kereta Kenangan di seberang selat (sampai ±38).
+// Dari −40 (Kepulauan Kereta Kenangan di seberang selat) sampai +57 (Bandung Selatan).
 export const GRID_HALF = 40;
-const N = Math.round((GRID_HALF * 2) / GRID_CELL);
+export const GRID_MAKS = 62;
+export const GRID_N = Math.round((GRID_HALF + GRID_MAKS) / GRID_CELL);
+const N = GRID_N;
 
 // Segitiga yang lebih lebar dari ini = tanah/langit/air, bukan rintangan.
 const BIG_TRI = 10;

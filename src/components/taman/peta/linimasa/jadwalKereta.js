@@ -92,6 +92,7 @@ export function tahanKereta(elapsed, dt, id) {
 /** Kecepatan rata-rata dan batas lama perjalanan langsung (tanpa singgah). */
 const LAJU_LANGSUNG = 2.6;
 const TUTUP_PINTU = 1.8;
+const LAMA_REM = 1.6;
 let langsung = null;
 export const lamaLangsung = (jarak) => Math.min(30, Math.max(6, Math.abs(jarak) / LAJU_LANGSUNG));
 
@@ -114,6 +115,19 @@ export function mulaiLangsung(elapsed, ke, paling = 0) {
     next: S.island || S.id,
   };
 }
+/** Penumpang minta berhenti (atau jalan lagi) di tengah rel; true bila keretanya sekarang berhenti. */
+export function hentikanLangsung(elapsed) {
+  if (!langsung) return false;
+  if (langsung.henti) langsung.henti = null;
+  else {
+    const { s, dir } = posisiKereta(elapsed);
+    if (dir === 0) return false;
+    langsung.henti = STATIONS.reduce((a, b) => (Math.abs(stopC(b) - s) < Math.abs(stopC(a) - s) ? b : a)).id;
+  }
+  return Boolean(langsung.henti);
+}
+/** Stasiun tempat turun selama kereta dihentikan. */
+export const turunHenti = () => langsung?.henti ?? null;
 export const tujuanLangsung = () => langsung?.ke ?? null;
 /** Awal dan akhir perjalanan langsung (jarak rel), untuk garis jalur di layar. */
 export const ruteLangsung = () => langsung && { from: langsung.from, to: langsung.to, ke: langsung.ke };
@@ -144,10 +158,10 @@ export function panggilDatang(elapsed, id) {
   langsung = { ...dasar, from, t0: elapsed, dur: Math.max(2, Math.abs(to - from) / LAJU_DATANG) };
 }
 
-/** Akhiri: kereta tinggal di stasiun tujuan dan jadwal biasa berlanjut dari sana. */
-export function akhiriLangsung(elapsed) {
+/** Akhiri: kereta tinggal di stasiun `ke` (biasanya tujuannya) dan jadwal biasa berlanjut dari sana. */
+export function akhiriLangsung(elapsed, ke = langsung?.ke) {
   if (!langsung) return;
-  const leg = LEGS.find((l) => l.at === langsung.ke);
+  const leg = LEGS.find((l) => l.at === ke);
   langsung = null;
   geser += leg.start + 0.01 - (jamKereta(elapsed) % LOOP);
 }
@@ -181,7 +195,16 @@ export function setPenumpang(dari) {
  * Di stasiun singgah, jamnya ditahan sebentar supaya sempat menekan "Turun".
  */
 export function jalanPenumpang(elapsed, dt) {
-  if (langsung) return { ...posisiKereta(elapsed), turun: null };
+  if (langsung) {
+    // Mengerem dan melaju lagi dengan halus: waktunya sendiri yang melambat.
+    const L = langsung;
+    if (elapsed > L.t0) {
+      const laju = L.laju ?? 1;
+      L.laju = L.henti ? Math.max(0, laju - dt / LAMA_REM) : Math.min(1, laju + dt / LAMA_REM);
+      L.t0 += dt * (1 - L.laju);
+    }
+    return { ...posisiKereta(elapsed), turun: null };
+  }
   const k = trainS(jamKereta(elapsed));
   if (k.dir !== 0) {
     rider.at = null;
@@ -217,6 +240,7 @@ export const KERETA_LANDMARKS = [
   {
     id: 'kereta-turun',
     get label() {
+      if (langsung?.henti) return `Turun di ${NAMA[langsung.henti]}`;
       return langsung ? `Langsung sampai di ${NAMA[langsung.ke]}` : `Turun di ${NAMA[rider.at] ?? 'stasiun ini'}`;
     },
     x: 1e6,

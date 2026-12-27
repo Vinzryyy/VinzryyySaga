@@ -8,7 +8,7 @@
  * ikut mati bila suara kota dimatikan.
  *
  *   playTrainSfx(name, level, pan, note)
- *   name ∈ chuff | clack | whistle | hiss | bell | door | boom | angklung | klakson | kendang | gong | piringan | tin | tit | tuang
+ *   name ∈ chuff | clack | whistle | hiss | bell | door | boom | angklung | klakson | kendang | gong | piringan | tin | tit | tuang | petik | tok
  *   note: frekuensi (Hz) angklung dan piringan, atau pukulan kendang (dang | dut | pak)
  *   level 0..1 (sudah termasuk jarak), pan -1..1
  */
@@ -192,6 +192,22 @@ const RECIPES = {
     tone(ctx, d, t, f * 1.004, 0.014 * l, 0.02, 0.7);
     tone(ctx, d, t, f / 2, 0.014 * l, 0.012, 0.6);
     for (let i = 0; i < 3; i++) burst(ctx, d, t + Math.random() * 0.4, 0.012, 0.004 * l, 'highpass', 3500, 0.6, 0.001);
+  },
+  // Senar gitar dipetik (note = Hz): terang di awal, lalu bulat dan pelan.
+  petik: (ctx, d, l, f = 330) => {
+    const t = ctx.currentTime;
+    tone(ctx, d, t, f, 0.026 * l, 0.004, 1.1, 'triangle');
+    tone(ctx, d, t, f * 2, 0.009 * l, 0.003, 0.5);
+    tone(ctx, d, t, f * 3.01, 0.004 * l, 0.002, 0.28);
+    burst(ctx, d, t, 0.02, 0.006 * l, 'bandpass', 2400, 1, 0.001);
+  },
+  // Kentongan tukang cuanki: dua ketuk bambu.
+  tok: (ctx, d, l) => {
+    const t = ctx.currentTime;
+    for (const at of [0, 0.17]) {
+      tone(ctx, d, t + at, 860, 0.022 * l, 0.001, 0.26, 'triangle', 0.92);
+      burst(ctx, d, t + at, 0.02, 0.012 * l, 'bandpass', 1500, 2, 0.001);
+    }
   },
   gong: (ctx, d, l) => {
     const t = ctx.currentTime;
