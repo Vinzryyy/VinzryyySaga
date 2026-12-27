@@ -33,7 +33,7 @@ export const revoiceUpdate = (projects = ELI_PROJECTS) => {
 const WRITTEN = [
   {
     date: '2026-12-27',
-    title: 'Hanbok merah dan rok berekor di Lemari Eli',
+    title: 'Hanbok merah di Lemari Eli',
     text: 'Atasan Hanbok Merah berpita, dan Rok Ekor Hitam yang pendek di depan dan panjang di belakang. Keduanya bisa dipadukan dengan baju lain, atau langsung lengkap di Setelan Hanbok Malam.',
     to: '/mini-games/lemari',
     icon: 'ri-t-shirt-line',

@@ -51,7 +51,7 @@ const SiteUpdates = () => {
       </div>
       <ul className="grid gap-2 sm:grid-cols-2">
         {items.map((u) => (
-          <li key={`${u.date}-${u.title}`}>
+          <li key={`${u.date}-${u.title}`} className="min-w-0">
             <Link
               to={u.to}
               className="group flex items-start gap-3 rounded-2xl border border-[color:var(--retro-brown-dark)]/10 bg-white/60 px-4 py-3 hover:border-[color:var(--retro-burgundy)]/30 hover:bg-white transition-colors"
