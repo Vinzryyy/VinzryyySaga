@@ -12,7 +12,7 @@
  */
 
 import React, { useEffect, useMemo, useState } from 'react';
-import { isTheaterEntry, pickBaseline } from '../../lib/showMilestone';
+import { baselineEndMs, isTheaterEntry, pickBaseline } from '../../lib/showMilestone';
 
 const startOfToday = () => {
   const d = new Date();
@@ -100,7 +100,7 @@ const LiveCounter = ({ events, careerStats }) => {
 
   // Newer of the show log and siteConfig baseline (lib/showMilestone).
   const { total: baselineTheater, asOfDate: baselineAsOfDate } = pickBaseline(careerStats, showLog);
-  const asOfMs = baselineAsOfDate ? new Date(baselineAsOfDate).getTime() : null;
+  const asOfMs = baselineEndMs(baselineAsOfDate);
 
   const stats = useMemo(() => {
     const todayMs = today.getTime();

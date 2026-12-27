@@ -1,7 +1,7 @@
 {
   "source": "Manual show log",
-  "totalShows": 417,
-  "asOfDate": "2026-11-12",
+  "totalShows": 420,
+  "asOfDate": "2026-12-08",
   "totals": {
     "centers": 49,
     "solos": 9,
@@ -27,10 +27,10 @@
     },
     {
       "setlist": "Ramune no Nomikata",
-      "count": 81,
+      "count": 82,
       "centerCount": 13,
       "firstDate": "2020-11-15",
-      "lastDate": "2026-10-04",
+      "lastDate": "2026-12-03",
       "units": [
         {
           "name": "Usotsuki na Dachou",
@@ -137,10 +137,10 @@
     },
     {
       "setlist": "Dream Bakudan",
-      "count": 16,
+      "count": 17,
       "centerCount": 0,
       "firstDate": "2026-04-18",
-      "lastDate": "2026-10-17",
+      "lastDate": "2026-12-08",
       "units": [
         {
           "name": "Kinjirareta Futari",
@@ -150,10 +150,10 @@
     },
     {
       "setlist": "Pertaruhan Cinta",
-      "count": 11,
+      "count": 12,
       "centerCount": 0,
       "firstDate": "2025-10-12",
-      "lastDate": "2026-09-26",
+      "lastDate": "2026-12-05",
       "units": [
         {
           "name": "Sahabat Atau Cinta",
@@ -4778,6 +4778,69 @@
       "partner": null,
       "lineup": null,
       "note": null
+    },
+    {
+      "no": 418,
+      "day": "Kamis",
+      "date": "2026-12-03",
+      "setlist": "Ramune no Nomikata",
+      "unitSong": null,
+      "position": null,
+      "partner": null,
+      "lineup": null,
+      "note": null
+    },
+    {
+      "no": 419,
+      "day": "Sabtu",
+      "date": "2026-12-05",
+      "setlist": "Pertaruhan Cinta",
+      "unitSong": null,
+      "position": null,
+      "partner": null,
+      "lineup": null,
+      "note": null
+    },
+    {
+      "no": 420,
+      "day": "Selasa",
+      "date": "2026-12-08",
+      "setlist": "Dream Bakudan",
+      "unitSong": null,
+      "position": null,
+      "partner": null,
+      "lineup": null,
+      "note": null
+    }
+  ],
+  "specials": [
+    {
+      "id": "R1",
+      "day": "Sabtu",
+      "date": "2026-02-21",
+      "title": "Z vs Alpha",
+      "note": "Show Ramadan"
+    },
+    {
+      "id": "R2",
+      "day": "Minggu",
+      "date": "2026-02-22",
+      "title": "JKT48 School 2026",
+      "note": "Show Ramadan"
+    },
+    {
+      "id": "R3",
+      "day": "Sabtu",
+      "date": "2026-02-28",
+      "title": "Love Dream Passion",
+      "note": "Show Ramadan"
+    },
+    {
+      "id": "R4",
+      "day": "Kamis",
+      "date": "2026-03-05",
+      "title": "The Challengers",
+      "note": "Show Ramadan"
     }
   ]
 }
