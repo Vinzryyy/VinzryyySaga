@@ -16,6 +16,7 @@ import { KAYU } from './bangku';
 import { pantai, sedangAda, temukan } from './jelajah';
 import { pasang, useDekat } from './pasang';
 import { LAYANG_JATUH, getTitipan, pungut, subscribeTitipan } from './titipan';
+import TitipanKota from './TitipanKota';
 import { sampleSdf } from './walkGrid';
 
 const DIAM = { walkIgnore: true, noBatch: true, noCast: true };
@@ -326,6 +327,7 @@ export default function KejutanWaktu({ bus, lite }) {
       {sedangAda({ jam: [5, 8] }, jam) && <Kabut bus={bus} lite={lite} jam={jam} />}
       <Genangan bus={bus} lite={lite} />
       <LayangJatuh />
+      <TitipanKota />
       {KAYU.map((b) => (
         <group key={b.id} position={[b.x, islandGroundY(b.x, b.z) + 0.14, b.z]} rotation={[0, Math.atan2(b.ux, b.uz), 0]}>
           <mesh geometry={BATANG} material={KAYU_MAT} castShadow receiveShadow />

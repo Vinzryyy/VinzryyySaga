@@ -263,6 +263,26 @@ export const PAGES = {
     title: 'Sanggar Tari · ArmeniacaTown',
     description: 'Ikuti irama kendang di depan cermin sanggar, dan lihat selendang ikut menari satu per satu. Ruang kenangan buatan penggemar di Pulau Bandung.',
   },
+  townRumahNenek: {
+    path: '/armeniacaTown/rumah-nenek',
+    title: 'Rumah Nenek · ArmeniacaTown',
+    description: 'Kacamatanya hilang lagi. Masuk ke rumah kecil di kampung ArmeniacaTown dan bantu mencarinya. Cerita rekaan buatan penggemar.',
+  },
+  townRumahTetangga: {
+    path: '/armeniacaTown/rumah-tetangga',
+    title: 'Rumah Dua Tetangga · ArmeniacaTown',
+    description: 'Satu ruangan, dua gaya: kiri ramai, kanan rapi, dan satu laci di tengahnya. Rumah kecil di kampung ArmeniacaTown. Cerita rekaan buatan penggemar.',
+  },
+  townDapurSelai: {
+    path: '/armeniacaTown/dapur-selai',
+    title: 'Dapur Selai · ArmeniacaTown',
+    description: 'Tungku menyala, panci tembaga menunggu. Aduk selai aprikot pelan-pelan dan tulis labelnya di dapur kampung ArmeniacaTown. Cerita rekaan buatan penggemar.',
+  },
+  townBengkelLentera: {
+    path: '/armeniacaTown/bengkel-lentera',
+    title: 'Bengkel Lentera · ArmeniacaTown',
+    description: 'Rumah paling gelap di jalan barat ternyata penuh lentera. Pilih kertasnya dan nyalakan satu di depan pintunya. Cerita rekaan buatan penggemar.',
+  },
   townTeater: {
     path: '/armeniacaTown/teater',
     title: 'Gedung Teater · ArmeniacaTown',

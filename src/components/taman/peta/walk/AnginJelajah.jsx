@@ -21,6 +21,8 @@ import { setSiraman } from './bangku';
 import Kamera from './Kamera';
 import SuaraTempat from './SuaraTempat';
 import { tujuanTitipan } from './titipan';
+import { tujuanCerita } from '../../cerita/tempat';
+import CeritaKota from '../../cerita/CeritaKota';
 import { PANDANG, TEMPAT, aktif, getJelajah, kabari, kataAngin, pilihTujuan, setJelajah, tandai } from './jelajah';
 import { jarakKe, petaInjak, rute, sebar } from './ruteJalan';
 import { sampleSdf } from './walkGrid';
@@ -182,7 +184,7 @@ function Angin({ bus, isMobile, count }) {
       const S = sebar(s.peta, bus.pose.x, bus.pose.z);
       if (!S) return false;
       // Titipan yang tujuannya sudah di depan mata tidak ditunjuk lagi.
-      const antar = tujuanTitipan();
+      const antar = tujuanTitipan() ?? tujuanCerita();
       const bawa = antar && Math.hypot(antar.x - bus.pose.x, antar.z - bus.pose.z) > 2 ? antar : null;
       const T = pilihTujuan((x, z, r) => jarakKe(S, x, z, r), count >= UNLOCK_THRESHOLD ? HIDDEN_DISCOVERY_DEFS : [], s.lewati, bawa);
       if (!T) return false;
@@ -335,6 +337,7 @@ export default function AnginJelajah({ bus, isMobile, count }) {
       <Angin bus={bus} isMobile={isMobile} count={count} />
       <Pengamat bus={bus} />
       <KejutanPantai bus={bus} isMobile={isMobile} />
+      <CeritaKota />
     </>
   );
 }

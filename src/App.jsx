@@ -101,6 +101,10 @@ const TamanArsipIngatanPage = lazy(() => import('./pages/TamanArsipIngatan')); /
 const TamanKolamKataPage = lazy(() => import('./pages/TamanKolamKata')); // r3
 const TamanMenaraJamPage = lazy(() => import('./pages/TamanMenaraJam')); // r4
 const TamanSanggarPage = lazy(() => import('./pages/TamanSanggar')); // dalam Sanggar Tari, Pulau Bandung
+const TamanRumahNenekPage = lazy(() => import('./pages/TamanRumahNenek')); // Rumah Nenek, cerita Tas Pos
+const TamanRumahTetanggaPage = lazy(() => import('./pages/TamanRumahTetangga')); // Rumah Dua Tetangga, cerita Tas Pos
+const TamanDapurSelaiPage = lazy(() => import('./pages/TamanDapurSelai')); // Dapur Selai, cerita Tas Pos
+const TamanBengkelLenteraPage = lazy(() => import('./pages/TamanBengkelLentera')); // Bengkel Lentera, cerita Tas Pos
 const TamanTeaterPage = lazy(() => import('./pages/TamanTeater')); // dalam Gedung Teater, Pulau Tunas
 // r5 — anfiteater, arsip donasi (Sorotan Kebaikan, data/galeriKebaikan.js).
 const TamanPanggungSorotanPage = lazy(() => import('./pages/TamanPanggungSorotan'));
@@ -309,6 +313,10 @@ function AppShell() {
             <Route path="/armeniacaTown/r3" element={<TamanKolamKataPage />} />
             <Route path="/armeniacaTown/r4" element={<TamanMenaraJamPage />} />
             <Route path="/armeniacaTown/sanggar" element={<TamanSanggarPage />} />
+            <Route path="/armeniacaTown/rumah-nenek" element={<TamanRumahNenekPage />} />
+            <Route path="/armeniacaTown/rumah-tetangga" element={<TamanRumahTetanggaPage />} />
+            <Route path="/armeniacaTown/dapur-selai" element={<TamanDapurSelaiPage />} />
+            <Route path="/armeniacaTown/bengkel-lentera" element={<TamanBengkelLenteraPage />} />
             <Route path="/armeniacaTown/teater" element={<TamanTeaterPage />} />
             <Route path="/armeniacaTown/r5" element={<TamanPanggungSorotanPage />} />
             <Route path="/armeniacaTown/r6" element={<TamanAulaPage />} />

@@ -31,12 +31,20 @@
  * bisa disapa di mode jalan kaki, dengan cerita satu baris.
  */
 
-import React, { useContext, useEffect, useState } from 'react';
+import React, { useContext, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useFrame } from '@react-three/fiber';
 import Warga from './Warga';
 import { PetaWalkContext } from './walk/context';
 import { diam, ucapkan } from './walk/suaraWarga';
-import { WARGA_KOTA, obrolan } from './walk/titipan';
-import { HOMES, S, STORY_AUTO_DISMISS_MS, TREE, browse, storyKid, watch } from './wargaRoute';
+import { WARGA_KOTA, WARGA_TITIPAN, ditunggu, obrolan } from './walk/titipan';
+import { catatUid, letak } from '../cerita/hadir';
+import { sapaCerita } from '../cerita/tempat';
+import { ID_TAMU } from '../cerita/mejaPanjang';
+import { PEMBUAT_BERTOPI } from '../cerita/pembuatSpec';
+import { getSinema, subscribeSinema } from '../cerita/sinema';
+import { getAdegan, getTas, kataSesudah, subscribeTas } from '../cerita/tasPos';
+import { townHour } from './dayClock';
+import { HOMES, S, personKey, planOf, STORY_AUTO_DISMISS_MS, TREE, browse, storyKid, watch } from './wargaRoute';
 import { BANGKU_KAMPUNG, KAMPUNG, PENJUAL, POHON_TAMAN, SUMUR, TIKAR } from './town/tataLetak';
 import { akhirPekan } from './acara';
 
@@ -243,7 +251,7 @@ export const VILLAGER_DEFS = [
       seed: 34,
     },
     speed: 0.28,
-    home: 'H5',
+    home: 'H4',
     lantern: 'R',
     sleep: [20.5, 5],
     day: { siang: [browse('a1'), browse('c1')], malam: [watch(7)], larut: 'home' },
@@ -345,7 +353,7 @@ export const VILLAGER_DEFS = [
       seed: 37,
     },
     speed: 0.42,
-    home: 'H5',
+    home: 'H0',
     sleep: [19.2, 6.4],
     day: {
       sore: [storyKid(0), S([2.6, 0.45], { wait: [4, 6], act: 'play' })],
@@ -399,7 +407,7 @@ export const VILLAGER_DEFS = [
   },
   // Penjual tetap lima lapak: buka pagi, tutup petang (akhir pekan sampai pasar malam usai).
   penjual(0, 'jual-jeruk', 'H0', 'Jeruknya baru datang. Cicip dulu, belinya kapan-kapan.', { body: 'stout', outfit: 'shirt', top: '#c8743a', apron: '#efe6d6', bottom: '#4a4036', skin: '#d8b090', hair: '#2a1f1a', hairStyle: 'short', gear: ['headband'], seed: 41 }),
-  penjual(1, 'jual-sate', 'H6', 'Apinya jangan ditinggal. Kalau ditinggal, dia yang masak sendiri.', { body: 'medium', outfit: 'happi', top: '#8e3230', collar: '#f0e6d0', obi: '#2f2a28', bottom: '#33302e', skin: '#c89a74', hair: '#1e1a16', hairStyle: 'spiky', gear: ['headband'], seed: 42 }),
+  penjual(1, 'jual-sate', 'H2', 'Apinya jangan ditinggal. Kalau ditinggal, dia yang masak sendiri.', { body: 'medium', outfit: 'happi', top: '#8e3230', collar: '#f0e6d0', obi: '#2f2a28', bottom: '#33302e', skin: '#c89a74', hair: '#1e1a16', hairStyle: 'spiky', gear: ['headband'], seed: 42 }),
   penjual(2, 'jual-selai', 'H7', 'Resepnya cuma dua: aprikot yang matang, dan sabar.', { body: 'elder', outfit: 'robe', top: '#8a6a8a', accent: '#b494b0', pattern: 'stripes', collar: '#f2e8dc', obi: '#5a4458', apron: '#f2ead8', skin: '#e0bc98', hair: '#cfc8c0', hairStyle: 'bun', seed: 43 }),
   penjual(3, 'jual-apel', 'H2', 'Yang agak miring bentuknya biasanya paling manis.', { body: 'medium', outfit: 'dress', top: '#6f8f5a', apron: '#f4ead6', skin: '#e8c8a8', hair: '#4a3020', hairStyle: 'braid', hairPin: '#d8483a', socks: '#ffffff', shoes: '#6a4028', seed: 44 }),
   penjual(4, 'jual-dango', 'H4', 'Tiga di satu tusuk. Kalau empat, tidak sempat ngobrol.', { body: 'short', outfit: 'happi', top: '#4a6a8a', collar: '#f0e6d0', obi: '#d8a0a8', bottom: '#3a3a40', skin: '#e0bc98', hair: '#3a2618', hairStyle: 'bob', gear: ['headband'], seed: 45 }),
@@ -416,11 +424,11 @@ export const VILLAGER_DEFS = [
     route: [
       S([9.25, -7.55], { wait: [12, 18], face: [8.8, -7.3], act: 'sweep' }),
       S([8.75, -5.75], { wait: [12, 18], face: [8.5, -6.2], act: 'sweep' }),
-      S([6.75, -7.45], { wait: [12, 18], face: [7.2, -7.3], act: 'sweep' }),
+      S([6.72, -6.85], { wait: [12, 18], face: [7.2, -6.95], act: 'sweep' }),
     ],
   },
   tetangga('kampung-obrol-a', 0.05, 1.15, 'H1', 'Terus ayamnya masuk ke rumah, duduk, kayak yang punya.', { body: 'stout', outfit: 'dress', top: '#b86a58', apron: '#f0e4d0', skin: '#d8b090', hair: '#2a1f1a', hairStyle: 'bun', socks: '#efe6d6', shoes: '#5a3a28', seed: 47 }),
-  tetangga('kampung-obrol-b', 1.15, 0.05, 'H0', 'Cerita ayam itu sudah tiga kali. Tetap lucu.', { body: 'medium', outfit: 'shirt', top: '#d8c48a', bottom: '#5a5a6a', skin: '#e0bc98', hair: '#3a2a1e', hairStyle: 'short', shoes: '#4a3424', seed: 48 }),
+  tetangga('kampung-obrol-b', 1.15, 0.05, 'H1', 'Cerita ayam itu sudah tiga kali. Tetap lucu.', { body: 'medium', outfit: 'shirt', top: '#d8c48a', bottom: '#5a5a6a', skin: '#e0bc98', hair: '#3a2a1e', hairStyle: 'short', shoes: '#4a3424', seed: 48 }),
   piknik('piknik-a', -0.42, 'Bekalnya cukup buat empat orang. Kami cuma berdua, jadi pas.', { body: 'medium', outfit: 'dress', top: '#e2a8b0', accent: '#ffffff', pattern: 'flowers', longSleeve: false, skin: '#e8c8a8', hair: '#4a3020', hairStyle: 'wavy', socks: '#ffffff', shoes: '#a05a4a', seed: 49 }),
   piknik('piknik-b', 0.42, 'Tadinya mau baca buku. Terus rumputnya enak.', { body: 'medium', outfit: 'shirt', top: '#7a9ab8', bottom: '#4a4a58', skin: '#d8b48e', hair: '#1e1a16', hairStyle: 'curly', shoes: '#3a3a44', seed: 50 }),
   {
@@ -470,7 +478,50 @@ export const VILLAGER_DEFS = [
     day: { siang: [browse('b1'), browse('a3')], malam: 'home', larut: 'home' },
     route: [S([8.1, -5.28], { wait: [30, 45], face: [8.3, -5.75], act: 'floor', gaya: ['belai', 'jongkok'] }), S([7.1, -5.75], { wait: [6, 9], face: [8, -6] })],
   },
+  {
+    // Hanya sesudah cerita Tas Pos tamat: malam hari berkeliling memeriksa lampu.
+    appearAt: 6000,
+    id: 'pembuat-lentera',
+    syarat: () => getTas().tamat,
+    kata: 'Lampu di ujung jalan itu suka malas. Saya temani sebentar, biasanya mau menyala.',
+    story: 'Berkeliling malam memeriksa lampu jalan, satu per satu.',
+    spec: PEMBUAT_BERTOPI,
+    speed: 0.26,
+    home: 'H5',
+    lantern: 'R',
+    day: { pagi: 'home', siang: 'home', sore: 'home' },
+    route: [
+      S([-0.5, 2.7], { wait: [10, 16], face: TREE, act: 'look-up' }),
+      S([6.9, -6.3], { wait: [14, 22], face: di({ pos: [KAMPUNG.x, 0, KAMPUNG.z] }), act: 'look-up' }),
+      S([-2.4, -7], { wait: [10, 16], face: [0, -8.4], act: 'look-up' }),
+    ],
+  },
 ];
+
+catatUid(VILLAGER_DEFS, 100);
+
+const HP_TETAP = 6;
+const HP_TAMBAHAN = 4;
+/**
+ * HP: selain enam sosok tetap, yang terlibat titipan ikut digambar saat pemain
+ * di dekatnya (yang sedang ditunggu didahulukan). Mengembalikan kunci "7,9,…".
+ */
+export function tambahanHp(x, z, jam, lama = '') {
+  const kini = new Set(lama.split(',').filter(Boolean).map(Number));
+  const dekat = [];
+  VILLAGER_DEFS.forEach((v, i) => {
+    if (i < HP_TETAP || !WARGA_TITIPAN.has(v.id)) return;
+    const plan = planOf(v, personKey(v, jam));
+    if (!plan.route) return;
+    // Titik tempat Warga.jsx memunculkannya.
+    const n = plan.route[((100 + i) * 3) % plan.route.length];
+    const [px, pz] = Array.isArray(n) ? n : n.at;
+    const p = letak(v.id) ?? { x: px, z: pz };
+    const d = Math.hypot(p.x - x, p.z - z);
+    if (d < (kini.has(i) ? 14 : 11)) dekat.push([d - (ditunggu(v.id) ? 100 : 0) - (kini.has(i) ? 1.5 : 0), i]);
+  });
+  return dekat.sort((a, b) => a[0] - b[0]).slice(0, HP_TAMBAHAN).map((q) => q[1]).sort((a, b) => a - b).join(',');
+}
 
 const TownVillagers = ({ count = 0, isMobile = false }) => {
   const walking = useContext(PetaWalkContext);
@@ -486,24 +537,46 @@ const TownVillagers = ({ count = 0, isMobile = false }) => {
   }, [bicara, walking]);
   // Percakapan dimulai di luar pembaru state: obrolan() mencatat titipan.
   const mulai = (i) => {
+    // Penerima surat Tas Pos: percakapannya di layar cerita (CeritaHud.jsx).
+    if (walking && bicara?.i !== i && sapaCerita(VILLAGER_DEFS[i].id)) {
+      setBicara(null);
+      return;
+    }
     if (bicara?.i === i) setBicara(bicara.k + 1 < bicara.kata.length ? { ...bicara, k: bicara.k + 1 } : null);
-    else setBicara({ i, k: 0, kata: walking ? obrolan(VILLAGER_DEFS[i].id, [VILLAGER_DEFS[i].kata ?? VILLAGER_DEFS[i].story]) : [VILLAGER_DEFS[i].story] });
+    else setBicara({ i, k: 0, kata: walking ? [...kataSesudah(VILLAGER_DEFS[i].id), ...obrolan(VILLAGER_DEFS[i].id, [VILLAGER_DEFS[i].kata ?? VILLAGER_DEFS[i].story])] : [VILLAGER_DEFS[i].story] });
   };
+
+  const adegan = useSyncExternalStore(subscribeTas, getAdegan);
+
+  // Selama makan bersama, tamunya digambar di mejanya (cerita/PenutupKota.jsx).
+  const panggung = useSyncExternalStore(subscribeSinema, getSinema).aktif;
+
+  const [tambahan, setTambahan] = useState('');
+  const cek = useRef(0);
+  useFrame(({ camera }, dt) => {
+    if (!isMobile || !walking || (cek.current -= dt) > 0) return;
+    cek.current = 1;
+    const n = tambahanHp(camera.position.x, camera.position.z, townHour(), tambahan);
+    // Yang sedang diajak bicara tidak menghilang di tengah kalimat.
+    if (n !== tambahan && !(bicara && !n.split(',').includes(String(bicara.i)) && bicara.i >= HP_TETAP)) setTambahan(n);
+  });
 
   if (count < 4000) return null;
   const visible = VILLAGER_DEFS.filter((v) => count >= v.appearAt);
-  // HP: maksimal 6 sosok (sudah ada warga + penonton).
-  const capped = isMobile ? visible.slice(0, 6) : visible;
+  // HP: enam sosok tetap (sudah ada warga + penonton) dan beberapa yang dekat.
+  const ekstra = walking ? tambahan.split(',') : [];
+  const tampil = (v, i) => !isMobile || i < HP_TETAP || ekstra.includes(String(i));
   return (
     <>
-      {capped.map((v, i) => (
+      {visible.map((v, i) => !tampil(v, i) || (v.syarat && !v.syarat()) || (panggung && (isMobile || ID_TAMU.has(v.id))) ? null : (
         <Warga
           key={`desa-${i}`}
           def={v}
           uid={100 + i}
           seed={9100 + i * 97}
           count={count}
-          isActive={bicara?.i === i}
+          isActive={bicara?.i === i || adegan?.dengan === v.id}
+          tenang={adegan?.dengan === v.id}
           obrol={walking && bicara?.i === i ? { name: WARGA_KOTA[v.id], line: bicara.kata[bicara.k], more: bicara.k + 1 < bicara.kata.length } : null}
           onSelect={() => mulai(i)}
         />

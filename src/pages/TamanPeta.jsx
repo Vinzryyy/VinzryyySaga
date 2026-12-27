@@ -70,6 +70,9 @@ import { NYALA_ID, ambilCahaya, kabarCahaya, kartuKonser, nyalakanPanggung } fro
 import { kabarKelopak } from '../components/taman/kit/kelopakRuang';
 import { TEMPAT, kabari, setJelajah } from '../components/taman/peta/walk/jelajah';
 import { lakukan } from '../components/taman/peta/acara';
+import { RUTE_BENGKEL, lakukanCerita } from '../components/taman/cerita/tempat';
+import { getAdegan, getTas, subscribeTas, suratBerikut } from '../components/taman/cerita/tasPos';
+import { AdeganCerita, IsiTas, LanjutkanCerita } from '../components/taman/cerita/CeritaHud';
 import { useAdaTeks } from '../components/taman/peta/linimasa/adaTeks';
 import { BUKU_LANDMARK, ambilBuku, punyaBuku } from '../components/taman/peta/linimasa/buku';
 import CapBook from '../components/taman/peta/linimasa/CapBook';
@@ -99,6 +102,7 @@ import LajuGambar, { tingkatDpr } from '../components/taman/kit/LajuGambar';
 import ModelJauh from '../components/taman/kit/ModelJauh';
 import PendarLampu from '../components/taman/peta/PendarLampu';
 import RoomShadows from '../components/taman/kit/RoomShadows';
+import { pill } from '../components/taman/peta/walk/hudStyle';
 import PindahPulau from '../components/taman/peta/walk/PindahPulau';
 import WalkStartButton from '../components/taman/peta/walk/WalkStartButton';
 import {
@@ -211,6 +215,23 @@ const TamanPetaPage = () => {
     setPenjaga(id);
     openPindah();
   };
+  // Cerita Tas Pos: percakapan dan isi tas menjeda mode jalan seperti kartu lain.
+  const adeganCerita = useSyncExternalStore(subscribeTas, getAdegan);
+  const adaTas = useSyncExternalStore(subscribeTas, () => getTas().mulai);
+  const [tasBuka, setTasBuka] = useState(false);
+  const tutupTas = useCallback(() => setTasBuka(false), []);
+  // Cerita yang belum selesai ditawarkan lagi sekali per kunjungan, tidak saat pulang dari ruangan.
+  const [tawarLanjut, setTawarLanjut] = useState(() => !walkResume && Boolean(suratBerikut()));
+  const tutupTawaran = useCallback(() => setTawarLanjut(false), []);
+  const ceritaTampil = Boolean(adeganCerita) || tasBuka || (walkPhase === 'on' && tawarLanjut);
+  const ceritaTuntas = useCallback((id) => {
+    if (id === 'pembuka') kabari('Tas pos dititipkan padamu', isMobile ? 'Tujuh surat. Ketuk Tas untuk membukanya.' : 'Tujuh surat. Buka tas dengan T.');
+    if (id === 'lonceng') return;
+    if (getTas().sampai.includes(id.startsWith('sumur') ? 'sumur' : id)) {
+      playSfx('chime');
+      kabari('Surat sampai', `${getTas().sampai.length} dari 7 surat.`);
+    }
+  }, [isMobile]);
   // Naik setelah Lentera Harapan dilepas, supaya label tombol E ikut berganti.
   const [, setLenteraTick] = useState(0);
   // Pop-up menulis harapan, dan kabar "lentera baru" (tiap 20 kartu dibaca).
@@ -728,8 +749,6 @@ const TamanPetaPage = () => {
     if (!petakPreview) return;
     const { route, id } = petakPreview;
     setPetakPreview(null);
-    // Masuk dari mode jalan kaki: simpan tempat berdiri untuk saat kembali.
-    if (walkPhaseRef.current === 'on') writeWalkResume(walkBus.pose);
     // Mark visited — halo ring akan muncul saat user balik ke peta.
     setPreviewedPetak((prev) => {
       if (prev.has(id)) return prev;
@@ -738,6 +757,11 @@ const TamanPetaPage = () => {
       writePreviewed(next);
       return next;
     });
+    pergiKe(route);
+  };
+  const pergiKe = (route) => {
+    // Masuk dari mode jalan kaki: simpan tempat berdiri untuk saat kembali.
+    if (walkPhaseRef.current === 'on') writeWalkResume(walkBus.pose);
     // Fade to black before navigating — TownPageFade in the room page
     // fades in from black, producing a smooth cross-dissolve.
     setFadingOut(true);
@@ -828,6 +852,14 @@ const TamanPetaPage = () => {
     }
     if (id.startsWith('duduk-')) {
       walkBus.duduk?.(id);
+      return;
+    }
+    if (id.startsWith('cerita-')) {
+      const route = lakukanCerita(id);
+      if (Array.isArray(route)) {
+        playSfx('chime');
+        kabari(...route);
+      } else if (route) pergiKe(route);
       return;
     }
     // Cicipan pasar, papan acara, aprikot, dan lentera (peta/acara.js).
@@ -1008,7 +1040,7 @@ const TamanPetaPage = () => {
   });
 
   const walkPaused = Boolean(
-    selectedPetak || petakPreview || revealed || showCompletion || milestoneReveal || fadingOut || capBookOpen || pindahOpen || lenteraForm || menamaiHalte,
+    selectedPetak || petakPreview || revealed || showCompletion || milestoneReveal || fadingOut || capBookOpen || pindahOpen || lenteraForm || menamaiHalte || ceritaTampil,
   );
   const walkSceneKey = `${armeniacaCount}:${discovered.size}`;
 
@@ -1027,12 +1059,13 @@ const TamanPetaPage = () => {
     if (walkPhase !== 'on' || walkPaused) return undefined;
     const onKey = (e) => {
       const t = e.target;
-      if (!['KeyB', 'KeyM'].includes(e.code) || e.repeat || e.metaKey || e.ctrlKey || (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable))) return;
+      if (!['KeyB', 'KeyT', 'KeyM'].includes(e.code) || e.repeat || e.metaKey || e.ctrlKey || (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable))) return;
       if (e.code === 'KeyB') openCapBook();
       else if (e.code === 'KeyM') {
         setPenjaga(null);
         openPindah();
       }
+      else if (getTas().mulai) setTasBuka(true);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -1201,7 +1234,7 @@ const TamanPetaPage = () => {
           rapat={isMobile && walking}
           discovered={discovered}
           armeniacaCount={armeniacaCount}
-          modalOpen={Boolean(petakPreview) || Boolean(revealed) || capBookOpen || pindahOpen}
+          modalOpen={Boolean(petakPreview) || Boolean(revealed) || capBookOpen || pindahOpen || ceritaTampil}
         />
         <DiscoveryRevealCard def={revealed} onClose={dismissReveal} />
         <DiscoveryCompletionCard
@@ -1219,7 +1252,7 @@ const TamanPetaPage = () => {
         <ArmeMascot
           armeniacaCount={armeniacaCount}
           flyInActive={flyInActive}
-          modalOpen={(isMobile && walking && (adaTeks || walkPrompt === 'kereta-turun')) || Boolean(selectedPetak) || Boolean(petakPreview) || Boolean(revealed) || capBookOpen || pindahOpen}
+          modalOpen={(isMobile && walking && (adaTeks || walkPrompt === 'kereta-turun')) || Boolean(selectedPetak) || Boolean(petakPreview) || Boolean(revealed) || capBookOpen || pindahOpen || ceritaTampil}
           isMobile={isMobile}
           walkQuiet={walking && isMobile}
         />
@@ -1274,6 +1307,28 @@ const TamanPetaPage = () => {
             onActivate={handleWalkActivate}
           />
           {menamaiHalte && <NamaHalteForm />}
+          {walkPhase === 'on' && adaTas && !walkPaused && (
+            <button
+              type="button"
+              onClick={() => setTasBuka(true)}
+              aria-keyshortcuts="T"
+              aria-haspopup="dialog"
+              title="Isi tas pos (T)"
+              className={`${pill} absolute z-20 flex items-center gap-2 ${isMobile ? 'top-[108px] left-[124px] h-9 px-3 text-xs' : 'top-[192px] left-[136px] h-9 px-3.5 text-[13px]'}`}
+            >
+              <i className="ri-mail-line" />
+              <span>Tas</span>
+            </button>
+          )}
+          <AdeganCerita
+            onTuntas={(id) => {
+              ceritaTuntas(id);
+              // Pembuat lentera membukakan pintunya sendiri.
+              if (id === 'ketuk') pergiKe(RUTE_BENGKEL);
+            }}
+          />
+          {tasBuka && <IsiTas onClose={tutupTas} />}
+          {walkPhase === 'on' && tawarLanjut && <LanjutkanCerita onClose={tutupTawaran} />}
           {lenteraForm && <LenteraForm onRelease={releaseWish} onClose={closeLenteraForm} />}
           {lenteraNews && walkPhase === 'on' && !walkPaused && (
             <div

@@ -22,6 +22,7 @@ import PapanNama from './PapanNama';
 import PapanStasiun from './PapanStasiun';
 import Penumpang from './Penumpang';
 import { uLampu } from './kabin';
+import PunggungPapan from './PunggungPapan';
 import HiasanSenja from './HiasanSenja';
 import { JADWAL, POSTER, fontsReady, inkTexture } from './papanTeks';
 import { getIslandLoad, getIslandNear, makeIslandLoader, resetIslandLoad, subscribeIslandLoad } from './islandLoad';
@@ -1266,6 +1267,7 @@ function MomentInk({ m }) {
 function Penanda() {
   return (
     <Model name="penanda">
+      <PunggungPapan />
       {LINIMASA.moments.map((m) => (
         <group key={m.id} position={[m.x, m.y, m.z]} rotation={[0, m.rotY, 0]}>
           <BakedPiece name={PIECE[m.kind](m)} />

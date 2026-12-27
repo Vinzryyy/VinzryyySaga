@@ -91,14 +91,18 @@ K.PAL.update({
     "Felt": ("#b8382e", "cloth"), "Parasol": ("#c0442e", "cloth"), "Teapot": ("#4a3a2e", "plain"),
     "Cup": ("#e8e0d0", "plain"), "TeaJar": ("#8a6a42", "plain"),
     "Ema": ("#c8a878", "wood_h"), "EmaOld": ("#a88a60", "wood_h"), "EmaBlue": ("#4a74b0", "paint"),
-    "PostSea": ("#7a7266", "wood_v"), "PostSeaH": ("#7a7266", "wood_h"), "BoardSea": ("#8e8678", "wood_v"),
-    "BoardSeaH": ("#8e8678", "wood_h"), "Lav0": ("#74679a", "roof"), "Lav1": ("#64588a", "roof"),
-    "Lav2": ("#8a7eac", "roof"), "LavRidge": ("#574c7a", "roof"), "GlassBlue": ("#8cc4d8", "plain"),
+    "PostSea": ("#efe8da", "wood_v"), "PostSeaH": ("#efe8da", "wood_h"), "BoardSea": ("#8cc0e0", "wood_v"),
+    "BoardSeaH": ("#8cc0e0", "wood_h"), "Lav0": ("#74679a", "roof"), "Lav1": ("#64588a", "roof"),
+    "Lav2": ("#8a7eac", "roof"), "LavRidge": ("#574c7a", "roof"),
+    "Biru0": ("#4f8fc4", "roof"), "Biru1": ("#437fb4", "roof"), "Biru2": ("#66a4d4", "roof"),
+    "BiruRidge": ("#376c9c", "roof"),
+    "GlassBlue": ("#8cc4d8", "plain"),
     "Flower0": ("#f2e6f0", "plain"), "Flower1": ("#e8a4bc", "plain"), "Flower2": ("#f4d06a", "plain"),
 })
 
 COPPER = ["Copper0", "Copper0", "Copper1", "Copper2", "Copper0"]
 LAV = ["Lav0", "Lav0", "Lav1", "Lav2", "Lav0"]
+BIRU = ["Biru0", "Biru0", "Biru1", "Biru2", "Biru0"]
 
 
 @contextmanager
@@ -617,6 +621,13 @@ def mercusuar(rng):
                V3(-hb - 0.12, k * 0.016, 0.25), Y, "Rope", segs=12, smooth=False)
 
 
+def mercusuar_biru(rng):
+    """Menara batu dengan rumah lampu putih dan atap biru, sewarna stasiunnya."""
+    with mats(Post="PostSea", PostH="PostSeaH", Board="BoardSea", BoardAlt="PostSea", Lattice="PostSea",
+              Soffit="PostSeaH", Tile0="Biru0", Tile1="Biru1", Tile2="Biru2", RidgeTile="BiruRidge"):
+        mercusuar(rng)
+
+
 # =========================================================== Kedai Langit
 def kedai(rng):
     x0, x1, z0, z1 = -0.75, 0.75, -0.5, 0.25
@@ -786,7 +797,7 @@ def ruang_tunggu(rng):
     x0, x1, z0, z1 = -0.8, 0.8, -0.47, 0.45
     F, T = 0.08, 1.0
     with mats(Post="PostSea", PostH="PostSeaH", Board="BoardSea", BoardH="BoardSeaH", BoardAlt="BoardSea",
-              BoardNew="BoardSea"):
+              BoardNew="BoardSea", BoardNewH="BoardSeaH", Soffit="PostSeaH", Lattice="PostSea"):
         plinth(rng, x0 - 0.04, x1 + 0.04, z0 - 0.04, z1 + 0.04, F, top="Gravel")
         with lv(F, T):
             back = Wall((x1, 0, z0), -X, -Z, x1 - x0)
@@ -840,7 +851,7 @@ def ruang_tunggu(rng):
 
 
 PROPS_ALL = [("TeaterTunas", teater, 0.0, 0.0), ("AulaTunas", aula, 8.0, 0.0), ("PanggungSorot", panggung, 16.0, 0.0),
-             ("MercusuarLangit", mercusuar, 24.0, 0.0), ("KedaiLangit", kedai, 32.0, 0.0), ("RakDoa", rak_doa, 40.0, 0.0),
+             ("MercusuarLangit", mercusuar_biru, 24.0, 0.0), ("KedaiLangit", kedai, 32.0, 0.0), ("RakDoa", rak_doa, 40.0, 0.0),
              ("RuangTunggu", ruang_tunggu, 48.0, 0.0), ("RakDoaEmaAtas", ema_atas, 54.0, 1.0),
              ("RakDoaEmaBawah", ema_bawah, 57.0, 1.0)]
 # Satu GLB per pulau (Tahap 5), resolusi sebanding luasnya (kerapatan texel = atlas 4096 lama).

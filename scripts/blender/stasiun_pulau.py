@@ -15,7 +15,7 @@ Potongan (stasiun-pulau.glb / .webp / -n.webp):
 - StasiunSorot: rumah stasiun kecil dengan lorong tembus di x 0, loket,
   noren dan lentera merah muda, papan pengumuman kayu penuh poster show
   diterangi lampu sorot panggung yang dipasang di kanopi.
-- StasiunLangit: stasiun tepi laut, kayunya memutih kena angin laut,
+- StasiunLangit: stasiun tepi laut, tiang putih, papan biru langit, genteng biru,
   noren biru laut, deretan furin (lonceng angin) di kanopi genteng lavender,
   pelampung kaca dalam jaring, gulungan tambang.
 - StasiunMimpi: stasiun besar (±1,45×) bergenteng merah, menara jam kecil di
@@ -88,9 +88,11 @@ K.PAL.update({
     "PosterE": ("#d8c4ec", "paint"), "Pin": ("#b03a3a", "plain"), "LampBlack": ("#26231f", "steel"),
     "LampLens": ("#f4ecd4", "plain"),
     # Langit Biru: kayu memutih, biru laut, lavender, kaca
-    "PostSea": ("#7a7266", "wood_v"), "PostSeaH": ("#7a7266", "wood_h"), "BoardSea": ("#8e8678", "wood_v"),
-    "BoardSeaH": ("#8e8678", "wood_h"), "NorenSea": ("#2a6a8c", "cloth"), "Lav0": ("#74679a", "roof"),
+    "PostSea": ("#efe8da", "wood_v"), "PostSeaH": ("#efe8da", "wood_h"), "BoardSea": ("#8cc0e0", "wood_v"),
+    "BoardSeaH": ("#8cc0e0", "wood_h"), "NorenSea": ("#2a6a8c", "cloth"), "Lav0": ("#74679a", "roof"),
     "Lav1": ("#64588a", "roof"), "Lav2": ("#8a7eac", "roof"), "LavRidge": ("#574c7a", "roof"),
+    "Biru0": ("#4f8fc4", "roof"), "Biru1": ("#437fb4", "roof"), "Biru2": ("#66a4d4", "roof"),
+    "BiruRidge": ("#376c9c", "roof"),
     "GlassBlue": ("#8cc4d8", "plain"), "GlassGreen": ("#7cb8a0", "plain"), "Tanzaku0": ("#f2e6cc", "cloth"),
     "Tanzaku1": ("#c8ddf0", "cloth"), "Tanzaku2": ("#f0c8d4", "cloth"), "Net": ("#6a5e48", "plain"),
     # Mimpi: genteng merah, nobori
@@ -106,6 +108,7 @@ FLOOR = SK.FLOOR
 PZ1 = 0.55                  # platform edge (rail axis at z 1.15)
 RED = ["Red0", "Red0", "Red1", "Red2", "Red0"]
 LAV = ["Lav0", "Lav0", "Lav1", "Lav2", "Lav0"]
+BIRU = ["Biru0", "Biru0", "Biru1", "Biru2", "Biru0"]
 
 
 @contextmanager
@@ -529,8 +532,8 @@ def sorot(rng):
 def langit(rng):
     plat(rng, -1.9, 1.9, -0.35, steps=[("x0", 0.1, 0.8), ("x1", 0.1, 0.8)])
     with mats(Post="PostSea", PostH="PostSeaH", Board="BoardSea", BoardAlt="BoardSea", BoardH="BoardSeaH",
-              Lattice="PostSea", Soffit="PostSeaH"):
-        small_station(rng, "Langit Biru", "Sorot", "Mimpi", "NorenSea", "LanternRed", LAV, "RidgeTile", None)
+              Lattice="PostSea", Soffit="PostSeaH", BoardNew="BoardSea", BoardNewH="BoardSeaH"):
+        small_station(rng, "Langit Biru", "Sorot", "Mimpi", "NorenSea", "LanternRed", LAV, "BiruRidge", BIRU)
     # furin (wind chimes) all along the canopy edge: glass bell, clapper, paper strip
     y1 = FLOOR + 0.8
     for k in range(11):
