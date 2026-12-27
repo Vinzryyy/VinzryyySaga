@@ -109,4 +109,11 @@ describe('Content-Security-Policy in vercel.json', () => {
     expect(policyFor('/')['connect-src']).toContain('wss://*.firebasedatabase.app');
     expect(read('src/lib/firebase.js')).toMatch(/forceWebSockets\(\)/);
   });
+
+  it('lets the error reporter (public/kentongan.js) send what it finds', () => {
+    // Blocked here it would stay silent, which looks the same as a site without errors.
+    expect(read('public/kentongan.js')).toContain('https://firestore.googleapis.com');
+    expect(policyFor('/')['connect-src']).toContain('https://firestore.googleapis.com');
+    expect(read('index.html')).toContain('<script async src="/kentongan.js" data-situs="armeniaca"></script>');
+  });
 });
