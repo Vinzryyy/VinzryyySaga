@@ -11,6 +11,9 @@ import { bandungToWorld } from '../linimasa/bandung';
 import { linimasaActive } from '../linimasa/layout';
 import { townHour } from '../dayClock';
 import { KISAH_BANDUNG, ceritaDari, tujuanLampion } from '../linimasa/kisahBandung';
+import { letak } from '../../cerita/hadir';
+import { PENJUAL, POHON_TAMAN, TORII } from '../town/tataLetak';
+import { browse, storyKid } from '../wargaRoute';
 import { getJelajah, kabari, pantai, temukan } from './jelajah';
 
 const KEY = 'armeniaca.titipan';
@@ -39,6 +42,7 @@ export const WARGA_KOTA = {
   'taman-sandar': 'Penunggu teman',
   'taman-semut': 'Pengamat semut',
   'kampung-ayam': 'Pemberi makan ayam',
+  'pembuat-lentera': 'Pembuat lentera',
 };
 
 /** kejutan → siapa yang tahu, katanya sebelum dan sesudah kamu menemukannya. */
@@ -59,6 +63,11 @@ const jamDari = (id) => WARGA.find((w) => w.id === id).jam;
 
 /** Layangan kedua jatuh di pantai kota, tidak jauh dari jembatan ke Bandung. */
 export const LAYANG_JATUH = pantai(197, 19.9);
+
+/** Kipas penjual sate tersangkut di rumput, di sisi luar tiang torii. */
+export const KIPAS_JATUH = { x: TORII.pos[0] + Math.cos(TORII.rot) * 0.86, z: TORII.pos[2] - Math.sin(TORII.rot) * 0.86 };
+const titik = (s) => ({ x: s.at[0], z: s.at[1] });
+const TIDUR = { x: POHON_TAMAN[2].pos[0] - 0.45, z: POHON_TAMAN[2].pos[2] + 0.26 };
 
 /** cari: benda harus ditemukan dulu; ke: penerimanya. */
 export const TITIPAN = [
@@ -97,7 +106,7 @@ export const TITIPAN = [
     ke: 'layangan',
     keNama: 'anak layangan di Bandung',
     tujuan: { ...di('layangan'), jam: jamDari('layangan') },
-    cari: { ...LAYANG_JATUH, petunjuk: 'Jatuhnya di pantai kota, dekat jembatan.' },
+    cari: { ...LAYANG_JATUH, temu: 'Layangannya ketemu', petunjuk: 'Jatuhnya di pantai kota, dekat jembatan.' },
     kapan: 'Ia bermain dari pagi sampai menjelang magrib.',
     minta: ['Layanganku yang satu lagi putus. Terbangnya ke arah kota.', 'Kayaknya jatuh di pantai dekat jembatan. Kalau ketemu, bawa ke sini, ya!'],
     ingat: ['Belum ketemu? Warnanya biru, ekornya panjang. Di pantai dekat jembatan.'],
@@ -105,7 +114,78 @@ export const TITIPAN = [
     sesudahDari: ['Yang biru sekarang paling tinggi. Mungkin senang habis jalan-jalan.'],
     sesudahKe: [],
   },
+  // Empat titipan antarwarga kota. `pada`: tempat penerimanya menurut jamnya.
+  {
+    id: 'apel',
+    nama: 'Apel yang miring',
+    dari: 'jual-apel',
+    ke: 'kota-kelopak',
+    keNama: 'anak yang menghitung kelopak, di bunga-bunga barat laut',
+    pada: [{ jam: [6.6, 15], x: -5.8, z: -5.75 }, { jam: [15, 19], ...titik(storyKid(0)) }],
+    kapan: 'Sore ia ikut mendengarkan dongeng, malam sudah pulang.',
+    minta: ['Titip satu apel buat anak yang di dekat bunga. Yang miring, dia sukanya itu.'],
+    ingat: ['Apelnya buat anak yang menghitung kelopak. Dekati pelan-pelan, nanti hitungannya buyar.'],
+    terima: ['Tiga puluh satu, tiga puluh... yah. Eh, apel miring!', 'Ini dihitung satu, atau satu setengah?'],
+    sesudahDari: ['Katanya apelnya dihitung satu setengah. Saya setuju.'],
+    sesudahKe: ['Kelopaknya ada tiga puluh empat. Sama apel jadi tiga puluh lima setengah.'],
+  },
+  {
+    id: 'kipas',
+    nama: 'Kipas yang terbang',
+    dari: 'jual-sate',
+    ke: 'jual-sate',
+    keNama: 'penjual sate bakar',
+    pada: [{ jam: [5.5, 18.4], x: 0.9 * Math.sign(PENJUAL[1].meja[0]), z: PENJUAL[1].meja[1] }],
+    cari: { ...KIPAS_JATUH, temu: 'Kipasnya ketemu', petunjuk: 'Terbawa angin ke arah torii.' },
+    kapan: 'Ia berjualan dari pagi sampai petang.',
+    minta: ['Kipas saya terbawa angin, ke arah torii. Apinya jadi manja, maunya ditiup.'],
+    ingat: ['Kipasnya anyaman bambu, pinggirnya hitam. Kayaknya nyangkut dekat torii.'],
+    terima: ['Nah, ini dia. Lihat, apinya langsung semangat.'],
+    sesudahDari: ['Kipasnya sekarang saya ikat. Kalau terbang lagi, gerobaknya ikut.'],
+    sesudahKe: [],
+  },
+  {
+    id: 'teh',
+    nama: 'Teh yang keburu dingin',
+    dari: 'jual-dango',
+    ke: 'taman-tidur',
+    keNama: 'orang yang tidur siang di taman timur',
+    pada: [{ jam: [7.2, 18.3], ...TIDUR }],
+    kapan: 'Ia di bawah pohon dari pagi sampai petang.',
+    minta: ['Dari tadi teh ini punya orang yang tidur di taman timur. Titip, ya. Jangan dibangunkan.'],
+    ingat: ['Taruh saja di dekatnya. Kalau dia bangun, itu karena wanginya.'],
+    terima: ['Hmm? Aku tidak tidur. Aku memeriksa langit dari dalam.', 'Tehnya masih hangat. Berarti aku tidurnya sebentar.'],
+    sesudahDari: ['Cangkirnya kembali bersih, ada daunnya satu. Itu caranya bilang terima kasih.'],
+    sesudahKe: ['Aku sudah bangun. Ini versi bangunku.'],
+  },
+  {
+    id: 'semut',
+    nama: 'Kabar dari jalan semut',
+    dari: 'taman-semut',
+    ke: 'kampung-ayam',
+    keNama: 'pemberi makan ayam di kampung',
+    pada: [{ jam: [6, 10], x: 8.1, z: -5.28 }, { jam: [10, 15], ...titik(browse('b1')) }, { jam: [15, 18.3], x: 8.1, z: -5.28 }],
+    kapan: 'Siang ia belanja di pasar, malam sudah pulang.',
+    minta: ['Tolong bilang ke yang memberi makan ayam, jagungnya jatuh satu di jalan semut.', 'Bukan mengeluh. Semutnya senang sekali. Mereka cuma kewalahan.'],
+    ingat: ['Pesannya buat yang memberi makan ayam di kampung. Satu jagung, dua ratus semut.'],
+    terima: ['Satu butir, dan mereka angkat bersama-sama?', 'Kalau begitu besok saya jatuhkan dua. Pura-pura tidak sengaja.'],
+    sesudahDari: ['Hari ini jatuhnya dua. Mereka sekarang bikin jalan dua arah.'],
+    sesudahKe: ['Ayamnya curiga jagungnya berkurang dua. Tolong jangan bilang.'],
+  },
 ];
+/** Warga kota yang terlibat titipan: di HP ikut digambar saat pemain mendekat. */
+export const WARGA_TITIPAN = new Set(TITIPAN.flatMap((T) => [T.dari, T.ke]).filter((id) => id in WARGA_KOTA));
+/** Yang sedang ditunggu pemain: penerima barang yang dibawa. */
+export const ditunggu = (id) => TITIPAN.some((T) => T.ke === id && (state[T.id] === 'dibawa' || state[T.id] === 'dicari'));
+/** Penerima titipan sekarang: letak sosoknya, atau tempatnya menurut jam; null bila sudah pulang. */
+function tujuanDari(T, jam) {
+  if (T.pada) {
+    const p = T.pada.find((q) => adaPada(q.jam, jam));
+    // Penjual didatangi dari depan lapaknya, bukan dari belakang meja.
+    return p && T.dari !== T.ke ? letak(T.ke) ?? p : p ?? null;
+  }
+  return adaPada(T.tujuan.jam, jam) ? T.tujuan : null;
+}
 const SAH = new Set(['dicari', 'dibawa', 'selesai']);
 
 // ------------------------------------------------------------ keadaan
@@ -141,7 +221,7 @@ export function pungut(id) {
   if (state[id] !== 'dicari') return;
   ubah(id, 'dibawa');
   const T = TITIPAN.find((t) => t.id === id);
-  kabari('Layangannya ketemu', `Kembalikan ke ${T.keNama}.`);
+  kabari(T.cari.temu, `Kembalikan ke ${T.keNama}.`);
 }
 
 /** Kalimat warga `id` sekarang. Memanggil ini = percakapan dimulai. */
@@ -181,7 +261,8 @@ export function tujuanTitipan(jam = townHour()) {
   for (const T of TITIPAN) {
     const s = state[T.id];
     if (s === 'dicari') return { id: `titip-${T.id}`, jenis: 'titipan', judul: `Mencari: ${T.nama.toLowerCase()}`, nama: T.nama, r: 1.4, x: T.cari.x, z: T.cari.z };
-    if (s === 'dibawa' && adaPada(T.tujuan.jam, jam)) return { id: `titip-${T.id}`, jenis: 'titipan', judul: `Mengantar: ${T.nama.toLowerCase()}`, nama: T.nama, r: 1.6, x: T.tujuan.x, z: T.tujuan.z };
+    const D = s === 'dibawa' ? tujuanDari(T, jam) : null;
+    if (D) return { id: `titip-${T.id}`, jenis: 'titipan', judul: `Mengantar: ${T.nama.toLowerCase()}`, nama: T.nama, r: 1.6, x: D.x, z: D.z };
   }
   return tujuanLampion();
 }

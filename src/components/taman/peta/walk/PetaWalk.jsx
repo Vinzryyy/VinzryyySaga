@@ -15,6 +15,7 @@
  */
 import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from 'react';
 import * as THREE from 'three';
+import { kameraCerita } from '../../cerita/sinema';
 import { useFrame, useThree } from '@react-three/fiber';
 import { getBakedVersion, subscribeBaked } from '../../kit/BakedProps';
 import { islandGroundY, islandStand } from '../PetaIsland';
@@ -873,6 +874,15 @@ export default function PetaWalkController(props) {
       fog.far = WALK.fogFar;
     }
 
+    // Adegan penutup cerita memegang kameranya sendiri (cerita/PenutupKota.jsx).
+    if (kameraCerita.gerak?.(camera, dt, s, state, orbitFog)) {
+      s.duduk = null;
+      if (s.promptId) {
+        s.promptId = null;
+        P.onPrompt?.(null);
+      }
+      return;
+    }
     const active = !P.paused;
 
     // 3. Menoleh.

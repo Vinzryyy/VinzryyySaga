@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { VILLAGER_DEFS } from '../../TownVillagers';
+import { VILLAGER_DEFS, tambahanHp } from '../../TownVillagers';
+import { clearanceAt } from '../../wargaNav';
 import { hujanPada } from '../../cuaca';
 import { ISLAND_FLAT_R, islandWalkLimit } from '../../PetaIsland';
 import { setBandungReady } from '../../linimasa/bandung';
@@ -9,7 +10,7 @@ import { BANGKU } from '../bangku';
 import { KEJUTAN, getJelajah, setJelajah } from '../jelajah';
 import { suaraDi } from '../SuaraTempat';
 import { bandungToWorld } from '../../linimasa/bandung';
-import { KABAR, LAYANG_JATUH, TITIPAN, WARGA_KOTA, getTitipan, obrolan, pungut, semuaKalimat, setTitipan, tujuanTitipan } from '../titipan';
+import { KABAR, LAYANG_JATUH, KIPAS_JATUH, TITIPAN, WARGA_TITIPAN, WARGA_KOTA, getTitipan, obrolan, pungut, semuaKalimat, setTitipan, tujuanTitipan } from '../titipan';
 
 beforeEach(() => {
   setLinimasaActive(true);
@@ -43,7 +44,7 @@ describe('kabar antarwarga', () => {
 
 describe('titipan', () => {
   it('pemberi dan penerima ada, juga di HP', () => {
-    const hp = new Set([...RINGAN, ...VILLAGER_DEFS.slice(0, 6).map((v) => v.id)]);
+    const hp = new Set([...RINGAN, ...VILLAGER_DEFS.slice(0, 6).map((v) => v.id), ...WARGA_TITIPAN]);
     for (const T of TITIPAN) {
       expect(hp.has(T.dari), T.dari).toBe(true);
       expect(hp.has(T.ke), T.ke).toBe(true);
@@ -72,6 +73,43 @@ describe('titipan', () => {
     const r = Math.hypot(LAYANG_JATUH.x, LAYANG_JATUH.z);
     expect(r).toBeGreaterThan(ISLAND_FLAT_R);
     expect(r).toBeLessThan(islandWalkLimit(LAYANG_JATUH.x, LAYANG_JATUH.z, 0));
+  });
+});
+
+describe('titipan warga kota', () => {
+  const kota = TITIPAN.filter((T) => T.pada);
+  const diHp = (id, x, z, jam) => tambahanHp(x, z, jam).split(',').includes(String(VILLAGER_DEFS.findIndex((v) => v.id === id)));
+  it('empat titipan berjalan dari minta sampai sesudah, kalimatnya pendek', () => {
+    expect(kota.map((T) => T.id)).toEqual(['apel', 'kipas', 'teh', 'semut']);
+    for (const T of kota) {
+      expect(obrolan(T.dari, ['a'])).toEqual(['a', ...T.minta]);
+      expect(obrolan(T.dari, ['a'])).toEqual(T.ingat);
+      if (T.cari) pungut(T.id);
+      expect(tujuanTitipan(9)?.nama, T.id).toBe(T.nama);
+      expect(obrolan(T.ke, ['b'])).toEqual(T.terima);
+      expect(tujuanTitipan(9)).toBe(null);
+      expect(obrolan(T.dari, ['a'])).toEqual([...T.sesudahDari, 'a']);
+      if (T.ke !== T.dari) expect(obrolan(T.ke, ['b'])).toEqual([...T.sesudahKe, 'b']);
+      for (const k of [...T.minta, ...T.ingat, ...T.terima, ...T.sesudahDari, ...T.sesudahKe]) expect(k.length, k).toBeLessThanOrEqual(110);
+    }
+  });
+  it('malam larut tidak diantar ke mana-mana; kipasnya di tempat yang bisa didatangi', () => {
+    for (const T of kota) {
+      setTitipan({ [T.id]: 'dibawa' });
+      expect(tujuanTitipan(23.5), T.id).toBe(null);
+    }
+    expect(clearanceAt(KIPAS_JATUH.x, KIPAS_JATUH.z)).toBeGreaterThan(0.05);
+  });
+  it('di HP pemberi dan penerimanya muncul saat didekati, paling banyak empat', () => {
+    for (const T of kota)
+      for (const q of T.pada) {
+        const jam = (q.jam[0] + q.jam[1]) / 2;
+        setTitipan({ [T.id]: 'dibawa' });
+        expect(diHp(T.ke, q.x, q.z, jam), `${T.ke} jam ${jam}`).toBe(true);
+      }
+    setTitipan({});
+    for (const [id, x, z] of [['jual-apel', 0, 5.4], ['jual-sate', 0, 5.4], ['jual-dango', 0, 5.4], ['taman-semut', 10, 5]]) expect(diHp(id, x, z, 9), id).toBe(true);
+    for (let x = -14; x <= 14; x += 2) for (let z = -14; z <= 14; z += 2) expect(tambahanHp(x, z, 12).split(',').length).toBeLessThanOrEqual(4);
   });
 });
 

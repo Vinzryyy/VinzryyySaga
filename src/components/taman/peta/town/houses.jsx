@@ -2,13 +2,14 @@
  * Peta — Rumah-rumah yang berdiri lagi, jendelanya mengikuti jam WIB, dan asap cerobongnya.
  * (Dipecah dari pages/TamanPeta.jsx.)
  */
-import { Suspense, useEffect, useMemo, useRef } from 'react';
+import { Suspense, useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { MAP_THRESHOLDS } from '../constants';
 import { useTownHour } from '../dayClock';
 import { houseChimneyTop, houseGeometries } from '../../kit/houseKit';
 import { ModelBoundary, useBakedModel } from '../BakedModel';
+import { getTas, subscribeTas } from '../../cerita/tasPos';
 import { RUMAH } from './tataLetak';
 import { bangunanLama } from '../linimasa/bahanBangunan';
 
@@ -100,15 +101,17 @@ const RESTORED_HOUSE_DEFS = RUMAH;
 // lagi. Rumah yang lampunya padam berjendela gelap.
 // [nyala senja, padam, nyala subuh, padam subuh] (jam WIB), urut H0–H7.
 const HOUSE_LIGHT_HOURS = [
-  [17.7, 22.2, 5.9, 6.7], // pelukis
+  [17.7, 22.2, 4.3, 6.7], // pelukis, tukang roti (bangun 04.36), anak
   [17.9, 22.0, 5.1, 6.5], // pendongeng, pengetuk pintu
   [18.1, 23.8, 4.9, 6.5], // petani aprikot, penjaga Menara Jam
   [17.8, 22.5, 5.2, 6.4], // tukang kebun, penjaga buku
-  [17.6, 20.9, 5.0, 6.4], // penjaga Telaga, anak
-  [17.9, 21.3, 4.3, 6.3], // tukang roti (bangun 04.36), pembawa air, anak
+  [17.6, 21.3, 5.0, 6.4], // penjaga Telaga, pembawa air, anak
+  [17.5, 23.6, 4.6, 6.3], // pembuat lentera; gelap sampai suratnya sampai (cerita Tas Pos)
   [18.0, 21.7, 5.4, 6.6], // lansia, warga, anak baru
   [17.7, 22.0, 5.6, 6.6], // pembeli, anak
 ];
+const BENGKEL = 5;
+const suratLenteraSampai = () => getTas().sampai.includes('lentera');
 const inHours = (h, a, b) => (a < b ? h >= a && h < b : h >= a || h < b);
 function windowGlow(i, hour, night) {
   const [on, off, dawnOn, dawnOff] = HOUSE_LIGHT_HOURS[i];
@@ -154,6 +157,7 @@ const RestoredHouse = ({ pos, rot, variant, glass }) => {
 };
 export const RestoredHouses = ({ night = 0 }) => {
   const hour = useTownHour();
+  const terang = useSyncExternalStore(subscribeTas, suratLenteraSampai);
   const glass = useMemo(
     () =>
       RESTORED_HOUSE_DEFS.map(
@@ -171,9 +175,11 @@ export const RestoredHouses = ({ night = 0 }) => {
   useEffect(() => () => glass.forEach((m) => m.dispose()), [glass]);
   useEffect(() => {
     glass.forEach((m, i) => {
-      m.emissiveIntensity = windowGlow(i, hour, night);
+      const gelap = i === BENGKEL && !terang;
+      m.color.set(gelap ? '#6f6350' : '#f8d098');
+      m.emissiveIntensity = gelap ? 0.05 : windowGlow(i, hour, night);
     });
-  }, [glass, hour, night]);
+  }, [glass, hour, night, terang]);
   return (
     <>
       {RESTORED_HOUSE_DEFS.map((d, i) => (

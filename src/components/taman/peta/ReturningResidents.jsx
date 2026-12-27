@@ -159,7 +159,7 @@ const WARGA_DEFS = [
     },
     speed: 0.3,
     route: [S([-9.95, 4.15]), [-8.2, 5.2], S([-7.6, 5.6], { wait: [4, 7] }), S([-9.7, 2.82], { wait: [3, 6] })],
-    home: 'H5',
+    home: 'H0',
     lantern: 'R',
     // Tukang roti bangun paling pagi: keluar dengan lentera sebelum subuh.
     sleep: [20.8, 4.6],
@@ -237,7 +237,7 @@ const WARGA_DEFS = [
     },
     speed: 0.32,
     // Halaman kampung dan pohonnya.
-    route: [S([6.9, -6.3]), S([8.9, -6.1], { wait: [4, 7], face: [8, -7], act: 'look-up' }), S([9.1, -7.8], { wait: [4, 7] }), S([7.4, -8.2], { wait: [3, 5], face: [8, -7] })],
+    route: [S([6.9, -6.3]), S([8.9, -6.1], { wait: [4, 7], face: [8, -7], act: 'look-up' }), S([9.1, -7.8], { wait: [4, 7] }), S([9.35, -6.85], { wait: [3, 5], face: [8, -7] })],
     home: 'H2',
     lantern: 'R',
     sleep: [20, 5.2],

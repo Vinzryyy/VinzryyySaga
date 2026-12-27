@@ -118,7 +118,36 @@ function build() {
       cdist[J * M + I] = mn;
     }
   }
-  nav = { dist, cdist };
+  nav = { dist, cdist, asli: null };
+}
+
+/**
+ * Halangan sementara di luar data yang dibakar (meja panjang cerita Tas Pos):
+ * kotak { x, z, rot, hu, hv } setengah ukuran, atau null untuk melepasnya.
+ */
+export function halangi(kotak) {
+  if (!kotak && !nav?.asli) return;
+  ensure();
+  nav.asli ??= nav.dist.slice();
+  nav.dist.set(nav.asli);
+  if (kotak) {
+    const c = Math.cos(kotak.rot);
+    const s = Math.sin(kotak.rot);
+    for (let j = 0; j < N; j++) {
+      const dz = -HALF + (j + 0.5) * CELL - kotak.z;
+      if (Math.abs(dz) > 4) continue;
+      for (let i = 0; i < N; i++) {
+        const dx = -HALF + (i + 0.5) * CELL - kotak.x;
+        if (Math.abs(dx) > 4) continue;
+        const u = Math.max(0, Math.abs(dx * c - dz * s) - kotak.hu);
+        const v = Math.max(0, Math.abs(dx * s + dz * c) - kotak.hv);
+        const k = j * N + i;
+        nav.dist[k] = Math.min(nav.dist[k], Math.hypot(u, v));
+      }
+    }
+  }
+  nav.cdist.set(nav.dist);
+  cache.clear();
 }
 
 function ensure() {

@@ -18,7 +18,9 @@ import { PAPAN_KOTA_LANDMARK } from '../linimasa/papanKota';
 import { BANGKU_LANDMARKS } from './bangku';
 import { NAIK_LANDMARK, TURUN_LANDMARK } from '../linimasa/naikAngkot';
 import { PANDANG_LANDMARKS } from './jelajah';
+import { getTas } from '../../cerita/tasPos';
 import { LAPAK, OMIKUJI, PAPAN_ACARA, POHON_TAMAN } from '../town/tataLetak';
+import { CERITA_LANDMARKS } from '../../cerita/tempat';
 import { CICIPAN, berlangsung, kiosBuka } from '../acara';
 
 export const WALK = {
@@ -93,6 +95,8 @@ export const WALK_LANDMARKS = [
       return !bolehLepas();
     },
   },
+  // Cerita Tas Pos: petugas stasiun dan pintu rumah penerima surat.
+  ...CERITA_LANDMARKS,
   NAIK_LANDMARK,
   TURUN_LANDMARK,
   { id: 'duduk-berdiri', label: 'Berdiri', x: 1e6, z: 1e6, radius: 0 },
@@ -116,7 +120,12 @@ export const WALK_LANDMARKS = [
     },
   })),
   { id: 'acara-papan', label: 'Baca papan acara', x: PAPAN_ACARA.pos[0], z: PAPAN_ACARA.pos[2], radius: 1.1 },
-  { id: 'acara-petik', label: 'Petik aprikot', x: POHON_TAMAN[0].pos[0], z: POHON_TAMAN[0].pos[2], radius: 1.1 },
+  { id: 'acara-petik', label: 'Petik aprikot', x: POHON_TAMAN[0].pos[0], z: POHON_TAMAN[0].pos[2], radius: 1.1,
+    // Diam selama aprikot untuk Tas Pos sedang dipetik, supaya hitungannya tidak membingungkan.
+    get mati() {
+      return getTas().selai === 'dicari';
+    },
+  },
   {
     id: 'acara-lentera',
     label: 'Lepas satu lentera',

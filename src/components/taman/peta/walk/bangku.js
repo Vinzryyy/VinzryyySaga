@@ -7,6 +7,8 @@ import { linimasaActive } from '../linimasa/layout';
 import { GEROBAK, HALTE_KOTA } from '../linimasa/tunasTata';
 import { pantai } from './jelajah';
 import { BALKON, PANDANG_LAUT, PINTU, bolehNaik } from '../linimasa/jejakLangit';
+import { KURSI_PEMAIN, MEJA, diMeja } from '../../cerita/mejaPanjang';
+import { getTas } from '../../cerita/tasPos';
 import { KAMPUNG } from '../town/tataLetak';
 
 const hadap = (x, z, rot, extra) => ({ x, z, ux: Math.sin(rot), uz: Math.cos(rot), ...extra });
@@ -18,7 +20,10 @@ export const KAYU = [72, 292].map((deg) => {
   const r = Math.hypot(p.x, p.z);
   return { id: `duduk-pantai-${deg}`, ...p, ux: p.x / r, uz: p.z / r, dari: -0.5 };
 });
+const [KX, KZ] = diMeja(KURSI_PEMAIN.u, KURSI_PEMAIN.v);
 export const BANGKU = [
+  // Kursi pemain di meja panjang, sesudah cerita Tas Pos tamat; didekati dari belakangnya.
+  { ...hadap(KX, KZ, MEJA.rot + PI), id: 'duduk-meja', dari: -0.35, label: 'Duduk di kursimu', syarat: () => getTas().tamat },
   // Sama dengan WOODEN_BENCH_DEFS (town/street.jsx).
   hadap(6.8, 2.75, -PI * 0.215, { id: 'duduk-panggung-a', min: 4500 }),
   hadap(5.5, 1.3, -PI * 0.043, { id: 'duduk-panggung-b', min: 4500 }),
@@ -42,11 +47,11 @@ let count = 0;
 export const setSiraman = (n) => {
   count = n;
 };
-export const bangkuAda = (b) => (!b.lini || linimasaActive()) && count >= (b.min ?? 0);
+export const bangkuAda = (b) => (!b.lini || linimasaActive()) && (!b.syarat || b.syarat()) && count >= (b.min ?? 0);
 
 export const BANGKU_LANDMARKS = BANGKU.map((b) => ({
   id: b.id,
-  label: 'Duduk sebentar',
+  label: b.label ?? 'Duduk sebentar',
   // Batang pantai didekati dari darat (dari < 0), bangku dari depannya.
   x: b.di?.x ?? b.x + b.ux * (b.dari ?? 0.35),
   z: b.di?.z ?? b.z + b.uz * (b.dari ?? 0.35),

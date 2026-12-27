@@ -43,6 +43,7 @@ import { balasLambai, selingan, selinganBaru } from '../kit/figureSelingan';
 import { manusia } from '../kit/manusia';
 import { gerakPenuh, irama, iramaBaru } from '../kit/irama';
 import { createLantern } from './wargaLantern';
+import { lenteraMenyala } from '../cerita/tasPos';
 import {
   poseBow,
   poseBreath,
@@ -259,7 +260,7 @@ function applyPlan(s, def, key) {
   leg(s);
 }
 
-const Warga = ({ def, uid, seed, count, isActive, onSelect, obrol = null }) => {
+const Warga = ({ def, uid, seed, count, isActive, onSelect, obrol = null, tenang = false }) => {
   const payung = useRef(null);
   const teduh = useRef(0);
   const groupRef = useRef();
@@ -800,6 +801,17 @@ const Warga = ({ def, uid, seed, count, isActive, onSelect, obrol = null }) => {
       lp = -0.06;
     } else {
       idle(moving ? 0.5 : 1.5, 1);
+      // Lentera baru di depan bengkel: yang lewat menoleh sebentar.
+      const L = lenteraMenyala();
+      if (L && moving) {
+        const lx = L[0] - s.x;
+        const lz = L[1] - s.z;
+        const ke = wrap(Math.atan2(lx, lz) - s.yaw);
+        if (lx * lx + lz * lz < 2.6 && Math.abs(ke) < 1.5) {
+          ly = Math.max(-1.05, Math.min(1.05, ke));
+          lp = -0.22;
+        }
+      }
     }
     s.lookYaw = approach(s.lookYaw, ly, 4, dt);
     s.lookPitch = approach(s.lookPitch, lp, 4, dt);
@@ -1082,7 +1094,7 @@ const Warga = ({ def, uid, seed, count, isActive, onSelect, obrol = null }) => {
         <primitive object={fig.mesh} />
         <mesh ref={payung} visible={false} geometry={payungGeo(seed / 97, (m.headY + m.hs) * 0.62)} material={PAYUNG_MAT} userData={PAYUNG_DATA} raycast={noRay} />
         {isActive && obrol && <Gelembung {...obrol} y={(m.headY + m.hs) + 0.34} bubble={0} />}
-        {isActive && !obrol && (
+        {isActive && !obrol && !tenang && (
           <Html
             position={[0, m.headY + 0.45, 0]}
             center
