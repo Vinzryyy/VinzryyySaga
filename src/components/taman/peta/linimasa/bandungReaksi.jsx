@@ -11,7 +11,7 @@ import KelopakTerbang from '../../kit/KelopakTerbang';
 import PotBunga, { bentukKelopak } from '../../kit/PotBunga';
 import { NADA_KELOPAK, RUANG_KELOPAK, ambilKelopak, jumlahKelopak, kabarKelopakBaru, sudah, totalKelopak } from '../../kit/kelopakRuang';
 import { getJelajah, kabari, setJelajah } from '../walk/jelajah';
-import { BANDUNG, CRATER, DEK, GEROBAK, JPO, LUKISAN_BRAGA, PESAN_ARMENIACA, TOKO, TOKO_Z, bandungInset, bandungToWorld, worldToBandung } from './bandung';
+import { BANDUNG, DEK, GEROBAK, JPO, LUKISAN_BRAGA, PESAN_ARMENIACA, TOKO, TOKO_Z, bandungInset, bandungToWorld, worldToBandung } from './bandung';
 import { KELOPAK_BANDUNG, LAGU, LAMA_LAGU, POT, catat, sentuhBandung, sentuhan } from './bandungSentuh';
 import { lampLit, uNight } from './cahayaBandung';
 
@@ -343,19 +343,15 @@ const POSTER = [
   (g, w, h) => {
     bingkaiPoster(g, w, h, '#bfe0dc');
     bukit(g, w, h - 16, h * 0.42, 44, 2.2, '#cbb98e');
-    g.fillStyle = '#6fc7c9';
+    // Matahari di atas laut, dilihat dari puncak.
+    g.fillStyle = '#ffd27a';
     g.beginPath();
-    g.ellipse(w / 2, h * 0.58, w * 0.36, 62, 0, 0, 7);
+    g.arc(w * 0.62, h * 0.26, 46, 0, 7);
     g.fill();
-    g.fillStyle = 'rgba(255,255,255,.75)';
-    for (let i = 0; i < 7; i++) {
-      g.beginPath();
-      g.arc(w * (0.32 + i * 0.06), h * (0.5 - 0.045 * i), 20 + i * 5, 0, 7);
-      g.fill();
-    }
+    bukit(g, w, h - 16, h * 0.26, 34, 3.1, '#6f9a58');
     g.fillStyle = '#5a4634';
     g.fillRect(16, h - 104, w - 32, 88);
-    teks(g, 'Naik ke kawah', w / 2, h - 48, 42, '#f7ead0', w - 60);
+    teks(g, 'Naik ke puncak', w / 2, h - 48, 42, '#f7ead0', w - 60);
   },
   (g, w, h) => {
     bingkaiPoster(g, w, h, '#7a2a3c');
@@ -537,7 +533,7 @@ export default function KoleksiBandung({ play }) {
       dekat.current = kini;
       setJelajah({ koleksi: kini ? RUANG : null });
     }
-    // Kelopak kawah: hadiah sesampainya di dek.
+    // Kelopak puncak: hadiah sesampainya di dek.
     if (kini && camera.position.y > DEK.y && camera.position.y < DEK.y + 1.2) {
       const p = worldToBandung(camera.position.x, camera.position.z);
       if (Math.hypot(p.x - DEK.x, p.z - DEK.z) < 0.6) lepas('kawah');
@@ -560,7 +556,6 @@ export default function KoleksiBandung({ play }) {
         <group position={POT} rotation={[0, 0.7 + Math.PI, 0]} scale={0.85}>
           <PotBunga ruang={RUANG} pos={[0, 0, 0]} warna={warna} />
         </group>
-        <Kepul map={UAP} pos={[CRATER.x, CRATER.y + 0.05, CRATER.z]} n={30} lebar={1.8} naik={0.95} besar={1.0} tebal={0.34} />
         <Kepul map={UAP} pos={[GEROBAK.x - 0.28, 0.72, GEROBAK.z]} n={7} lebar={0.07} naik={0.7} besar={0.24} tebal={0.8} id="gerobak" lama={4} />
         <Kepul map={NADA} pos={[X('PiringanHitam') - 0.2, 0.7, TOKO_Z - 0.62]} n={5} lebar={0.34} naik={0.65} besar={0.13} tebal={1} tumbuh={0.3} redup={false} id="piringan" lama={LAMA_LAGU} />
       </group>

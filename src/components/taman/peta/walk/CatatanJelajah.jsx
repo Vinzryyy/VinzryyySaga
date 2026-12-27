@@ -4,6 +4,8 @@ import { KEJUTAN, TEMPAT, aktif, getJelajah, subscribeJelajah } from './jelajah'
 import BungaKelopak from '../../kit/BungaKelopak';
 import { RUANG_KELOPAK, getKelopak, jumlahKelopak, subscribeKelopak, totalKelopak } from '../../kit/kelopakRuang';
 import { JUDUL_BANDUNG, KISAH_BANDUNG, getKisah, jumlahLembar, subscribeKisah, tamat } from '../linimasa/kisahBandung';
+import { BAGIAN, JUDUL_MUTER, getMuter, muterLengkap, subscribeMuter } from '../linimasa/muter';
+import { SINGGAH, getSinggah, subscribeSinggah } from '../linimasa/singgah';
 import { linimasaActive } from '../linimasa/layout';
 import { TITIPAN, getTitipan, subscribeTitipan } from './titipan';
 
@@ -12,6 +14,8 @@ export default function CatatanJelajah() {
   const titip = useSyncExternalStore(subscribeTitipan, getTitipan);
   const kelopak = useSyncExternalStore(subscribeKelopak, getKelopak);
   const kisah = useSyncExternalStore(subscribeKisah, getKisah);
+  const muter = useSyncExternalStore(subscribeMuter, getMuter);
+  const singgah = useSyncExternalStore(subscribeSinggah, getSinggah);
   const adaTitipan = TITIPAN.filter((t) => titip[t.id]);
   const tempat = TEMPAT.filter(aktif);
   const judul = 'text-lg font-semibold';
@@ -73,6 +77,55 @@ export default function CatatanJelajah() {
                 </li>
               );
             })}
+          </ul>
+          <h3 className={`${judul} mt-5`} style={huruf}>
+            Tempat singgah
+          </h3>
+          <p className="mt-1 text-sm opacity-75">
+            {singgah.length} dari {SINGGAH.length} kenangan Eli di Bandung, dari ceritanya sendiri di live.
+          </p>
+          <ul className="mt-3 grid gap-x-6 gap-y-3 text-sm leading-snug sm:grid-cols-2">
+            {SINGGAH.map((T) =>
+              singgah.includes(T.id) ? (
+                <li key={T.id}>
+                  <b className="block text-base" style={huruf}>
+                    {T.judul}
+                  </b>
+                  {T.teks}
+                  <span className="mt-1 block text-xs opacity-70">{T.sumber}</span>
+                </li>
+              ) : (
+                <li key={T.id} className="italic opacity-75">
+                  {T.petunjuk}
+                </li>
+              ),
+            )}
+          </ul>
+          <h3 className={`${judul} mt-5`} style={huruf}>
+            {JUDUL_MUTER}
+          </h3>
+          <p className="mt-1 text-sm opacity-75">
+            {muter.nama
+              ? `Rutenya lengkap. Halte terakhirnya bernama ${muter.nama}.`
+              : muterLengkap(muter)
+                ? 'Semua cerita terkumpul. Halte di pantai barat menunggu namanya.'
+                : `${muter.ada.length} dari ${BAGIAN.length} cerita tentang kenapa tempat-tempat di Pulau Bandung ada.`}
+          </p>
+          <ul className="mt-3 grid gap-x-6 gap-y-3 text-sm leading-snug sm:grid-cols-2">
+            {BAGIAN.map((B) =>
+              muter.ada.includes(B.id) ? (
+                <li key={B.id}>
+                  <b className="block text-base" style={huruf}>
+                    {B.judul}
+                  </b>
+                  {B.lembar}
+                </li>
+              ) : (
+                <li key={B.id} className="italic opacity-75">
+                  {B.petunjuk}
+                </li>
+              ),
+            )}
           </ul>
         </>
       )}

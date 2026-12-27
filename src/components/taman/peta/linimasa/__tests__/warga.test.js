@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { ANGKOT, PIJAK, TITIAN, bandungInset, bandungStand, bandungToWorld, setBandungReady, titianY } from '../bandung';
+import { ANGKOT, PIJAK, TITIAN, bandungGroundY, bandungInset, bandungStand, bandungToWorld, setBandungReady, titianY } from '../bandung';
 import { PEJALAN, RINGAN, WARGA, adaPada } from '../daftarWarga';
 import { linimasaGroundY, linimasaStand, setLinimasaActive } from '../layout';
 
@@ -76,5 +76,14 @@ describe('titian dan batu pijak', () => {
   });
   it('batu pijak di daratan', () => {
     for (const [x, z] of PIJAK) expect(bandungInset(x, z)).toBeGreaterThan(0.15);
+  });
+
+  it('yang di peron berdiri dan duduk di atas lantai peron, bukan di dalamnya', () => {
+    setBandungReady(true);
+    for (const id of ['petugas', 'penumpang']) {
+      const p = bandungToWorld(...WARGA.find((w) => w.id === id).di);
+      expect(bandungGroundY(p.x, p.z), id).toBeCloseTo(0.18, 3);
+    }
+    setBandungReady(false);
   });
 });

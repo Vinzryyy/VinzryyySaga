@@ -11,6 +11,7 @@ import { makeRng } from '../../kit/rng';
 import { kabari } from '../walk/jelajah';
 import { GAPURA, LAPANGAN, REL_Z, bandungH, bandungReady, worldToBandung } from './bandung';
 import { lampLit } from './cahayaBandung';
+import { getMuter, punyaMuter, subscribeMuter } from './muter';
 import { JUDUL_BANDUNG, KISAH_BANDUNG, getKisah, lengkap, punyaCerita, setKisah, subscribeKisah, tandaiLepas } from './kisahBandung';
 
 const SOFT = { walkIgnore: true, noCast: true, noShadow: true };
@@ -102,6 +103,7 @@ const TANDA_GEO = (() => {
 })();
 const TANDA_MAT = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
 export function TandaKisah({ warga, y }) {
+  const muter = useSyncExternalStore(subscribeMuter, getMuter);
   const kisah = useSyncExternalStore(subscribeKisah, getKisah);
   const ref = useRef(null);
   useFrame(({ clock }) => {
@@ -109,7 +111,7 @@ export function TandaKisah({ warga, y }) {
     ref.current.position.y = y + 0.025 * Math.sin(clock.elapsedTime * 2);
     ref.current.rotation.z = 0.12 * Math.sin(clock.elapsedTime * 0.9);
   });
-  if (!punyaCerita(warga, kisah)) return null;
+  if (!punyaCerita(warga, kisah) && !punyaMuter(warga, muter)) return null;
   return <mesh ref={ref} geometry={TANDA_GEO} material={TANDA_MAT} position={[0, y, 0]} userData={SOFT} raycast={ayem} />;
 }
 

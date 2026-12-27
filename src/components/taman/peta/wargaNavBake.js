@@ -13,7 +13,7 @@
  * Pita rintangan warga 0,1–0,82 di atas tanah, lebih rendah dari pemain
  * (yang melangkahi 0,24): bangku dan batu pijakan ikut dihindari warga.
  */
-import { GRID_CELL, GRID_HALF, buildWalkGrid, createWalkGrid } from './walk/walkGrid.js';
+import { GRID_CELL, GRID_HALF, GRID_N, buildWalkGrid, createWalkGrid } from './walk/walkGrid.js';
 import { NAV_CELL, NAV_HALF, NAV_N } from './wargaNav.js';
 
 const STEP = 0.1;
@@ -66,7 +66,7 @@ export async function bakeWargaNav(scene) {
     };
     step();
   });
-  const big = Math.round((GRID_HALF * 2) / GRID_CELL);
+  const big = GRID_N;
   const i0 = Math.round((GRID_HALF - NAV_HALF) / GRID_CELL);
   const rows = [];
   let blocked = 0;

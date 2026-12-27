@@ -7,7 +7,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { isMotionOff } from '../../../lib/motionPref';
 import { WATER_Y, islandGroundY, islandWalkLimit } from './PetaIsland';
-import { BASAH, hujan } from './cuaca';
+import { BASAH, SORE, hujan } from './cuaca';
 import { PAVILION, bandungToWorld } from './linimasa/bandung';
 import { linimasaActive, linimasaStand } from './linimasa/layout';
 import { AULA, HALTE_KOTA } from './linimasa/tunasTata';
@@ -15,6 +15,7 @@ import { AULA, HALTE_KOTA } from './linimasa/tunasTata';
 const TETAP = { walkIgnore: true, noBatch: true, noCast: true, noShadow: true };
 const noRay = () => null;
 const KELABU = [new THREE.Color('#2b3244'), new THREE.Color('#a9b2ba')];
+const HANGAT = new THREE.Color('#f0d3a8');
 const _c = new THREE.Color();
 const _o = new THREE.Object3D();
 const P = bandungToWorld(PAVILION.x, PAVILION.z);
@@ -80,7 +81,7 @@ export default function Hujan({ isMobile, golden = 1, bus }) {
   useEffect(() => {
     const A = asal.current;
     return () => {
-      if (h.current <= 0) return;
+      if (h.current <= 0 && !A.sore) return;
       gl.toneMappingExposure = A.expo;
       if (A.fog) A.fog.color.copy(A.warna);
       A.bahan.forEach((b, m) => {
@@ -93,12 +94,18 @@ export default function Hujan({ isMobile, golden = 1, bus }) {
   useFrame(({ camera, clock }, dt) => {
     const mau = hujan();
     const A = asal.current;
-    if (h.current <= 0 && mau <= 0) {
+    if (h.current <= 0 && mau <= 0 && SORE.v < 0.004) {
+      if (A.sore) {
+        A.sore = false;
+        if (A.fog) A.fog.color.copy(A.warna);
+        A.fog = null;
+      }
       A.expo = gl.toneMappingExposure;
       if (mesh.current.visible) mesh.current.visible = kubah.current.visible = riak.current.visible = false;
       return;
     }
     const v = (h.current = mau > h.current ? Math.min(mau, h.current + dt * 0.25) : Math.max(mau, h.current - dt * 0.25));
+    A.sore = SORE.v >= 0.004;
     const tenang = isMotionOff();
     const W = bus?.jalan;
     // Di dalam gerbong jendelanya tertutup; di bawah atap hujan hanya di luar.
@@ -114,7 +121,9 @@ export default function Hujan({ isMobile, golden = 1, bus }) {
     _c.copy(KELABU[0]).lerp(KELABU[1], golden);
     U.uWarna.value.copy(_c).lerp(WHITE, 0.2 + 0.3 * golden);
 
-    gl.toneMappingExposure = A.expo * (1 - 0.16 * v);
+    // Tanpa hujan pencahayaannya tidak disentuh: jamnya bisa berganti selagi di Bandung.
+    if (v > 0) gl.toneMappingExposure = A.expo * (1 - 0.16 * v);
+    else A.expo = gl.toneMappingExposure;
     const f = scene.fog;
     if (f) {
       // React memasang kabut baru saat jamnya berubah: warna asalnya dibaca ulang.
@@ -122,7 +131,7 @@ export default function Hujan({ isMobile, golden = 1, bus }) {
         A.fog = f;
         A.warna.copy(f.color);
       }
-      f.color.copy(A.warna).lerp(_c, 0.7 * v);
+      f.color.copy(A.warna).lerp(HANGAT, 0.55 * SORE.v * (1 - v)).lerp(_c, 0.7 * v);
     }
     kubah.current.position.copy(camera.position);
     kubah.current.material.color.copy(_c);

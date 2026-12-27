@@ -4,6 +4,7 @@ import { getCaps, subscribeCaps } from './capStasiun';
 import CapSvg from './CapTinta';
 import { CeritaDiBuku, PenutupDiBuku } from './DaftarCerita';
 import { HALAMAN, PULAU, berikutnya, jumlahSinggah, jumlahTemuan } from './isiBuku';
+import { FotoStasiun, LembarDiBuku } from './FotoDiBuku';
 import KartuKenangan from './KartuKenangan';
 import { KarcisDiBuku } from './KartuKarcis';
 import { getKisahRead, subscribeKisahRead } from './kisahRead';
@@ -80,7 +81,7 @@ function PetaRute({ caps, lanjut, onBuka }) {
   );
 }
 
-export function Perjalanan({ onBuka, onNaik }) {
+export function Perjalanan({ onBuka, onNaik, onLihat }) {
   const caps = useCaps();
   const N = berikutnya(caps);
   const n = jumlahSinggah(caps);
@@ -112,6 +113,7 @@ export function Perjalanan({ onBuka, onNaik }) {
               <p className="mt-1 text-sm">Bukumu lengkap. Semua pulau, semua kisah, dan malam lenteranya sudah kamu lewati.</p>
             )}
           </section>
+          <LembarDiBuku onLihat={onLihat} />
           <KarcisDiBuku />
           <p className="text-xs opacity-80">Tersimpan di perangkat ini saja. Karya penggemar.</p>
         </>
@@ -149,7 +151,7 @@ function Temuan({ H }) {
   );
 }
 
-export function Tempat({ id, onNaik }) {
+export function Tempat({ id, onNaik, onLihat }) {
   const caps = useCaps();
   const H = HALAMAN.find((q) => q.id === id);
   const at = caps[id];
@@ -178,6 +180,7 @@ export function Tempat({ id, onNaik }) {
               </button>
             </div>
           )}
+          <FotoStasiun id={id} onLihat={onLihat} />
         </>
       }
       kanan={

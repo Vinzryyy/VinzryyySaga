@@ -1,7 +1,7 @@
 /**
  * Yang tampak dari jejak.js di Pulau Bandung: telapak kaki yang menyala
  * bergantian, cahaya di perhentian berikutnya, dan tari rampak di akhir.
- * Juga uap: kawah, kaki air terjun, dan gerobak batagor.
+ * Juga uap: kaki air terjun, dan gerobak batagor.
  *
  * "Jeda animasi" / prefers-reduced-motion: jejak menyala rata, uap diam.
  */
@@ -11,11 +11,12 @@ import * as THREE from 'three';
 import { isMotionOff } from '../../../../lib/motionPref';
 import { makeRng } from '../../kit/rng';
 import { nightOf, useTownHour } from '../dayClock';
-import { BANDUNG, CRATER, FALL_X, GEROBAK, TARI, bandungReady, worldToBandung } from './bandung';
+import { BANDUNG, FALL_X, GEROBAK, TARI, bandungReady, worldToBandung } from './bandung';
 import { Selendang } from './bandungHidup';
 import { uNight } from './cahayaBandung';
 import { gadisBerangkat, getKisah } from './kisahBandung';
 import { kabari } from '../walk/jelajah';
+import { singgahDi } from './singgah';
 import { baruLanjut } from './ceritaPulau';
 import { jemputKereta, tahanKereta } from './jadwalKereta';
 import { LAMA_RAMPAK, LAMA_TEKS, LANGKAH, PENUTUP, SAMBUNG, TELAPAK, getJejak, sampai, setJejak, subscribeJejak } from './jejak';
@@ -221,17 +222,16 @@ function Rampak({ on, night }) {
 
 // [x, y, z, sebaran, naik, ukuran, jumlah, pekat]
 const SUMBER = [
-  [CRATER.x, CRATER.y - 0.15, CRATER.z, 1.3, 1.5, 0.7, 34, 0.2],
   [FALL_X, -0.02, 1.5, 0.34, 0.55, 0.4, 14, 0.22],
   [GEROBAK.x, 0.62, GEROBAK.z, 0.1, 0.5, 0.15, 7, 0.26],
 ];
-function Uap({ night }) {
+export function Uap({ night, sumber = SUMBER }) {
   const { geo, mat } = useMemo(() => {
     const rnd = makeRng(1810);
     const pos = [];
     const a = [];
     const b = [];
-    for (const [x, y, z, sp, up, size, n, dense] of SUMBER) {
+    for (const [x, y, z, sp, up, size, n, dense] of sumber) {
       for (let i = 0; i < n; i++) {
         const w = rnd() * 6.283;
         const r = sp * Math.sqrt(rnd());
@@ -275,7 +275,7 @@ function Uap({ night }) {
         }`,
     });
     return { geo: g, mat: m };
-  }, []);
+  }, [sumber]);
   useEffect(
     () => () => {
       geo.dispose();
@@ -320,6 +320,12 @@ export default function JejakKecil() {
     if (s.t > 0) return;
     s.t = 0.15;
     const p = worldToBandung(camera.position.x, camera.position.z);
+    // Tempat singgah di sepanjang Jalan Lingkar (singgah.js), di luar urutan jejak.
+    const T = bandungReady() && camera.position.y < 1.4 && !getJejak().teks ? singgahDi(p.x, p.z) : null;
+    if (T) {
+      setJejak({ teks: T });
+      s.teks = LAMA_TEKS;
+    }
     const on = bandungReady() && Math.hypot(p.x, p.z) < 19;
     if (on !== s.on) {
       s.on = on;

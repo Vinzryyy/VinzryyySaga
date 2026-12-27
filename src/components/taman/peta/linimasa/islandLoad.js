@@ -12,9 +12,12 @@
  *
  * Pulau Bandung dua bagian: 'bandung-jauh' (tanah, pohon) menyusul paling akhir
  * supaya siluetnya terlihat; 'bandung' (toko dan isinya, paling berat) hanya
- * dimuat saat didekati, tidak pernah di latar.
+ * dimuat saat didekati, tidak pernah di latar. Bagian timurnya ('bandung-timur':
+ * perahu dan kios) punya pusat sendiri.
  */
-import { BANDUNG } from './bandung';
+import { BANDUNG, bandungToWorld } from './bandung';
+import { SELATAN } from './selatan';
+import { TIMUR } from './timur';
 import { ISLANDS, STATIONS } from './layout';
 
 export const LOAD_ISLANDS = ['tunas', 'sorot', 'langit', 'mimpi', 'bandung-jauh'];
@@ -22,10 +25,13 @@ const CENTER = Object.fromEntries(ISLANDS.filter((I) => LOAD_ISLANDS.includes(I.
 CENTER['bandung-jauh'] = BANDUNG;
 /** Radius muat 'bandung': sampai peron Stasiun Kota (22), tidak sampai tengah kota (33). */
 export const BANDUNG_NEAR = 24;
+export const PUSAT_TIMUR = bandungToWorld(TIMUR.x, TIMUR.z);
+export const PUSAT_SELATAN = bandungToWorld(SELATAN.x, SELATAN.z);
+const TIMUR_NEAR = 21;
 // LOD tekstur juga untuk Stasiun Kota (tekstur 3072, selalu dimuat).
 const LOD_CENTER = { ...CENTER, kota: STATIONS.find((S) => S.id === 'kota'), bandung: BANDUNG };
 // Pulau Bandung lebih lebar dari pulau lain.
-const LOD_PAD = { bandung: 5 };
+const LOD_PAD = { bandung: 9 };
 
 let enabled = new Set();
 let near = new Set();
@@ -72,12 +78,16 @@ export function makeIslandLoader({ near: nearR = 16, first = 2, gap = 3, lod = n
     if (lod) {
       for (const [id, C] of Object.entries(LOD_CENTER)) {
         if (!C) continue;
-        const d = Math.hypot(C.x - x, C.z - z) - (LOD_PAD[id] || 0);
+        let d = Math.hypot(C.x - x, C.z - z);
+        // Semua bagian Bandung memakai tekstur yang sama: bergantinya harus serentak.
+        if (id === 'bandung') d = Math.min(d, ...[PUSAT_TIMUR, PUSAT_SELATAN].map((p) => Math.hypot(p.x - x, p.z - z)));
+        d -= LOD_PAD[id] || 0;
         if (d < lod.in) setNear(id, true);
         else if (d > lod.out) setNear(id, false);
       }
     }
     if (!enabled.has('bandung') && Math.hypot(BANDUNG.x - x, BANDUNG.z - z) < BANDUNG_NEAR) enable('bandung');
+    if (!enabled.has('bandung-timur') && Math.hypot(PUSAT_TIMUR.x - x, PUSAT_TIMUR.z - z) < TIMUR_NEAR) enable('bandung-timur');
     const rest = LOAD_ISLANDS.filter((id) => !enabled.has(id) && CENTER[id])
       .map((id) => ({ id, d: Math.hypot(CENTER[id].x - x, CENTER[id].z - z) }))
       .sort((a, b) => (a.id === 'bandung-jauh') - (b.id === 'bandung-jauh') || a.d - b.d);

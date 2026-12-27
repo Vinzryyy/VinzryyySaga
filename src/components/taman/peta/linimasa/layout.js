@@ -29,6 +29,7 @@ import {
   bandungToWorld,
   worldToBandung,
 } from './bandung';
+import { cepatPijak, cepatY } from './cepatRel';
 import { availableOf } from './lenteraHarapan';
 import { WATER_Y, dekY, sabitY } from '../tanah';
 import { ERA_DEFS, ERA_LOOKUP } from '../../r1/era';
@@ -285,6 +286,8 @@ export function linimasaGroundY(x, z) {
   if (b !== null) g = Math.max(g ?? -Infinity, b);
   const dek = dekY(x, z);
   if (dek !== null) g = Math.max(g ?? -Infinity, dek);
+  const cepat = cepatY(x, z);
+  if (cepat !== null) return cepat;
   const kota = jembatanKotaY(x, z);
   if (kota !== null) g = Math.max(g ?? -Infinity, kota);
   if (railDist(x, z) <= RAIL_HALF + 0.06) return Math.max(g ?? -Infinity, DECK_Y);
@@ -294,6 +297,8 @@ export function linimasaGroundY(x, z) {
 /** Boleh berdiri di sini (daratan sampai bibir air, dek rel, jembatan, dermaga)? */
 export function linimasaStand(x, z) {
   if (!active) return false;
+  const cepat = cepatPijak(x, z);
+  if (cepat !== null) return cepat;
   return railDist(x, z) <= RAIL_HALF - 0.08 || bandungStand(x, z) || dekY(x, z, -0.14) !== null || jembatanKotaY(x, z, -0.08) !== null || (landY(x, z) ?? -9) > WATER_Y - 0.08;
 }
 

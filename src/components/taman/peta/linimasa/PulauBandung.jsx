@@ -5,7 +5,7 @@
  * toko, angkot, paviliun, jembatan baru dimuat saat didekati. Batas berdiri
  * menyala setelah tanah dan jembatannya benar-benar ada.
  *
- * Malam: kaca toko, lampu jalan, dan lentera jalur kawah menyala; cahayanya
+ * Malam: kaca toko, lampu jalan, dan lentera tangga gunung menyala; cahayanya
  * jatuh ke benda di sekitarnya lewat cahayaBandung.js. Air dan jendela di
  * airBandung.js, warga di WargaBandung.jsx.
  */
@@ -25,17 +25,13 @@ import {
   BANDUNG,
   BOLA_BATU,
   BRIDGE,
-  CRATER,
   MATA_AIR,
-  worldToBandung,
   DEK,
   FALL_X,
   GEROBAK,
-  GUNDUL,
   JALAN_Z,
   GAPURA,
   JPO,
-  HALTE_BUS,
   LAMPU_TAMAN,
   LAMPU_X,
   LAPANGAN,
@@ -66,16 +62,28 @@ import {
   tepiJurang,
   titianY,
 } from './bandung';
-import { BATU_GLSL, DINDING_JPO_GLSL, DINDING_SATE_GLSL, TOKO_TIMBUL, TOKO_TUA_GLSL, GLOW, KAWAH, TIRAI, uKabut, KOLAM, SUMBER_AIR, SUNGAI, TANAH_GLSL, batuLit, geometriKaca, tepiLingkaran, uAir } from './airBandung';
+import { BATU_GLSL, DINDING_JPO_GLSL, DINDING_SATE_GLSL, TOKO_TIMBUL, TOKO_TUA_GLSL, GLOW, KOLAM, SUMBER_AIR, SUNGAI, TANAH_GLSL, batuLit, tepiLingkaran, uAir } from './airBandung';
+import { BAMBU, BULB, Banyak, Lentera, P, PAPAN_GEO, SOFT, TALI, TIANG_GEO, WIRE, bentang, kacaOf, tali } from './bandungAlat';
 import { lampLit, uNight } from './cahayaBandung';
+import { RacikSusul } from '../../kit/RacikSusul';
+import KeretaCepat from './KeretaCepat';
+import PulauBandungSelatan, { PerabotSelatan, TanamanSelatan } from './PulauBandungSelatan';
+import PulauBandungTimur, { IsiTimur, KampungTimur, PerabotTimur, TanamanTimur } from './PulauBandungTimur';
+import { PUSAT_SELATAN, PUSAT_TIMUR } from './islandLoad';
 import KisahBandung from './LampionKisah';
 import { RAIL, STATIONS } from './layout';
 import { Ballast, Hidup, Selendang } from './bandungHidup';
 import KoleksiBandung, { Lukisan, Pesan, Mural, Poster, Reaksi } from './bandungReaksi';
-import { MEJA_KOPI, PAGAR_KAWAH, PAYUNG, PIRINGAN, POT_JALAN } from './bandungSentuh';
+import { MEJA_KOPI, TEROPONG_DEK, PAYUNG, PIRINGAN, POT_JALAN } from './bandungSentuh';
 import WargaBandung from './WargaBandung';
 import { BolaLempar, Kendaraan, MainanSate } from './LapanganSate';
-import { HALTE } from './lapangan';
+import { HALTE } from './lingkar';
+import { PasarKain, PojokSarapan } from './PasarMuter';
+import TempatSinggah from './TempatSinggah';
+import DepanStasiun from './DepanStasiun';
+import UdaraBandung from './UdaraBandung';
+import BragaHidup, { JajanTangan } from './BragaHidup';
+import JalanLingkar, { LampuLingkar } from './JalanLingkar';
 import { KENDANG } from './irama';
 import { basahi } from '../cuaca';
 import { roundedBox } from '../../kit/geometry';
@@ -83,16 +91,9 @@ import { withNatureDetail } from '../../kit/natureDetail';
 import { makeRng } from '../../kit/rng';
 import { NYATA, TumbuhanNyata } from './tumbuhanNyata';
 
-const SOFT = { walkIgnore: true, noCast: true };
-
 // ------------------------------------------------------------ cahaya malam
 
-const BULB = new THREE.MeshStandardMaterial({ color: '#ffe3a0', emissive: '#ffc766', emissiveIntensity: 2.2 });
-const WIRE = new THREE.MeshStandardMaterial({ color: '#2b2b2b', roughness: 0.85 });
 const STONE = batuLit('#7d7568');
-const PALANG = batuLit('#5a321f');
-const BAMBU = batuLit('#b8975a', 0.7);
-const TALI = batuLit('#8a6a44');
 
 // ------------------------------------------------------------ air
 
@@ -187,7 +188,6 @@ const MUARA_GEO = (() => {
 const POOL_GEO = tepiLingkaran(new THREE.CircleGeometry(0.62, 36).rotateX(-Math.PI / 2), 0.62).translate(FALL_X, -0.098, 1.35);
 const BIBIR_GEO = new THREE.BoxGeometry(0.95, 0.13, 0.12);
 const MATA_AIR_GEO = tepiLingkaran(new THREE.CircleGeometry(0.62, 32).rotateX(-Math.PI / 2), 0.62).translate(MATA_AIR.x, MATA_AIR.y, MATA_AIR.z);
-const LAKE_GEO = tepiLingkaran(new THREE.RingGeometry(0.001, 1.8, 72, 6).rotateX(-Math.PI / 2), 1.62).scale(CRATER.lebar, 1, CRATER.dalam).translate(CRATER.x, CRATER.y, CRATER.z);
 
 const MIST = (() => {
   if (typeof document === 'undefined') return null;
@@ -203,47 +203,7 @@ const MIST = (() => {
   return new THREE.CanvasTexture(c);
 })();
 // [x, y, z, lebar, tebal]
-const MISTS = [[-3, 2.2, 2.4, 3.8, 0.4], [2.9, 2.5, 2.9, 3.6, 0.3], [FALL_X, 0.15, 1.3, 1.6, 0.75], [FALL_X, 0.4, 1.45, 1.1, 0.6], [-4, 1.3, 2.2, 2.8, 0.35], [CRATER.x, CRATER.y + 0.5, CRATER.z + 0.6, 4.6, 0.35]];
-
-/** Lapisan kabut melingkari sisi belakang danau, terbuka ke arah dek: [jarak, pekat]. */
-const TIRAI_GEO = [[2.5, 0.98], [1.8, 0.88], [1.5, 0.8], [1.2, 0.5], [0.95, 0.25]].map(([d, pekat]) => {
-  const pos = [];
-  const kuat = [];
-  const ix = [];
-  const N = 40;
-  for (let i = 0; i <= N; i++) {
-    const a = -0.9 + (i / N) * (Math.PI + 1.8);
-    const tepi = THREE.MathUtils.smoothstep(Math.sin(a), -0.65, 0.2);
-    for (const y of [CRATER.y - 0.6, 9.8]) {
-      pos.push(CRATER.x + Math.cos(a) * d * CRATER.lebar, y, CRATER.z + Math.sin(a) * d * CRATER.dalam);
-      kuat.push(pekat * tepi);
-    }
-    if (i) ix.push(2 * i - 2, 2 * i - 1, 2 * i, 2 * i - 1, 2 * i + 1, 2 * i);
-  }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('aPekat', new THREE.Float32BufferAttribute(kuat, 1));
-  g.setIndex(ix);
-  return g;
-});
-
-/** Dari dek, ujung Kawah Putih hilang di kabut; dari tempat lain kabutnya tidak digambar. */
-function Kabut() {
-  const grup = useRef();
-  useFrame(({ camera }) => {
-    const p = worldToBandung(camera.position.x, camera.position.z);
-    const { smoothstep } = THREE.MathUtils;
-    uKabut.value = (1 - smoothstep(Math.hypot(p.x - DEK.x, p.z - DEK.z), 0.8, 1.9)) * smoothstep(camera.position.y, DEK.y - 0.5, DEK.y + 0.3) * (1 - smoothstep(camera.position.y, DEK.y + 1.5, DEK.y + 3));
-    if (grup.current) grup.current.visible = uKabut.value > 0.004;
-  });
-  return (
-    <group ref={grup} visible={false} userData={SOFT}>
-      {TIRAI_GEO.map((g, i) => (
-        <mesh key={i} geometry={g} material={TIRAI} renderOrder={i - 9} userData={SOFT} raycast={() => null} />
-      ))}
-    </group>
-  );
-}
+const MISTS = [[-3, 2.2, 2.4, 3.8, 0.4], [2.9, 2.5, 2.9, 3.6, 0.3], [FALL_X, 0.15, 1.3, 1.6, 0.75], [FALL_X, 0.4, 1.45, 1.1, 0.6], [-4, 1.3, 2.2, 2.8, 0.35]];
 
 function Air({ night }) {
   const mist = useRef([]);
@@ -267,8 +227,6 @@ function Air({ night }) {
       ))}
       <mesh geometry={POOL_GEO} material={KOLAM} userData={SOFT} />
       <mesh geometry={MATA_AIR_GEO} material={SUMBER_AIR} userData={SOFT} />
-      <mesh geometry={LAKE_GEO} material={KAWAH} userData={SOFT} />
-      <Kabut />
       {MIST &&
         MISTS.map(([x, y, z, s, o], i) => (
           <sprite key={i} ref={(m) => (mist.current[i] = m)} position={[x, y, z]} scale={[s, s * 0.32, 1]} userData={SOFT} raycast={() => null}>
@@ -393,45 +351,9 @@ const ANAK_GEO = (() => {
 const PIJAK_GEO = batuGeo(9, 1.3);
 const BATU = lampLit(new THREE.MeshStandardMaterial({ color: '#857d70', roughness: 0.95, vertexColors: true }), { warna: BATU_GLSL, kunci: 'batu' });
 
-/** instancedMesh dari daftar { p, r, s, c }. */
-function Banyak({ geometry, material, list, ...rest }) {
-  const ref = useRef(null);
-  useLayoutEffect(() => {
-    const d = new THREE.Object3D();
-    const c = new THREE.Color();
-    list.forEach((L, i) => {
-      d.position.set(...L.p);
-      if (L.q) d.quaternion.copy(L.q);
-      else d.rotation.set(...(L.r ?? [0, 0, 0]));
-      d.scale.set(...(L.s ?? [1, 1, 1]));
-      d.updateMatrix();
-      ref.current.setMatrixAt(i, d.matrix);
-      if (L.c) ref.current.setColorAt(i, c.setScalar(L.c));
-    });
-    ref.current.instanceMatrix.needsUpdate = true;
-    if (ref.current.instanceColor) ref.current.instanceColor.needsUpdate = true;
-    ref.current.computeBoundingSphere();
-  }, [list, geometry, material]) // instancedMesh dibuat ulang saat geometri atau bahannya berganti
-  return <instancedMesh ref={ref} args={[geometry, material, list.length]} receiveShadow userData={SOFT} {...rest} />;
-}
-const UP = new THREE.Vector3(0, 1, 0);
-const TIANG_GEO = new THREE.CylinderGeometry(1, 1, 1, 8);
-const bentang = (a, b, r) => {
-  const A = new THREE.Vector3(...a);
-  const B = new THREE.Vector3(...b);
-  const l = A.distanceTo(B);
-  return { p: A.clone().add(B).multiplyScalar(0.5).toArray(), q: new THREE.Quaternion().setFromUnitVectors(UP, B.sub(A).divideScalar(l)), s: [r, l, r] };
-};
-/** Tali kendur dari a ke b. */
-const tali = (a, b, sag, r, n = 5) => {
-  const at = (t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - sag * 4 * t * (1 - t), a[2] + (b[2] - a[2]) * t];
-  return Array.from({ length: n }, (_, i) => bentang(at(i / n), at((i + 1) / n), r));
-};
 
-const LENTERA_GEO = new THREE.CylinderGeometry(0.045, 0.036, 0.09, 8);
-const TUTUP_GEO = new THREE.ConeGeometry(0.075, 0.05, 8);
 
-/** Tangga batu ke kawah, pagar tali di sisi luarnya, dan lenteranya. */
+/** Tangga batu ke puncak, pagar tali di sisi luarnya, dan lenteranya. */
 function Tangga() {
   const { anak, tiang, talis } = useMemo(() => {
     const T = TRAIL.filter((p, i) => i % 2 === 0 && !(Math.abs(p.x - DEK.x) < 0.75 && Math.abs(p.z - DEK.z) < 0.6));
@@ -459,17 +381,6 @@ function Tangga() {
   );
 }
 
-/** Lentera kecil bertudung di [x, y, z]. */
-function Lentera({ list }) {
-  const nyala = useMemo(() => list.map(([x, y, z]) => ({ p: [x, y, z] })), [list]);
-  const tutup = useMemo(() => list.map(([x, y, z]) => ({ p: [x, y + 0.07, z] })), [list]);
-  return (
-    <>
-      <Banyak geometry={LENTERA_GEO} material={BULB} list={nyala} />
-      <Banyak geometry={TUTUP_GEO} material={WIRE} list={tutup} />
-    </>
-  );
-}
 
 /** Jalan ke sanggar: tali bambu bergantung selendang dan lampion, melintang di atas jejak kaki kecil. */
 const GERBANG_SANGGAR = [[4.98, -4.12, 5.8, -4.12], [5.03, -4.86, 5.92, -4.86], [5.04, -5.62, 5.92, -5.72], [4.52, -6.1, 5.1, -6.95]];
@@ -568,23 +479,10 @@ function Titian() {
     </>
   );
 }
-const PAPAN_GEO = roundedBox(1, 1, 1, 0.06);
 const PIJAK_LIST = PIJAK.map(([x, z, r, s], i) => ({ p: [x, -0.012, z], r: [0, r, 0], s: [0.24 * s, 0.05, 0.19 * s], c: 0.94 + 0.12 * Math.sin(i * 1.9) }));
 
 // ------------------------------------------------------------ toko & isi
 
-/** Mesh Blender: +z model menghadap kota, jadi diputar setengah lingkaran di bingkai pulau. */
-const KACA = new WeakMap();
-/** Geometri kaca dengan koordinat per jendela (sekali per model). */
-function kacaOf(g, opsi) {
-  if (!KACA.has(g)) KACA.set(g, geometriKaca(g, opsi));
-  return KACA.get(g);
-}
-function P({ geo, mat, name, x = 0, y = 0, z = 0, r = 0, ...rest }) {
-  if (!geo[name]) return null;
-  const glow = name.startsWith('Kaca');
-  return <mesh geometry={glow ? kacaOf(geo[name]) : geo[name]} material={glow ? GLOW : mat} position={[x, y, z]} rotation={[0, r + Math.PI, 0]} receiveShadow userData={glow ? SOFT : undefined} {...rest} />;
-}
 
 /** Geometri yang bagiannya dipisah supaya bisa bergerak (sekali per model). */
 const PISAH = new WeakMap();
@@ -605,6 +503,17 @@ function dindingToko(asal) {
   return TOKO_TUA.get(asal);
 }
 
+/** Salinan bahan model untuk jalan yang masih basah (basahBandung.js). */
+const BASAHAN = new WeakMap();
+function jalanBasah(asal) {
+  if (!BASAHAN.has(asal)) {
+    const m = new THREE.MeshStandardMaterial().copy(asal);
+    m.userData = {};
+    BASAHAN.set(asal, lampLit(m, { genang: true, kunci: 'jalan' }));
+  }
+  return BASAHAN.get(asal);
+}
+
 function TokoJalan() {
   const baked = useBakedProps();
   if (!baked) return null;
@@ -613,7 +522,7 @@ function TokoJalan() {
   const tua = dindingToko(baked.material);
   return (
     <>
-      <P geo={geo} mat={mat} name="Jalan" z={JALAN_Z} />
+      <P geo={geo} mat={jalanBasah(baked.material)} name="Jalan" z={JALAN_Z} />
       {TOKO.map(([n, x]) => (
         <React.Fragment key={n}>
           {n === 'PiringanHitam' ? <TokoPiringan geo={geo} mat={mat} tua={tua} x={x} /> : <P geo={geo} mat={tua} name={n} x={x} z={TOKO_Z} />}
@@ -649,8 +558,7 @@ function MejaKopi({ geo, mat, x, z, i }) {
   );
 }
 
-/** Tempat terkenal: Gedung Sate, bola batu, Jalan Braga, pohon gundul Kawah Putih. */
-const GUNDUL_LIST = GUNDUL.map(([x, z, r, s]) => ({ p: [x, bandungH(x, z), z], r: [0, r, 0], s: [s, s, s] }));
+/** Tempat terkenal: Gedung Sate, bola batu, Jalan Braga. */
 const BOLA_LIST = BOLA_BATU.map(([x, z], i) => ({ p: [x, 0.03, z], r: [0, i * 1.7, 0] }));
 // Kaca jembatan: gelap di siang hari, menyala malam hari.
 /** Jalan melingkar, kolam, halte, dan dua motor di depan Gedung Sate. */
@@ -665,14 +573,19 @@ function Lapang({ lite }) {
   const main = !lite && jam >= 7 && jam < 19.5; // seperti jam anak-anaknya
   return (
     <>
-      <P {...p} name="Lapang" x={LAPANGAN.x} z={LAPANGAN.z} r={Math.PI} />
+      <P {...p} mat={jalanBasah(baked.material)} name="Lapang" x={LAPANGAN.x} z={LAPANGAN.z} r={Math.PI} />
       <P {...p} name="AirMancur" x={LAPANGAN.x} z={LAPANGAN.z} castShadow />
-      <P {...p} name="Halte" x={HALTE_BUS.x} z={HALTE_BUS.z} r={-HALTE - Math.PI / 2 + Math.PI} castShadow />
-      <Kendaraan i={0} geometry={geo.AngkotBiru} dalam={geo.AngkotDalam} material={mat} moncong={0.72} lebar={0.9} badan={0.5} play={play} />
+      {HALTE.map((h) => (
+        <P key={h.id} {...p} name="Halte" x={h.teduh.x} z={h.teduh.z} r={h.teduh.r + Math.PI} castShadow />
+      ))}
+      {[0, 1, 2].map((i) => (
+        <Kendaraan key={i} i={i} geometry={geo.AngkotBiru} dalam={geo.AngkotDalam} material={mat} moncong={0.72} lebar={0.9} badan={0.5} play={play} />
+      ))}
       <P {...p} name="Piknik" x={PIKNIK.x} z={PIKNIK.z} r={PIKNIK.r} castShadow />
       {main && <BolaLempar a={ANAK_BOLA[0]} b={ANAK_BOLA[1]} y0={0.02} />}
-      <Kendaraan i={1} geometry={geo.MotorA} material={mat} moncong={0.3} lebar={0.5} badan={0.26} />
-      <Kendaraan i={2} geometry={geo.MotorB} material={mat} moncong={0.3} lebar={0.5} badan={0.26} />
+      <Kendaraan i={3} geometry={geo.MotorA} material={mat} moncong={0.3} lebar={0.5} badan={0.26} />
+      <Kendaraan i={4} geometry={geo.MotorB} material={mat} moncong={0.3} lebar={0.5} badan={0.26} />
+      <Kendaraan i={5} geometry={geo.MotorA} material={mat} moncong={0.3} lebar={0.5} badan={0.26} />
       <MainanSate play={play} lite={lite} />
     </>
   );
@@ -707,11 +620,8 @@ function IsiIkon({ geo, asal }) {
       <P {...p} name="KacaJembatanAA" x={JPO.x} z={JPO.z} material={KACA_GELAP} />
       <Pesan />
       <Banyak geometry={geo.BolaBatu} material={mat} list={BOLA_LIST} userData={undefined} castShadow />
-      {['GundulA', 'GundulB'].map((n, k) => (
-        <Banyak key={n} geometry={geo[n]} material={mat} list={GUNDUL_LIST.filter((_, i) => i % 2 === k)} />
-      ))}
-      {PAPAN_BRAGA.map(([x, z]) => (
-        <P key={x} {...p} name="PapanBraga" x={x} z={z} r={Math.PI / 2} />
+      {PAPAN_BRAGA.map(([x, z, r]) => (
+        <P key={x} {...p} name="PapanBraga" x={x} z={z} r={r} scale={1.25} />
       ))}
       {LUKISAN_BRAGA.map(([x, z]) => (
         <P key={x} {...p} name="KudaLukis" x={x} z={z} />
@@ -862,13 +772,8 @@ function Isi({ onReady }) {
       <P {...p} name="Paviliun" x={PAVILION.x} z={PAVILION.z} r={PAVILION.r} />
       <Angklung {...p} play={play} />
       <P {...p} name="Saung" x={SAUNG.x} y={SAUNG.y} z={SAUNG.z} />
-      <P {...p} geo={{ Dek: pisah(geo.Dek, PAGAR_KAWAH).sisa }} name="Dek" x={DEK.x} y={DEK.y} z={DEK.z} />
-      {/* sambungan palang di bekas tiang yang tidak digambar */}
-      <group position={[DEK.x, DEK.y, DEK.z]} rotation={[0, Math.PI, 0]}>
-        {[0.46, 0.15].map((y) => (
-          <mesh key={y} geometry={PAPAN_GEO} material={PALANG} position={[0, y, -0.46]} scale={[0.07, 0.034, 0.038]} userData={SOFT} />
-        ))}
-      </group>
+      {/* Deknya digambar bersama teras warung di BragaHidup.jsx; dari model tinggal teropongnya. */}
+      <mesh geometry={pisah(geo.Dek, TEROPONG_DEK).potong.teropong} material={mat} position={[DEK.x, DEK.y, DEK.z]} rotation={[0, Math.PI, 0]} userData={SOFT} />
       <P {...p} name="Papan" x={PAPAN.x} z={PAPAN.z} />
       {LAMPU_TAMAN.map(([x, z]) => (
         <React.Fragment key={x + z}>
@@ -1023,14 +928,15 @@ function LampuGantung() {
 function Jembatan() {
   const baked = useBakedProps();
   if (!baked) return null;
-  return <mesh geometry={baked.geo.Jembatan} material={lampLit(baked.material)} position={[BRIDGE.a.x, 0, BRIDGE.a.z]} rotation={[0, BRIDGE.rotY, 0]} receiveShadow />;
+  return <mesh geometry={baked.geo.Jembatan} material={lampLit(baked.material)} position={[BRIDGE.a.x, 0, BRIDGE.a.z]} rotation={[0, BRIDGE.rotY, 0]} scale={[BRIDGE.skala, 1, 1]} receiveShadow />;
 }
 
 // ------------------------------------------------------------ pulau
 
 /** Kamera di dekat pulau? Rumput, bunga, dan bayangan hanya saat dekat. */
 const CLOSE = { in: 17, out: 20 };
-function useClose(group) {
+const CLOSE_TIMUR = { in: 19, out: 21.5 };
+function useClose(group, pusat, batas = CLOSE) {
   const [close, setClose] = useState(false);
   const st = useRef({ t: 0, on: false });
   useFrame(({ camera }, dt) => {
@@ -1038,8 +944,8 @@ function useClose(group) {
     s.t -= dt;
     if (s.t > 0) return;
     s.t = 0.5;
-    const d = Math.hypot(camera.position.x - BANDUNG.x, camera.position.z - BANDUNG.z);
-    const on = d < (s.on ? CLOSE.out : CLOSE.in);
+    const d = Math.hypot(camera.position.x - pusat.x, camera.position.z - pusat.z);
+    const on = d < (s.on ? batas.out : batas.in);
     if (on !== s.on) {
       s.on = on;
       setClose(on);
@@ -1072,7 +978,11 @@ export default function PulauBandung(props) {
   const Model = props.Model; // pemuat model milik Linimasa (LOD, versi HP)
   const load = useSyncExternalStore(subscribeIslandLoad, getIslandLoad);
   const group = useRef(null);
-  const close = useClose(group);
+  const close = useClose(group, BANDUNG);
+  const grupTimur = useRef(null);
+  const closeTimur = useClose(grupTimur, PUSAT_TIMUR, CLOSE_TIMUR);
+  const grupSelatan = useRef(null);
+  const closeSelatan = useClose(grupSelatan, PUSAT_SELATAN, CLOSE_TIMUR);
   const [land, setLand] = useState(false);
   const [isi, setIsi] = useState(false);
   const night = nightOf(useTownHour());
@@ -1088,6 +998,50 @@ export default function PulauBandung(props) {
   // Didekati sebelum giliran latarnya: tanah ikut dimuat bersama isinya.
   const far = load.has('bandung-jauh') || load.has('bandung');
   return (
+    <>
+    <RacikSusul grup={group} />
+    <RacikSusul grup={grupTimur} />
+    <RacikSusul grup={grupSelatan} />
+    <group ref={grupTimur} name="pulau-bandung-timur" userData={{ noBatch: true }}>
+      <group position={[BANDUNG.x, 0, BANDUNG.z]} rotation={[0, BANDUNG.rotY, 0]}>
+        {land && <PulauBandungTimur />}
+        {land && <JalanLingkar />}
+        <Model name="pulau-bandung-timur" island="bandung-timur" lod="bandung">
+          <IsiTimur />
+        </Model>
+        <Model name="pulau-bandung-kampung" island="bandung-timur" lod="bandung">
+          <KampungTimur />
+        </Model>
+        {land && (
+          <Model name="pulau-bandung-alam" lod="bandung">
+            <TanamanTimur lite={lite} close={closeTimur} Instances={Instances} />
+          </Model>
+        )}
+        <Model name="pulau-bandung-isi" island="bandung" lod="bandung">
+          <PerabotTimur />
+          <LampuLingkar />
+          <PasarKain />
+          <PojokSarapan />
+          <TempatSinggah />
+          <DepanStasiun />
+          <BragaHidup />
+        </Model>
+      </group>
+    </group>
+    <group ref={grupSelatan} name="pulau-bandung-selatan" userData={{ noBatch: true }}>
+      <group position={[BANDUNG.x, 0, BANDUNG.z]} rotation={[0, BANDUNG.rotY, 0]}>
+        {land && <PulauBandungSelatan />}
+        {land && (
+          <Model name="pulau-bandung-alam" lod="bandung">
+            <TanamanSelatan lite={lite} close={closeSelatan} />
+          </Model>
+        )}
+        <Model name="pulau-bandung-isi" island="bandung" lod="bandung">
+          <PerabotSelatan />
+        </Model>
+      </group>
+      {land && <KeretaCepat />}
+    </group>
     <group ref={group} name="pulau-bandung" userData={{ noBatch: true }}>
       <group position={[BANDUNG.x, 0, BANDUNG.z]} rotation={[0, BANDUNG.rotY, 0]}>
         {far && (
@@ -1100,6 +1054,7 @@ export default function PulauBandung(props) {
         {land && (
           <>
             <Air night={night} />
+            <UdaraBandung lite={lite} />
             <Ballast rail={RAIL} />
             {close && <Hidup night={night} lite={lite} />}
             <Model name="pulau-bandung-alam" lod="bandung">
@@ -1134,8 +1089,10 @@ export default function PulauBandung(props) {
           <Isi onReady={setIsi} />
         </group>
       </Model>
+      {land && isi && <JajanTangan />}
       {land && isi && <Koleksi lite={lite} />}
-      {land && isi && <WargaBandung lite={lite} close={close} />}
+      {land && isi && <WargaBandung lite={lite} close={close} closeTimur={closeTimur} closeSelatan={closeSelatan} />}
     </group>
+    </>
   );
 }

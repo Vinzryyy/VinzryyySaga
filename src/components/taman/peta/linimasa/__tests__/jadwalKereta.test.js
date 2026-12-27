@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { setBandungReady } from '../bandung';
-import { KERETA_LANDMARKS, LEGS, LOOP, akhiriLangsung, jalanPenumpang, jamKereta, mulaiLangsung, panggilDatang, panggilKereta, posisiKereta, setPenumpang, trainS } from '../jadwalKereta';
+import { KERETA_LANDMARKS, LEGS, LOOP, akhiriLangsung, hentikanLangsung, jalanPenumpang, jamKereta, mulaiLangsung, panggilDatang, panggilKereta, posisiKereta, setPenumpang, trainS } from '../jadwalKereta';
 import { STATIONS, linimasaStand, setLinimasaActive } from '../layout';
 
 afterEach(() => {
@@ -113,5 +113,43 @@ describe('Kereta Kenangan', () => {
       expect(L.label).toBe('Mau naik kereta?');
       if (S.id !== 'kota') expect(linimasaStand(L.x, L.z), S.id).toBe(true);
     }
+  });
+});
+
+describe('penumpang menghentikan kereta', () => {
+  const DT = 1 / 60;
+  it('mengerem halus, diam selama diminta, lalu tetap sampai di tujuan', () => {
+    let el = 500;
+    panggilKereta(el, 'kota');
+    setPenumpang('kota');
+    mulaiLangsung(el, 'sorot');
+    let k = posisiKereta(el);
+    const maju = (detik) => {
+      for (let t = 0; t < detik; t += DT) {
+        const lalu = k.s;
+        k = jalanPenumpang((el += DT), DT);
+        expect(Math.abs(k.s - lalu)).toBeLessThan(0.12);
+      }
+    };
+    expect(hentikanLangsung(el)).toBe(false); // pintu masih terbuka: belum berjalan
+    maju(9);
+    expect(hentikanLangsung(el)).toBe(true);
+    maju(3);
+    const s = k.s;
+    maju(40);
+    expect(k.s).toBeCloseTo(s, 5);
+    expect(k.dir).not.toBe(0); // pintunya tetap tertutup di tengah rel
+    expect(KERETA_LANDMARKS.find((q) => q.id === 'kereta-turun').label).toMatch(/^Turun di /);
+    expect(hentikanLangsung(el)).toBe(false);
+    maju(40);
+    expect(k.at).toBe('sorot');
+    akhiriLangsung(el);
+  });
+
+  it('turun di stasiun terdekat: jadwal berlanjut dari sana', () => {
+    const el = 900;
+    mulaiLangsung(el, 'senja');
+    akhiriLangsung(el, 'tunas');
+    expect(posisiKereta(el).at).toBe('tunas');
   });
 });

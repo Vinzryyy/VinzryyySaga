@@ -10,11 +10,11 @@ import { WATER_Y, cityY } from './tanah';
 import { edt1d } from './walk/edt';
 
 /** Kotak peta: pojok (x, z) dan panjang sisinya. Di luarnya = laut lepas. */
-export const SEA_BOX = { x: -54, z: -44, size: 100 };
+export const SEA_BOX = { x: -54, z: -44, size: 124 };
 /** Jarak (unit) pada nilai tekstur 0 dan 1; negatif = di darat. */
 export const SEA_NEAR = -2;
 export const SEA_FAR = 6;
-const N = 320;
+const N = 358;
 // Pantai Pulau Bandung berakhir sejauh ini dari tepi datarannya (pulau_bandung.py).
 const BANDUNG_BEACH = 2.08;
 

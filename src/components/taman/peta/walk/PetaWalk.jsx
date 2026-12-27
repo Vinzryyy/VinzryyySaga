@@ -19,13 +19,18 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { getBakedVersion, subscribeBaked } from '../../kit/BakedProps';
 import { islandGroundY, islandStand } from '../PetaIsland';
 import { CAR_BOGIE, placeOnRail } from '../linimasa/badanRel';
-import { KABIN, KURSI } from '../linimasa/kabin';
+import { KABIN, KURSI, PANDANGAN, getTumpang, setTumpang, turunTumpang } from '../linimasa/kabin';
+import { batalLompat, diUdara, lompatBaru, majuLompat, mintaLompat } from './lompat';
 import { LAMA_KARCIS } from '../linimasa/daftarPenumpang';
+import { potongan, sudutFoto } from '../linimasa/fotoRel';
+import { punyaBuku } from '../linimasa/buku';
+import { playSfx } from '../../../../lib/townSfx';
 import { lubangi, sudahLubang } from '../linimasa/karcis';
-import { PERON, akhiriLangsung, jalanPenumpang, mulaiLangsung, panggilDatang, panggilKereta, posisiKereta, ruteLangsung, setPenumpang, tujuanLangsung } from '../linimasa/jadwalKereta';
+import { PERON, akhiriLangsung, hentikanLangsung, turunHenti, jalanPenumpang, mulaiLangsung, panggilDatang, panggilKereta, posisiKereta, ruteLangsung, setPenumpang, tujuanLangsung } from '../linimasa/jadwalKereta';
 import { STATIONS, linimasaActive, linimasaStand, railAt, stationToWorld } from '../linimasa/layout';
 import { isMotionOff } from '../../../../lib/motionPref';
 import { BANGKU } from './bangku';
+import { tumpanganCepat } from '../linimasa/cepat';
 import { tumpangan } from '../linimasa/naikAngkot';
 import { tutupTeks } from '../linimasa/ceritaPulau';
 import { setLangit } from '../linimasa/jejakLangit';
@@ -163,15 +168,41 @@ function canStand(x, z) {
 // tepi lorong dekat jendela; mata sedikit di atas mata duduk supaya
 // pemandangan mengisi jendela.
 const SERONG = 0.5; // pandangan awal di kursi, diputar dari jendela ke bangku depan
+const KEDIP = 0.16; // setengah kedipan saat pindah pandangan
 const GELAP = 0.45; // detik layar menggelap / terang lagi
 const LANGKAH_NAIK = 1.5; // detik melangkah dari peron ke pintu gerbong
 const LANGKAH_TURUN = 1.9; // detik melangkah dari kursi ke peron
 const DI_STASIUN = 3.2; // sedekat ini ke stasiun: keretanya ditunggu masuk dulu
 const TUNGGU_BATAL = 8; // kereta yang dipanggil lalu tidak jadi dinaiki berangkat lagi
+const FOTO_TIBA = 0.7; // detik setelah kereta berhenti: juru foto di luar memotretnya
 const JEDA_TIBA = 2.6; // detik duduk setelah kereta berhenti di tujuan
 const _car = new THREE.Object3D();
 const _seat = new THREE.Vector3();
 const _ypr = new THREE.Euler(0, 0, 0, 'YXZ');
+
+/** Di balik layar gelap: kamera ke tempat juru foto beberapa bingkai, lalu kembali ke kursi. */
+function juruFoto(R, camera, size, bus) {
+  const F = R.foto;
+  if (!F || F.jadi || F.t < KEDIP) return;
+  if (!F.A) {
+    F.A = sudutFoto(R.ke);
+    F.fov = camera.fov;
+    playSfx('jepret');
+    bus.jepretRel(R.ke, () => {
+      F.jadi = true;
+      camera.fov = F.fov;
+      camera.updateProjectionMatrix();
+    });
+  }
+  camera.position.copy(F.A.dari);
+  camera.up.set(0, 1, 0);
+  camera.lookAt(F.A.ke.x, F.A.ke.y, F.A.ke.z);
+  camera.fov = potongan(size.width, size.height, F.A.fov).fov;
+  camera.updateProjectionMatrix();
+}
+
+/** Layar meredup saat pandangan pindah ke juru foto di luar, dan terang lagi setelahnya. */
+const redupFoto = (F) => (!F ? 0 : F.jadi ? Math.max(0, 1 - F.usai / (KEDIP * 1.6)) : Math.min(1, F.t / KEDIP));
 
 /** Sisi gerbong (+1 = x lokal positif) yang menghadap peron stasiun S. */
 function sisiPeron(S) {
@@ -266,6 +297,7 @@ export default function PetaWalkController(props) {
       t: 0,
       flight: null,
       keys: { f: false, b: false, l: false, r: false, run: false },
+      lompat: lompatBaru(),
       lookDX: 0,
       lookDY: 0,
       locked: false,
@@ -386,6 +418,10 @@ export default function PetaWalkController(props) {
         [s.aimActive, s.aimX, s.aimY] = prev;
       }
     };
+    bus.lompat = () => {
+      const L = latest.current;
+      if (L.phase === 'on' && !L.paused && !s.ride && !s.duduk && !s.flight && !bus.foto && s.grid.ready) mintaLompat(s.lompat);
+    };
     bus.interactAt = (ndcX, ndcY) => {
       const L = latest.current;
       if (L.phase !== 'on' || L.paused || bus.foto) return;
@@ -398,8 +434,15 @@ export default function PetaWalkController(props) {
       const L = latest.current;
       const R = s.ride;
       if (id !== 'kereta-turun' || L.phase !== 'on' || L.paused || R?.fase !== 'jalan') return;
-      const ke = R.ke ?? R.turun;
+      const ke = turunHenti() ?? R.ke ?? R.turun;
       if (ke) Object.assign(R, { fase: 'turun', t: 0, ke });
+    };
+    bus.penumpang = (aksi) => {
+      const L = latest.current;
+      const R = s.ride;
+      if (L.phase !== 'on' || L.paused || R?.fase !== 'jalan') return;
+      if (aksi === 'henti') setTumpang({ henti: hentikanLangsung(get().clock.elapsedTime) });
+      else if (aksi === 'pandangan' && !R.kedip) R.kedip = { t: 0, ke: PANDANGAN[(PANDANGAN.findIndex((q) => q.id === getTumpang().pandangan) + 1) % PANDANGAN.length] };
     };
     // Naik kereta ke stasiun pilihan (PindahPulau.jsx), dari mana saja: duduk di
     // stasiun terdekat, berangkat tanpa singgah, turun sendiri di tujuan.
@@ -417,6 +460,7 @@ export default function PetaWalkController(props) {
       if (R) {
         // Ganti tujuan di tengah jalan.
         mulaiLangsung(get().clock.elapsedTime, id);
+        setTumpang({ henti: false });
         Object.assign(R, { ke: id, turun: null });
       } else {
         const S = STATIONS.find((q) => q.id === stasiunTerdekat(s.x, s.z, Infinity));
@@ -473,8 +517,13 @@ export default function PetaWalkController(props) {
         s.duduk.bangun = true;
         return;
       }
-      if (id === 'duduk-angkot') {
-        const T = tumpangan();
+      if (id.startsWith('duduk-angkot-')) {
+        const T = tumpangan(id.slice('duduk-angkot-'.length));
+        if (T) s.angkot = { T, fase: 'naik', t: 0, yaw: 0 };
+        return;
+      }
+      if (id.startsWith('duduk-cepat-')) {
+        const T = tumpanganCepat(id.slice('duduk-cepat-'.length));
         if (T) s.angkot = { T, fase: 'naik', t: 0, yaw: 0 };
         return;
       }
@@ -528,6 +577,17 @@ export default function PetaWalkController(props) {
       const L = latest.current;
       if (L.phase !== 'on') return;
       if (setKey(e.code, true)) return;
+      if (e.code === 'Space' && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        // Tombol yang dipilih lewat papan ketik tetap ditekan dengan Spasi.
+        const tombolnya = t?.closest?.('button, a, [role="button"], [role="slider"], select');
+        if (tombolnya && tombolnya.matches(':focus-visible')) return;
+        e.preventDefault();
+        tombolnya?.blur();
+        if (!e.repeat) bus.lompat();
+        return;
+      }
+      const tombol = s.ride && !e.repeat && !e.metaKey && !e.ctrlKey && { KeyC: 'pandangan', KeyR: 'henti' }[e.code];
+      if (tombol) bus.penumpang(tombol);
       if (e.code === 'KeyE' && !e.repeat && !L.paused) interact();
       else if (e.key === 'Escape' && !L.paused && !e.defaultPrevented && !s.locked) L.onRequestExit?.();
     };
@@ -636,6 +696,7 @@ export default function PetaWalkController(props) {
     if (import.meta.env.DEV) {
       window.__petaWalk = {
         s,
+        bus,
         scene,
         get grid() {
           return s.grid;
@@ -661,9 +722,12 @@ export default function PetaWalkController(props) {
       get().setEvents({ compute: prevCompute, filter: prevFilter });
       raycaster.far = Infinity;
       bus.interactAt = null;
+      bus.lompat = null;
       bus.jalan = null;
       bus.kereta = null;
       bus.pergi = null;
+      bus.penumpang = null;
+      turunTumpang();
       bus.panggil = null;
       bus.keretaTiba = null;
       bus.duduk = null;
@@ -699,6 +763,7 @@ export default function PetaWalkController(props) {
     const bus = latest.current.bus;
     if (s.ride) {
       s.ride = null;
+      turunTumpang();
       Object.assign(KABIN, { naik: false, menuju: null });
       setPenumpang(null);
       bus.hud.ruas?.(null);
@@ -805,6 +870,7 @@ export default function PetaWalkController(props) {
     const P = latest.current;
     const bus = P.bus;
     const dt = Math.min(rawDt, 0.05);
+    if (s.ride || s.duduk || s.flight) batalLompat(s.lompat);
 
     // 1. Peta tabrakan, dicicil.
     if (s.gen) {
@@ -979,8 +1045,9 @@ export default function PetaWalkController(props) {
           return;
         }
         Object.assign(s, { x: f.x, y, z: f.z, yaw, pitch: 0 });
-        akhiriLangsung(el);
+        akhiriLangsung(el, R.ke);
         setPenumpang(null);
+        turunTumpang();
         s.ride = null;
         Object.assign(KABIN, { naik: false, menuju: null });
         if (!R.langsung) lubangi(R.ke); // perjalanan yang dilewati tetap tercatat
@@ -988,7 +1055,14 @@ export default function PetaWalkController(props) {
         s.terang = R.kursi ? 0 : GELAP;
         window.dispatchEvent(new CustomEvent('stasiun:panggil', { detail: S.id }));
       }
-      if (gelap && !R.kursi) gelap.style.opacity = R.fase === 'jalan' ? Math.max(0, 1 - R.t / GELAP) : Math.min(1, R.t / GELAP);
+      // Pindah pandangan: layar berkedip gelap sebentar, kamera pindah di tengahnya.
+      if (R.kedip) R.kedip.t += dt;
+      if (R.foto) {
+        R.foto.t += dt;
+        if (R.foto.jadi) R.foto.usai += dt;
+      }
+      const kedip = R.kedip ? Math.max(0, 1 - Math.abs(R.kedip.t / KEDIP - 1)) : 0;
+      if (gelap && !R.kursi) gelap.style.opacity = R.fase === 'jalan' ? Math.max(kedip, redupFoto(R.foto), 1 - R.t / GELAP) : Math.min(1, R.t / GELAP);
       if (R.fase !== 'naik' && !R.langsung && s.ride) {
         const k = jalanPenumpang(el, dt);
         placeOnRail(_car, k.s, CAR_BOGIE, 1);
@@ -999,8 +1073,18 @@ export default function PetaWalkController(props) {
         s.yaw += Math.atan2(Math.sin(dy), Math.cos(dy));
         R.yaw = _ypr.y;
         Object.assign(KABIN, { naik: R.fase === 'jalan', sisi: R.sisi });
+        let V = PANDANGAN.find((q) => q.id === getTumpang().pandangan);
+        if (R.kedip && R.kedip.t >= KEDIP && R.kedip.ke !== V) {
+          V = R.kedip.ke;
+          R.toleh = null;
+          setTumpang({ pandangan: V.id });
+          s.yaw = R.yaw + (V.yaw ?? (R.sisi > 0 ? -Math.PI / 2 : Math.PI / 2) + (V.x ? 0 : SERONG * R.sisi));
+          s.pitch = V.pitch ?? -0.04;
+        }
+        if (R.kedip?.t >= KEDIP * 2) R.kedip = null;
+        const diKursi = V.id === 'kursi';
         // Kondektur datang: pandangan menoleh pelan, dan kembali setelahnya. Digerakkan pengunjung = batal.
-        if (KABIN.toleh && !R.toleh) R.toleh = { yaw: s.yaw, pitch: s.pitch, kini: s.yaw, kiniP: s.pitch, usai: 0 };
+        if (diKursi && KABIN.toleh && !R.toleh) R.toleh = { yaw: s.yaw, pitch: s.pitch, kini: s.yaw, kiniP: s.pitch, usai: 0 };
         if (R.toleh) {
           const o = R.toleh;
           if (KABIN.toleh) o.usai = 0;
@@ -1021,7 +1105,7 @@ export default function PetaWalkController(props) {
         R.pandang = R.yaw + (R.sisi > 0 ? -Math.PI / 2 : Math.PI / 2) + SERONG * R.sisi;
         R.turun = R.fase === 'jalan' ? k.turun : null;
         // Sampai di tujuan: nama stasiunnya tampil sebentar, lalu turun sendiri.
-        if (R.fase === 'jalan' && R.ke && k.at === R.ke && k.tiba > JEDA_TIBA) Object.assign(R, { fase: 'turun', t: 0, kursi: isMotionOff() ? null : { yaw: s.yaw, pitch: s.pitch } });
+        if (R.fase === 'jalan' && R.ke && k.at === R.ke && k.tiba > JEDA_TIBA && (!R.foto || R.foto.usai > 0.9)) Object.assign(R, { fase: 'turun', t: 0, kursi: isMotionOff() || !diKursi ? null : { yaw: s.yaw, pitch: s.pitch } });
         // Kalimat Eli dan nama stasiun di layar (PetaWalkHud), hanya saat berganti.
         const ruas = k.dir === 0 ? `@${k.at}` : `${k.dari}>${k.ke}`;
         if (ruas !== R.ruas) {
@@ -1029,10 +1113,15 @@ export default function PetaWalkController(props) {
           bus.hud.ruas?.({ ruas, dur: k.dur ?? 0, rute: ruteLangsung() });
         }
         bus.hud.jalur?.style.setProperty('--s', k.s.toFixed(2));
+        setTumpang({ duduk: active && R.fase === 'jalan', jalan: Boolean(R.ke) && k.dir !== 0 });
+        const henti = clamp(Math.abs(k.s - (R.s ?? k.s)) / Math.max(dt, 1e-3), 0, 1);
+        R.s = k.s;
         const goyang = k.dir === 0 ? 0 : 0.0035 * Math.sin(el * 7.1) * Math.sin(el * 2.3);
-        _car.localToWorld(_seat.set(KURSI.x * R.sisi, KURSI.y + goyang, KURSI.z));
+        _car.localToWorld(_seat.set((V.x ?? KURSI.x) * R.sisi, (V.y ?? KURSI.y) + goyang * henti, V.z ?? KURSI.z));
         camera.position.copy(_seat);
         camera.quaternion.copy(poseQuat(s.yaw, s.pitch, _q));
+        if (active && R.fase === 'jalan' && R.ke && k.at === R.ke && k.tiba > FOTO_TIBA && !R.foto && !R.kedip && !bus.foto && bus.jepretRel && punyaBuku()) R.foto = { t: 0, usai: 0 };
+        juruFoto(R, camera, get().size, bus);
         s.x = _seat.x;
         s.z = _seat.z;
         s.y = _seat.y;
@@ -1067,7 +1156,7 @@ export default function PetaWalkController(props) {
         s.vx = 0;
         s.vz = 0;
       } else if (R.fase === 'jalan') {
-        if (active && R.t > 1 && (kk.f || kk.b || kk.l || kk.r || Math.hypot(bus.joy.x, bus.joy.y) > 0.3)) R.minta = true;
+        if (T.tiba?.() || (!T.cepat && active && R.t > 1 && (kk.f || kk.b || kk.l || kk.r || Math.hypot(bus.joy.x, bus.joy.y) > 0.3))) R.minta = true;
         if (R.minta) T.minta();
         if (R.minta && T.berhenti()) Object.assign(R, { fase: 'turun', t: 0 });
       }
@@ -1088,7 +1177,7 @@ export default function PetaWalkController(props) {
         }
         camera.quaternion.copy(poseQuat(s.yaw, s.pitch, _q));
         if (bus.pose) Object.assign(bus.pose, { x: s.x, z: s.z, yaw: s.yaw, pitch: s.pitch });
-        const id = active && R.fase === 'jalan' && !R.minta ? 'duduk-turun' : null;
+        const id = active && R.fase === 'jalan' && !R.minta ? (T.cepat ? 'duduk-sampai' : 'duduk-turun') : null;
         if (id !== s.promptId) {
           s.promptId = id;
           P.onPrompt?.(id);
@@ -1213,13 +1302,16 @@ export default function PetaWalkController(props) {
     }
 
     // 5. Tanah, ayunan langkah, kamera.
-    const targetY = islandGroundY(s.x, s.z) + WALK.eye;
+    // Tanah pulau yang sedang dimuat ulang belum ada: tunggu di tempat, jangan jatuh ke dasar laut.
+    let targetY = islandGroundY(s.x, s.z) + WALK.eye;
+    if (targetY < s.y - 1.2 && !canStand(s.x, s.z)) targetY = s.y;
     s.y = damp(s.y, targetY, targetY < s.y ? 10 : 7, dt);
     const spd = Math.hypot(s.vx, s.vz);
     s.bobAmp = damp(s.bobAmp, Math.min(1, spd / WALK.walkSpeed) * WALK.bob, 8, dt);
-    const bobY = Math.abs(Math.sin(s.bobPhase)) * s.bobAmp;
+    const naik = majuLompat(s.lompat, dt, isMotionOff());
+    const bobY = diUdara(s.lompat) ? 0 : Math.abs(Math.sin(s.bobPhase)) * s.bobAmp;
     const sway = Math.sin(s.bobPhase) * s.bobAmp * 0.5;
-    camera.position.set(s.x + rx * sway, s.y + bobY, s.z + rz * sway);
+    camera.position.set(s.x + rx * sway, s.y + bobY + naik, s.z + rz * sway);
     camera.quaternion.copy(poseQuat(s.yaw, s.pitch, _q));
     if (!bus.pose) bus.pose = { x: 0, z: 0, yaw: 0, pitch: 0 };
     bus.pose.x = s.x;

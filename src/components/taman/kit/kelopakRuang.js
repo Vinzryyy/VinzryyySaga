@@ -23,7 +23,7 @@ export const RUANG_KELOPAK = {
       { id: 'gerobak', nama: 'Kelopak batagor', petunjuk: 'Dekat gapura, cari gerobak yang wajannya masih panas.', kata: 'Hampir saja ikut digoreng.' },
       { id: 'payung', nama: 'Kelopak payung', petunjuk: 'Di tempat orang ngopi, ada yang bisa berputar.', kata: 'Dari tadi ia berteduh di bawah payung.' },
       { id: 'piringan', nama: 'Kelopak piringan hitam', petunjuk: 'Di sebuah etalase, tiga lingkaran hitam menunggu diputar.', kata: 'Ikut berputar bersama lagunya.' },
-      { id: 'kawah', nama: 'Kelopak kawah', petunjuk: 'Naiki tangga batunya sampai puncak.', kata: 'Hadiah untuk yang mau mendaki.' },
+      { id: 'kawah', nama: 'Kelopak puncak', petunjuk: 'Naiki tangga batunya sampai puncak.', kata: 'Hadiah untuk yang mau mendaki.' },
     ],
   },
   sanggar: {

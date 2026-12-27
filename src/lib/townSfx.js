@@ -168,6 +168,12 @@ const playPageTurn = (ctx) => {
 };
 
 // Cap stasiun: hentakan karet di kertas (dum rendah + gesekan pendek).
+/** Rana kamera: dua ketukan pendek. */
+const playJepret = (ctx) => {
+  playNoiseBurst(ctx, 0.035, 0.16, 2600, 1.2);
+  setTimeout(() => playNoiseBurst(ctx, 0.05, 0.12, 1700, 1.2), 90);
+};
+
 const playStamp = (ctx) => {
   playToneEnvelope(ctx, 120, 0.09, 0.002, 0.12);
   playToneEnvelope(ctx, 70, 0.06, 0.002, 0.16, 'triangle');
@@ -213,6 +219,7 @@ const RECIPES = {
   splash: playSplash,
   meow: playMeow,
   pageTurn: playPageTurn,
+  jepret: playJepret,
   angin: playAngin,
   laut: playLaut,
   lonceng: playLonceng,

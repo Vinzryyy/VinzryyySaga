@@ -37,6 +37,9 @@ export const setHujanLokal = (v) => {
   lokal = v;
 };
 
+/** Udara hangat sehabis hujan di Pulau Bandung (0..1), diisi UdaraBandung.jsx, digambar Hujan.jsx. */
+export const SORE = { v: 0 };
+
 let paksa = null;
 if (import.meta.env.DEV && typeof window !== 'undefined') {
   const q = parseFloat(new URLSearchParams(window.location.search).get('hujan'));

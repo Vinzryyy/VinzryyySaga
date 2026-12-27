@@ -341,3 +341,31 @@ export function arahTexture(teks, arah) {
   baris(ctx, teks, 256 + arah * 8, 72, serif, 62, 30, 440, INK);
   return jadiTekstur(c);
 }
+
+/** Papan nama halte angkot: satu baris lebar. */
+export function halteTexture(nama) {
+  const c = canvas(512, 128);
+  const ctx = c.getContext('2d');
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  const A = fit(ctx, nama, (s) => `600 ${s}px ${SERIF}`, 62, 30, 460, 1);
+  ctx.fillStyle = INK;
+  ctx.font = `600 ${A.s}px ${SERIF}`;
+  ctx.fillText(nama, 256, 66);
+  ctx.fillStyle = VERMILION;
+  ctx.fillRect(20, 110, 472, 6);
+  return jadiTekstur(c);
+}
+
+/** Tulisan di lengan penunjuk arah (DepanStasiun.jsx). */
+export function penunjukTexture(teks) {
+  const c = canvas(640, 128);
+  const ctx = c.getContext('2d');
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  const A = fit(ctx, teks, (s) => `600 ${s}px ${SERIF}`, 64, 30, 610, 1);
+  ctx.fillStyle = INK;
+  ctx.font = `600 ${A.s}px ${SERIF}`;
+  ctx.fillText(teks, 320, 68);
+  return jadiTekstur(c);
+}

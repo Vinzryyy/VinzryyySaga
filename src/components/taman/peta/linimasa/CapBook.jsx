@@ -10,6 +10,9 @@ import { Perjalanan, Tempat, useCaps } from './BukuHalaman';
 import { punyaBuku, subscribeBuku } from './buku';
 import { CAPS } from './capStasiun';
 import CapSvg from './CapTinta';
+import { LihatFoto } from './FotoDiBuku';
+import { getFoto, subscribeFoto } from './fotoRel';
+import { judulFoto } from './kartuFoto';
 import { HALAMAN, PULAU, berikutnya, jumlahSinggah } from './isiBuku';
 
 const TAB = [
@@ -31,6 +34,13 @@ export default function CapBook({ isMobile, open, onOpen, onClose, onNaik }) {
   const punya = useSyncExternalStore(subscribeBuku, punyaBuku);
   const [hal, setHal] = useState('rute');
   const [fresh, setFresh] = useState(null);
+  const { baru } = useSyncExternalStore(subscribeFoto, getFoto);
+  const [fotoBaru, setFotoBaru] = useState(null);
+  const [lihat, setLihat] = useState(null); // foto (atau lembarnya) yang sedang dibuka besar
+  const lihatKini = useRef(null);
+  useEffect(() => {
+    lihatKini.current = lihat;
+  }, [lihat]);
   const trigger = useRef(null);
   const closeBtn = useRef(null);
   const isi = useRef(null);
@@ -44,8 +54,19 @@ export default function CapBook({ isMobile, open, onOpen, onClose, onNaik }) {
     setFresh(CAPS.find((c) => c.id === n));
     setHal(n);
   }, [caps]);
+  useEffect(() => {
+    if (!baru) return;
+    setFotoBaru(baru);
+    setHal(baru.id);
+  }, [baru]);
+  useEffect(() => setLihat(null), [hal, open]);
   const teks = useAdaTeks();
   const tunda = isMobile && teks;
+  useEffect(() => {
+    if (!fotoBaru || tunda) return undefined;
+    const t = setTimeout(() => setFotoBaru(null), 7000);
+    return () => clearTimeout(t);
+  }, [fotoBaru, tunda]);
   useEffect(() => {
     if (!fresh || tunda) return undefined;
     const t = setTimeout(() => setFresh(null), 4800);
@@ -54,7 +75,7 @@ export default function CapBook({ isMobile, open, onOpen, onClose, onNaik }) {
   useEffect(() => {
     if (isi.current) isi.current.scrollTop = 0;
     isi.current?.closest('[role=dialog]')?.querySelector(`[data-tab="${hal}"]`)?.scrollIntoView({ block: 'nearest', inline: 'center' });
-  }, [hal, open]);
+  }, [hal, open, lihat]);
   // Fokus pindah ke tombol tutup saat buku dibuka, kembali ke tombol buku
   // saat ditutup; Tab tidak keluar dari buku; Esc/B menutup, panah kiri dan
   // kanan membalik halaman.
@@ -67,7 +88,8 @@ export default function CapBook({ isMobile, open, onOpen, onClose, onNaik }) {
       if (e.key === 'Escape' || e.code === 'KeyB') {
         e.preventDefault();
         e.stopPropagation();
-        onClose();
+        if (e.key === 'Escape' && lihatKini.current) setLihat(null);
+        else onClose();
       } else if (arah) {
         e.preventDefault();
         e.stopPropagation();
@@ -86,6 +108,7 @@ export default function CapBook({ isMobile, open, onOpen, onClose, onNaik }) {
   }, [open, onClose]);
   if (!punya) return null;
   const lanjut = fresh && berikutnya(caps);
+  const kartu = (fresh || fotoBaru) && !open && !tunda;
   return (
     <>
       <style>{CSS}</style>
@@ -106,13 +129,21 @@ export default function CapBook({ isMobile, open, onOpen, onClose, onNaik }) {
         </span>
       </button>
 
-      {fresh && !open && !tunda && (
+      {kartu && (
         <div role="status" className={`buku-gerak pointer-events-none absolute z-20 ${isMobile ? 'right-4 top-[68px]' : 'right-8 bottom-24'} flex items-center gap-3 rounded-2xl bg-[#f6ecd8]/95 px-4 py-3 shadow-xl ring-1 ring-black/10`} style={{ animation: 'capIn .35s ease-out' }}>
-          <div className="buku-gerak" style={{ animation: 'capThunk .55s cubic-bezier(.3,1.4,.5,1) .15s both' }}>
-            <CapSvg cap={fresh} size={isMobile ? 64 : 80} />
-          </div>
+          {fotoBaru && (
+            <div className="buku-gerak -rotate-2 bg-[#fffaf0] p-1.5 shadow-md" style={{ animation: 'capIn .4s ease-out' }}>
+              <img src={fotoBaru.url} alt="" className={`aspect-[3/2] object-cover ${isMobile ? 'w-[108px]' : 'w-[168px]'}`} />
+            </div>
+          )}
+          {fresh && (
+            <div className="buku-gerak" style={{ animation: 'capThunk .55s cubic-bezier(.3,1.4,.5,1) .15s both' }}>
+              <CapSvg cap={fresh} size={isMobile ? 64 : 80} />
+            </div>
+          )}
           <div className="max-w-[210px] text-[#3a2a20]">
-            <p className="font-semibold leading-tight">{fresh.name} tercatat di bukumu</p>
+            <p className="font-semibold leading-tight">{fresh ? `${fresh.name} tercatat di bukumu` : `Keretamu di ${judulFoto(fotoBaru)}`}</p>
+            {fotoBaru && !lanjut && <p className="mt-1 text-xs opacity-80">Fotonya ada di bukumu.</p>}
             {lanjut && <p className="mt-1 text-xs opacity-80">Berikutnya: {lanjut.judul.replace(/^S/, 's')}</p>}
           </div>
         </div>
@@ -162,12 +193,12 @@ export default function CapBook({ isMobile, open, onOpen, onClose, onNaik }) {
               role="tabpanel"
               className="min-h-0 flex-1 overflow-y-auto overscroll-contain rounded-b-md bg-[#f3e6cc] p-5 pb-16 md:p-8"
               style={
-                hal === 'catatan' || isMobile
+                hal === 'catatan' || lihat || isMobile
                   ? undefined
                   : { backgroundImage: 'linear-gradient(90deg, transparent calc(50% - 26px), rgba(90,60,30,.16) calc(50% - 1px), rgba(90,60,30,.3) 50%, rgba(90,60,30,.16) calc(50% + 1px), transparent calc(50% + 26px))' }
               }
             >
-              {hal === 'rute' ? <Perjalanan onBuka={setHal} onNaik={onNaik} /> : hal === 'catatan' ? <CatatanJelajah /> : <Tempat key={hal} id={hal} onNaik={onNaik} />}
+              {lihat ? <LihatFoto isi={lihat} onKembali={() => setLihat(null)} /> : hal === 'rute' ? <Perjalanan onBuka={setHal} onNaik={onNaik} onLihat={setLihat} /> : hal === 'catatan' ? <CatatanJelajah /> : <Tempat key={hal} id={hal} onNaik={onNaik} onLihat={setLihat} />}
             </div>
           </div>
         </div>

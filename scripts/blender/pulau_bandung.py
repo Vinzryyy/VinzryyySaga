@@ -14,8 +14,9 @@ Grup (public/models/pulau-bandung-<grup>.glb / .webp / -n.webp):
          Dek kawah, Papan foto, LampuJalan, MejaKopi, Bangku, Pot.
 - stasiun: StasiunBandung (bingkai stasiun: +z ke rel), PapanSalam, PanggungTari
          (panggung tari kecil; tengahnya kosong untuk dua selendang di kode).
+- timur: tiga perahu pasar apung, perahu kosong, kios bunga, papan danau, bebek.
 - alam : Pinus, pohon bunga, semak teh, bunga, batu.
-- tanah: tanah pulau + gunung berkawah, warna per verteks.
+- tanah: tanah pulau + gunung, warna per verteks.
 
 Jalankan dari akar repo:
   blender -b --factory-startup --python-exit-code 1 -P scripts/blender/pulau_bandung.py -- \\
@@ -1936,8 +1937,400 @@ def gundul(seed):
 
 # =========================================================== tanah (bingkai pulau, +z menjauhi kota)
 ISLE_R, SEED = 7.8, 6
+# =========================================================== timur: danau pasar apung, kios bunga
+def lambung(m="FloorW", tepi="CartRed"):
+    """Wooden boat along x, 1.6 long; y 0 = waterline, open inside with a boarded floor at 0.05."""
+    N = 16
+    st = []
+    for i in range(N + 1):
+        t = -1 + 2 * i / N
+        w = 0.29 * (1 - abs(t) ** 3.2) ** 0.75 + 0.012
+        st.append((0.8 * t, w, 0.17 + 0.13 * abs(t) ** 2.4, -0.09 + 0.12 * abs(t) ** 4))
+    for s in (-1, 1):
+        for d, want in ((0.0, V3(0, -0.4, s)), (0.022, V3(0, 0.4, -s))):
+            rows = [[V3(x, g, s * max(0.004, w - d)), V3(x, k + (g - k) * 0.5 + d, s * max(0.004, w * 0.9 - d)), V3(x, k + d, s * max(0.003, w * 0.45 - d)), V3(x, k + d, 0)]
+                    for x, w, g, k in st]
+            surf(rows, m if d == 0 else "BoardW", want)
+        polytube([V3(x, g + 0.006, s * w) for x, w, g, k in st], 0.018, tepi, segs=8, cap=True)
+        polytube([V3(x, g - 0.05, s * (w + 0.004)) for x, w, g, k in st], 0.009, "SignCream", segs=6)
+    for i in range(12):
+        x = -0.52 + 1.04 * (i + 0.5) / 12
+        w = 0.25 * (1 - abs(x / 0.8) ** 3.2) ** 0.75
+        box((x, 0.05, 0), (1.04 / 12 - 0.006, 0.016, 2 * w), "BamSlatV", bevel=0.003)
+    for x in (-0.56, 0.6):
+        box((x, 0.165, 0), (0.13, 0.022, 0.42), "Shelf", bevel=0.005)
+    tube3(V3(0.74, 0.27, 0), V3(0.74, 0.4, 0), 0.016, "PostW", segs=8)
+    tlathe([(0.02, -0.02), (0.026, 0), (0.02, 0.02)], V3(0.74, 0.35, 0), Y, "RopeB", segs=10)
+
+
+def keranjang(c, r, h, m="Weave0"):
+    c = V3(*c)
+    tlathe([(0.001, 0), (r * 0.78, 0), (r, h), (r * 0.9, h), (r * 0.72, 0.012), (0.001, 0.012)], c, Y, m, segs=18)
+    for k in (0.35, 0.95):
+        q = r * (0.78 + 0.22 * k)
+        tlathe([(q, h * k - 0.007), (q + 0.008, h * k), (q, h * k + 0.007)], c, Y, "BamDark", segs=18)
+
+
+def seikat(c, r, warna, rng, n=9, tinggi=0.17):
+    """Bunch of flowers standing in a bucket at c (rim)."""
+    c = V3(*c)
+    for i in range(n):
+        a = i * 2.4
+        q = r * 1.25 * math.sqrt((i + 0.5) / n)
+        top = c + V3(math.cos(a) * q, tinggi * rng.uniform(0.75, 1.1) - q * 0.35, math.sin(a) * q)
+        tube3(c + V3(math.cos(a) * q * 0.4, -0.03, math.sin(a) * q * 0.4), top, 0.004, "Stem", segs=4)
+        kembang(top, V3(math.cos(a) * 0.45, 1, math.sin(a) * 0.45), 0.036, warna[i % len(warna)], "Eye")
+        for k in range(2):
+            daun(c + V3(math.cos(a + k) * q, tinggi * 0.4, math.sin(a + k) * q), V3(math.cos(a + k), 0.7, math.sin(a + k)), 0.075, rng.choice(["Tea1", "Stem"]), rng)
+
+
+def tenda(hx, hz, y0, y1, a, b="Stripe", n=10):
+    """Striped gable canvas with a scalloped valance along x."""
+    for i in range(n):
+        x0, x1 = -hx + 2 * hx * i / n, -hx + 2 * hx * (i + 1) / n
+        m = a if i % 2 else b
+        for s in (-1, 1):
+            p = [V3(x0, y1, 0), V3(x1, y1, 0), V3(x1, y0, s * hz), V3(x0, y0, s * hz)]
+            poly(p, m, V3(0, 1, s * 0.3))
+            poly([q - Y * 0.006 for q in p], m, V3(0, -1, -s * 0.3))
+            pts = [V3(x1, y0, s * hz), V3(x0, y0, s * hz)] + [V3(x0 + (x1 - x0) * (1 - math.cos(math.pi * k / 5)) / 2, y0 - 0.035 - 0.03 * math.sin(math.pi * k / 5), s * hz) for k in range(6)]
+            poly(pts, m, Z * s)
+            poly([q - Z * s * 0.004 for q in pts], m, -Z * s)
+
+
+def perahu(jenis):
+    """Floating-market boat: fruit, snacks, flowers, or an empty one with an oar."""
+    def build(rng):
+        lambung(tepi={"buah": "Pine", "jajan": "CartRed", "bunga": "Plum", "kosong": "Navy"}[jenis])
+        if jenis == "kosong":
+            tube3(V3(-0.5, 0.2, 0.12), V3(0.42, 0.24, -0.1), 0.012, "PostWH", segs=8)
+            tbox(V3(0.52, 0.245, -0.124), V3(1, 0.04, -0.24).normalized(), Y, Z, (0.24, 0.014, 0.09), "PostWH", 0.004)
+            box((-0.1, 0.09, 0.08), (0.2, 0.06, 0.16), "Cushion", bevel=0.02)
+            return
+        for x in (-0.32, 0.42):
+            for z in (-0.21, 0.21):
+                bamboo(V3(x, 0.05, z), V3(x, 0.98, z), 0.015, 3, "BamLight", "BamNode", segs=8)
+        for z in (-0.21, 0.21):
+            bamboo(V3(-0.4, 0.97, z), V3(0.5, 0.97, z), 0.013, 3, "BamLight", "BamNode", segs=8)
+        before = len(bm.verts)
+        if jenis == "jajan":
+            tenda(0.5, 0.36, 0.95, 1.12, "AwnTerra", n=8)
+        else:
+            bm.verts.ensure_lookup_table()
+            thatch(0.46, [(0.0, 1.2), (0.18, 1.06), (0.38, 0.92)], rng, tones=("Thatch0", "Thatch1"))
+            for v in list(bm.verts)[before:]:
+                v.co.x += 0.05
+        box((0.05, 0.2, 0), (0.66, 0.02, 0.42), "BamSlat", bevel=0.004)
+        for x in (-0.24, 0.34):
+            box((x, 0.125, 0), (0.03, 0.14, 0.38), "PostW", bevel=0.003)
+        if jenis == "buah":
+            for i, (x, z, m) in enumerate(((-0.16, 0.11, "TailRed"), (0.05, 0.11, "ClothB"), (0.26, 0.11, "Tea2"), (-0.16, -0.11, "Batagor"), (0.05, -0.11, "PetalR"), (0.26, -0.11, "AngYellow"))):
+                keranjang((x, 0.21, z), 0.092, 0.06, "Weave1" if i % 2 else "Weave0")
+                for k in range(12):
+                    a, q = k * 2.4, 0.066 * math.sqrt((k + 0.3) / 12)
+                    ball((x + math.cos(a) * q, 0.275 + 0.03 * (1 - q / 0.066) + rng.uniform(0, 0.006), z + math.sin(a) * q), 0.025, m, sub=2)
+        elif jenis == "jajan":
+            cyl(V3(-0.13, 0.21, 0.02), Y, 0.09, 0.05, "Steel", segs=18)
+            for k in range(3):
+                tlathe([(0.001, 0), (0.115, 0), (0.12, 0.05), (0.108, 0.055), (0.001, 0.055)], V3(-0.13, 0.26 + 0.057 * k, 0.02), Y, "Weave0" if k % 2 else "BamSlat", segs=24)
+            tlathe([(0.12, 0), (0.08, 0.035), (0.02, 0.05), (0.02, 0.07), (0.001, 0.072)], V3(-0.13, 0.43, 0.02), Y, "BamDark", segs=24)
+            for x, z in ((0.13, 0.1), (0.3, 0.1), (0.13, -0.1), (0.3, -0.1)):
+                tlathe([(0.001, 0), (0.07, 0), (0.082, 0.014), (0.076, 0.018), (0.001, 0.01)], V3(x, 0.21, z), Y, "Tea1", segs=18)
+                for k in range(6):
+                    ball((x + math.cos(k * 1.05) * 0.043, 0.238, z + math.sin(k * 1.05) * 0.043), 0.022, "Batagor" if z > 0 else "PetalW", sub=2, rng=rng, rough=0.08)
+        else:
+            for x, z, w in ((-0.17, 0.1, ("PetalR", "PetalW")), (0.05, 0.1, ("PetalY",)), (0.27, 0.1, ("PetalV", "PetalW")), (-0.17, -0.1, ("PetalV",)), (0.05, -0.1, ("PetalW", "PetalR")), (0.27, -0.1, ("PetalY", "PetalR"))):
+                tlathe([(0.001, 0), (0.05, 0), (0.064, 0.1), (0.056, 0.1), (0.001, 0.08)], V3(x, 0.21, z), Y, "Tin", segs=14)
+                seikat((x, 0.31, z), 0.06, w, rng)
+        tube3(V3(0.05, 1.0, 0), V3(0.05, 0.86, 0), 0.003, "Steel", segs=4)
+        ball((0.05, 0.83, 0), 0.03, "Lamp", sub=2)
+    return build
+
+
+def kios_bunga(rng):
+    """Flower stall 1.5 wide: stepped shelves of buckets under a striped canvas, open on +z."""
+    for x in (-0.7, 0.7):
+        for z, h in ((-0.3, 1.42), (0.34, 1.3)):
+            box((x, h / 2, z), (0.04, h, 0.04), "PostW", bevel=0.004)
+    box((0, 0.6, -0.31), (1.38, 1.16, 0.024), "Pine", bevel=0.004)
+    for i in range(9):
+        box((-0.62 + 0.155 * i, 0.6, -0.294), (0.012, 1.1, 0.012), "CartCream")
+    for k, (y, z) in enumerate(((0.52, -0.2), (0.32, 0.02), (0.14, 0.23))):
+        box((0, y, z), (1.36, 0.026, 0.22), "FloorW", bevel=0.005)
+        box((0, y / 2, z + 0.095), (1.34, y, 0.02), "BoardW", bevel=0.004)
+        warna = [("PetalR",), ("PetalW", "PetalV"), ("PetalY",), ("PetalV",), ("PetalR", "PetalW"), ("PetalY", "PetalR")]
+        for i in range(6):
+            x = -0.56 + 0.224 * i
+            tlathe([(0.001, 0), (0.052, 0), (0.068, 0.12), (0.06, 0.12), (0.001, 0.1)], V3(x, y + 0.013, z), Y, ("Tin", "Bucket", "CartCream")[(i + k) % 3], segs=14)
+            seikat((x, y + 0.13, z), 0.066, warna[(i + 2 * k) % 6], rng, n=10)
+    n0 = len(bm.verts)
+    tenda(0.82, 0.52, 1.3, 1.52, "AwnPlum", n=12)
+    box((0, 1.21, 0.36), (1.3, 0.15, 0.022), "BoardW", bevel=0.005)
+    text_mesh("KIOS KEMBANG", V3(0, 1.21, 0.374), X, Y, Z, 0.1, 0.008, "SignCream")
+    for x in (-0.86, 0.88):
+        tlathe([(0.001, 0), (0.09, 0), (0.12, 0.2), (0.105, 0.2), (0.001, 0.17)], V3(x, 0, 0.2), Y, "Terra", segs=18)
+        seikat((x, 0.2, 0.2), 0.1, ("PetalV", "PetalW") if x < 0 else ("PetalR", "PetalY"), rng, n=16, tinggi=0.26)
+
+
+def papan_danau(rng):
+    """Hanging wooden sign for the lake, readable from both sides."""
+    for x in (-0.62, 0.62):
+        box((x, 0.62, 0), (0.07, 1.28, 0.07), "PostW", bevel=0.008)
+        rock(V3(x, 0.02, 0.02), (0.2, 0.12, 0.18), "Stone0", rng)
+    beam(V3(-0.78, 1.22, 0), V3(0.78, 1.22, 0), 0.07, 0.06, "PostWH", bevel=0.008)
+    thatch(0.86, [(0.0, 1.46), (0.12, 1.37), (0.26, 1.26)], rng, tones=("Ijuk0", "Ijuk1"))
+    for x in (-0.38, 0.38):
+        tube3(V3(x, 1.19, 0), V3(x, 1.06, 0), 0.007, "RopeB", segs=6)
+    box((0, 0.88, 0), (1.06, 0.36, 0.04), "FloorW", bevel=0.01)
+    for s in (-1, 1):
+        text_mesh("PASAR APUNG", V3(0, 0.93, s * 0.022), X * s, Y, Z * s, 0.125, 0.01, "SignCream")
+        text_mesh("DANAU KEMBANG", V3(0, 0.79, s * 0.022), X * s, Y, Z * s, 0.06, 0.007, "ClothB")
+
+
+def bebek(rng):
+    """Duck, bill to +x, y 0 = waterline."""
+    ball((0, 0.03, 0), 0.075, "SignCream", sub=2, squash=(1.35, 0.8, 0.9))
+    ball((-0.085, 0.066, 0), 0.034, "SignCream", sub=2, squash=(1.3, 0.8, 0.8))
+    tube3(V3(0.06, 0.05, 0), V3(0.082, 0.13, 0), 0.026, "SignCream", segs=10)
+    ball((0.088, 0.148, 0), 0.037, "SignCream", sub=2)
+    box((0.13, 0.14, 0), (0.05, 0.013, 0.036), "Batagor", bevel=0.004)
+    for s in (-1, 1):
+        ball((0.102, 0.157, s * 0.03), 0.006, "Steel", sub=1)
+        ball((-0.015, 0.05, s * 0.055), 0.048, "PetalW", sub=2, squash=(1.35, 0.7, 0.4))
+
+
+# =========================================================== kampung: rumah warna-warni, menara pandang, stroberi
+K.PAL.update({"CatA": ("#e8785e", "plaster"), "CatB": ("#3fa7a3", "plaster"), "CatC": ("#f0bd4a", "plaster"), "CatD": ("#9a7cc4", "plaster"),
+              "CatE": ("#7fb35c", "plaster"), "CatF": ("#4f8fc9", "plaster"), "Tanah": ("#5b4030", "stone"), "TanahMuda": ("#6d4e39", "stone"),
+              "DaunS0": ("#4c8f3f", "plain"), "DaunS1": ("#66a84d", "plain"), "KayuP": ("#a5743f", "wood_v"), "KayuPH": ("#a5743f", "wood_h")})
+RH, RD, RL = 0.6, 0.475, 1.02  # rumah kampung: setengah lebar, setengah dalam, tinggi lantai (JENDELA di timur.js)
+
+
+def rumah_kampung(cat, pintu, aksen, jenis, bunga):
+    """Two-storey kampung house 1.2 wide, front on +z. Window panes are drawn by the page so they can light up."""
+    def build(rng):
+        HT = 1.98
+        box((0, HT / 2, 0), (2 * RH, HT, 2 * RD), cat, bevel=0.012)
+        box((0, 0.05, 0), (2 * RH + 0.05, 0.1, 2 * RD + 0.05), "Stone1", bevel=0.01)
+        box((0, RL + 0.02, RD), (2 * RH + 0.03, 0.05, 0.05), "Putih", bevel=0.006)
+        for s_ in (-1, 1):
+            box((s_ * (RH - 0.03), HT / 2, RD), (0.07, HT, 0.03), "Putih", bevel=0.006)
+        # door
+        box((-0.26, 0.5, RD + 0.012), (0.42, 0.9, 0.04), "Putih", bevel=0.006)
+        box((-0.26, 0.49, RD + 0.03), (0.34, 0.84, 0.03), pintu, bevel=0.005)
+        for y in (0.28, 0.66):
+            box((-0.26, y, RD + 0.048), (0.24, 0.26, 0.012), aksen, bevel=0.005)
+        ball((-0.13, 0.48, RD + 0.055), 0.016, "Brass", sub=1)
+        box((-0.26, 0.05, RD + 0.13), (0.46, 0.1, 0.2), "Stone0", bevel=0.012)
+        # window frames and shutters
+        for x, y, w, h in ((0.26, 0.56, 0.32, 0.38), (-0.26, 1.46, 0.28, 0.4), (0.26, 1.46, 0.28, 0.4)):
+            for s_ in (-1, 1):
+                box((x + s_ * w / 2, y, RD + 0.016), (0.03, h + 0.03, 0.036), "Putih", bevel=0.004)
+                box((x, y + s_ * h / 2, RD + 0.016), (w + 0.03, 0.03, 0.036), "Putih", bevel=0.004)
+                box((x + s_ * (w / 2 + 0.065), y, RD + 0.014), (0.1, h, 0.022), aksen, bevel=0.004)
+                for k in range(5):
+                    box((x + s_ * (w / 2 + 0.065), y - h / 2 + h * (k + 0.5) / 5, RD + 0.028), (0.075, h / 7, 0.01), pintu, bevel=0.002)
+            box((x, y, RD + 0.014), (0.018, h, 0.022), "Putih")
+            box((x, y, RD + 0.013), (w, 0.016, 0.02), "Putih")
+        # flower box below the ground window
+        box((0.26, 0.31, RD + 0.08), (0.42, 0.09, 0.12), "KayuPH", bevel=0.006)
+        for i in range(7):
+            x = 0.09 + 0.057 * i
+            daun(V3(x, 0.35, RD + 0.08), V3(rng.uniform(-0.6, 0.6), 0.8, 0.7), 0.07, "Tea1", rng)
+            kembang(V3(x, 0.41 + 0.02 * (i % 2), RD + 0.1), V3(0, 0.6, 0.8), 0.036, bunga[i % len(bunga)], "Eye")
+        # roof
+        if jenis == "datar":
+            box((0, HT + 0.03, 0), (2 * RH + 0.08, 0.07, 2 * RD + 0.08), "Putih", bevel=0.01)
+            for s_ in (-1, 1):
+                box((0, HT + 0.14, s_ * RD), (2 * RH + 0.04, 0.16, 0.05), cat, bevel=0.008)
+                box((s_ * RH, HT + 0.14, 0), (0.05, 0.16, 2 * RD), cat, bevel=0.008)
+            cyl(V3(0.28, HT + 0.06, -0.12), Y, 0.17, 0.34, "Navy", segs=20)
+            cyl(V3(0.28, HT + 0.4, -0.12), Y, 0.175, 0.03, "Steel", segs=20)
+            for k in range(3):
+                potted_plant((-0.4 + 0.2 * k, HT + 0.06, 0.2), rng, 1.3)
+        else:
+            sisi = jenis == "sisi"  # ridge front to back
+            a, b = (RD + 0.12, RH + 0.12) if sisi else (RH + 0.1, RD + 0.16)  # along ridge, across
+            y1, y0 = HT + (0.46 if sisi else 0.4), HT - 0.02
+            def T(u, y, v):
+                return V3(v, y, u) if sisi else V3(u, y, v)
+            for s_ in (-1, 1):  # gable ends
+                e = RD - 0.004 if sisi else RH - 0.004
+                h = RH if sisi else RD
+                poly([T(s_ * e, HT - 0.02, -h), T(s_ * e, HT - 0.02, h), T(s_ * e, y1 - 0.05, 0)], cat, T(s_, 0, 0))
+            NR, NC = 7, round(2 * a / 0.1)
+            for s_ in (-1, 1):
+                n_ = T(0, b, s_ * (y1 - y0)).normalized()
+                poly([T(-a, y1 - 0.02, 0), T(a, y1 - 0.02, 0), T(a, y0 - 0.02, s_ * b), T(-a, y0 - 0.02, s_ * b)], "PostWH", -n_)
+                for r in range(NR):
+                    t0, t1 = r / NR, (r + 1.12) / NR
+                    for c in range(NC):
+                        u = -a + 2 * a * (c + 0.5) / NC
+                        m_ = rng.choice(("RoofTile", "RoofTile", "RoofTile2"))
+                        p0, p1 = T(u, y1 + (y0 - y1) * t0, s_ * b * t0) + n_ * 0.004, T(u, y1 + (y0 - y1) * min(t1, 1.03), s_ * b * min(t1, 1.03)) + n_ * 0.02
+                        beam(p0, p1, 2 * a / NC - 0.005, 0.016, m_, up=n_)
+            tube3(T(-a, y1 + 0.012, 0), T(a, y1 + 0.012, 0), 0.028, "RoofTile2", segs=10)
+            if sisi:
+                cyl(V3(0, HT + 0.17, RD - 0.004), Z, 0.075, 0.02, "Putih", segs=20)
+                cyl(V3(0, HT + 0.17, RD + 0.012), Z, 0.055, 0.008, "Navy", segs=20)
+        if jenis != "sisi":  # balcony
+            box((0, RL + 0.1, RD + 0.15), (1.06, 0.04, 0.3), "Putih", bevel=0.006)
+            for x in (-0.48, 0.48):
+                beam(V3(x, RL - 0.12, RD), V3(x, RL + 0.08, RD + 0.26), 0.03, 0.03, "PostW")
+            for i in range(12):
+                box((-0.5 + i / 11, RL + 0.22, RD + 0.285), (0.016, 0.22, 0.016), aksen)
+            box((0, RL + 0.34, RD + 0.285), (1.06, 0.026, 0.034), aksen, bevel=0.005)
+        else:  # painted flowers between the windows
+            for i in range(9):
+                a_ = i * 2.4
+                q = 0.05 + 0.028 * i
+                x, y = q * math.cos(a_) * 1.7, 1.04 + q * 0.35 * math.sin(a_)
+                kembang(V3(x, y, RD + 0.03), Z, 0.05 + 0.01 * (i % 3), bunga[i % len(bunga)], "Eye")
+        for x in (0.52,):
+            potted_plant((x, 0, RD + 0.13), rng, 1.7)
+        # back and sides stay plain apart from small windows
+        for s_ in (-1, 1):
+            box((s_ * (RH + 0.004), 1.4, 0), (0.02, 0.34, 0.3), "Putih", bevel=0.004)
+            box((s_ * (RH + 0.012), 1.4, 0), (0.016, 0.28, 0.24), "Navy", bevel=0.003)
+        for x in (-0.26, 0.26):
+            box((x, 1.4, -RD - 0.004), (0.32, 0.38, 0.02), "Putih", bevel=0.004)
+            box((x, 1.4, -RD - 0.012), (0.26, 0.32, 0.016), "Navy", bevel=0.003)
+        box((-0.2, 0.47, -RD - 0.01), (0.36, 0.84, 0.03), pintu, bevel=0.005)
+    return build
+
+
+def gapura_kampung(rng):
+    """Painted gate over the alley, readable from both sides; clear width 1.3."""
+    warna = ("CatA", "CatC", "CatE", "CatB", "CatF", "CatD")
+    for x in (-0.74, 0.74):
+        for i in range(6):
+            box((x, 0.14 + 0.24 * i, 0), (0.17, 0.236, 0.17), warna[(i + (x > 0) * 3) % 6], bevel=0.012)
+        ball((x, 1.55, 0), 0.075, "SignCream", sub=2)
+    N = 14
+    for i in range(N):
+        a0, a1 = math.pi * i / N, math.pi * (i + 1) / N
+        beam(V3(-0.74 * math.cos(a0), 1.5 + 0.3 * math.sin(a0), 0), V3(-0.74 * math.cos(a1), 1.5 + 0.3 * math.sin(a1), 0), 0.13, 0.1, warna[i % 6])
+    box((0, 1.46, 0), (1.32, 0.2, 0.05), "BoardW", bevel=0.01)
+    for s_ in (-1, 1):
+        text_mesh("KAMPUNG WARNI", V3(0, 1.46, s_ * 0.027), X * s_, Y, Z * s_, 0.115, 0.009, "SignCream")
+
+
+def jemuran(rng):
+    """Washing line with clothes and pennants, 1.5 long along x, hung at y 0."""
+    def tali_(x):
+        return -0.09 * (1 - (x / 0.75) ** 2)
+    polytube([V3(-0.75 + 0.1 * i, tali_(-0.75 + 0.1 * i), 0) for i in range(16)], 0.006, "RopeB", segs=6)
+    kain = [("ClothA", 0.2, 0.26), ("Stripe", 0.15, 0.2), ("ClothC", 0.22, 0.3), ("ClothB", 0.14, 0.18), ("ClothE", 0.2, 0.25)]
+    x = -0.56
+    for m_, w, h in kain:
+        N = 6
+        for s_ in (-1, 1):
+            rows = [[V3(x + w * i / N, tali_(x + w * i / N) - h * j / 5, 0.02 * math.sin(i * 1.9 + j) * j / 5 + s_ * 0.004) for i in range(N + 1)] for j in range(6)]
+            surf(rows, m_, Z * s_)
+        for q in (0.12, 0.88):
+            box((x + w * q, tali_(x + w * q) + 0.005, 0), (0.012, 0.045, 0.02), "KayuP")
+        x += w + 0.055
+
+
+def menara_pandang(rng):
+    """Lookout: deck floor at y 1.9, half size 0.75; stairs run to -z, 2.7 long, 0.9 wide (MENARA in timur.js)."""
+    H, A = 1.9, 0.75
+    for x in (-0.68, 0.68):
+        for z in (-0.68, 0.68):
+            tube3(V3(x * 1.12, -0.05, z * (1.12 if z > 0 else 1.0)), V3(x, H + 1.5, z), 0.05, "KayuP", segs=12)
+            rock(V3(x * 1.12, 0.01, z * (1.12 if z > 0 else 1.0)), (0.17, 0.1, 0.17), "Stone0", rng)
+    for z in (0.7,):
+        for s_ in (-1, 1):
+            beam(V3(s_ * 0.74, 0.12, z + 0.04), V3(-s_ * 0.68, H - 0.14, z), 0.05, 0.03, "KayuPH")
+    for x in (-0.72, 0.72):
+        for s_ in (-1, 1):
+            beam(V3(x, 0.12, s_ * 0.7), V3(x, H - 0.14, -s_ * 0.68), 0.05, 0.03, "KayuPH")
+    for k in (-1, 0, 1):
+        box((k * 0.62, H - 0.1, 0), (0.06, 0.09, 2 * A), "KayuPH", bevel=0.006)
+    for i in range(14):
+        z = -A + 2 * A * (i + 0.5) / 14
+        box((0, H - 0.018, z), (2 * A + rng.uniform(-0.01, 0.03), 0.036, 2 * A / 14 - 0.008), "KayuPH", bevel=0.005)
+    # rails (open at the stairs)
+    def pagar(a, b):
+        a, b = V3(*a), V3(*b)
+        for y, w in ((0.52, 0.05), (0.28, 0.03)):
+            beam(a + Y * y, b + Y * y, w, 0.035, "KayuPH", bevel=0.005)
+        n = max(2, round((b - a).length / 0.3))
+        for i in range(n + 1):
+            c = a.lerp(b, i / n)
+            box((c.x, c.y + 0.26, c.z), (0.03, 0.52, 0.03), "KayuP", bevel=0.003)
+    e = 0.71
+    pagar((-e, H, e), (e, H, e))
+    pagar((-e, H, -e), (-e, H, e))
+    pagar((e, H, -e), (e, H, e))
+    pagar((-e, H, -e), (-0.45, H, -e))
+    pagar((0.45, H, -e), (e, H, -e))
+    # stairs
+    RUN, NS = 2.7, 13
+    for s_ in (-1, 1):
+        beam(V3(s_ * 0.45, H - 0.06, -A), V3(s_ * 0.45, -0.05, -A - RUN), 0.04, 0.13, "KayuPH", up=X)
+        a, b = V3(s_ * 0.45, H, -A), V3(s_ * 0.45, 0.0, -A - RUN)
+        beam(a + Y * 0.52, b + Y * 0.52, 0.045, 0.035, "KayuPH", bevel=0.005)
+        for i in range(6):
+            c = a.lerp(b, i / 5)
+            box((c.x, c.y + 0.24, c.z), (0.03, 0.56, 0.03), "KayuP", bevel=0.003)
+    for i in range(NS):
+        t = (i + 0.5) / NS
+        box((0, H * (1 - t) - 0.02, -A - RUN * t), (0.88, 0.034, RUN / NS + 0.015), "KayuPH", bevel=0.005)
+    # roof
+    y0, y1, R_ = H + 1.42, H + 2.02, 0.98
+    for i in range(4):
+        a0 = math.pi / 4 + i * math.pi / 2
+        c0, c1 = [V3(math.cos(q) * R_ * 1.414, y0, math.sin(q) * R_ * 1.414) for q in (a0, a0 + math.pi / 2)]
+        top = V3(0, y1, 0)
+        n_ = (c1 - c0).cross(top - c0).normalized()
+        n_ = n_ if n_.y > 0 else -n_
+        poly([c0, c1, top], "PostWH", -n_)
+        for r in range(8):
+            t0, t1 = r / 8, min(1.0, (r + 1.15) / 8)
+            p, q = c0.lerp(top, t0), c1.lerp(top, t0)
+            p1, q1 = c0.lerp(top, t1), c1.lerp(top, t1)
+            m_ = "Ijuk0" if r % 2 else "Ijuk1"
+            poly([p + n_ * 0.035, q + n_ * 0.035, q1 + n_ * 0.01, p1 + n_ * 0.01], m_, n_)
+            poly([p, q, q + n_ * 0.035, p + n_ * 0.035], m_, V3(n_.x, -0.3, n_.z))
+    ball((0, y1 + 0.03, 0), 0.06, "KayuP", sub=2)
+    ball((0, H + 1.27, 0), 0.05, "Lamp", sub=2)
+    tube3(V3(0, H + 1.3, 0), V3(0, y1 - 0.05, 0), 0.005, "Steel", segs=4)
+
+
+def bedeng(rng):
+    """Strawberry bed 2.0 x 0.4; the ripe berries are drawn by the page so they can be picked."""
+    for s_ in (-1, 1):
+        box((0, 0.07, s_ * 0.2), (2.04, 0.16, 0.03), "KayuPH", bevel=0.005)
+        box((s_ * 1.01, 0.07, 0), (0.03, 0.16, 0.4), "KayuPH", bevel=0.005)
+        for x in (-0.99, 0, 0.99):
+            box((x, 0.08, s_ * 0.222), (0.035, 0.2, 0.02), "KayuP", bevel=0.003)
+    N = 24
+    rows = [[V3(-1 + 2 * i / N, 0.115 + 0.03 * math.sin(math.pi * j / 6) + rng.uniform(-0.007, 0.007), -0.19 + 0.38 * j / 6) for i in range(N + 1)] for j in range(7)]
+    surf(rows, "Tanah", Y)
+    for i in range(8):
+        c = V3(-0.875 + 0.25 * i, 0.135, rng.uniform(-0.03, 0.03))
+        for k in range(9):
+            a = k * 2.4 + rng.uniform(-0.2, 0.2)
+            q = 0.05 + 0.011 * k
+            t = c + V3(math.cos(a) * q, 0.12 - 0.007 * k, math.sin(a) * q)
+            tube3(c, t, 0.004, "Stem", segs=4)
+            for d in (-0.7, 0, 0.7):
+                daun(t, V3(math.cos(a + d), 0.25, math.sin(a + d)), 0.07, rng.choice(("DaunS0", "DaunS1")), rng)
+        for k in range(2):
+            a = rng.uniform(0, 6.28)
+            kembang(c + V3(math.cos(a) * 0.07, 0.17, math.sin(a) * 0.07), V3(math.cos(a) * 0.4, 1, math.sin(a) * 0.4), 0.024, "PetalW", "Eye")
+
+
+def papan_stroberi(rng):
+    """Small hand-painted sign for the strawberry garden, facing +z."""
+    box((0, 0.36, 0), (0.05, 0.74, 0.05), "KayuP", bevel=0.005)
+    box((0, 0.62, 0.035), (0.74, 0.3, 0.03), "KayuPH", bevel=0.01)
+    text_mesh("KEBUN STROBERI", V3(0, 0.67, 0.052), X, Y, Z, 0.08, 0.006, "SignCream")
+    text_mesh("SILAKAN PETIK", V3(0, 0.56, 0.052), X, Y, Z, 0.052, 0.005, "ClothB")
+
+
 FX = -0.55                                     # stream / waterfall line
-LAKE = (0.3, 7.15)                             # crater x, z (behind the mountain)
 SPRING = (-0.55, 3.75)                         # spring feeding the waterfall
 PROFILE = [(0.0, 0.0), (0.09, -0.04), (0.16, -0.14), (0.24, -0.7), (0.33, -0.79), (0.9, -0.86), (1.0, -1.0), (1.15, -1.52),
            (1.3, -1.6), (1.9, -1.66), (2.8, -1.86), (4.1, -2.6)]
@@ -1968,10 +2361,6 @@ def prof_y(d):
     return PROFILE[-1][1]
 
 
-def crater_d(x, z):
-    return math.hypot((x - LAKE[0]) / 1.75, (z - LAKE[1]) / 0.98)
-
-
 def raw_h(x, z):
     e = sm(0, 1.5, edge_r(math.atan2(z, x)) - math.hypot(x, z))
     w = 1 - sm(2.5, 5.9, abs(x + 0.3))
@@ -1981,10 +2370,6 @@ def raw_h(x, z):
     h = 4.9 * w * f * e * wob * (1 - sm(4.6, 6.3, z))
     m = sm(0.4, 0.75, math.hypot(x - SPRING[0], z - SPRING[1]))
     h = h * m + min(h, 3.25) * (1 - m)
-    d = crater_d(x, z)
-    h = max(h, 4.45 * (1 - sm(2.15, 3.8, d)) * sm(0, 0.75, edge_r(math.atan2(z, x)) - math.hypot(x, z)) * wob)
-    k = sm(1.25, 2.1, d)
-    h = h * k + min(h, 3.45) * (1 - k)
     if 1.7 < z < 4:
         h += (min(h, 3.4) - h) * (1 - sm(0.2, 0.42, abs(x - FX)))
     return h
@@ -2018,22 +2403,18 @@ def build_tanah():
             y = prof_y(d) + h
             n1 = noise.fractal(Vector((x * 0.9, z * 0.9, 3.1)), 1.0, 2.0, 4)
             n2 = noise.fractal(Vector((x * 3.2, z * 3.2, 7.7)), 1.0, 2.0, 3)
-            cr = crater_d(x, z)
             cliff = abs(x - FX) < 1.0 and 1.6 < z < 2.6 and h > 0.15
-            crater = cr < 2.5 + 0.2 * n2 + 0.15 * n1 and d < 0
             slope = math.hypot(ground_h(x + 0.05, z) - ground_h(x - 0.05, z), ground_h(x, z + 0.05) - ground_h(x, z - 0.05)) / 0.1 if d < -0.1 else 0
-            if cliff or crater or (slope > 2.3 and h > 1.9):
+            if cliff or (slope > 2.3 and h > 1.9):
                 rk = noise.voronoi(Vector((x * 2.2, y * 1.5, z * 2.2)))[0][0]
-                bump = ((0.5 - rk) * 0.2 + 0.05 * n2) * (0.6 * sm(1.5, 2.0, cr) if crater else 1)
-                nx, nz = (0, -1) if cliff else ((x - LAKE[0]) / max(cr, 0.1), (z - LAKE[1]) / max(cr, 0.1))
+                bump = (0.5 - rk) * 0.2 + 0.05 * n2
+                nx, nz = (0, -1) if cliff else ((x + 0.3) / max(math.hypot(x + 0.3, z - 3), 0.1), (z - 3) / max(math.hypot(x + 0.3, z - 3), 0.1))
                 keep = 1 - sm(0.0, 0.3, 0.3 - abs(x - FX)) if cliff or (abs(x - FX) < 0.5 and z < 3.6) else 1
                 x += nx * bump * keep
                 z += nz * bump * keep
                 y += bump * 0.5 * keep
-                base = ("#dfd9c4", "#bfb698") if crater else ("#81776a", "#655b50")
+                base = ("#81776a", "#655b50")
                 c = Vector(srgb_to_lin(base[0])).lerp(Vector(srgb_to_lin(base[1])), min(1, max(0, 0.5 + n1 * 0.8 + n2 * 0.4)))
-                if crater and cr > 2.2:  # Kawah Putih: tanah belerang memutih sampai bibir
-                    c = c.lerp(Vector(srgb_to_lin("#a9ab7c")), sm(2.15, 2.5, cr + 0.12 * n2))
             else:
                 if d > 0.62:
                     c0, c1 = "#dcc090", "#c8a873"
@@ -2094,6 +2475,17 @@ GROUPS = {
     "lapang": ([("Lapang", lapang, 0.0, 0.0), ("AirMancur", air_mancur, 8.0, 0.0), ("Halte", halte, 10.0, 0.0),
                 ("MotorA", motor("AngYellow", "ClothA", "SignCream"), 12.0, 0.0), ("MotorB", motor("TailRed", "AngGreen", "AngBiru"), 13.5, 0.0),
                 ("AngkotBiru", angkot_biru, 16.0, 0.0), ("AngkotDalam", angkot_dalam, 19.0, 0.0), ("Piknik", piknik, 22.0, 0.0)], 3072, 1536),
+    "kampung": ([("RumahA", rumah_kampung("CatA", "CatB", "SignCream", "pelana", ("PetalW", "PetalY")), 0.0, 0.0),
+                 ("RumahB", rumah_kampung("CatB", "CatC", "CatA", "sisi", ("PetalR", "PetalW")), 3.0, 0.0),
+                 ("RumahC", rumah_kampung("CatC", "CatF", "CatB", "datar", ("PetalR", "PetalV")), 6.0, 0.0),
+                 ("RumahD", rumah_kampung("CatD", "CatC", "SignCream", "pelana", ("PetalY", "PetalR")), 9.0, 0.0),
+                 ("RumahE", rumah_kampung("CatE", "CatA", "CatC", "sisi", ("PetalW", "PetalV")), 12.0, 0.0),
+                 ("RumahF", rumah_kampung("CatF", "CatA", "CatC", "datar", ("PetalY", "PetalW")), 15.0, 0.0),
+                 ("GapuraKampung", gapura_kampung, 18.0, 0.0), ("Jemuran", jemuran, 21.0, 0.0), ("MenaraPandang", menara_pandang, 26.0, 0.0),
+                 ("Bedeng", bedeng, 31.0, 0.0), ("PapanStroberi", papan_stroberi, 34.0, 0.0)], 3072, 1536),
+    "timur": ([("PerahuBuah", perahu("buah"), 0.0, 0.0), ("PerahuJajan", perahu("jajan"), 3.0, 0.0), ("PerahuBunga", perahu("bunga"), 6.0, 0.0),
+               ("PerahuKosong", perahu("kosong"), 9.0, 0.0), ("KiosBunga", kios_bunga, 12.0, 0.0), ("PapanDanau", papan_danau, 16.0, 0.0),
+               ("Bebek", bebek, 19.0, 0.0)], 2048, 1024),
     "toko": ([(t[0], toko(*t), i * 5.0, 0.0) for i, t in enumerate(TOKO)]
              + [("Kaca" + t[0], kaca(t[0]), i * 5.0, 6.0) for i, t in enumerate(TOKO)] + [("Jalan", jalan, 28.0, 0.0)], 4096, 2048),
     "isi": ([("Angkot", angkot, 0.0, 0.0), ("Gerobak", gerobak, 4.0, 0.0), ("Paviliun", paviliun, 9.0, 0.0), ("Saung", saung, 14.0, 0.8),

@@ -74,7 +74,7 @@ export const KISAH_BANDUNG = [
   {
     id: 'bekal',
     judul: 'Bekal Dilebihkan',
-    petunjuk: 'Di rumput dekat Gedung Sate, ada yang menggelar tikar sampai petang.',
+    petunjuk: 'Di padang timur, ada yang menggelar tikar sampai petang.',
     lembar: 'Seorang ibu selalu membawa bekal lebih untuk siapa pun yang lewat. Suatu hari ia sendiri yang diberi makan, oleh anak yang dulu ikut makan dari rantangnya.',
     bagian: [
       { dari: 'piknik', kata: ['Bekalnya tiga, yang makan lima. Dari dulu begitu.', 'Selalu ada saja yang lewat dan kelihatan lapar.'] },

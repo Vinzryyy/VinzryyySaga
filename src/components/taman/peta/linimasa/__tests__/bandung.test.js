@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, it } from 'vitest';
+import { GRID_MAKS } from '../../walk/walkGrid';
 import {
   BANDUNG,
   BANDUNG_LANDMARKS,
   BRIDGE,
-  CRATER,
   DEK,
   JPO,
   JPO_STORY,
@@ -83,8 +83,9 @@ describe('Pulau Bandung', () => {
       while (bandungInset(Math.cos(a) * r, Math.sin(a) * r) > 0) r += 0.05;
       const w = bandungToWorld(Math.cos(a) * r, Math.sin(a) * r);
       expect(linimasaSdf(w.x, w.z)).toBeGreaterThan(2);
-      // Peta tabrakan mode jalan sampai ±40.
-      expect(Math.max(Math.abs(w.x), Math.abs(w.z))).toBeLessThan(39.8);
+      // Peta tabrakan mode jalan.
+      expect(Math.max(w.x, w.z)).toBeLessThan(GRID_MAKS - 0.3);
+      expect(Math.min(w.x, w.z)).toBeGreaterThan(-39.8);
     }
     expect(ISLANDS.some((I) => I.id === 'bandung')).toBe(false); // bukan bab linimasa
   });
@@ -128,10 +129,10 @@ describe('Pulau Bandung', () => {
   it('bisa berjalan dari Tunas lewat jembatan ke jalan toko', () => {
     on();
     const tunas = { x: BRIDGE.b.x + BRIDGE.ux * 0.6, z: BRIDGE.b.z + BRIDGE.uz * 0.6 };
-    walk([tunas, BRIDGE.b, BRIDGE.a, bandungToWorld(-5.4, -2.65), bandungToWorld(5.4, -2.65)], 0.09);
+    walk([tunas, BRIDGE.b, BRIDGE.a, bandungToWorld(-5.6, -10.35), bandungToWorld(-5.6, -8.4), bandungToWorld(-5.5, -6.8), bandungToWorld(-4.75, -6.1), bandungToWorld(-4.6, -3.7), bandungToWorld(-4.4, -2.65), bandungToWorld(5.4, -2.65)], 0.09);
   });
 
-  it('tangga batu naik dari kaki bukit sampai dek kawah, tidak pernah turun', () => {
+  it('tangga batu naik dari kaki bukit sampai dek puncak, tidak pernah turun', () => {
     on();
     for (let i = 1; i < TRAIL.length; i++) expect(TRAIL[i].y).toBeGreaterThanOrEqual(TRAIL[i - 1].y - 1e-9);
     const top = walk([bandungToWorld(1.2, 0.3), ...TRAIL.map((p) => bandungToWorld(p.x, p.z)), bandungToWorld(DEK.x, DEK.z)], 0.24);
@@ -139,22 +140,17 @@ describe('Pulau Bandung', () => {
     expect(top).toBeGreaterThan(4);
   });
 
-  it('Kawah Putih di belakang gunung: tertutup dari jalan, terlihat seluruhnya dari dek', () => {
-    const terhalang = (a, b) => {
-      for (let t = 0.03; t < 0.97; t += 0.01) if (bandungH(a[0] + (b[0] - a[0]) * t, a[2] + (b[2] - a[2]) * t) > a[1] + (b[1] - a[1]) * t) return true;
-      return false;
-    };
-    for (let x = -5; x <= 5; x++) expect(terhalang([x, 0.7, -2.65], [CRATER.x, CRATER.y, CRATER.z]), `jalan ${x}`).toBe(true);
-    for (const [dx, dz] of [[0, 0], [0, -1], [0, 1.3], [-2.3, 0], [2.3, 0]])
-      expect(terhalang([DEK.x, DEK.y + 0.6, DEK.z + 0.2], [CRATER.x + dx, CRATER.y + 0.02, CRATER.z + dz]), `danau ${dx}, ${dz}`).toBe(false);
+  it('belakang gunung: padang rata yang bisa dicapai lewat kaki gunung', () => {
+    on();
+    for (let x = -2.5; x <= 4; x += 0.5) for (let z = 6.7; z <= 8.2; z += 0.5) expect(Math.abs(bandungH(x, z)), `${x},${z}`).toBeLessThan(0.05);
+    walk([[5.4, -2.65], [6.6, -2.65], [6.75, -1.9], [6.7, -0.4], [6.3, 1.0], [5.85, 2.3], [6.15, 3.9], [6.1, 5.4], [5.2, 6.9], [3.2, 7.4], [0.4, 8.2]].map((p) => bandungToWorld(...p)), 0.09);
   });
 
-  it('bibir kawah utuh: danaunya tidak tumpah ke laut', () => {
-    for (let a = 0; a < 6.28; a += 0.05) {
-      const di = (d) => bandungH(CRATER.x + Math.cos(a) * d * CRATER.lebar, CRATER.z + Math.sin(a) * d * CRATER.dalam);
-      expect(di(1.8), `tepi air ${a.toFixed(2)}`).toBeGreaterThan(CRATER.y);
-      expect(di(2.1), `bibir ${a.toFixed(2)}`).toBeGreaterThan(CRATER.y + 0.2);
-    }
+  it('keluar stasiun: jembatan bambu di belakang, seberang rel, tidak menyentuh kereta', () => {
+    on();
+    const a = worldToBandung(BRIDGE.a.x, BRIDGE.a.z);
+    expect(a.z).toBeLessThan(REL_Z - 0.8);
+    for (let s = 0; s <= BRIDGE.len - 1.5; s += 0.2) expect(railDist(BRIDGE.a.x + BRIDGE.ux * s, BRIDGE.a.z + BRIDGE.uz * s), `s ${s}`).toBeGreaterThan(0.9);
   });
 
   it('jembatan Asia Afrika: jalannya terbuka, kedua menaranya padat, pesannya bisa dibaca dari kolong', () => {
@@ -171,7 +167,7 @@ describe('Pulau Bandung', () => {
 
   it('sungai, lereng, dan laut tidak bisa dipijak', () => {
     on();
-    for (const [x, z] of [[-0.55, 0.3], [-0.55, 1.35], [-0.45, -5.2], [-3, 2.5], [-0.55, 3.75], [CRATER.x, CRATER.z], [0, 11.5], [0, -13]]) {
+    for (const [x, z] of [[-0.55, 0.3], [-0.55, 1.35], [-0.45, -5.2], [-3, 2.5], [-0.55, 3.75], [0, 11.5], [0, -13]]) {
       const p = bandungToWorld(x, z);
       expect(bandungStand(p.x, p.z), `${x}, ${z}`).toBe(false);
     }

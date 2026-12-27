@@ -20,6 +20,8 @@ import { pill } from './hudStyle';
 import { getJelajah, subscribeJelajah } from './jelajah';
 import JelajahHud from './JelajahHud';
 import ModeFoto from './ModeFoto';
+import TombolPenumpang from './TombolPenumpang';
+import { getTumpang, subscribeTumpang } from '../linimasa/kabin';
 
 const HUD_CSS = `
 .pw-cross{width:0;height:0}
@@ -295,6 +297,7 @@ function TeksJejak({ isMobile, hidden, langganan, baca, jumlah }) {
         {T.kutip ? `“${T.kutip}”` : T.teks}
       </p>
       {at >= 0 && T.x !== undefined && <p className="mt-2 text-xs text-white/90">Jejak {at + 1} dari {jumlah}</p>}
+      {T.sumber && <p className="mt-2 text-xs md:text-sm text-white/90">{T.sumber}</p>}
       {T.kutip && <p className="mt-2 text-xs md:text-sm text-white/90">@H_EliJKT48 · {T.tanggal}</p>}
     </div>
   );
@@ -332,6 +335,9 @@ export default function PetaWalkHud({
   const on = phase === 'on';
   const live = on && !paused;
   const adaTeks = useAdaTeks();
+  // Tulisan "Turun di …" ikut berganti saat keretanya dihentikan.
+  useSyncExternalStore(subscribeTumpang, () => getTumpang().henti);
+  const diKereta = useSyncExternalStore(subscribeTumpang, () => getTumpang().duduk);
   // Label ajakan di titik pandang berganti mengikuti arah pandang.
   useSyncExternalStore(subscribeJelajah, () => getJelajah().bidik);
   useSyncExternalStore(subscribeMalam, getMalam); // label lentera berganti selagi tombolnya tampil
@@ -366,6 +372,7 @@ export default function PetaWalkHud({
       />
 
       {on && <JelajahHud bus={bus} isMobile={isMobile} live={live && ready} />}
+      {live && <TombolPenumpang bus={bus} isMobile={isMobile} />}
       {on && <ModeFoto bus={bus} isMobile={isMobile} live={live && ready} />}
       {on && <TeksKereta bus={bus} isMobile={isMobile} hidden={paused} />}
       {live && <KarcisDisodorkan isMobile={isMobile} />}
@@ -374,6 +381,19 @@ export default function PetaWalkHud({
       {on && CERITA_PULAU.map((C) => <TeksJejak key={C.id} isMobile={isMobile} hidden={paused} langganan={C.langganan} baca={C.baca} jumlah={C.jumlah} />)}
 
       {isMobile && on && <TouchControls bus={bus} enabled={live} />}
+
+      {isMobile && live && ready && !diKereta && promptId !== 'duduk-berdiri' && (
+        <button
+          type="button"
+          onPointerDown={() => bus.lompat?.()}
+          onClick={(e) => e.detail === 0 && bus.lompat?.()}
+          className={`${pill} absolute z-20 right-[104px] bottom-5 portrait:right-4 portrait:bottom-[244px] w-14 h-14 flex items-center justify-center`}
+          style={{ touchAction: 'none' }}
+          aria-label="Lompat"
+        >
+          <i className="ri-arrow-up-line text-2xl" />
+        </button>
+      )}
 
       {/* Keluar. HP: tombol bulat, tengah atas dipakai ajakan musik. */}
       {on && !paused && (
@@ -429,7 +449,7 @@ export default function PetaWalkHud({
           style={{ transform: 'translateX(-50%)' }}
         >
           {!isMobile && <span className={keycap}>E</span>}
-          {isMobile && <i className={`${prompt.id.startsWith('kereta-') ? 'ri-train-line' : prompt.id.startsWith('pandang-') ? 'ri-windy-line' : prompt.id === 'duduk-angkot' ? 'ri-train-line' : prompt.id.startsWith('duduk-') ? 'ri-armchair-line' : 'ri-door-open-line'} text-base text-amber-200/90`} />}
+          {isMobile && <i className={`${prompt.id.startsWith('kereta-') ? 'ri-train-line' : prompt.id.startsWith('pandang-') ? 'ri-windy-line' : prompt.id.startsWith('duduk-angkot') || prompt.id.startsWith('duduk-cepat') || prompt.id === 'duduk-sampai' ? 'ri-train-line' : prompt.id.startsWith('duduk-') ? 'ri-armchair-line' : 'ri-door-open-line'} text-base text-amber-200/90`} />}
           <span className="whitespace-nowrap">{prompt.label}</span>
         </button>
       )}
@@ -451,6 +471,9 @@ export default function PetaWalkHud({
                 <b className="text-white/90">Shift</b> lari
               </span>
               <span>
+                <b className="text-white/90">Spasi</b> lompat
+              </span>
+              <span>
                 <b className="text-white/90">Esc</b> keluar
               </span>
             </>
@@ -463,6 +486,9 @@ export default function PetaWalkHud({
               </span>
               <span>
                 <b className="text-white/90">Shift</b> lari
+              </span>
+              <span>
+                <b className="text-white/90">Spasi</b> lompat
               </span>
               <span>
                 <b className="text-white/90">Esc</b> keluar
@@ -483,7 +509,7 @@ export default function PetaWalkHud({
       )}
       {live && isMobile && hintFresh && !adaTeks && promptId !== 'kereta-turun' && (
         <div className="pointer-events-none absolute top-16 left-1/2 -translate-x-1/2 z-20 w-[min(88vw,340px)] px-4 py-2 rounded-2xl bg-black/45 backdrop-blur-sm ring-1 ring-white/10 text-white/75 text-[11px] text-center leading-relaxed">
-          Geser di kiri untuk berjalan, geser di kanan untuk menoleh. Ketuk benda di dekatmu untuk menyapanya.
+          Geser di kiri untuk berjalan, geser di kanan untuk menoleh, tombol panah untuk melompat. Ketuk benda di dekatmu untuk menyapanya.
         </div>
       )}
     </>
