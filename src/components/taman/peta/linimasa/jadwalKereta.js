@@ -19,6 +19,9 @@ const TUNGGU = 7;
 
 const stopC = (S) => Math.min(RAIL_LENGTH - CAR_OFF - LOCO_HALF, Math.max(CAR_HALF, S.id === 'kota' ? KOTA_STOP : S.s));
 
+/** Jarak rel pusat gerbong saat kereta berhenti di stasiun S. */
+export const berhentiDi = stopC;
+
 export const LEGS = (() => {
   const legs = [];
   const wait = (S) => (S.terminal ? 18 : S.id === 'kota' ? 8 : 4);
