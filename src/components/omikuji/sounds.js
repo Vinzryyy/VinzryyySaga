@@ -236,6 +236,40 @@ export const startSea = () => {
   };
 };
 
+/** The same sounds for a film, as samples: `events` are [seconds, name, value]. → AudioBuffer, or null. */
+export const renderSounds = async (events, seconds, sampleRate = 48000) => {
+  if (typeof OfflineAudioContext === 'undefined') return null;
+  const c = new OfflineAudioContext(2, Math.ceil(seconds * sampleRate), sampleRate);
+  const all = c.createGain();
+  all.connect(c.destination);
+  const sea = c.createBufferSource();
+  sea.buffer = whiteNoise(c);
+  sea.loop = true;
+  const low = c.createBiquadFilter();
+  low.type = 'lowpass';
+  low.frequency.value = 520;
+  const level = c.createGain();
+  level.gain.setValueAtTime(0, 0);
+  level.gain.linearRampToValueAtTime(0.012, 0.5);
+  level.gain.setValueAtTime(0.012, seconds - 0.7);
+  level.gain.linearRampToValueAtTime(0, seconds);
+  sea.connect(low).connect(level).connect(all);
+  sea.start();
+  events.forEach(([at, name, value]) => {
+    // every sound starts "now", so each gets a clock of its own
+    const then = { currentTime: at, sampleRate };
+    ['createBuffer', 'createBufferSource', 'createBiquadFilter', 'createGain', 'createOscillator'].forEach((k) => { then[k] = (...a) => c[k](...a); });
+    if (at < seconds) SOUNDS[name]?.(then, all, value);
+  });
+  const buffer = await c.startRendering();
+  // quiet by design at the table; a film is played among louder ones
+  let peak = 0;
+  for (let ch = 0; ch < 2; ch++) for (const v of buffer.getChannelData(ch)) peak = Math.max(peak, Math.abs(v));
+  const k = peak > 0 ? Math.min(12, 1.9 / peak) : 1; // the knocks are rounded off, so the strings come up
+  for (let ch = 0; ch < 2; ch++) buffer.getChannelData(ch).forEach((v, i, d) => { d[i] = 0.72 * Math.tanh(v * k); });
+  return buffer;
+};
+
 /** For the tests: every sound, played into any context. */
 export const _render = (c, name, value) => SOUNDS[name](c, c.destination, value);
 export const SOUND_NAMES = Object.keys(SOUNDS);

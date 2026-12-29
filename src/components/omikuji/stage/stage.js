@@ -12,6 +12,8 @@
  * Every step returns a promise. settle() jumps straight to a state, for a
  * visitor who comes back, for a pause ("Jeda animasi"), or when a step was
  * cut off because the tab was hidden.
+ *
+ * `film`: nothing moves by itself; lib/omikujiFilm.js asks for every frame.
  */
 
 import {
@@ -92,7 +94,7 @@ const quads = (list) => {
   return g;
 };
 
-export async function createStage({ canvas, width, height, no = null, ribbon = false, tied = 0, found = [], photos = [], hour = 'dusk', guest: visitor = null, at = 'rest', calm = false, on = {}, signal = null }) {
+export async function createStage({ canvas, width, height, no = null, ribbon = false, tied = 0, found = [], photos = [], hour = 'dusk', guest: visitor = null, at = 'rest', calm = false, film = false, on = {}, signal = null }) {
   let W = width;
   let H = height;
   let still = calm;
@@ -666,7 +668,7 @@ export async function createStage({ canvas, width, height, no = null, ribbon = f
   let shown = false;
   let quality = 1;
   const applySize = () => {
-    R.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2) * pace.skala * quality);
+    R.setPixelRatio(film ? 1 : Math.min(window.devicePixelRatio || 1, 2) * pace.skala * quality);
     R.setSize(W, H, false);
   };
   const lively = () => jobs.size > 0 || shake.on || shake.burst > 0 || grab.on || shake.amp > 0.01 || Math.abs(box.vx) + Math.abs(box.vy) > 0.004 || Math.abs(pluck.v) > 0.002 || point.live > 0
@@ -691,7 +693,7 @@ export async function createStage({ canvas, width, height, no = null, ribbon = f
     draw();
   };
   const start = () => {
-    if (raf || gone || !awake) return;
+    if (raf || gone || !awake || film) return;
     last = performance.now() - 16;
     raf = requestAnimationFrame(tick);
   };
@@ -735,6 +737,11 @@ export async function createStage({ canvas, width, height, no = null, ribbon = f
 
   const api = {
     get ready() { return shown; },
+    /** For a film: `dt` seconds further, drawn unless `unseen`. */
+    frame(dt, unseen = false) {
+      step(dt);
+      if (!unseen) draw();
+    },
     /** Which of layout.js's arrangements the cord has. */
     shape,
     cabinetReady,
