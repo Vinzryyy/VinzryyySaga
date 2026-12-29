@@ -372,8 +372,27 @@ const signOff = (x, boxImg, name, url) => {
   x.globalAlpha = 1;
 };
 
-/** → a JPEG Blob for a draw result (lib/omikuji drawFor): a PNG of a photo is ten times as heavy. `first`: this visitor's first slip of the year. */
-export const drawOmikujiCard = async (r, url, { first = false } = {}) => {
+/** An empty card. */
+const blank = () => {
+  const c = document.createElement('canvas');
+  c.width = STORY_W;
+  c.height = STORY_H;
+  return c;
+};
+
+/** The whole card at once, from its layers. */
+const flatten = ({ back, things, sign }) => {
+  const c = blank();
+  const x = c.getContext('2d');
+  [back, ...things, sign].forEach((paint) => paint(x));
+  return canvasToBlob(c, 'image/jpeg', 0.92);
+};
+
+/**
+ * The card in layers, each a function that paints onto a 1080×1920 context: `back` (the table),
+ * `things` (slip, print, Arme; from below to above) and `sign`. The film (lib/omikujiFilm.js) lays them down one by one.
+ */
+export const omikujiCardLayers = async (r, url, { first = false } = {}) => {
   const [table, paper, strokes, boxImg, arme, omen, photo] = await Promise.all([
     loadImage(r.edition?.hour === 'dawn' ? dawn : dusk),
     loadImage(washi),
@@ -384,48 +403,53 @@ export const drawOmikujiCard = async (r, url, { first = false } = {}) => {
     loadPhoto(r.no),
     ...[`640 60px ${SERIF}`, `500 40px ${SANS}`, `700 40px ${SANS}`].map((f) => document.fonts?.load(f).catch(() => {})),
   ]);
-  const c = document.createElement('canvas');
-  c.width = STORY_W;
-  c.height = STORY_H;
-  const x = c.getContext('2d');
+  const m = blank().getContext('2d'); // to measure with
   const pics = { washi: paper, glyphs: strokes, omen };
-  paintTable(x, table);
-  const sticker = (left, top, size) => arme && x.drawImage(arme, left, top, size, size);
+  const things = [];
+  const lay = (make, w, left, top, angle, scale) => things.push((x) => place(x, make(x), w, left, top, angle, scale));
+  const sticker = (left, top, size) => arme && things.push((x) => x.drawImage(arme, left, top, size, size));
 
   // The longest slips shrink a little, so they never reach the signature.
   if (photo && photo.w > photo.h) {
     // A wide photo: the slip above, the print below, Arme looking over its edge.
-    const slip = makeSlip(x, r, pics, 920, { wide: true, first });
-    const print = makePrint(x, photo, 880);
+    const makeA = (x) => makeSlip(x, r, pics, 920, { wide: true, first });
+    const makeB = (x) => makePrint(x, photo, 880);
+    const slip = makeA(m);
+    const print = makeB(m);
     const k = Math.min(1, (FOOT - 58 - TOP - print.h + 30) / slip.h);
     const h = slip.h * k;
     const top = Math.max(TOP, (TOP + FOOT - 58 - h - print.h + 30) / 2);
-    place(x, slip, 920, 70 + 460 * (1 - k), top, -0.012, k);
+    lay(makeA, 920, 70 + 460 * (1 - k), top, -0.012, k);
     sticker(738, top + h - 268, 260);
-    place(x, print, 880, 128, top + h - 30, 0.018);
+    lay(makeB, 880, 128, top + h - 30, 0.018);
   } else if (photo) {
     // An upright photo: slip and print side by side.
-    const slip = makeSlip(x, r, pics, 560, { first });
-    const print = makePrint(x, photo, 462);
+    const makeA = (x) => makeSlip(x, r, pics, 560, { first });
+    const makeB = (x) => makePrint(x, photo, 462);
+    const slip = makeA(m);
+    const print = makeB(m);
     const k = Math.min(1, (FOOT - 58 - TOP) / slip.h);
     const h = slip.h * k;
     const top = Math.max(TOP, (TOP + FOOT - 58 - h) / 2);
     const at = top + h - print.h - 40;
-    place(x, slip, 560, 44, top, -0.014, k);
+    lay(makeA, 560, 44, top, -0.014, k);
     sticker(700, at - 236, 280);
-    place(x, print, 462, 586, at, 0.03);
+    lay(makeB, 462, 586, at, 0.03);
   } else {
-    const slip = makeSlip(x, r, pics, 600, { first });
+    const makeA = (x) => makeSlip(x, r, pics, 600, { first });
+    const slip = makeA(m);
     const k = Math.min(1, (FOOT - 58 - TOP) / slip.h);
     const h = slip.h * k;
     const top = Math.max(TOP, (TOP + FOOT - 58 - h) / 2);
-    place(x, slip, 600, 200, top, -0.012, k);
+    lay(makeA, 600, 200, top, -0.012, k);
     sticker(660, top + h - 270, 320);
   }
 
-  signOff(x, boxImg, 'Omikuji Lembayung', url);
-  return canvasToBlob(c, 'image/jpeg', 0.92);
+  return { back: (x) => paintTable(x, table), things, sign: (x) => signOff(x, boxImg, 'Omikuji Lembayung', url) };
 };
+
+/** → a JPEG Blob for a draw result (lib/omikuji drawFor): a PNG of a photo is ten times as heavy. `first`: this visitor's first slip of the year. */
+export const drawOmikujiCard = async (r, url, options) => flatten(await omikujiCardLayers(r, url, options));
 
 // ── The paper for 2027 ──────────────────────────────────────────────
 
@@ -542,8 +566,8 @@ const makeYearSlip = (x, r, pics, w, print) => {
   };
 };
 
-/** → a JPEG Blob for the paper of 2027 (lib/omikujiTahun yearSlip). */
-export const drawYearCard = async (r, url) => {
+/** The same layers for the paper of 2027 (lib/omikujiTahun yearSlip). */
+export const yearCardLayers = async (r, url) => {
   const [table, paper, strokes, boxImg, arme, omen, twig, sheet, photo] = await Promise.all([
     loadImage(dawn),
     loadImage(washi),
@@ -556,15 +580,18 @@ export const drawYearCard = async (r, url) => {
     loadPhoto(r.no),
     ...[`640 60px ${SERIF}`, `500 40px ${SANS}`, `700 40px ${SANS}`].map((f) => document.fonts?.load(f).catch(() => {})),
   ]);
-  const c = document.createElement('canvas');
-  c.width = STORY_W;
-  c.height = STORY_H;
-  const x = c.getContext('2d');
-  paintTable(x, table);
+  const m = blank().getContext('2d'); // to measure with
   const pw = photo && (photo.w > photo.h ? 720 : 420);
-  const slip = makeYearSlip(x, r, { washi: paper, glyphs: strokes, arme, omen, branch: twig, blossoms: sheet }, 920, photo && { ...makePrint(x, photo, pw), w: pw });
+  const make = (x) => makeYearSlip(x, r, { washi: paper, glyphs: strokes, arme, omen, branch: twig, blossoms: sheet }, 920, photo && { ...makePrint(x, photo, pw), w: pw });
+  const slip = make(m);
   const k = Math.min(1, (FOOT - 58 - TOP) / slip.reach);
-  place(x, slip, 920, 80 + 460 * (1 - k), Math.max(TOP, (TOP + FOOT - 58 - slip.reach * k) / 2), -0.01, k);
-  signOff(x, boxImg, `Cek keberuntunganmu di ${YEAR}`, url);
-  return canvasToBlob(c, 'image/jpeg', 0.92);
+  const top = Math.max(TOP, (TOP + FOOT - 58 - slip.reach * k) / 2);
+  return {
+    back: (x) => paintTable(x, table),
+    things: [(x) => place(x, make(x), 920, 80 + 460 * (1 - k), top, -0.01, k)],
+    sign: (x) => signOff(x, boxImg, `Cek keberuntunganmu di ${YEAR}`, url),
+  };
 };
+
+/** → a JPEG Blob for the paper of 2027. */
+export const drawYearCard = async (r, url) => flatten(await yearCardLayers(r, url));
