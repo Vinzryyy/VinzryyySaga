@@ -141,7 +141,6 @@
 .ri-leaf-line:before { content: "\eea3"; }
 .ri-link:before { content: "\eeb2"; }
 .ri-link-unlink-m:before { content: "\eeb0"; }
-.ri-links-line:before { content: "\eeb8"; }
 .ri-list-check:before { content: "\eeba"; }
 .ri-live-fill:before { content: "\eebf"; }
 .ri-live-line:before { content: "\eec0"; }
@@ -167,6 +166,7 @@
 .ri-mist-line:before { content: "\ef5d"; }
 .ri-moon-line:before { content: "\ef75"; }
 .ri-more-line:before { content: "\ef79"; }
+.ri-movie-2-line:before { content: "\ef7f"; }
 .ri-music-2-fill:before { content: "\ef82"; }
 .ri-music-2-line:before { content: "\ef83"; }
 .ri-music-line:before { content: "\ef85"; }

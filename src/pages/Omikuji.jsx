@@ -40,6 +40,7 @@ import Table, { SoundSwitch, Title } from '../components/omikuji/Table';
 import { TIER_COLOURS } from '../components/omikuji/tierColours';
 import { useMedia } from '../components/omikuji/useMedia';
 import { useTable } from '../components/omikuji/useTable';
+import FilmButton from '../components/omikuji/FilmButton';
 import YearLink from '../components/omikuji/YearLink';
 import { ResultShare, StreakNote } from '../components/minigames/ResultShare';
 import { PAGES, pageUrl } from '../lib/pageMeta';
@@ -53,7 +54,7 @@ import {
   bookEntries, bookStats, composeSlip, dayIndex, dayNumber, drawFor, editionFor, hasRibbon, isFirstOfYear, isLive, msToNextSlip,
   omenShelf, parseFriend, recordAction, recordOpened, shareLine, shareUrl, tierBySlug, todayState, visitorId, yesterdaySlip,
 } from '../lib/omikuji';
-import { drawOmikujiCard } from '../lib/omikujiCard';
+import { drawOmikujiCard, omikujiCardLayers } from '../lib/omikujiCard';
 import { yearInvites, yearState } from '../lib/omikujiTahun';
 import './omikuji.css';
 
@@ -273,7 +274,19 @@ const Day = ({ today, clock, friend }) => {
             )}
           </div>
           {friend && <Compare friend={friend} mine={result} />}
-          <div className="omk-share">{share}</div>
+          <div className="omk-share">
+            {share}
+            <FilmButton
+              film={() => ({
+                no: result.no, tier: tier.id, ribbon, hour: edition?.hour, guest: omen.id, tied: stats.tied,
+                title: `${omen.sign}.`, line: 'Mujur atau apes?',
+                layers: omikujiCardLayers(result, CARD_URL, { first: firstOfYear }),
+              })}
+              filename={`omikuji-lembayung-${result.no}.mp4`}
+              title="Omikuji Lembayung"
+              onShare={() => countPlay('omikuji_share')}
+            />
+          </div>
           {streak && <StreakNote streak={streak} dark />}
         </div>
       </Table>

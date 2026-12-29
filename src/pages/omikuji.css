@@ -5,7 +5,7 @@
  * text always sits on a dark top.
  */
 
-.omk {
+.omk, .omk-film {
   --omk-night: #1b0d16;
   --omk-cream: #fdf6e3;
   --omk-soft: rgba(253, 246, 227, 0.84);
@@ -18,7 +18,9 @@
   --omk-display: "Fraunces Variable", "Fraunces", Georgia, serif;
   --omk-body: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", system-ui, sans-serif;
   --omk-kanji: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", "Noto Serif CJK JP", serif;
+}
 
+.omk {
   color: var(--omk-cream);
   background: var(--omk-night);
   font: 500 15px/1.5 var(--omk-body);
@@ -559,3 +561,11 @@ a.omk-tag { min-height: 44px; }
   .omk-stage canvas, .omk-stage::before, .omk-stage::after, .omk-pill { transition: none; }
   .omk-title, .omk-dock, .omk-tag, .omk-reading > .omk-photo.is-fresh { animation: none; }
 }
+
+/* ── The slip as a film (FilmButton.jsx), over everything ── */
+.omk-film-go { font-variant-numeric: tabular-nums; }
+.omk-film { position: fixed; inset: 0; z-index: 10000; display: grid; place-items: center; padding: 16px; background: rgba(14, 5, 12, 0.95); overflow: auto; }
+.omk-film > div { display: grid; justify-items: center; gap: 14px; }
+.omk-film video { display: block; height: min(68dvh, 100dvh - 260px, 1280px); min-height: 200px; aspect-ratio: 9 / 16; max-width: 100%; border-radius: 14px; background: #24152f; }
+.omk-film p { margin: 0; max-width: 36ch; text-align: center; font-size: 14px; line-height: 1.5; color: rgba(253, 246, 227, 0.86); }
+.omk-film > div > div { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }

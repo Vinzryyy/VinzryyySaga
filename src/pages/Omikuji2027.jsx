@@ -31,7 +31,8 @@ import { getJakartaDate } from '../lib/petikanStorage';
 import { CAT_LINES } from '../data/omikujiOmens';
 import { YEAR, YEAR_PATH, YEAR_SHORT } from '../data/omikujiTahun';
 import { bookEntries, bookStats, visitorId } from '../lib/omikuji';
-import { drawYearCard } from '../lib/omikujiCard';
+import FilmButton from '../components/omikuji/FilmButton';
+import { drawYearCard, yearCardLayers } from '../lib/omikujiCard';
 import {
   branchWords, parseYearFriend, recordYearOpened, recordYearTied, together, yearShareLine, yearShareUrl, yearSlip, yearState,
 } from '../lib/omikujiTahun';
@@ -129,7 +130,19 @@ const Omikuji2027 = () => {
               : <button type="button" className="omk-pill" onClick={tie} disabled={folding}>Ikat di tali</button>}
           </div>
           {friend && <Compare friend={friend} mine={r} />}
-          <div className="omk-share">{share}</div>
+          <div className="omk-share">
+            {share}
+            <FilmButton
+              film={() => ({
+                no: r.no, tier: r.tier.id, hour: 'dawn', guest: CAT.id, tied: stats.tied,
+                title: `Keberuntunganku di ${YEAR}?`, line: 'Kata takhayul. Jangan dipercaya, ya.', stay: 4.4,
+                layers: yearCardLayers(r, CARD_URL),
+              })}
+              filename={`keberuntungan-${YEAR}-${r.no}.mp4`}
+              title={`Keberuntungan ${YEAR}`}
+              onShare={() => countPlay('omikuji_share')}
+            />
+          </div>
         </div>
       </Table>
       {friend && phase === 'left' && <div className="omk-below"><Compare friend={friend} mine={r} /></div>}
