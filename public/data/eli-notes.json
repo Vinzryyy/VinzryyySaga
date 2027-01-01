@@ -1,6 +1,62 @@
 {
   "notes": [
     {
+      "id": "2027-01-01-idn-7050",
+      "status": "published",
+      "date": "2027-01-01",
+      "platform": "idn",
+      "liveTitle": "Annyeong",
+      "at": 7050,
+      "quote": "Aku tuh harus nulis dulu.",
+      "story": "Budhe cerita cara belajarnya: dia bukan tipe yang menghafal lewat HP atau sekadar baca. Dia harus nulis dan mengulang-ulang dulu, supaya bentuknya tertanam di ingatan seperti gambar. Katanya memang cocok buat dia yang visual.",
+      "mood": "lifestyle",
+      "startedAt": "2027-01-01T12:14:19.864Z",
+      "createdAt": "2027-01-01T14:33:15.601Z",
+      "updatedAt": "2027-01-01T14:33:15.601Z"
+    },
+    {
+      "id": "2027-01-01-idn-6687",
+      "status": "published",
+      "date": "2027-01-01",
+      "platform": "idn",
+      "liveTitle": "Annyeong",
+      "at": 6687,
+      "quote": "Aku tuh paling gak bisa. Dikte.",
+      "story": "Budhe cerita waktu SD dia paling nggak suka dikte, karena harus dengerin orang sambil nulis dan menurutnya ngebosenin banget. Tapi dia suka hitung-hitungan, dan menjelang UN dia senang ngulik soal-soalnya sendiri. Katanya peringkatnya pelan-pelan naik.",
+      "mood": "ngobrol",
+      "startedAt": "2027-01-01T12:14:19.864Z",
+      "createdAt": "2027-01-01T14:33:15.600Z",
+      "updatedAt": "2027-01-01T14:33:15.600Z"
+    },
+    {
+      "id": "2027-01-01-idn-6284",
+      "status": "published",
+      "date": "2027-01-01",
+      "platform": "idn",
+      "liveTitle": "Annyeong",
+      "at": 6284,
+      "quote": "",
+      "story": "Budhe cerita masa TK-nya: dia jarang ikut kelas dan lebih sering main di luar sendirian. Dia suka naik pohon, atau ngumpet di bawah perosotan sambil main pasir dan bikin sesuatu. Katanya, waktu itu dia punya dunia sendiri.",
+      "mood": "ngobrol",
+      "startedAt": "2027-01-01T12:14:19.864Z",
+      "createdAt": "2027-01-01T14:33:15.600Z",
+      "updatedAt": "2027-01-01T14:33:15.600Z"
+    },
+    {
+      "id": "2027-01-01-idn-5880",
+      "status": "published",
+      "date": "2027-01-01",
+      "platform": "idn",
+      "liveTitle": "Annyeong",
+      "at": 5880,
+      "quote": "Itu aku langganan loh.",
+      "story": "Budhe cerita waktu kecil dia langganan majalah anak seperti Bobo, dan suka ikut lomba yang ada gambar kosongnya buat dikirim. Yang bayarin langganan adalah kakeknya, bahkan waktu Budhe belum bisa baca. Mamanya sempat bilang nggak usah, tapi kakeknya tetap lanjut.",
+      "mood": "ngobrol",
+      "startedAt": "2027-01-01T12:14:19.864Z",
+      "createdAt": "2027-01-01T14:33:15.598Z",
+      "updatedAt": "2027-01-01T14:33:15.598Z"
+    },
+    {
       "id": "2027-01-01-idn-262",
       "status": "published",
       "date": "2027-01-01",
