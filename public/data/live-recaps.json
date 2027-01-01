@@ -1,6 +1,177 @@
 {
   "recaps": [
     {
+      "id": "2027-01-01-idn",
+      "date": "2027-01-01",
+      "platform": "idn",
+      "title": "Annyeong",
+      "startedAt": "2027-01-01T11:54:37.694Z",
+      "durationSec": 751,
+      "comments": 233,
+      "commenters": 110,
+      "peak": {
+        "minute": 3,
+        "count": 23
+      },
+      "perMinute": [
+        8,
+        16,
+        20,
+        23,
+        19,
+        14,
+        15,
+        6,
+        15,
+        19,
+        22,
+        23,
+        23
+      ],
+      "moments": [
+        {
+          "t": 657.5,
+          "reasons": [
+            "chat 7.0× lebih ramai"
+          ],
+          "commentCount": 20
+        },
+        {
+          "t": 212.5,
+          "reasons": [
+            "chat 4.0× lebih ramai"
+          ],
+          "commentCount": 16
+        },
+        {
+          "t": 157.5,
+          "reasons": [
+            "chat 5.0× lebih ramai"
+          ],
+          "commentCount": 13
+        }
+      ],
+      "chatWords": [
+        [
+          "ceu",
+          34
+        ],
+        [
+          "elii",
+          19
+        ],
+        [
+          "makan",
+          19
+        ],
+        [
+          "ceuu",
+          16
+        ],
+        [
+          "harapan",
+          12
+        ],
+        [
+          "beli",
+          7
+        ],
+        [
+          "budhe",
+          7
+        ],
+        [
+          "dijkt",
+          7
+        ],
+        [
+          "budee",
+          6
+        ],
+        [
+          "cuci",
+          6
+        ],
+        [
+          "haii",
+          6
+        ],
+        [
+          "kah",
+          6
+        ]
+      ],
+      "chatEmoji": [
+        [
+          "😭",
+          1
+        ],
+        [
+          "😢",
+          1
+        ],
+        [
+          "🥲",
+          1
+        ],
+        [
+          "😍",
+          1
+        ]
+      ],
+      "talkWords": [
+        [
+          "beli",
+          7
+        ],
+        [
+          "harus",
+          6
+        ],
+        [
+          "pake",
+          6
+        ],
+        [
+          "bikin",
+          4
+        ],
+        [
+          "sekarang",
+          4
+        ],
+        [
+          "cari",
+          3
+        ],
+        [
+          "coba",
+          3
+        ],
+        [
+          "dulu",
+          3
+        ],
+        [
+          "filter",
+          3
+        ],
+        [
+          "jangan",
+          3
+        ],
+        [
+          "kulkas",
+          3
+        ],
+        [
+          "minuman",
+          3
+        ]
+      ],
+      "publishedAt": "2027-01-01T12:09:13.037Z"
+    },
+    {
       "id": "2026-12-31-idn",
       "date": "2026-12-31",
       "platform": "idn",
